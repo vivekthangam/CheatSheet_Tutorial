@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [🐍 MkDocs Guide](mkdocs_material_master_guide.md) | [🚀 Hugo Guide](hugo_master_guide.md)
+| [🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [🐍 MkDocs Guide](mkdocs_material_master_guide.md) | [🚀 Hugo Guide](hugo_master_guide.md) |
+| ---------------------------- | ---------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------- |
 
 # ⚡ VitePress: The Modern Static Documentation Engine Master Guide
 
@@ -25,15 +26,15 @@ An exhaustive, battle-tested guide to architecting, configuring, and deploying h
 
 ## 📑 Generated Documentation Hub Index
 
-| Technology / Scope | Master Guide Link | Runtime Engine | Offline Search System | Best For |
-| :--- | :--- | :--- | :--- | :--- |
-| **Architectural Overview & Master Matrix** | **[doc_generation_master_guide.md](doc_generation_master_guide.md)** | Polyglot (SSG / Islands / SPAs) | Inverted Index vs Chunks vs Algolia | Architectural comparison, trade-offs, and decision flowchart |
-| **⚡ VitePress** | **[vitepress_master_guide.md](vitepress_master_guide.md)** | Vite + Vue 3 SPA | Built-in `MiniSearch` (Offline) | Modern developer portals, sleek aesthetics, sub-second HMR |
-| **🐍 Material for MkDocs** | **[mkdocs_material_master_guide.md](mkdocs_material_master_guide.md)** | Python 3 (Zero Node.js) | Built-in `Lunr.js` in Web Workers | Pure Markdown repositories with zero frontend complexity |
-| **🚀 Hugo & Hextra** | **[hugo_master_guide.md](hugo_master_guide.md)** | Go (Standalone Binary) | Built-in `FlexSearch` (Sub-ms) | Extreme build speed (thousands of pages in milliseconds) |
-| **🌟 Starlight (Astro)** | **[starlight_astro_master_guide.md](starlight_astro_master_guide.md)** | Astro (Component Islands) | Built-in `Pagefind` (Segmented Chunks)| Zero client-side JS by default, massive documentation sites |
-| **🦖 Docusaurus** | **[docusaurus_master_guide.md](docusaurus_master_guide.md)** | Webpack + React | Local Search Plugin / Algolia | Enterprise projects needing multi-versioning & interactive MDX |
-| **📄 Docsify** | **[docsify_master_guide.md](docsify_master_guide.md)** | Vanilla JS (Runtime SPA) | Built-in Search with LocalStorage | Instant live preview & GitHub Pages with zero compilation steps |
+| Technology / Scope                         | Master Guide Link                                                      | Runtime Engine                  | Offline Search System                  | Best For                                                        |
+| :----------------------------------------- | :--------------------------------------------------------------------- | :------------------------------ | :------------------------------------- | :-------------------------------------------------------------- |
+| **Architectural Overview & Master Matrix**|**[doc_generation_master_guide.md](doc_generation_master_guide.md)**   | Polyglot (SSG / Islands / SPAs) | Inverted Index vs Chunks vs Algolia    | Architectural comparison, trade-offs, and decision flowchart    |
+| **⚡ VitePress**|**[vitepress_master_guide.md](vitepress_master_guide.md)**             | Vite + Vue 3 SPA                | Built-in `MiniSearch` (Offline)        | Modern developer portals, sleek aesthetics, sub-second HMR      |
+| **🐍 Material for MkDocs**|**[mkdocs_material_master_guide.md](mkdocs_material_master_guide.md)** | Python 3 (Zero Node.js)         | Built-in `Lunr.js` in Web Workers      | Pure Markdown repositories with zero frontend complexity        |
+| **🚀 Hugo & Hextra**|**[hugo_master_guide.md](hugo_master_guide.md)**                       | Go (Standalone Binary)          | Built-in `FlexSearch` (Sub-ms)         | Extreme build speed (thousands of pages in milliseconds)        |
+| **🌟 Starlight (Astro)**|**[starlight_astro_master_guide.md](starlight_astro_master_guide.md)** | Astro (Component Islands)       | Built-in `Pagefind` (Segmented Chunks) | Zero client-side JS by default, massive documentation sites     |
+| **🦖 Docusaurus**|**[docusaurus_master_guide.md](docusaurus_master_guide.md)**           | Webpack + React                 | Local Search Plugin / Algolia          | Enterprise projects needing multi-versioning & interactive MDX  |
+| **📄 Docsify**|**[docsify_master_guide.md](docsify_master_guide.md)**                 | Vanilla JS (Runtime SPA)        | Built-in Search with LocalStorage      | Instant live preview & GitHub Pages with zero compilation steps |
 
 ---
 
@@ -93,14 +94,14 @@ CheatSheet_Tutorial/
 
 Here is the complete, copy-pasteable configuration tailored specifically for this technical repository:
 
-```typescript
+```typescript`
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
   title: "CheatSheet Tutorial Hub",
   description: "Enterprise Systems, Cloud Native, and Polyglot Architecture Master Guides",
   base: "/CheatSheet_Tutorial/", // Set to your GitHub repository name if deploying to GitHub Pages!
-  
+
   // Clean URLs: /rust_master_guide instead of /rust_master_guide.html
   cleanUrls: true,
   lastUpdated: true,
@@ -245,9 +246,9 @@ VitePress includes a native local search provider built on **MiniSearch**:
 # 5. Markdown Superpowers & Shiki Code Highlighting
 
 VitePress extends standard GitHub Flavored Markdown with rich formatting:
-
+## 1. Custom Admonitions / Callouts:
 ### 1. Custom Admonitions / Callouts:
-```markdown
+```markdown`
 ::: tip TIP
 Use `sync.Pool` to eliminate Garbage Collection allocations in hot paths.
 :::
@@ -262,13 +263,15 @@ Never execute nested `block_on()` inside an active Tokio worker thread.
 ```
 
 ### 2. Line Highlighting & Focus in Code Blocks:
-```markdown
-```rust {2,5-6}
+```markdown`
+```rust {2,5-6}`
 fn main() {
     let mut data = vec![1, 2, 3]; // Line 2 highlighted!
     println!("Vector: {:?}", data);
 
-    data.retain(|&x| x > 1);      // Lines 5-6 highlighted!
+| ------------ | --- | -------------------------------------- |
+| ---          | --- | ---                                    |
+| data.retain( | &x  | x > 1);      // Lines 5-6 highlighted! |
     println!("Filtered: {:?}", data);
 }
 ```
@@ -280,7 +283,7 @@ fn main() {
 
 Create `.github/workflows/deploy-docs.yml` to automatically build and publish your docs to GitHub Pages whenever you push to `main`:
 
-```yaml
+```yaml`
 name: Deploy Documentation to GitHub Pages
 
 on:
@@ -349,5 +352,9 @@ jobs:
    - *Problem:* CSS and JavaScript bundles fail to load on `username.github.io/repo-name/`.
    - *Solution:* Ensure `base: '/<repo-name>/'` is explicitly set in `.vitepress/config.mts`.
 
+| --- | --- | --- |
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [🐍 MkDocs Guide](mkdocs_material_master_guide.md)
+| [🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [🐍 MkDocs Guide](mkdocs_material_master_guide.md) |
+| --- | --- | --- |

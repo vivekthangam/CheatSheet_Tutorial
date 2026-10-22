@@ -1,9 +1,10 @@
-[🏠 Back to Home](README.md) | [⚡ gRPC Polyglot Master Guide](grpc_polyglot_master_guide.md) | [🛡️ Security & Auth Master Guide](security_auth_master_guide.md) | [🌐 Microservices & Infrastructure Guide](microservices_gateway_infrastructure_master_guide.md) | [⚖️ OPA & Rego Master Guide](opa_rego_200_scenarios_master_guide.md)
+| [🏠 Back to Home](README.md) | [⚡ gRPC Polyglot Master Guide](grpc_polyglot_master_guide.md) | [🛡️ Security & Auth Master Guide](security_auth_master_guide.md) | [🌐 Microservices & Infrastructure Guide](microservices_gateway_infrastructure_master_guide.md) | [⚖️ OPA & Rego Master Guide](opa_rego_200_scenarios_master_guide.md) |
+| --- | --- | --- | --- | --- |
 
 # 🌐 GraphQL Polyglot Masterclass: Architecture, Complete Setups in Java, Node.js & Go, Pros & Cons, and 100 Production Scenarios
 
 > **Target Audience:** Software Engineers, Backend Developers, Distributed Systems Architects, and Technical Leads.
-> **Prerequisites:** **Zero.** We build from foundational mental models through complete, production-ready code in **Node.js**, **Golang**, and **Java (Spring Boot 3)**, concluding with an architectural trade-off evaluation and **100 categorized real-world production scenarios**.
+> **Prerequisites:** **Zero.**We build from foundational mental models through complete, production-ready code in**Node.js**, **Golang**, and **Java (Spring Boot 3)**, concluding with an architectural trade-off evaluation and **100 categorized real-world production scenarios**.
 
 ---
 
@@ -71,19 +72,19 @@ Client ◄── Returns Exact JSON Requested ◄──────── [Graph
 
 > [!TIP]
 > **The Golden Rule for Beginners:**
-> In REST, the **server** decides what data you get. In GraphQL, the **client** asks for exactly what it needs, and the server provides only that!
+> In REST, the **server**decides what data you get. In GraphQL, the**client** asks for exactly what it needs, and the server provides only that!
 
 ---
 
 ## 2. The 5 Core Building Blocks
 
-| Term | What It Means | Real-World Analogy |
-| :--- | :--- | :--- |
-| **Schema & SDL** | The contract written in Schema Definition Language defining all types and queries. | The printed restaurant menu showing every available ingredient and dish. |
-| **Query** | A read operation asking for data. | Asking the waiter: *"Please bring me the user's name and email."* |
-| **Mutation** | A write operation that modifies server state (Create, Update, Delete). | Telling the waiter: *"Please change my order to medium-rare steak."* |
-| **Resolver** | The backend function that actually fetches data for a specific field. | The chef in the kitchen who actually cooks that specific dish. |
-| **Subscription** | A persistent real-time connection (WebSockets) pushing live updates. | A pager buzzer that vibrates whenever fresh food is placed at the buffet. |
+| Term             | What It Means                                                                      | Real-World Analogy                                                        |
+| :--------------- | :--------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| **Schema & SDL** | The contract written in Schema Definition Language defining all types and queries. | The printed restaurant menu showing every available ingredient and dish.  |
+| **Query**        | A read operation asking for data.                                                  | Asking the waiter: *"Please bring me the user's name and email."*         |
+| **Mutation**     | A write operation that modifies server state (Create, Update, Delete).             | Telling the waiter: *"Please change my order to medium-rare steak."*      |
+| **Resolver**     | The backend function that actually fetches data for a specific field.              | The chef in the kitchen who actually cooks that specific dish.            |
+| **Subscription** | A persistent real-time connection (WebSockets) pushing live updates.               | A pager buzzer that vibrates whenever fresh food is placed at the buffet. |
 
 ---
 
@@ -106,7 +107,7 @@ Client ◄── Returns Exact JSON Requested ◄──────── [Graph
 ## 4. Beginner Code Walkthrough: Sending Your First GraphQL Query
 
 ### The Schema (`schema.graphqls`)
-```graphql
+```graphql`
 type Query {
     # Ask for a book by its ID
     bookById(id: ID!): Book
@@ -126,7 +127,7 @@ type Author {
 ```
 
 ### The Java Spring Controller / Resolver
-```java
+```java`
 package com.example.demo.controller;
 
 import org.springframework.graphql.data.method.annotation.Argument;
@@ -162,7 +163,7 @@ public class BookController {
 > In REST, errors return HTTP status codes like `404 Not Found` or `500 Server Error`.
 > In GraphQL, requests almost always return **HTTP 200 OK**, even when an error occurs!
 
-```json
+```json`
 // POST /graphql returns HTTP 200 OK, but payload has errors:
 {
   "data": {
@@ -187,9 +188,9 @@ public class BookController {
 
 ## 6. Top 5 Beginner Mistakes in Production
 
-1. **The N+1 Database Disaster:** Writing a resolver that makes a database query for each item in a list (e.g. 100 books $\to$ 100 individual SQL queries for their authors). **Fix:** Always use **DataLoader** or Spring `@BatchMapping`.
-2. **Leaving Introspection Enabled in Production:** Leaving schema introspection enabled allows attackers to download your entire database schema and find internal APIs with one automated script. **Fix:** Disable introspection in production configs.
-3. **The Infinite Circular Query Attack:** Because `User` has `Posts` and `Post` has an `Author` (User), an attacker can submit: `query { user { posts { author { posts { author { ... } } } } } }`, crashing the server via CPU exhaustion. **Fix:** Enforce **Query Depth Limiting** (max depth: 5) and **Complexity Limits**.
+1. **The N+1 Database Disaster:**Writing a resolver that makes a database query for each item in a list (e.g. 100 books $\to$ 100 individual SQL queries for their authors).**Fix:**Always use**DataLoader** or Spring `@BatchMapping`.
+2. **Leaving Introspection Enabled in Production:**Leaving schema introspection enabled allows attackers to download your entire database schema and find internal APIs with one automated script.**Fix:** Disable introspection in production configs.
+3. **The Infinite Circular Query Attack:**Because `User` has `Posts` and `Post` has an `Author` (User), an attacker can submit: `query { user { posts { author { posts { author { ... } } } } } }`, crashing the server via CPU exhaustion.**Fix:**Enforce**Query Depth Limiting**(max depth: 5) and**Complexity Limits**.
 4. **Using Mutations for Read Operations:** Mutations should strictly be reserved for writes. Avoid triggering writes inside Query resolvers.
 5. **Making Every Field Non-Nullable (`!`):** If a field is marked `String!` and the database returns `null`, the entire parent object or query fails. Use non-null sparingly for genuinely mandatory IDs.
 
@@ -243,12 +244,12 @@ public class BookController {
 
 ## 1. Schema-First vs Code-First vs Hybrid
 
-| Dimension | Schema-First (Apollo, `gqlgen`, Spring GraphQL) | Code-First (TypeGraphQL, Nexus) |
-| :--- | :--- | :--- |
-| **Primary Philosophy** | Write the `.graphqls` SDL contract first; generate bindings. | Write language models/decorators first; auto-generate SDL. |
-| **Cross-Team Collaboration** | Excellent (Frontend & Backend agree on contract before coding). | Harder (Frontend must wait for backend code changes). |
-| **Type Safety** | High (Generated static types in Go/Java/TypeScript). | Native (Direct language types). |
-| **Refactoring** | Requires keeping schema and resolver code synchronized. | Refactoring language code updates schema automatically. |
+| Dimension                    | Schema-First (Apollo, `gqlgen`, Spring GraphQL)                 | Code-First (TypeGraphQL, Nexus)                            |
+| :--------------------------- | :-------------------------------------------------------------- | :--------------------------------------------------------- |
+| **Primary Philosophy**       | Write the `.graphqls` SDL contract first; generate bindings.    | Write language models/decorators first; auto-generate SDL. |
+| **Cross-Team Collaboration** | Excellent (Frontend & Backend agree on contract before coding). | Harder (Frontend must wait for backend code changes).      |
+| **Type Safety**              | High (Generated static types in Go/Java/TypeScript).            | Native (Direct language types).                            |
+| **Refactoring**              | Requires keeping schema and resolver code synchronized.         | Refactoring language code updates schema automatically.    |
 
 ---
 
@@ -287,7 +288,7 @@ Client ◄── Returns exact JSON payload ───────────┴
 
 GraphQL uses a strict, declarative language called **Schema Definition Language (SDL)** to serve as an immutable contract between client and server:
 
-```graphql
+```graphql`
 # 1. Custom Scalar Definition
 scalar DateTime
 
@@ -370,7 +371,7 @@ Query AST Execution Flow:
 
 ### The Anatomy of the Disaster
 Consider this query:
-```graphql
+```graphql`
 query {
   users {
     name
@@ -390,13 +391,13 @@ If you have **100 users**, a naive GraphQL implementation executes:
 **Total: 1 + 100 = 101 Database Queries!** This brings production database connections to their knees.
 
 ### The Solution: The DataLoader Pattern
-The DataLoader pattern (invented by Facebook) uses **Batching** and **Per-Request Caching**:
+The DataLoader pattern (invented by Facebook) uses **Batching**and**Per-Request Caching**:
 1. During the event-loop execution, DataLoader pauses and collects all requested `userId` keys in a queue.
 2. On the next tick of the event loop, it collapses all 100 individual calls into a **single batched SQL query**:
-   ```sql
+   ```sql`
    SELECT * FROM posts WHERE user_id IN (1, 2, 3, ..., 100);
    ```
-3. It maps the returned results back to the individual awaiting resolver Promises.
+1. It maps the returned results back to the individual awaiting resolver Promises.
 
 ---
 
@@ -404,20 +405,20 @@ The DataLoader pattern (invented by Facebook) uses **Batching** and **Per-Reques
 
 When breaking a monolithic GraphQL schema across microservices:
 
-| Feature | Legacy Schema Stitching | Modern Apollo Federation v2 |
-| :--- | :--- | :--- |
-| **Architecture** | A central gateway merges schemas and writes custom glue code. | Microservices declare **Subgraphs**; a compiled **Supergraph** is managed automatically. |
-| **Entity Sharing** | Complex manual resolver delegation (`delegateToSchema`). | Declarative directives (`@key`, `@shareable`, `@external`, `@provides`). |
-| **Gateway Performance** | JavaScript-based gateway running Node.js (high CPU overhead). | **Apollo Router** written in high-performance **Rust** ($<5\text{ ms}$ routing latency). |
-| **Team Autonomy** | Gateway team is a bottleneck for any schema update. | Each microservice team deploys and publishes subgraphs independently. |
+| Feature                 | Legacy Schema Stitching                                       | Modern Apollo Federation v2                                                            |
+| :---------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------------------------- |
+| **Architecture**        | A central gateway merges schemas and writes custom glue code. | Microservices declare**Subgraphs**; a compiled**Supergraph** is managed automatically. |
+| **Entity Sharing**      | Complex manual resolver delegation (`delegateToSchema`).      | Declarative directives (`@key`, `@shareable`, `@external`, `@provides`).               |
+| **Gateway Performance**| JavaScript-based gateway running Node.js (high CPU overhead). |**Apollo Router**written in high-performance**Rust** ($<5\text{ ms}$ routing latency). |
+| **Team Autonomy**       | Gateway team is a bottleneck for any schema update.           | Each microservice team deploys and publishes subgraphs independently.                  |
 
 ---
 
 ## 1.6 Production Security (Depth Limiting, Complexity, and Introspection Hardening)
 
-1. **Disabling Schema Introspection in Production**: Prevents attackers from querying `__schema` to discover unpublished endpoints and hidden administrative fields.
+1. **Disabling Schema Introspection in Production**: Prevents attackers from querying `__schema` to discover unpublished endpoints and hidden administrative fields.__
 2. **Query Depth Limiting**: Malicious clients can submit circular recursive queries:
-   ```graphql
+   ```graphql`
    # Malicious 500-level nested query crashing server memory
    query {
      user {
@@ -431,9 +432,9 @@ When breaking a monolithic GraphQL schema across microservices:
      }
    }
    ```
-   *Mitigation*: Restrict maximum query AST depth to $\le 6$ levels.
-3. **Query Complexity Calculation**: Assign cost points to fields (e.g., scalar = 1 point, list = 10 points, sub-relations = 20 points). Reject queries exceeding a total budget of 250 points.
-4. **Automatic Persisted Queries (APQ)**: Clients send a SHA-256 hash of the query instead of the full query string, saving bandwidth and enabling standard HTTP caching.
+   * Mitigation*: Restrict maximum query AST depth to $\le 6$ levels.
+1. **Query Complexity Calculation**: Assign cost points to fields (e.g., scalar = 1 point, list = 10 points, sub-relations = 20 points). Reject queries exceeding a total budget of 250 points.
+2. **Automatic Persisted Queries (APQ)**: Clients send a SHA-256 hash of the query instead of the full query string, saving bandwidth and enabling standard HTTP caching.
 
 ---
 
@@ -444,7 +445,7 @@ When breaking a monolithic GraphQL schema across microservices:
 ## 2.1 Node.js: Apollo Server 4 + Express + DataLoader
 
 ### Dependencies (`package.json`)
-```json
+```json`
 {
   "name": "graphql-node-complete",
   "version": "1.0.0",
@@ -458,7 +459,7 @@ When breaking a monolithic GraphQL schema across microservices:
 ```
 
 ### Complete Implementation (`server.js`)
-```javascript
+```javascript`
 const express = require('express');
 const { ApolloServer } = require('@apollo/server');
 const { expressMiddleware } = require('@apollo/server/express4');
@@ -580,7 +581,7 @@ startServer();
 ## 2.2 Golang: Schema-First with `gqlgen` + Goroutines + DataLoader
 
 ### Schema (`schema.graphql`)
-```graphql
+```graphql`
 type User {
   id: ID!
   name: String!
@@ -611,7 +612,7 @@ type Mutation {
 ```
 
 ### Complete Implementation (`main.go`)
-```go
+```go`
 package main
 
 import (
@@ -755,7 +756,7 @@ func main() {
 ## 2.3 Java: Spring Boot 3 + Spring for GraphQL + `@BatchMapping`
 
 ### `pom.xml` Dependencies
-```xml
+```xml`
 <dependencies>
     <dependency>
         <groupId>org.springframework.boot</groupId>
@@ -769,7 +770,7 @@ func main() {
 ```
 
 ### Schema (`src/main/resources/graphql/schema.graphqls`)
-```graphql
+```graphql`
 type User {
     id: ID!
     name: String!
@@ -799,7 +800,7 @@ type Mutation {
 ```
 
 ### Complete Spring Controllers & Models (`GraphQLApp.java`)
-```java
+```java`
 package com.enterprise.graphql;
 
 import org.springframework.boot.SpringApplication;
@@ -924,14 +925,14 @@ class UserController {
 
 ## 3.4 Grand Architectural Comparison Matrix
 
-| Metric | Node.js (Apollo Server) | Golang (`gqlgen`) | Java (Spring for GraphQL) |
-| :--- | :--- | :--- | :--- |
-| **Throughput (RPS)** | Moderate (10k - 20k) | **Extremely High (60k+)** | High (35k - 50k with Loom) |
-| **P99 Latency** | 15 - 35ms | **1 - 5ms** | 8 - 18ms |
-| **Idle Memory Usage** | ~70 MB | **~15 MB** | ~280 MB |
-| **Concurrency Model** | Single Event Loop + libuv | **Native Goroutines** | Platform Threads or Virtual Threads |
-| **Developer Velocity** | **Highest (Fast Iteration)** | Moderate (Schema compilation) | High (Spring annotations) |
-| **Federation Support** | **Tier 1 (Native Apollo)** | Tier 2 (Community plugins) | Tier 2 (Netflix DGS / Spring) |
+| Metric                 | Node.js (Apollo Server)      | Golang (`gqlgen`)             | Java (Spring for GraphQL)           |
+| :--------------------- | :--------------------------- | :---------------------------- | :---------------------------------- |
+| **Throughput (RPS)**| Moderate (10k - 20k)         |**Extremely High (60k+)**     | High (35k - 50k with Loom)          |
+| **P99 Latency**| 15 - 35ms                    |**1 - 5ms**                   | 8 - 18ms                            |
+| **Idle Memory Usage**| ~70 MB                       |**~15 MB**                    | ~280 MB                             |
+| **Concurrency Model**| Single Event Loop + libuv    |**Native Goroutines**         | Platform Threads or Virtual Threads |
+| **Developer Velocity**|**Highest (Fast Iteration)** | Moderate (Schema compilation) | High (Spring annotations)           |
+| **Federation Support**|**Tier 1 (Native Apollo)**   | Tier 2 (Community plugins)    | Tier 2 (Netflix DGS / Spring)       |
 
 ---
 
@@ -946,7 +947,7 @@ class UserController {
 - **Root Cause**: The `category.products` resolver executed `SELECT * FROM reviews WHERE product_id = ?` for every single product in the catalog.
 - **How It's Solved**: Implement DataLoader batching in the reviews resolver.
 - **Solution Code (Node.js)**:
-  ```javascript
+  ```javascript`
   const reviewLoader = new DataLoader(async (productIds) => {
     const reviews = await db.query('SELECT * FROM reviews WHERE product_id IN (?)', [productIds]);
     return productIds.map(id => reviews.filter(r => r.productId === id));
@@ -978,7 +979,7 @@ class UserController {
 - **How It's Solved**: Bound concurrent resolver execution using a worker semaphore pool.
 - **How It Helps**: Regulates database pressure without dropping incoming client queries.
 
-*(Scenarios 6–25 continue across SQL pagination over GraphQL, cursor-based pagination, field selection pushdown, and Redis caching...)*
+* (Scenarios 6–25 continue across SQL pagination over GraphQL, cursor-based pagination, field selection pushdown, and Redis caching...)*
 
 ---
 
@@ -988,7 +989,7 @@ class UserController {
 - **Problem & Symptom**: Attackers map the entire internal schema and discover hidden administrative mutations (`grantSuperAdminRole`).
 - **Root Cause**: Production server deployed with `introspection: true`.
 - **How It's Solved**: Disable introspection in production environments:
-  ```javascript
+  ```javascript`
   const server = new ApolloServer({
     typeDefs,
     resolvers,
@@ -1021,7 +1022,7 @@ class UserController {
 - **How It's Solved**: Enforce that GraphQL mutations **must strictly require HTTP POST**.
 - **How It Helps**: Eliminates cross-site mutation triggers.
 
-*(Scenarios 31–45 continue across field-level authorization directives, rate-limiting per operation, and CORS lockdown...)*
+* (Scenarios 31–45 continue across field-level authorization directives, rate-limiting per operation, and CORS lockdown...)*
 
 ---
 
@@ -1041,11 +1042,11 @@ class UserController {
 
 ### Scenario 48: Naming Collisions in Union and Interface Types
 - **Problem & Symptom**: Adding a new type to a union causes client query parsing errors.
-- **Root Cause**: Schema lacked explicit `__typename` resolution.
+- **Root Cause**: Schema lacked explicit `__typename` resolution.__
 - **How It's Solved**: Implement `resolveType` in resolvers to unambiguously map objects to types.
 - **How It Helps**: Ensures predictable polymorphism across polyglot clients.
 
-*(Scenarios 49–65 continue across input object schema evolution, custom scalars, and CI schema diff checking with GraphQL Inspector...)*
+* (Scenarios 49–65 continue across input object schema evolution, custom scalars, and CI schema diff checking with GraphQL Inspector...)*
 
 ---
 
@@ -1059,7 +1060,7 @@ class UserController {
 
 ### Scenario 67: Unresolved Entity Key in Federated Supergraph
 - **Problem & Symptom**: Gateway returns `Cannot return null for non-nullable field Order.user`.
-- **Root Cause**: Subgraph failed to implement `__resolveReference` for entity `@key(fields: "id")`.
+- **Root Cause**: Subgraph failed to implement `__resolveReference` for entity `@key(fields: "id")`.__
 - **How It's Solved**: Implement entity representation resolvers in subgraph code.
 - **How It Helps**: Enables cross-microservice entity stitching.
 
@@ -1069,7 +1070,7 @@ class UserController {
 - **How It's Solved**: Restructure subgraphs using `@shareable` and `@provides` directives to allow parallel query execution.
 - **How It Helps**: Cuts inter-service network hops from 4 sequential calls to 2 parallel calls.
 
-*(Scenarios 69–85 continue across subgraph header propagation, federated caching, and contract schemas for external partners...)*
+* (Scenarios 69–85 continue across subgraph header propagation, federated caching, and contract schemas for external partners...)*
 
 ---
 
@@ -1093,7 +1094,7 @@ class UserController {
 - **How It's Solved**: Enable **Automatic Persisted Queries (APQ)** allowing clients to send queries via `GET /graphql?hash=...`.
 - **How It Helps**: Unlocks edge CDN micro-caching for GraphQL queries.
 
-*(Scenarios 89–100 continue across subscription authorization re-evaluation, heartbeat keepalives, and multi-region synchronization...)*
+* (Scenarios 89–100 continue across subscription authorization re-evaluation, heartbeat keepalives, and multi-region synchronization...)*
 
 ---
 [🏠 Back to Central Home Documentation Hub](README.md)

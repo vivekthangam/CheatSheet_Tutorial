@@ -39,9 +39,11 @@ The architectural blueprint above illustrates the complete virtualization lifecy
 
 #### Component 1: Host Workstation & `Vagrantfile` Declarative Engine
 The **Host Workstation** is the physical engineer environment executing the CLI and hosting the project repository:
-- **Ruby DSL Parser**: Vagrant evaluates the `Vagrantfile` using an embedded or system Ruby interpreter. Configurations are scoped within versioned configuration blocks (e.g., `Vagrant.configure("2") do |config|`), supporting loops, dynamic OS environment variable injection, and conditional logic.
+| - **Ruby DSL Parser**: Vagrant evaluates the `Vagrantfile` using an embedded or system Ruby interpreter. Configurations are scoped within versioned configuration blocks (e.g., `Vagrant.configure("2") do` | config | `), supporting loops, dynamic OS environment variable injection, and conditional logic.` |
+| --- | --- | --- |
 - **Multi-Machine Definitions**: Within a single `Vagrantfile`, engineers can define complex topologies using `config.vm.define "web"` and `config.vm.define "db"`, assigning distinct IP subnets, hardware resource limits, and provisioning scripts to simulate multi-tier architectures.
-- **Provider-Specific Overrides**: Configures hypervisor-specific low-level flags (e.g., `config.vm.provider "virtualbox" do |vb| vb.memory = 4096; vb.cpus = 2; end`).
+| - **Provider-Specific Overrides**: Configures hypervisor-specific low-level flags (e.g., `config.vm.provider "virtualbox" do` | vb  | vb.memory = 4096; vb.cpus = 2; end`).` |
+| --- | --- | --- |
 - **State Directory (`.vagrant/`)**: Created automatically in the project root. Tracks internal metadata, the local machine UUID in `.vagrant/machines/<name>/<provider>/id`, and stores the dynamically generated private SSH key.
 
 ---
@@ -100,13 +102,13 @@ Once the virtual machine powers on and obtains an IP address, Vagrant initiates 
 
 Every Vagrant environment is governed by five core building blocks:
 
-| Component | Physical World Analogy | Technical Definition | Key Architectural Rule |
-| :--- | :--- | :--- | :--- |
-| **1. Vagrantfile** | The Architectural Blueprint | A Ruby-syntax configuration file located in the project root defining machine definitions, resource limits, and network interfaces. | Must be committed to Git version control; defines the single source of truth for the environment. |
-| **2. Box** | The Prefabricated Foundation | A package format (`.box` tarball) containing a virtual disk image (`.vmdk`, `.qcow2`), metadata, and a Vagrantfile template. | Stored centrally on the host in `~/.vagrant.d/boxes/`; immutable base image cloned on launch. |
-| **3. Provider** | The Construction Contractor | The virtualization hypervisor or container platform executing the VM. Examples: VirtualBox (default), Libvirt (KVM), VMware Desktop, Hyper-V. | Vagrant does **not** provide its own hypervisor; it acts as a high-level API wrapper driving third-party hypervisors. |
-| **4. Synced Folders & Network** | The Utility Tunnel & Doorway | Shared filesystem drivers (`vboxsf`, `nfs`, `rsync`) mapping host directories into the guest, and networking rules (NAT, Host-Only, Bridged). | Allows developers to edit code using IDEs on their host OS while code executes live inside the guest VM. |
-| **5. Provisioner** | The Interior Decorator | Configuration management tools that run automatically during `vagrant up` or `vagrant provision` to install software packages and configure services. | Must be written to be **idempotent** (safe to run multiple times without causing system failure). |
+| Component                       | Physical World Analogy       | Technical Definition                                                                                                                                  | Key Architectural Rule                                                                                               |
+| :------------------------------ | :--------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| **1. Vagrantfile**              | The Architectural Blueprint  | A Ruby-syntax configuration file located in the project root defining machine definitions, resource limits, and network interfaces.                   | Must be committed to Git version control; defines the single source of truth for the environment.                    |
+| **2. Box**                      | The Prefabricated Foundation | A package format (`.box` tarball) containing a virtual disk image (`.vmdk`, `.qcow2`), metadata, and a Vagrantfile template.                          | Stored centrally on the host in `~/.vagrant.d/boxes/`; immutable base image cloned on launch.                        |
+| **3. Provider**                 | The Construction Contractor  | The virtualization hypervisor or container platform executing the VM. Examples: VirtualBox (default), Libvirt (KVM), VMware Desktop, Hyper-V.         | Vagrant does**not** provide its own hypervisor; it acts as a high-level API wrapper driving third-party hypervisors. |
+| **4. Synced Folders & Network** | The Utility Tunnel & Doorway | Shared filesystem drivers (`vboxsf`, `nfs`, `rsync`) mapping host directories into the guest, and networking rules (NAT, Host-Only, Bridged).         | Allows developers to edit code using IDEs on their host OS while code executes live inside the guest VM.             |
+| **5. Provisioner**              | The Interior Decorator       | Configuration management tools that run automatically during `vagrant up` or `vagrant provision` to install software packages and configure services. | Must be written to be**idempotent** (safe to run multiple times without causing system failure).                     |
 
 ---
 
@@ -114,11 +116,11 @@ Every Vagrant environment is governed by five core building blocks:
 
 Understanding Vagrant's three networking modes is critical to avoid IP collisions and security leaks:
 
-| Network Mode | Traffic Flow & Routing Mechanism | Advantages & Best Use Cases | Architectural Limitations & Trade-Offs |
-| :--- | :--- | :--- | :--- |
-| **1. Port Forwarding (NAT)** | Host Browser (`localhost:8080`) &rarr; Hypervisor L4 NAT Engine &rarr; Guest VM Port `80`. | Simple setup; works behind strict corporate firewalls and VPNs with zero host route adjustments. | Port collision risk if multiple local VMs bind to host port 8080; only forwarded ports are accessible. |
-| **2. Private Network (Host-Only)** | Host Virtual Adapter (`192.168.56.1`) &harr; Isolated Subnet &harr; Guest VM (`192.168.56.10`). | Isolated internal subnet; multiple guest VMs communicate seamlessly (e.g., web &rarr; db). | Inaccessible from other physical machines on the office network or Wi-Fi. |
-| **3. Public Network (Bridged)** | Physical LAN Router (`10.0.0.1`) &rarr; DHCP lease to Host (`10.0.0.45`) and Guest VM (`10.0.0.98`). | Guest VM behaves like an independent physical server on company LAN; accessible to colleagues. | Security exposure on untrusted public Wi-Fi; wireless adapters often reject promiscuous/bridge mode. |
+| Network Mode                       | Traffic Flow & Routing Mechanism                                                                     | Advantages & Best Use Cases                                                                      | Architectural Limitations & Trade-Offs                                                                 |
+| :--------------------------------- | :--------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
+| **1. Port Forwarding (NAT)**       | Host Browser (`localhost:8080`) &rarr; Hypervisor L4 NAT Engine &rarr; Guest VM Port `80`.           | Simple setup; works behind strict corporate firewalls and VPNs with zero host route adjustments. | Port collision risk if multiple local VMs bind to host port 8080; only forwarded ports are accessible. |
+| **2. Private Network (Host-Only)** | Host Virtual Adapter (`192.168.56.1`) &harr; Isolated Subnet &harr; Guest VM (`192.168.56.10`).      | Isolated internal subnet; multiple guest VMs communicate seamlessly (e.g., web &rarr; db).       | Inaccessible from other physical machines on the office network or Wi-Fi.                              |
+| **3. Public Network (Bridged)**    | Physical LAN Router (`10.0.0.1`) &rarr; DHCP lease to Host (`10.0.0.45`) and Guest VM (`10.0.0.98`). | Guest VM behaves like an independent physical server on company LAN; accessible to colleagues.   | Security exposure on untrusted public Wi-Fi; wireless adapters often reject promiscuous/bridge mode.   |
 
 ---
 
@@ -128,7 +130,7 @@ Below is a complete, production-grade `Vagrantfile` defining a two-tier architec
 
 Create `Vagrantfile`:
 
-```ruby
+```ruby`
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 # ==============================================================================
@@ -161,7 +163,7 @@ Vagrant.configure("2") do |config|
       echo ">>> Provisioning PostgreSQL Database..."
       apt-get update -y
       apt-get install -y postgresql postgresql-contrib
-      
+
       # Configure PostgreSQL to listen on private internal network
       sed -i "s/#listen_addresses = 'localhost'/listen_addresses = '*'/g" /etc/postgresql/14/main/postgresql.conf
       echo "host all all 192.168.56.0/24 md5" >> /etc/postgresql/14/main/pg_hba.conf
@@ -177,7 +179,7 @@ Vagrant.configure("2") do |config|
     web.vm.hostname = "web.internal.local"
     # Assign static private host-only IP
     web.vm.network "private_network", ip: "192.168.56.10"
-    
+
     # Forward host port 8080 to guest web port 80
     web.vm.network "forwarded_port", guest: 80, host: 8080, auto_correct: true
 
@@ -221,15 +223,15 @@ end
 
 ### The Triage Toolkit:
 1. **The GUI Headless Debugger**: By default, Vagrant launches virtual machines in headless mode (no display window). If a machine hangs during boot, enable the VirtualBox GUI to watch the kernel boot console:
-   ```ruby
+   ```ruby`
    vb.gui = true
    ```
-2. **Debug Log Tracing**: Run commands with maximal log verbosity to trace raw hypervisor VBoxManage calls and SSH handshakes:
-   ```bash
+1. **Debug Log Tracing**: Run commands with maximal log verbosity to trace raw hypervisor VBoxManage calls and SSH handshakes:
+   ```bash`
    VAGRANT_LOG=debug vagrant up
    ```
-3. **Re-running Provisioners**: If a shell script or Ansible playbook fails due to an apt mirror timeout, fix the script and run:
-   ```bash
+1. **Re-running Provisioners**: If a shell script or Ansible playbook fails due to an apt mirror timeout, fix the script and run:
+   ```bash`
    vagrant provision
    ```
    This executes the provisioning phase *without* rebooting or destroying the underlying VM.
@@ -238,13 +240,13 @@ end
 
 ## 6. Top 5 Beginner Mistakes in Production
 
-| Beginner Pitfall | Root Cause | Production Consequence | Production Solution |
-| :--- | :--- | :--- | :--- |
-| **1. Non-Idempotent Provisioning Scripts** | Writing bash scripts that run `echo ... >> /etc/file` unconditionally. | Duplicate broken configurations when running `vagrant reload --provision`. | Guard modifications with `grep -q` checks or use declarative tools (Ansible/Chef). |
-| **2. Heavy I/O on Default `vboxsf`** | Running `npm install` or compilation workloads inside a `vboxsf` shared folder. | 10x slower builds; high CPU lockups due to virtual PCI filesystem bottlenecks. | Switch synced folder type to **NFS** (`type: "nfs"`) or use `rsync`. |
-| **3. Hardcoded Insecure Keypairs** | Leaving default Vagrant insecure keypair in place in shared or exposed networks. | Lateral movement vulnerability allowing anyone with the public key to SSH into the VM. | Ensure `config.ssh.insert_key = true` (default) generates a unique keypair on initial boot. |
-| **4. Forgetting `vagrant destroy`** | Leaving stopped VMs registered in hypervisor across multiple old projects. | 100GB+ of ghost disk consumption from unattached virtual hard drive files (`.vmdk`/`.vdi`). | Run `vagrant global-status` and `vagrant destroy <id>` on obsolete development environments. |
-| **5. Using Bridged Networking on Wi-Fi** | Configuring `public_network` on laptops connected to enterprise wireless networks. | Intermittent connection drops; most 802.11 Wi-Fi chipsets reject promiscuous bridging. | Use `private_network` (Host-Only) with port forwarding instead of bridging over Wi-Fi. |
+| Beginner Pitfall                           | Root Cause                                                                         | Production Consequence                                                                      | Production Solution                                                                          |
+| :----------------------------------------- | :--------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------- |
+| **1. Non-Idempotent Provisioning Scripts** | Writing bash scripts that run `echo ... >> /etc/file` unconditionally.             | Duplicate broken configurations when running `vagrant reload --provision`.                  | Guard modifications with `grep -q` checks or use declarative tools (Ansible/Chef).           |
+| **2. Heavy I/O on Default `vboxsf`**       | Running `npm install` or compilation workloads inside a `vboxsf` shared folder.    | 10x slower builds; high CPU lockups due to virtual PCI filesystem bottlenecks.              | Switch synced folder type to**NFS** (`type: "nfs"`) or use `rsync`.                          |
+| **3. Hardcoded Insecure Keypairs**         | Leaving default Vagrant insecure keypair in place in shared or exposed networks.   | Lateral movement vulnerability allowing anyone with the public key to SSH into the VM.      | Ensure `config.ssh.insert_key = true` (default) generates a unique keypair on initial boot.  |
+| **4. Forgetting `vagrant destroy`**        | Leaving stopped VMs registered in hypervisor across multiple old projects.         | 100GB+ of ghost disk consumption from unattached virtual hard drive files (`.vmdk`/`.vdi`). | Run `vagrant global-status` and `vagrant destroy <id>` on obsolete development environments. |
+| **5. Using Bridged Networking on Wi-Fi**   | Configuring `public_network` on laptops connected to enterprise wireless networks. | Intermittent connection drops; most 802.11 Wi-Fi chipsets reject promiscuous bridging.      | Use `private_network` (Host-Only) with port forwarding instead of bridging over Wi-Fi.       |
 
 ---
 
@@ -306,12 +308,12 @@ end
 
 Local and remote development environment tools are classified into four foundational archetypes based on virtualization boundaries, containerization, and infrastructure lifecycles:
 
-| Archetype | Orchestrator Examples | Isolation Boundary & Kernel Model | Ideal Workload & Primary Use Case |
-| :--- | :--- | :--- | :--- |
-| **1. Hypervisor Virtual Machine** | **HashiCorp Vagrant** (VirtualBox, VMware, Libvirt/KVM) | Full Type-1/Type-2 hardware virtualization; dedicated guest Linux kernel, virtual MMU, and isolated RAM pool | Linux kernel module dev, eBPF tracing, multi-OS systemd services, private virtual NIC cluster testing |
-| **2. Containerized Application** | **Docker Compose** | Linux kernel primitives (`clone(2)` namespaces, `cgroups v2`, OverlayFS); shared host OS kernel | Microservice application development, rapid inner-loop coding, local service dependencies (Redis/Postgres) |
-| **3. Standardized Specification** | **Dev Containers** (`devcontainer.json`) | OCI container specification integrated directly with IDE language servers and host bind-mounts | Standardized onboarding, polyglot development teams, pinned toolchains and IDE extension parity |
-| **4. Cloud Workstation** | **GitHub Codespaces**, Gitpod, AWS Cloud9 | Remote ephemeral cloud virtual machine or Kubernetes pod streaming via WebSocket to browser IDE | Zero local hardware utilization, massive monorepo indexing, instant onboarding from thin-client laptops |
+| Archetype                         | Orchestrator Examples                                   | Isolation Boundary & Kernel Model                                                                            | Ideal Workload & Primary Use Case                                                                          |
+| :-------------------------------- | :------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| **1. Hypervisor Virtual Machine**|**HashiCorp Vagrant** (VirtualBox, VMware, Libvirt/KVM) | Full Type-1/Type-2 hardware virtualization; dedicated guest Linux kernel, virtual MMU, and isolated RAM pool | Linux kernel module dev, eBPF tracing, multi-OS systemd services, private virtual NIC cluster testing      |
+| **2. Containerized Application**|**Docker Compose**                                      | Linux kernel primitives (`clone(2)` namespaces, `cgroups v2`, OverlayFS); shared host OS kernel              | Microservice application development, rapid inner-loop coding, local service dependencies (Redis/Postgres) |
+| **3. Standardized Specification**|**Dev Containers** (`devcontainer.json`)                | OCI container specification integrated directly with IDE language servers and host bind-mounts               | Standardized onboarding, polyglot development teams, pinned toolchains and IDE extension parity            |
+| **4. Cloud Workstation**|**GitHub Codespaces**, Gitpod, AWS Cloud9               | Remote ephemeral cloud virtual machine or Kubernetes pod streaming via WebSocket to browser IDE              | Zero local hardware utilization, massive monorepo indexing, instant onboarding from thin-client laptops    |
 
 ---
 
@@ -339,33 +341,33 @@ Local and remote development environment tools are classified into four foundati
 - **Archetype**: Automated Machine Image Compiler
 - **Born To Do**: Create identical, pre-baked machine images (Amazon AMIs, VirtualBox `.box` files, QEMU QCOW2 images) from a single source configuration file.
 - **Standout Features**: Multi-provider compilation; provisioner integration (Ansible, Shell); pre-installs all software so instances boot in 5 seconds with zero runtime provisioning.
-- **Vagrant Integration**: Packer is the tool used to **build** custom Vagrant Boxes; Vagrant is the tool used to **run and orchestrate** those boxes.
+- **Vagrant Integration**: Packer is the tool used to **build**custom Vagrant Boxes; Vagrant is the tool used to**run and orchestrate** those boxes.
 
 ---
 
 ## 3. Master Architecture Comparison Matrix
 
-| Feature / Dimension | HashiCorp Vagrant | Docker Compose | Dev Containers | Cloud Workstations (Codespaces) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Virtualization Boundary** | Full Hardware VM | Shared OS Container | Shared OS Container | Remote Cloud VM (Azure/AWS) |
-| **Boot Latency** | 30s – 90s | **< 1s – 3s** | 2s – 5s | 5s – 15s |
-| **RAM Overhead** | High (512MB–4GB per VM) | Minimal (Process-based)| Minimal (Process-based)| Zero Host RAM (Cloud Compute) |
-| **Kernel Freedom** | Full (Custom Kernels/Modules)| Fixed to Host Kernel | Fixed to Host Kernel | Fixed to Cloud Host Kernel |
-| **Systemd / Init Support** | **100% Native Systemd** | ❌ Complex / Hacked | ❌ Complex / Hacked | ⚠️ Containerized systemd |
-| **Filesystem Sync Speed** | Slower (vboxsf/NFS bridge)| Fast (Host Bind Mount) | Fast (Host Bind Mount) | Cloud NVMe Local Speed |
-| **Multi-Node Networking** | Real Virtual NICs / Subnets| Docker Bridge Networks | Local Container Network | Cloud VPC / Overlay Network |
-| **Cost Profile** | Free / Open Source | Free / Open Source | Free / Open Source | Hourly Cloud Billing ($/hr) |
+| Feature / Dimension         | HashiCorp Vagrant             | Docker Compose          | Dev Containers          | Cloud Workstations (Codespaces) |
+| :-------------------------- | :---------------------------- | :---------------------- | :---------------------- | :------------------------------ |
+| **Virtualization Boundary** | Full Hardware VM              | Shared OS Container     | Shared OS Container     | Remote Cloud VM (Azure/AWS)     |
+| **Boot Latency**| 30s – 90s                     |**< 1s – 3s**           | 2s – 5s                 | 5s – 15s                        |
+| **RAM Overhead**            | High (512MB–4GB per VM)       | Minimal (Process-based) | Minimal (Process-based) | Zero Host RAM (Cloud Compute)   |
+| **Kernel Freedom**          | Full (Custom Kernels/Modules) | Fixed to Host Kernel    | Fixed to Host Kernel    | Fixed to Cloud Host Kernel      |
+| **Systemd / Init Support**|**100% Native Systemd**       | ❌ Complex / Hacked      | ❌ Complex / Hacked      | ⚠️ Containerized systemd        |
+| **Filesystem Sync Speed**   | Slower (vboxsf/NFS bridge)    | Fast (Host Bind Mount)  | Fast (Host Bind Mount)  | Cloud NVMe Local Speed          |
+| **Multi-Node Networking**   | Real Virtual NICs / Subnets   | Docker Bridge Networks  | Local Container Network | Cloud VPC / Overlay Network     |
+| **Cost Profile**            | Free / Open Source            | Free / Open Source      | Free / Open Source      | Hourly Cloud Billing ($/hr)     |
 
 ---
 
 ## 4. Architectural Decision Tree: Choosing Your Local Stack
 
-| Primary Engineering Requirement | Workload Constraints | Recommended Tooling | Rationale & Trade-Off Analysis |
-| :--- | :--- | :--- | :--- |
-| **Custom Kernel Modules, eBPF, or Systemd Init** | High host capacity (>16GB RAM, modern multi-core CPU) | **HashiCorp Vagrant** (VirtualBox / Libvirt) | Dedicated virtual machine provides complete kernel isolation, raw device simulation, and native `systemd` daemon supervision without hacky container wrappers. |
-| **Custom Kernel / Systemd on Constrained Laptops** | Host RAM < 8GB or underpowered thin-client hardware | **Cloud Workstations** (GitHub Codespaces / Gitpod) | Offloads heavy hypervisor CPU and RAM consumption entirely to cloud servers while exposing browser/VS Code SSH interfaces. |
-| **Sub-Second Boot & Microservice App Stacks** | Multi-container polyglot web/API apps sharing host kernel | **Docker Compose** | Process-level namespace isolation (`cgroups v2`) guarantees sub-second boot times and minimal memory footprint for fast iterative coding. |
-| **Strict Team IDE & Toolchain Standardization** | Polyglot development teams requiring identical VS Code configs | **Dev Containers** (`devcontainer.json`) | Enforces exact IDE extension parity, runtime compiler versions, and linter settings across local Docker or remote container runtimes. |
+| Primary Engineering Requirement                    | Workload Constraints                                           | Recommended Tooling                                 | Rationale & Trade-Off Analysis                                                                                                                                 |
+| :------------------------------------------------- | :------------------------------------------------------------- | :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Custom Kernel Modules, eBPF, or Systemd Init**| High host capacity (>16GB RAM, modern multi-core CPU)          |**HashiCorp Vagrant** (VirtualBox / Libvirt)        | Dedicated virtual machine provides complete kernel isolation, raw device simulation, and native `systemd` daemon supervision without hacky container wrappers. |
+| **Custom Kernel / Systemd on Constrained Laptops**| Host RAM < 8GB or underpowered thin-client hardware            |**Cloud Workstations** (GitHub Codespaces / Gitpod) | Offloads heavy hypervisor CPU and RAM consumption entirely to cloud servers while exposing browser/VS Code SSH interfaces.                                     |
+| **Sub-Second Boot & Microservice App Stacks**| Multi-container polyglot web/API apps sharing host kernel      |**Docker Compose**                                  | Process-level namespace isolation (`cgroups v2`) guarantees sub-second boot times and minimal memory footprint for fast iterative coding.                      |
+| **Strict Team IDE & Toolchain Standardization**| Polyglot development teams requiring identical VS Code configs |**Dev Containers** (`devcontainer.json`)            | Enforces exact IDE extension parity, runtime compiler versions, and linter settings across local Docker or remote container runtimes.                          |
 
 ---
 
@@ -375,12 +377,12 @@ Local and remote development environment tools are classified into four foundati
 
 Vagrant is compiled in Ruby. It acts as an orchestrator and state engine that translates declarative `Vagrantfile` directives into low-level hypervisor system calls and CLI invocations.
 
-| Subsystem Layer | Internal Component & Driver | Mechanism & Wire Operations | Low-Level Command / Syscall Pipeline |
-| :--- | :--- | :--- | :--- |
-| **1. Core Engine & State Machine** | **Ruby Interpreter & AST Evaluator** | Parses `Vagrantfile` configuration objects; manages state machine records in `.vagrant/machines/<name>/<provider>/id`. | Evaluates dependency order; maps hypervisor hardware UUIDs to project identifiers. |
-| **2. Provider Plugin Driver** | **`vagrant-virtualbox` / `vagrant-libvirt`** | Translates high-level declarative actions (`vagrant up`) into vendor-specific hypervisor commands. | `VBoxManage createvm --name "app" --register`<br>`VBoxManage modifyvm "app" --cpus 2 --memory 2048`<br>`VBoxManage storageattach "app" --type hdd --medium disk.vdi`<br>`VBoxManage startvm "app" --type headless` |
-| **3. Synced Folder Driver Protocol** | **`vboxsf` / `nfs` / `rsync` / `smb`** | Bridges host filesystem directories into guest mount namespaces over PCI bus or network protocols. | `vboxsf`: Kernel IOCTL calls over VirtualBox PCI device.<br>`NFS`: Spawns host `nfsd`; executes RPC v4 mounts inside guest.<br>`rsync`: Executes incremental delta file copy over SSH stream. |
-| **4. Communicator Engine** | **SSH / WinRM Client** | Establishes encrypted control channels across forwarded ports to bootstrap provisioning agents. | Initiates TCP handshake: `127.0.0.1:2222 -> guest:22`; securely uploads shell scripts to `/tmp/` and executes under `/bin/bash` with privilege escalation. |
+| Subsystem Layer                      | Internal Component & Driver                  | Mechanism & Wire Operations                                                                                            | Low-Level Command / Syscall Pipeline                                                                                                                                                                         |
+| :----------------------------------- | :------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Core Engine & State Machine**|**Ruby Interpreter & AST Evaluator**         | Parses `Vagrantfile` configuration objects; manages state machine records in `.vagrant/machines/<name>/<provider>/id`. | Evaluates dependency order; maps hypervisor hardware UUIDs to project identifiers.                                                                                                                           |
+| **2. Provider Plugin Driver**|**`vagrant-virtualbox` / `vagrant-libvirt`** | Translates high-level declarative actions (`vagrant up`) into vendor-specific hypervisor commands.                     | `VBoxManage createvm --name "app" --register<br>VBoxManage modifyvm "app" --cpus 2 --memory 2048<br>VBoxManage storageattach "app" --type hdd --medium disk.vdi<br>VBoxManage startvm "app" --type headless` |
+| **3. Synced Folder Driver Protocol**|**`vboxsf` / `nfs` / `rsync` / `smb`**       | Bridges host filesystem directories into guest mount namespaces over PCI bus or network protocols.                     | `vboxsf`: Kernel IOCTL calls over VirtualBox PCI device.<br>`NFS`: Spawns host `nfsd`; executes RPC v4 mounts inside guest.<br>`rsync`: Executes incremental delta file copy over SSH stream.                |
+| **4. Communicator Engine**|**SSH / WinRM Client**                       | Establishes encrypted control channels across forwarded ports to bootstrap provisioning agents.                        | Initiates TCP handshake: `127.0.0.1:2222 -> guest:22`; securely uploads shell scripts to `/tmp/` and executes under `/bin/bash` with privilege escalation.                                                   |
 
 ---
 
@@ -388,15 +390,15 @@ Vagrant is compiled in Ruby. It acts as an orchestrator and state engine that tr
 
 The filesystem bridge between host and guest is the primary bottleneck in virtualized development. Selecting the wrong driver can cause a 1,000% performance degradation.
 
-| Driver Type | Transport & Protocol Architecture | Throughput & Latency Profile | Architectural Trade-Offs & Constraints |
-| :--- | :--- | :--- | :--- |
-| **`vboxsf`** (Default) | VirtualBox Virtual PCI Shared Folder bus; kernel IOCTL interception | Low throughput; high latency under high `stat(2)` workloads (e.g., `node_modules`) | Zero host setup required; out-of-the-box support, but causes severe CPU wait locks on dense directory trees. |
-| **`NFS`** | Host `nfsd` daemon serving RPC v3/v4 over virtual private network interface | High throughput; low latency (~10x faster than `vboxsf`) | Requires host superuser privilege (`sudo` for `/etc/exports`) and static guest private IP; stale handles on host sleep. |
-| **`rsync`** | One-way incremental file transfer executed over SSH socket transport | Native Linux ext4 disk speed inside guest VM | Strict one-way synchronization (Host -> Guest only); changes generated inside guest are lost on subsequent syncs. |
-| **`SMB`** | Windows Server Message Block file sharing protocol over CIFS | Medium-high throughput on Windows host environments | Windows native protocol; requires host Windows local/domain credentials configured in environment or Vagrantfile. |
+| Driver Type            | Transport & Protocol Architecture                                           | Throughput & Latency Profile                                                       | Architectural Trade-Offs & Constraints                                                                                  |
+| :--------------------- | :-------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| **`vboxsf`** (Default) | VirtualBox Virtual PCI Shared Folder bus; kernel IOCTL interception         | Low throughput; high latency under high `stat(2)` workloads (e.g., `node_modules`) | Zero host setup required; out-of-the-box support, but causes severe CPU wait locks on dense directory trees.            |
+| **`NFS`**              | Host `nfsd` daemon serving RPC v3/v4 over virtual private network interface | High throughput; low latency (~10x faster than `vboxsf`)                           | Requires host superuser privilege (`sudo` for `/etc/exports`) and static guest private IP; stale handles on host sleep. |
+| **`rsync`**            | One-way incremental file transfer executed over SSH socket transport        | Native Linux ext4 disk speed inside guest VM                                       | Strict one-way synchronization (Host -> Guest only); changes generated inside guest are lost on subsequent syncs.       |
+| **`SMB`**              | Windows Server Message Block file sharing protocol over CIFS                | Medium-high throughput on Windows host environments                                | Windows native protocol; requires host Windows local/domain credentials configured in environment or Vagrantfile.       |
 
 ### High-Performance NFS Synced Folder Configuration:
-```ruby
+```ruby`
 config.vm.synced_folder ".", "/vagrant", 
   type: "nfs",
   nfs_version: 4,
@@ -410,14 +412,14 @@ config.vm.synced_folder ".", "/vagrant",
 
 Vagrant tracks machine state through a strictly sequenced finite-state automaton (FSM):
 
-| Origin State | Triggering Vagrant Command | Destination State | Hypervisor Action & Hardware Status |
-| :--- | :--- | :--- | :--- |
-| **`not_created`** | `vagrant up` | **`poweroff`** | Downloads base box; clones disk image; assigns MAC addresses; registers VM with hypervisor. |
-| **`poweroff`** | `vagrant up` / provider boot | **`running`** | Launches hypervisor process (`VBoxHeadless`/`qemu-system`); boots guest kernel; waits for SSH socket handshake. |
-| **`running`** | `vagrant suspend` | **`saved`** | Dumps guest RAM state to disk (`.sav`); pauses hypervisor execution without tearing down NICs. |
-| **`saved`** | `vagrant resume` / `vagrant up` | **`running`** | Reads saved RAM image back into host memory; resumes guest CPU scheduling instantly (<2s). |
-| **`running`** | `vagrant halt` | **`poweroff`** | Sends ACPI shutdown signal over guest bus; gracefully unmounts filesystems and halts kernel. |
-| **`running` / `poweroff`** | `vagrant destroy -f` | **`destroyed`** | Unregisters VM from hypervisor database; deletes differencing VDI/VMDK disks and cleans state directory. |
+| Origin State               | Triggering Vagrant Command      | Destination State | Hypervisor Action & Hardware Status                                                                             |
+| :------------------------- | :------------------------------ | :---------------- | :-------------------------------------------------------------------------------------------------------------- |
+| **`not_created`**| `vagrant up`                    |**`poweroff`**    | Downloads base box; clones disk image; assigns MAC addresses; registers VM with hypervisor.                     |
+| **`poweroff`**| `vagrant up` / provider boot    |**`running`**     | Launches hypervisor process (`VBoxHeadless`/`qemu-system`); boots guest kernel; waits for SSH socket handshake. |
+| **`running`**| `vagrant suspend`               |**`saved`**       | Dumps guest RAM state to disk (`.sav`); pauses hypervisor execution without tearing down NICs.                  |
+| **`saved`**| `vagrant resume` / `vagrant up` |**`running`**     | Reads saved RAM image back into host memory; resumes guest CPU scheduling instantly (<2s).                      |
+| **`running`**| `vagrant halt`                  |**`poweroff`**    | Sends ACPI shutdown signal over guest bus; gracefully unmounts filesystems and halts kernel.                    |
+| **`running` / `poweroff`**| `vagrant destroy -f`            |**`destroyed`**   | Unregisters VM from hypervisor database; deletes differencing VDI/VMDK disks and cleans state directory.        |
 
 ### Filesystem Storage Locations:
 1. **Global Cache (`~/.vagrant.d/`)**:
@@ -437,14 +439,14 @@ Vagrant tracks machine state through a strictly sequenced finite-state automaton
 A software team develops a large polyglot monorepo (Frontend Vite, Backend Go, Database PostgreSQL). When using default VirtualBox shared folders, `npm install` takes 14 minutes due to millions of file `stat()` calls over the `vboxsf` driver. File modification events (`inotify`) do not propagate from the macOS host into the Linux guest, breaking Hot Module Replacement (HMR).
 
 ### Architecture Flow:
-| Pipeline Stage | Active Subsystem & Component | Data Path & Transport Protocol | Operational Outcome |
-| :--- | :--- | :--- | :--- |
-| **1. Host Code Authoring** | Host Workstation (macOS / Linux / Windows) | Source editor writes to local project root | Code modifications land immediately on host NVMe disk storage. |
-| **2. NFS Storage Bridge** | Host `nfsd` Kernel RPC Service | RPC v4 over Host-Only private subnet (`192.168.56.10`) | Delivers 15x faster read/write throughput than `vboxsf`; eliminates `stat(2)` lockups during builds. |
-| **3. Event Notification Bridge** | `vagrant-fsnotify` Daemon | Host FSEvents / ReadDirectoryChangesW -> TCP socket | Relays file change events across hypervisor boundary to trigger Vite / Webpack Hot Module Replacement (HMR). |
+| Pipeline Stage                   | Active Subsystem & Component               | Data Path & Transport Protocol                         | Operational Outcome                                                                                          |
+| :------------------------------- | :----------------------------------------- | :----------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
+| **1. Host Code Authoring**       | Host Workstation (macOS / Linux / Windows) | Source editor writes to local project root             | Code modifications land immediately on host NVMe disk storage.                                               |
+| **2. NFS Storage Bridge**        | Host `nfsd` Kernel RPC Service             | RPC v4 over Host-Only private subnet (`192.168.56.10`) | Delivers 15x faster read/write throughput than `vboxsf`; eliminates `stat(2)` lockups during builds.         |
+| **3. Event Notification Bridge** | `vagrant-fsnotify` Daemon                  | Host FSEvents / ReadDirectoryChangesW -> TCP socket    | Relays file change events across hypervisor boundary to trigger Vite / Webpack Hot Module Replacement (HMR). |
 
 ### Production Implementation (`Vagrantfile`):
-```ruby
+```ruby`
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 # ==============================================================================
@@ -493,14 +495,14 @@ end
 Platform engineers need to test Kubernetes Operators, Helm charts, and custom admission webhooks locally before pushing to production EKS/GKE clusters. Running Minikube lacks multi-node network simulation, while cloud sandboxes incur significant cloud billing costs.
 
 ### Architecture Flow:
-| Cluster Node Role | Hostname & Private Subnet IP | Hardware Allocation | Responsibilities & Network Overlay |
-| :--- | :--- | :--- | :--- |
-| **Control Plane Node** | `k3s-master` (192.168.56.101) | 2 vCPUs, 3072 MB RAM | Executes K3s control plane, API Server, SQLite datastore; exports `kubeconfig` to host. |
-| **Worker Node 1** | `k3s-worker-1` (192.168.56.102) | 2 vCPUs, 2048 MB RAM | Executes container workloads; connects to API server via node token over Flannel CNI VxLAN. |
-| **Worker Node 2** | `k3s-worker-2` (192.168.56.103) | 2 vCPUs, 2048 MB RAM | Executes stateful sets and pods; cross-node packet routing encapsulated over `eth1` private interface. |
+| Cluster Node Role      | Hostname & Private Subnet IP    | Hardware Allocation  | Responsibilities & Network Overlay                                                                     |
+| :--------------------- | :------------------------------ | :------------------- | :----------------------------------------------------------------------------------------------------- |
+| **Control Plane Node** | `k3s-master` (192.168.56.101)   | 2 vCPUs, 3072 MB RAM | Executes K3s control plane, API Server, SQLite datastore; exports `kubeconfig` to host.                |
+| **Worker Node 1**      | `k3s-worker-1` (192.168.56.102) | 2 vCPUs, 2048 MB RAM | Executes container workloads; connects to API server via node token over Flannel CNI VxLAN.            |
+| **Worker Node 2**      | `k3s-worker-2` (192.168.56.103) | 2 vCPUs, 2048 MB RAM | Executes stateful sets and pods; cross-node packet routing encapsulated over `eth1` private interface. |
 
 ### Production Implementation (`Vagrantfile`):
-```ruby
+```ruby`
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 # ==============================================================================
@@ -528,7 +530,7 @@ Vagrant.configure("2") do |config|
       set -euo pipefail
       echo ">>> Installing K3s Control Plane..."
       curl -sfL https://get.k3s.io | K3S_TOKEN="#{K3S_TOKEN}" INSTALL_K3S_EXEC="--node-ip=192.168.56.101 --flannel-iface=eth1 --tls-san=192.168.56.101" sh -
-      
+
       # Copy kubeconfig to synced folder so host kubectl can manage cluster
       mkdir -p /vagrant/.kube
       sudo cp /etc/rancher/k3s/k3s.yaml /vagrant/.kube/config
@@ -570,16 +572,16 @@ An infrastructure team manages 5,000 bare-metal and cloud servers using Ansible.
 
 ### Architecture Flow:
 
-| Pipeline Step | Execution Location | Tooling / Runtime | Step Description & Validation Target |
-| :--- | :--- | :--- | :--- |
-| **1. Workstation Trigger** | Host Developer Terminal | Vagrant CLI (`vagrant up`) | Parses `Vagrantfile`; provisions Rocky Linux 9 VM on private subnet `192.168.56.50`. |
-| **2. Bootstrap Agent** | Guest VM In-Memory | Python 3 / `pip` / `dnf` | Automatically installs Ansible runtime inside guest VM; eliminates host Python dependency. |
-| **3. Playbook Execution** | Guest VM Localhost | `ansible_local` Provisioner | Executes `ansible/playbooks/site.yml` locally against `127.0.0.1` using POSIX local connection plugin. |
-| **4. Hardening Validation** | Guest VM Security Kernel | CIS Benchmark & SELinux | Enforces strict SELinux policies, firewall rules, and zero-drift OS baseline security compliance. |
+| Pipeline Step               | Execution Location       | Tooling / Runtime           | Step Description & Validation Target                                                                   |
+| :-------------------------- | :----------------------- | :-------------------------- | :----------------------------------------------------------------------------------------------------- |
+| **1. Workstation Trigger**  | Host Developer Terminal  | Vagrant CLI (`vagrant up`)  | Parses `Vagrantfile`; provisions Rocky Linux 9 VM on private subnet `192.168.56.50`.                   |
+| **2. Bootstrap Agent**      | Guest VM In-Memory       | Python 3 / `pip` / `dnf`    | Automatically installs Ansible runtime inside guest VM; eliminates host Python dependency.             |
+| **3. Playbook Execution**   | Guest VM Localhost       | `ansible_local` Provisioner | Executes `ansible/playbooks/site.yml` locally against `127.0.0.1` using POSIX local connection plugin. |
+| **4. Hardening Validation** | Guest VM Security Kernel | CIS Benchmark & SELinux     | Enforces strict SELinux policies, firewall rules, and zero-drift OS baseline security compliance.      |
 
 
 ### Production Implementation (`Vagrantfile`):
-```ruby
+```ruby`
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 # ==============================================================================
@@ -622,17 +624,17 @@ Running `apt-get update`, compiling software, and installing dependencies during
 
 ### Architecture Flow:
 
-| Pipeline Phase | Automation Subsystem | Actions & Operations Executed | Output Artifact & Milestone |
-| :--- | :--- | :--- | :--- |
-| **1. CI Trigger** | GitHub Actions / GitLab CI | Detects merge to `main` in `infra-boxes` repository; allocates bare-metal hypervisor runner. | Triggers `packer build -color=false .` execution context. |
-| **2. OS Installation** | Packer Build Engine | Streams official Ubuntu ISO; executes headless unattended `autoinstall` seed via virtual CD-ROM. | Base OS installation boots directly into raw virtual disk image. |
-| **3. Machine Hardening** | Shell & Ansible Provisioners | Compiles DKMS guest additions; installs standard Vagrant insecure SSH key; applies CIS security baseline. | Clean user space configured with zero password sudo privileges. |
-| **4. Disk Zeroing** | POSIX `dd` File Zeroing | Executes `dd if=/dev/zero of=/EMPTY bs=1M`; unlinks `/EMPTY` to overwrite deleted blocks with zeros. | Maximizes gzip compression efficiency during export. |
-| **5. Registry Publishing** | Post-Processor Engine | Compresses disk image into `.box` tarball; uploads to Vagrant Cloud or internal private S3 registry. | Production `golden-box.box` available for sub-10-second `vagrant up`. |
+| Pipeline Phase             | Automation Subsystem         | Actions & Operations Executed                                                                             | Output Artifact & Milestone                                           |
+| :------------------------- | :--------------------------- | :-------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| **1. CI Trigger**          | GitHub Actions / GitLab CI   | Detects merge to `main` in `infra-boxes` repository; allocates bare-metal hypervisor runner.              | Triggers `packer build -color=false .` execution context.             |
+| **2. OS Installation**     | Packer Build Engine          | Streams official Ubuntu ISO; executes headless unattended `autoinstall` seed via virtual CD-ROM.          | Base OS installation boots directly into raw virtual disk image.      |
+| **3. Machine Hardening**   | Shell & Ansible Provisioners | Compiles DKMS guest additions; installs standard Vagrant insecure SSH key; applies CIS security baseline. | Clean user space configured with zero password sudo privileges.       |
+| **4. Disk Zeroing**        | POSIX `dd` File Zeroing      | Executes `dd if=/dev/zero of=/EMPTY bs=1M`; unlinks `/EMPTY` to overwrite deleted blocks with zeros.      | Maximizes gzip compression efficiency during export.                  |
+| **5. Registry Publishing** | Post-Processor Engine        | Compresses disk image into `.box` tarball; uploads to Vagrant Cloud or internal private S3 registry.      | Production `golden-box.box` available for sub-10-second `vagrant up`. |
 
 
 ### Production Packer HCL Template (`ubuntu2204.pkr.hcl`):
-```hcl
+```hcl`
 # ==============================================================================
 # Blueprint 4: Automated Golden Box Construction with Packer
 # ==============================================================================
@@ -690,7 +692,7 @@ build {
 An open-source project has contributors developing across Windows (VirtualBox), macOS ARM64 (VMware Desktop), and Linux bare-metal workstations (KVM/Libvirt). The `Vagrantfile` must dynamically detect the host operating system and hypervisor, automatically adjusting CPU, memory, network interfaces, and architecture without requiring contributors to edit the configuration file.
 
 ### Production Implementation (`Vagrantfile`):
-```ruby
+```ruby`
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 # ==============================================================================
@@ -742,7 +744,7 @@ end
 ## Incident 1: The Infinite SSH Connection Timeout Lockup
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text
+```text`
 [P2-HIGH] [Developer Workstation Freeze]
 Command: vagrant up
 Hanging Output:
@@ -757,7 +759,7 @@ the configured ("config.vm.boot_timeout" value) time limit.
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash
+```bash`
 # Inspecting raw debug logs via VAGRANT_LOG=debug:
 DEBUG ssh: Checking key permissions: /Users/dev/.vagrant.d/insecure_private_key
 DEBUG ssh: Re-trying SSH connection in 5 seconds...
@@ -778,27 +780,27 @@ The developer upgraded their macOS host operating system. The VirtualBox hypervi
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   1. Kill the hung process and force power down:
-     ```bash
+     ```bash`
      vagrant halt --force
      ```
-  2. Open macOS System Preferences $\rightarrow$ Security & Privacy and click **Allow** on Oracle Corporation kernel extensions.
-  3. Reboot the host machine.
+  1. Open macOS System Preferences $\rightarrow$ Security & Privacy and click **Allow** on Oracle Corporation kernel extensions.
+  2. Reboot the host machine.
 - **Permanent Architectural Fix**:
   1. Add a headless timeout fail-fast and GUI flag to `Vagrantfile` for fast troubleshooting:
-     ```ruby
+     ```ruby`
      config.vm.boot_timeout = 120
      config.vm.provider "virtualbox" do |vb|
        vb.gui = false # Toggle to true during kernel triage
      end
      ```
-  2. Migrate developers on modern macOS (Apple Silicon M1/M2/M3) to **QEMU/KVM via `vagrant-qemu`** or **OrbStack/Docker**, because VirtualBox does not natively support nested hardware virtualization on ARM64.
+  1. Migrate developers on modern macOS (Apple Silicon M1/M2/M3) to **QEMU/KVM via `vagrant-qemu`**or**OrbStack/Docker**, because VirtualBox does not natively support nested hardware virtualization on ARM64.
 
 ---
 
 ## Incident 2: VirtualBox Guest Additions Kernel Mismatch (Mount Failure)
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text
+```text`
 [P2-HIGH] [Developer Onboarding Blocker]
 Command: vagrant up
 Failure Output:
@@ -809,7 +811,7 @@ can be found in the system library: /sbin/mount.vboxsf
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash
+```bash`
 # Executing manual mount inside guest via vagrant ssh:
 sudo mount -t vboxsf -o uid=1000,gid=1000 vagrant /vagrant
 mount: /vagrant: wrong fs type, bad option, bad superblock on vagrant, missing codepage or helper program, or other error.
@@ -821,13 +823,13 @@ vboxguest: version mismatch: kernel driver version 6.1.38 does not match host Vi
 ```
 
 ### 3. Deep Root Cause Analysis (RCA)
-The host computer had VirtualBox **7.0.14** installed. However, the base box (`ubuntu/jammy64`) was compiled months prior with VirtualBox Guest Additions **6.1.38**. Furthermore, during an earlier provisioning step, an engineer ran `apt-get upgrade -y`, which updated the guest Linux kernel from `5.15.0-80-generic` to `5.15.0-105-generic`.
+The host computer had VirtualBox **7.0.14**installed. However, the base box (`ubuntu/jammy64`) was compiled months prior with VirtualBox Guest Additions**6.1.38**. Furthermore, during an earlier provisioning step, an engineer ran `apt-get upgrade -y`, which updated the guest Linux kernel from `5.15.0-80-generic` to `5.15.0-105-generic`.
 Because DKMS (Dynamic Kernel Module Support) failed to recompile the `vboxsf.ko` kernel module against the newly installed kernel headers, the filesystem driver was completely missing from `/lib/modules/$(uname -r)/`, causing all synced folder mounts to crash.
 
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   Install the `vagrant-vbguest` plugin on the host:
-  ```bash
+  ```bash`
   vagrant plugin install vagrant-vbguest
   vagrant vbguest --do install
   vagrant reload
@@ -835,17 +837,17 @@ Because DKMS (Dynamic Kernel Module Support) failed to recompile the `vboxsf.ko`
   The plugin automatically detects version mismatches, downloads the matching Guest Additions ISO from Oracle servers, and compiles the kernel modules inside the guest.
 - **Permanent Architectural Fix**:
   1. Pin guest kernel packages to prevent automated kernel updates from breaking DKMS:
-     ```bash
+     ```bash`
      sudo apt-mark hold linux-image-generic linux-headers-generic
      ```
-  2. Migrate high-throughput projects from the brittle `vboxsf` driver to **NFS** or **rsync** synced folders, eliminating the dependency on VirtualBox kernel modules entirely.
+  1. Migrate high-throughput projects from the brittle `vboxsf` driver to **NFS**or**rsync** synced folders, eliminating the dependency on VirtualBox kernel modules entirely.
 
 ---
 
 ## Incident 3: Stale NFS File Handles & Host Sleep Deadlocks
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text
+```text`
 [P2-HIGH] [Developer Workflow Stoppage]
 Symptom: Developer closes laptop lid, commutes home, and reopens laptop.
 Result: Terminal freezes completely when typing `ls /vagrant` inside the VM.
@@ -854,7 +856,7 @@ Kernel Error: nfs: server 192.168.56.1 not responding, still trying
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash
+```bash`
 # Inside Guest VM:
 ps aux | grep D
 vagrant  8912  0.0  0.1  12412  2104 ?  D  14:02  0:00 ls /workspace
@@ -873,13 +875,13 @@ The guest kernel attempted to query the old NFS file handle using the cached epo
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   Forcefully unmount the stale NFS mount inside the guest:
-  ```bash
+  ```bash`
   sudo umount -f -l /vagrant
   vagrant reload
   ```
 - **Permanent Architectural Fix**:
   Configure the NFS mount with **soft timeouts**, explicit protocol versioning, and fast reconnection parameters in the `Vagrantfile`:
-  ```ruby
+  ```ruby`
   config.vm.synced_folder ".", "/vagrant",
     type: "nfs",
     nfs_version: 4,
@@ -892,7 +894,7 @@ The guest kernel attempted to query the old NFS file handle using the cached epo
 ## Incident 4: Port Forwarding Socket Collision & Auto-Correction Surprises
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text
+```text`
 [P2-HIGH] [Integration Test Failure]
 Pipeline: Automated Local Test Runner
 Failure: Automated selenium tests connecting to http://localhost:8080 receive HTTP 502 Bad Gateway
@@ -900,7 +902,7 @@ or connect to a completely different developer's local Jenkins instance!
 ```
 
 ### 2. Log Traces & Failure Forensics
-```text
+```text`
 # Vagrant Boot Log:
 ==> web: Forwarding ports...
     web: 80 (guest) => 8080 (host) (adapter 1)
@@ -916,7 +918,7 @@ java    12891 developer   45u  IPv6 0x89123      0t0  TCP *:8080 (LISTEN)
 
 ### 3. Deep Root Cause Analysis (RCA)
 The `Vagrantfile` was configured with `auto_correct: true`:
-```ruby
+```ruby`
 config.vm.network "forwarded_port", guest: 80, host: 8080, auto_correct: true
 ```
 When `vagrant up` executed, Vagrant detected that host port 8080 was already occupied by an unrelated Java process. Rather than aborting, Vagrant silently re-mapped the guest’s port 80 to host port **2200**.
@@ -925,26 +927,26 @@ The developer’s automated test suite continued sending HTTP requests to `http:
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   1. Identify and kill the rogue host process:
-     ```bash
+     ```bash`
      kill -9 12891
      ```
-  2. Reload the Vagrant machine:
-     ```bash
+  1. Reload the Vagrant machine:
+     ```bash`
      vagrant reload
      ```
 - **Permanent Architectural Fix**:
   1. **Disable Auto-Correct in Automated Pipelines**: Set `auto_correct: false` so that builds fail fast with a clear, actionable port conflict error instead of silently re-routing traffic:
-     ```ruby
+     ```ruby`
      config.vm.network "forwarded_port", guest: 80, host: 8080, auto_correct: false
      ```
-  2. **Switch to Private Host-Only Networking**: Eliminate host port forwarding entirely. Assign a dedicated static private IP (e.g., `192.168.56.10`). Developers access `http://192.168.56.10:80` directly, which has zero possibility of colliding with host localhost ports.
+  1. **Switch to Private Host-Only Networking**: Eliminate host port forwarding entirely. Assign a dedicated static private IP (e.g., `192.168.56.10`). Developers access `http://192.168.56.10:80` directly, which has zero possibility of colliding with host localhost ports.
 
 ---
 
 ## Incident 5: Zombie Hypervisor State Desynchronization
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text
+```text`
 [P2-HIGH] [Vagrant CLI Crash]
 Command: vagrant up
 Error Output:
@@ -954,7 +956,7 @@ and try again.
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash
+```bash`
 # Checking Vagrant's local state catalog:
 vagrant status
 Current machine state: not_created
@@ -975,19 +977,19 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   1. Unregister and destroy the orphaned VM directly via hypervisor CLI:
-     ```bash
+     ```bash`
      VBoxManage controlvm "enterprise-web-node" poweroff
      VBoxManage unregistervm "enterprise-web-node" --delete
      ```
-  2. Re-run `vagrant up`.
+  1. Re-run `vagrant up`.
 - **Permanent Architectural Fix**:
   1. **Re-link the State File**: If you do not want to delete the VM disk, extract the UUID from `VBoxManage list vms` and re-populate the state file:
-     ```bash
+     ```bash`
      mkdir -p .vagrant/machines/web/virtualbox
      echo -n "a1b2c3d4-e5f6-7890-1234-56789abcdef0" > .vagrant/machines/web/virtualbox/id
      ```
      Vagrant immediately re-links to the existing VM.
-  2. Add `.vagrant/` to global gitignore (`~/.gitignore_global`) to protect it from accidental deletion.
+  1. Add `.vagrant/` to global gitignore (`~/.gitignore_global`) to protect it from accidental deletion.
 
 ---
 
@@ -1016,7 +1018,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   1. If run multiple times (`vagrant provision`), it repeatedly checks network repositories, slowing down execution.
   2. If the network drops midway, it leaves locked dpkg databases (`/var/lib/dpkg/lock-frontend`).
   **Production-Grade Implementation**:
-  ```bash
+  ```bash`
   set -euo pipefail
   export DEBIAN_FRONTEND=noninteractive
   if ! command -v nginx >/dev/null 2>&1; then
@@ -1037,7 +1039,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Virtual filesystem mount options, POSIX user mapping, and permissions translation.
 - **Standout Technical Answer**:
   The underlying hypervisor filesystem drivers (`vboxsf`, `smb`) do not map raw numerical Linux UIDs to host UIDs directly across OS boundaries. Instead, Vagrant passes mount flags during the guest mount system call:
-  ```ruby
+  ```ruby`
   config.vm.synced_folder ".", "/var/www", 
     owner: "www-data", 
     group: "www-data", 
@@ -1083,7 +1085,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Shell execution environments, variable scoping, and the `env` parameter.
 - **Standout Technical Answer**:
   Use the `env` option on the shell provisioner block:
-  ```ruby
+  ```ruby`
   config.vm.provision "shell",
     env: { "DATABASE_URL" => ENV["HOST_DB_URL"] || "postgres://localhost/dev" },
     inline: "echo $DATABASE_URL > /etc/app_env"
@@ -1110,7 +1112,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Security hardening, performance optimization, and directory isolation.
 - **Standout Technical Answer**:
   Disable the default synced folder using:
-  ```ruby
+  ```ruby`
   config.vm.synced_folder ".", "/vagrant", disabled: true
   ```
   **Reasons**:
@@ -1145,14 +1147,14 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   4. Network packets travel purely through host kernel memory buffers without ever touching a physical network card or physical router, providing a secure, air-gapped subnet between host and guest.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "Can a VM on a Host-Only network access the public internet by default?"
-  - *Winning Answer*: Not through the Host-Only adapter. However, Vagrant automatically creates **Adapter 1 as a NAT interface** to provide outbound internet access, while assigning the Host-Only network to **Adapter 2** for host-guest communication.
+  - *Winning Answer*: Not through the Host-Only adapter. However, Vagrant automatically creates **Adapter 1 as a NAT interface**to provide outbound internet access, while assigning the Host-Only network to**Adapter 2** for host-guest communication.
 
 ### Scenario 12: Packaging an Existing VM into a Custom Box
 - **Question**: How do you capture an actively running, customized Vagrant VM and export it as a shareable `.box` file?
 - **Interviewer Evaluates**: Box packaging mechanics and image distribution.
 - **Standout Technical Answer**:
   Execute the package command:
-  ```bash
+  ```bash`
   vagrant package --output my-custom-box.box
   ```
   Vagrant gracefully shuts down the VM, exports the virtual hard disk (`.vmdk`/`.vdi`), compresses it with tar/gzip, extracts the MAC address rules, injects default metadata, and generates a portable `my-custom-box.box` archive ready for distribution or addition via `vagrant box add`.
@@ -1178,7 +1180,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   Use the popular open-source plugin **`vagrant-hostmanager`**:
   1. Install plugin: `vagrant plugin install vagrant-hostmanager`.
   2. In `Vagrantfile`:
-     ```ruby
+     ```ruby`
      config.hostmanager.enabled = true
      config.hostmanager.manage_host = true
      config.hostmanager.manage_guest = true
@@ -1193,7 +1195,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Non-interactive SSH execution, exit code bubbling, and scripting automation.
 - **Standout Technical Answer**:
   Use the `-c` flag:
-  ```bash
+  ```bash`
   OUTPUT=$(vagrant ssh web -c "systemctl is-active nginx")
   EXIT_CODE=$?
   ```
@@ -1206,7 +1208,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Question**: Under what specific architectural circumstances must you run `vagrant reload` instead of simply restarting a daemon inside the guest?
 - **Interviewer Evaluates**: Hardware specification changes, network reconfiguration, and hypervisor state updates.
 - **Standout Technical Answer**:
-  Restarting a guest daemon (`systemctl restart app`) only re-evaluates the guest OS user space. You **must** execute `vagrant reload` when you modify the underlying **hypervisor hardware or network definition** in the `Vagrantfile`:
+  Restarting a guest daemon (`systemctl restart app`) only re-evaluates the guest OS user space. You **must**execute `vagrant reload` when you modify the underlying**hypervisor hardware or network definition** in the `Vagrantfile`:
   1. Changing CPU core count (`vb.cpus`) or RAM (`vb.memory`).
   2. Adding or modifying forwarded ports (`forwarded_port`).
   3. Adding a new private or bridged network adapter.
@@ -1238,11 +1240,11 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   - **Enterprise Hardening**:
     1. **Private Internal Box Registry**: Host `.box` images in an enterprise artifact repository (Artifactory, Nexus, or private S3 buckets) with strict TLS authentication.
     2. **Cryptographic Checksum Verification**: Mandate SHA-256 hash checks in the `Vagrantfile`:
-       ```ruby
+       ```ruby`
        config.vm.box_download_checksum = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
        config.vm.box_download_checksum_type = "sha256"
        ```
-    3. **Automated Packer Pipelines**: Never consume community boxes. Build all golden boxes internally from verified vendor ISOs via HashiCorp Packer.
+    1. **Automated Packer Pipelines**: Never consume community boxes. Build all golden boxes internally from verified vendor ISOs via HashiCorp Packer.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "Where does Vagrant cache downloaded `.box` files on the host?"
   - *Winning Answer*: In `~/.vagrant.d/boxes/`. If a malicious file is injected into that cache directory, Vagrant will instantiate instances from it without re-downloading.
@@ -1253,14 +1255,14 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   - **The Architectural Limitation**: `type: "rsync"` is strictly **one-way (Host $\rightarrow$ Guest)**. It triggers once during `vagrant up` or `vagrant provision`. Any files created or modified *inside* the guest are never written back to the host and will be overwritten on the next sync.
   - **Continuous File Watching**: Run the background watcher daemon:
-    ```bash
+    ```bash`
     vagrant rsync-auto
     ```
     It binds to the host OS filesystem event stream (FSEvents on macOS, Inotify on Linux, ReadDirectoryChangesW on Windows). When a file changes on the host, it executes an incremental delta transfer over SSH in sub-seconds.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "How do you exclude `node_modules` or `.git` from being wiped out by `rsync-auto`?"
-  - *Winning Answer*: Declare `rsync__exclude`:
-    ```ruby
+  - *Winning Answer*: Declare `rsync__exclude`:__
+    ```ruby`
     config.vm.synced_folder ".", "/vagrant", type: "rsync",
       rsync__exclude: [".git/", "node_modules/", "dist/"]
     ```
@@ -1272,7 +1274,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   In VirtualBox, you can create a **Multi-Attach / Shareable Virtual Hard Disk**:
   1. In a pre-boot provisioner, run `VBoxManage createmedium disk --filename shared.vdi --size 10240 --type shareable`.
   2. In the `Vagrantfile`, loop through all three VM definitions and attach the same medium to each VM's SCSI controller:
-     ```ruby
+     ```ruby`
      (1..3).each do |i|
        config.vm.define "node-#{i}" do |node|
          node.vm.provider "virtualbox" do |vb|
@@ -1281,7 +1283,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
        end
      end
      ```
-  3. Inside the guest OS, format the device with a cluster-aware filesystem (e.g., GFS2 or OCFS2) with distributed lock managers to prevent filesystem corruption.
+  1. Inside the guest OS, format the device with a cluster-aware filesystem (e.g., GFS2 or OCFS2) with distributed lock managers to prevent filesystem corruption.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "What happens if you mount a standard ext4 filesystem simultaneously on all three nodes on a shareable disk?"
   - *Winning Answer*: Immediate catastrophic filesystem corruption. Ext4 assumes it is the sole arbiter of disk block allocation and buffer caches; concurrent asynchronous writes corrupt inode tables instantly.
@@ -1293,10 +1295,10 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   Instead of installing Docker Desktop on corporate developer laptops (which incurs expensive licensing fees and corporate security restrictions), Vagrant is deployed with a minimal Linux VM acting as a **headless Docker host**.
   1. The `Vagrantfile` provisions a Linux VM with Docker and Docker Compose installed.
   2. Developers run their applications using the `docker_compose` provisioner:
-     ```ruby
+     ```ruby`
      config.vm.provision :docker_compose, yml: "/vagrant/docker-compose.yml"
      ```
-  3. This provides a free, corporate-compliant Docker engine running inside an isolated Linux VM with zero software installed on the host OS.
+  1. This provides a free, corporate-compliant Docker engine running inside an isolated Linux VM with zero software installed on the host OS.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "How do developers connect their host Docker CLI to the Docker daemon inside the Vagrant VM?"
   - *Winning Answer*: Export `DOCKER_HOST=tcp://192.168.56.10:2375` on the host machine, pointing to the Vagrant private IP.
@@ -1307,7 +1309,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   - **The Cause**: Modern frontend bundlers set up Linux `inotify` watchers on every directory and file in `node_modules` to support live reloading. The default Linux kernel limit (`fs.inotify.max_user_watches`) is typically 8,192. A standard enterprise React/Angular project contains over 50,000 files, immediately exhausting the inotify table.
   - **The Fix**: Increase kernel inotify watcher limits in the provisioner script:
-    ```bash
+    ```bash`
     echo "fs.inotify.max_user_watches=524288" | sudo tee -a /etc/sysctl.d/99-inotify.conf
     sudo sysctl --system
     ```
@@ -1340,9 +1342,9 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Question**: How do you implement continuous integration tests to verify that your team's `Vagrantfile` provisions cleanly without errors?
 - **Interviewer Evaluates**: Infrastructure testing frameworks, Test Kitchen, and CI automation.
 - **Standout Technical Answer**:
-  Use **Test Kitchen** with the `kitchen-vagrant` driver and **InSpec**:
+  Use **Test Kitchen**with the `kitchen-vagrant` driver and**InSpec**:
   1. Configure `.kitchen.yml`:
-     ```yaml
+     ```yaml`
      driver:
        name: vagrant
      platforms:
@@ -1352,8 +1354,8 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
          verifier:
            name: inspec
      ```
-  2. Define InSpec compliance tests (`test/integration/default/server_spec.rb`):
-     ```ruby
+  1. Define InSpec compliance tests (`test/integration/default/server_spec.rb`):
+     ```ruby`
      describe service('nginx') do
        it { should be_running }
        it { should be_enabled }
@@ -1362,7 +1364,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
        it { should be_listening }
      end
      ```
-  3. In your CI runner, execute `kitchen test`. Kitchen spins up the Vagrant VM, executes the provisioners, validates the InSpec assertions, and automatically destroys the VM upon completion.
+  1. In your CI runner, execute `kitchen test`. Kitchen spins up the Vagrant VM, executes the provisioners, validates the InSpec assertions, and automatically destroys the VM upon completion.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "Can you run Test Kitchen with Vagrant inside an AWS EC2 CI instance?"
   - *Winning Answer*: Only if using an EC2 **Bare Metal instance** (e.g., `c5.metal`) or instances supporting nested virtualization; standard EC2 virtual machines cannot run hardware hypervisors inside them.
@@ -1372,7 +1374,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Ruby loops in DSL, data-driven configuration, and multi-node syntax.
 - **Standout Technical Answer**:
   Iterate over an array of configuration hashes in Ruby:
-  ```ruby
+  ```ruby`
   PLATFORMS = [
     { name: "ubuntu", box: "ubuntu/jammy64", ip: "192.168.56.11" },
     { name: "debian", box: "debian/bullseye64", ip: "192.168.56.12" },
@@ -1401,14 +1403,14 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   Vagrant uses the **Windows Remote Management (WinRM)** protocol:
   1. Configure communicator: `config.vm.communicator = "winrm"`.
   2. Set default Windows credentials:
-     ```ruby
+     ```ruby`
      config.winrm.username = "vagrant"
      config.winrm.password = "vagrant"
      config.winrm.timeout = 1800 # 30 minutes for slow Windows updates
      ```
-  3. Base Windows boxes must have WinRM pre-configured to listen on HTTP port 5985 or HTTPS port 5986 with basic authentication enabled.
-  4. Provisioners run via **PowerShell**:
-     ```ruby
+  1. Base Windows boxes must have WinRM pre-configured to listen on HTTP port 5985 or HTTPS port 5986 with basic authentication enabled.
+  2. Provisioners run via **PowerShell**:
+     ```ruby`
      config.vm.provision "shell", path: "setup.ps1"
      ```
 - **Follow-Up Trap & Winning Answer**:
@@ -1420,7 +1422,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: 12-factor configuration, security boundaries, and Ruby gem integration.
 - **Standout Technical Answer**:
   Integrate the `dotenv` Ruby gem or native file parsing at the top of the `Vagrantfile`:
-  ```ruby
+  ```ruby`
   # Load local .env file if present
   if File.exist?(".env")
     File.readlines(".env").each do |line|
@@ -1436,7 +1438,8 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   Developers create a local, uncommitted `.env` file (which is added to `.gitignore`), ensuring no sensitive credentials leak into Git.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "What happens if `.env` is missing on a junior developer's machine?"
-  - *Winning Answer*: Use fallback defaults (`ENV['SECRET_API_KEY'] || 'default-dev-key'`) or raise a clear human-readable error: `raise 'Please create a .env file from .env.example' unless File.exist?('.env')`.
+| - *Winning Answer*: Use fallback defaults (`ENV['SECRET_API_KEY']` |     | 'default-dev-key'`) or raise a clear human-readable error: `raise 'Please create a .env file from .env.example' unless File.exist?('.env')`.` |
+| --- | --- | --- |
 
 ### Scenario 29: Vagrant Share (Ngrok Tunneling Protocol)
 - **Question**: What was `vagrant share`, and what is the modern architectural alternative to expose a local Vagrant VM to an external client?
@@ -1445,10 +1448,10 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   `vagrant share` was a legacy HashiCorp service that established an automated reverse SSH tunnel from the guest VM to HashiCorp servers, providing a public URL for external testing. It has been deprecated.
   **Modern Architectural Alternatives**:
   1. **Ngrok / Cloudflare Tunnels**: Run the `cloudflared` or `ngrok` daemon inside the guest or on the host mapped to the forwarded port:
-     ```bash
+     ```bash`
      ngrok http 8080
      ```
-  2. **Tailscale / WireGuard**: Install a Tailscale mesh VPN node inside the guest VM. The VM becomes accessible via a secure, private 100.x IP address to any authorized team member across the world without opening public inbound firewall ports.
+  1. **Tailscale / WireGuard**: Install a Tailscale mesh VPN node inside the guest VM. The VM becomes accessible via a secure, private 100.x IP address to any authorized team member across the world without opening public inbound firewall ports.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "What is the security risk of running an unauthenticated Ngrok tunnel to a local Vagrant VM?"
   - *Winning Answer*: Anyone who guesses or discovers the public URL has direct HTTP access to your local development database and backend APIs, potentially exposing proprietary development data. Always configure basic authentication or OAuth on the tunnel.
@@ -1457,8 +1460,8 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Question**: How do you configure two isolated subnets (`dmz` and `internal`) where the Web VM connects to both, but the DB VM connects *only* to `internal`?
 - **Interviewer Evaluates**: Multi-homed networking, dual NIC routing, and network segmentation.
 - **Standout Technical Answer**:
-  Assign unique network identifiers using the `virtualbox__intnet` or distinct subnet IPs:
-  ```ruby
+  Assign unique network identifiers using the `virtualbox__intnet` or distinct subnet IPs:__
+  ```ruby`
   Vagrant.configure("2") do |config|
     # Web Node: Dual-homed (DMZ + Internal)
     config.vm.define "web" do |web|
@@ -1485,7 +1488,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   - **Overhead**: CPU-bound tasks suffer a 15%–30% performance penalty due to VMCS (Virtual Machine Control Structure) shadowing and L1/L2 hypervisor context switches.
   - **Memory Impact**: Double virtualization tables (Nested Page Tables / EPT) increase TLB cache misses by up to 20%.
   - **Configuration**:
-    ```ruby
+    ```ruby`
     vb.customize ["modifyvm", :id, "--nested-hw-virt", "on"]
     ```
 - **Follow-Up Trap & Winning Answer**:
@@ -1499,15 +1502,15 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   Vagrant integrates directly with hypervisor snapshot APIs:
   1. Boot the clean database VM: `vagrant up db`.
   2. Take an immutable named snapshot:
-     ```bash
+     ```bash`
      vagrant snapshot save db clean-baseline
      ```
-  3. Execute a destructive migration or schema wipe.
-  4. Instant rollback to the exact disk and memory state in 3 seconds:
-     ```bash
+  1. Execute a destructive migration or schema wipe.
+  2. Instant rollback to the exact disk and memory state in 3 seconds:
+     ```bash`
      vagrant snapshot restore db clean-baseline
      ```
-  5. Delete snapshot when finished: `vagrant snapshot delete db clean-baseline`.
+  1. Delete snapshot when finished: `vagrant snapshot delete db clean-baseline`.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "What happens to the host project files in `/vagrant` when you restore a snapshot?"
   - *Winning Answer*: **Nothing!** Synced folders reside on the host filesystem and are completely unaffected by hypervisor disk snapshot rollbacks. Only the guest’s internal virtual disk (`/var/lib/postgresql`) is reverted.
@@ -1516,14 +1519,14 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Question**: How do you implement a local DNS server inside a Vagrant cluster so all machines resolve each other using custom `.corp` domains?
 - **Interviewer Evaluates**: DNS servers, CoreDNS configuration, and DHCP option injection.
 - **Standout Technical Answer**:
-  1. Define a dedicated lightweight DNS machine running **CoreDNS** or **dnsmasq** at static IP `192.168.56.2`.
+  1. Define a dedicated lightweight DNS machine running **CoreDNS**or**dnsmasq** at static IP `192.168.56.2`.
   2. In the CoreDNS configuration, map hostnames:
-     ```text
+     ```text`
      api.corp.internal IN A 192.168.56.10
      db.corp.internal  IN A 192.168.56.20
      ```
-  3. In all other VM definitions, override the guest’s `/etc/resolv.conf` to prepend the DNS IP:
-     ```bash
+  1. In all other VM definitions, override the guest’s `/etc/resolv.conf` to prepend the DNS IP:
+     ```bash`
      sed -i '1s/^/nameserver 192.168.56.2\n/' /etc/resolv.conf
      ```
 - **Follow-Up Trap & Winning Answer**:
@@ -1535,7 +1538,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Automated self-destruction, cron integration, and compliance enforcement.
 - **Standout Technical Answer**:
   Inject a self-terminating watchdog daemon in the provisioning script:
-  ```bash
+  ```bash`
   # Schedule an automated ACPI shutdown after 8 hours of uptime
   echo "sudo /sbin/shutdown -P +480 'Daily compliance shutdown'" | at now
   ```
@@ -1550,16 +1553,16 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   Use the **global-status** command:
   1. Inspect all active VMs across all projects on the host:
-     ```bash
+     ```bash`
      vagrant global-status
      ```
      Outputs the machine ID, name, provider, state, and directory path.
-  2. Destroy an abandoned machine from *any* directory by passing its unique 7-character ID:
-     ```bash
+  1. Destroy an abandoned machine from *any* directory by passing its unique 7-character ID:
+     ```bash`
      vagrant destroy -f a1b2c3d
      ```
-  3. Purge orphaned metadata index entries:
-     ```bash
+  1. Purge orphaned metadata index entries:
+     ```bash`
      vagrant global-status --prune
      ```
 - **Follow-Up Trap & Winning Answer**:
@@ -1576,7 +1579,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   - **The Impact**: Spectre/Meltdown mitigations force frequent CPU TLB (Translation Lookaside Buffer) flushes on every kernel/user space context switch (Kernel Page Table Isolation - KPTI). In virtualized guest environments, this multiplies VM-exit instructions, degrading compilation, database I/O, and IPC benchmarks by 20%–40%.
   - **Tuning for Closed Developer Sandboxes**: If the VM is an isolated local sandbox with no untrusted multi-tenant code, engineers can pass boot parameters via GRUB to disable speculative mitigations inside the guest kernel:
-    ```bash
+    ```bash`
     sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="/GRUB_CMDLINE_LINUX_DEFAULT="mitigations=off /g' /etc/default/grub
     update-grub
     ```
@@ -1594,7 +1597,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "How do you configure a VirtIO network adapter in VirtualBox via Vagrant?"
   - *Winning Answer*:
-    ```ruby
+    ```ruby`
     vb.customize ["modifyvm", :id, "--nictype1", "virtio"]
     ```
 
@@ -1606,20 +1609,21 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   - **The Architectural Mitigation**:
     1. Stagger VM boots by adding random sleep intervals in provisioners or setting `vb.customize ["modifyvm", :id, "--cableconnected1", "on"]`.
     2. Increase the guest kernel block I/O timeout:
-       ```bash
+       ```bash`
        echo 180 > /sys/block/sda/device/timeout
        ```
-    3. Pre-allocate full disk images instead of dynamic sparse COW disks for high-write stress tests.
+    1. Pre-allocate full disk images instead of dynamic sparse COW disks for high-write stress tests.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "How do you detect if a guest filesystem went read-only?"
-  - *Winning Answer*: Check mount flags via `mount | grep " / "`. If it outputs `(ro,relatime)`, the filesystem was remounted read-only due to an I/O error.
+| - *Winning Answer*: Check mount flags via `mount` | grep " / "`. If it outputs `(ro,relatime)`, the filesystem was remounted read-only due to an I/O error.` |
+| --- | --- |
 
 ### Scenario 39: Custom Plugin Architecture in Ruby
 - **Question**: You need to enforce that no developer can run `vagrant up` unless they are connected to the corporate VPN. How do you write a custom Vagrant action middleware plugin?
 - **Interviewer Evaluates**: Vagrant Ruby plugin architecture, action middleware chains, and lifecycle hooks.
 - **Standout Technical Answer**:
   Create a custom Ruby gem subclassing `Vagrant.plugin("2")`:
-  ```ruby
+  ```ruby`
   class CheckVPN < Vagrant.plugin("2")
     name "vpn_check"
 
@@ -1649,7 +1653,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Object storage architecture, metadata JSON versioning, and CloudFront/Fastly edge routing.
 - **Standout Technical Answer**:
   1. **Metadata JSON Endpoint**: Host a static JSON file on an Amazon S3 bucket with CloudFront distribution (`https://boxes.corp.com/ubuntu-golden.json`):
-     ```json
+     ```json`
      {
        "name": "corp/ubuntu-golden",
        "description": "Enterprise Hardened Ubuntu 22.04",
@@ -1664,9 +1668,9 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
        }]
      }
      ```
-  2. **Multi-Region Anycast Edge**: CloudFront caches the multi-gigabyte `.box` files in edge PoPs worldwide, providing sub-minute downloads for global developers.
-  3. **Vagrantfile Integration**:
-     ```ruby
+  1. **Multi-Region Anycast Edge**: CloudFront caches the multi-gigabyte `.box` files in edge PoPs worldwide, providing sub-minute downloads for global developers.
+  2. **Vagrantfile Integration**:
+     ```ruby`
      config.vm.box = "corp/ubuntu-golden"
      config.vm.box_url = "https://boxes.corp.com/ubuntu-golden.json"
      ```
@@ -1681,11 +1685,11 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   - **The Cause**: When the host laptop sleeps, hypervisor execution freezes. Upon wake-up, the guest VM’s virtual hardware clock (Time Stamp Counter - TSC) is 72 hours behind real time. Until the guest NTP/Chrony daemon resynchronizes, the guest OS generates timestamps matching 3 days ago, instantly invalidating token validation.
   - **The Low-Level Fix**:
     1. Force VirtualBox to synchronize time every 10 seconds:
-       ```ruby
+       ```ruby`
        vb.customize ["guestproperty", "set", :id, "/VirtualBox/GuestAdd/VBoxService/--timesync-set-threshold", "1000"]
        vb.customize ["guestproperty", "set", :id, "/VirtualBox/GuestAdd/VBoxService/--timesync-interval", "10000"]
        ```
-    2. Configure `chrony` inside the guest with aggressive step tracking (`makestep 1 -1`), forcing the kernel to jump the clock forward immediately upon detecting a drift $> 1$ second rather than slewing slowly.
+    1. Configure `chrony` inside the guest with aggressive step tracking (`makestep 1 -1`), forcing the kernel to jump the clock forward immediately upon detecting a drift $> 1$ second rather than slewing slowly.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "Why does standard NTP avoid sudden time jumps (stepping) by default?"
   - *Winning Answer*: Backward time jumps corrupt database transaction ordering, monotonic clock timestamps, and system logs. Chrony's `makestep` ensures it only steps forward during drift recovery.
@@ -1713,7 +1717,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   Rootless Docker runs without root privileges by utilizing **Linux User Namespaces**.
   - **The Cause**: The non-privileged `vagrant` user lacks entries in `/etc/subuid` and `/etc/subgid`. When a container build attempts to map virtual `root` (UID 0) to subordinate host user IDs, the kernel denies the allocation.
   - **The Fix**: In the shell provisioner:
-    ```bash
+    ```bash`
     echo "vagrant:100000:65536" | sudo tee -a /etc/subuid
     echo "vagrant:100000:65536" | sudo tee -a /etc/subgid
     sudo sysctl --set user.max_user_namespaces=28633
@@ -1729,7 +1733,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   Emulated SATA controllers (AHCI) support a single command queue with a maximum queue depth of 32 commands. NVMe supports up to 64,000 parallel queues with 64,000 commands per queue, drastically reducing lock contention in multi-threaded database benchmarks.
   **Vagrant Configuration**:
-  ```ruby
+  ```ruby`
   vb.customize ["storagectl", :id, "--name", "NVMe Controller", "--add", "pcie", "--controller", "NVMe"]
   vb.customize ["storageattach", :id, "--storagectl", "NVMe Controller", "--port", "0", "--device", "0", "--type", "hdd", "--medium", "disk.vdi"]
   ```
@@ -1743,7 +1747,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   - **The Cause**: Linux Transparent Huge Pages (THP) allocates memory in 2MB chunks instead of standard 4KB pages. While beneficial for linear HPC workloads, databases like Redis and MongoDB perform high-frequency fine-grained writes. Under copy-on-write fork operations (e.g., Redis background saving - BGSAVE), THP forces the kernel to copy entire 2MB memory blocks for a single byte update, causing massive write amplification, latency spikes, and out-of-memory crashes inside virtual machines.
   - **The Fix**: Disable THP inside the guest provisioner:
-    ```bash
+    ```bash`
     echo "never" | sudo tee /sys/kernel/mm/transparent_hugepage/enabled
     echo "never" | sudo tee /sys/kernel/mm/transparent_hugepage/defrag
     ```
@@ -1756,7 +1760,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Linux Traffic Control (`tc`), NetEm kernel scheduler, and network chaos engineering.
 - **Standout Technical Answer**:
   Use the Linux kernel’s **Network Emulator (NetEm)** via the `tc` (traffic control) subsystem inside the guest provisioner:
-  ```bash
+  ```bash`
   # Apply 100ms artificial latency with 10ms jitter and 1% packet loss to private network adapter (eth1)
   sudo tc qdisc add dev eth1 root netem delay 100ms 10ms loss 1%
   ```
@@ -1770,7 +1774,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Ruby system architecture detection, conditional provider cascades, and multi-arch support.
 - **Standout Technical Answer**:
   Detect host architecture using Ruby’s `RbConfig::CONFIG`:
-  ```ruby
+  ```ruby`
   HOST_ARCH = RbConfig::CONFIG['host_cpu'] # 'x86_64' or 'arm64'
 
   Vagrant.configure("2") do |config|
@@ -1798,20 +1802,20 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Health check design, network validation, and fail-fast pipeline integration.
 - **Standout Technical Answer**:
   Add an inline validation provisioner as the very last step in the `Vagrantfile`:
-  ```ruby
+  ```ruby`
   config.vm.provision "shell", name: "Network Health Check", inline: <<-SHELL
     set -euo pipefail
     echo ">>> Running Network Pre-Flight Checks..."
-    
+
     # 1. Verify DNS resolution
     host -W 3 google.com >/dev/null || (echo "ERROR: External DNS failed!" && exit 1)
-    
+
     # 2. Verify Corporate Artifactory connectivity
     curl -fsSI --connect-timeout 5 https://artifactory.corp.internal/health >/dev/null || (echo "ERROR: Cannot reach Artifactory!" && exit 1)
-    
+
     # 3. Verify internal private network IP binding
     ip addr show eth1 | grep -q "192.168.56." || (echo "ERROR: Private network adapter unassigned!" && exit 1)
-    
+
     echo ">>> All Health Checks Passed. VM Ready for Development."
   SHELL
   ```
@@ -1825,17 +1829,18 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   1. VirtualBox uses an IPC service called `VBoxSVC` to serialize access to VM states. If a previous CLI session crashed, `VBoxSVC` retains a stale file lock on `VirtualBox.xml`.
   2. Kill all orphaned VirtualBox background processes on the host:
-     ```bash
+     ```bash`
      killall -9 VBoxHeadless VBoxManage VBoxSVC
      ```
-  3. Delete any stale lock files:
-     ```bash
+  1. Delete any stale lock files:
+     ```bash`
      rm -f ~/.VirtualBox/*.lock ~/.VirtualBox/VirtualBox.xml-prev
      ```
-  4. Launch `VBoxManage list vms` to verify `VBoxSVC` spawns cleanly. Run `vagrant up`.
+  1. Launch `VBoxManage list vms` to verify `VBoxSVC` spawns cleanly. Run `vagrant up`.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "What is the danger of running `killall -9 VBoxHeadless` on a machine hosting other running VMs?"
-  - *Winning Answer*: It forcefully terminates all active virtual machines on the host, causing unwritten disk buffers to be lost on unrelated VMs. Always inspect specific PIDs using `ps aux | grep VBox` before killing.
+| - *Winning Answer*: It forcefully terminates all active virtual machines on the host, causing unwritten disk buffers to be lost on unrelated VMs. Always inspect specific PIDs using `ps aux` | grep VBox` before killing.` |
+| --- | --- |
 
 ### Scenario 50: The Ephemeral Host Network Driver Memory Leak
 - **Question**: On a continuous integration runner running 500 `vagrant up` and `vagrant destroy` cycles daily, the host Linux kernel crashes after 48 hours with `vmalloc: allocation failure: 0 bytes`. What is the low-level kernel cause, and how do you remediate it?
@@ -1845,7 +1850,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   - **The Remediation**:
     1. **Scheduled Pruning**: Add a cron job to remove orphan network interfaces via `VBoxManage hostonlyif remove vboxnet0`.
     2. **Kernel Parameter Tuning**: Increase the host kernel's `vmalloc` pool size at boot: `vmalloc=512M` in `/etc/default/grub`.
-    3. **Architecture Shift**: For high-volume automated CI testing, deprecate VirtualBox entirely in favor of **ephemeral rootless Podman/Docker containers** or **KVM/Libvirt with native bridge cleanup hooks**.
+    3. **Architecture Shift**: For high-volume automated CI testing, deprecate VirtualBox entirely in favor of **ephemeral rootless Podman/Docker containers**or**KVM/Libvirt with native bridge cleanup hooks**.
 
 ---
 

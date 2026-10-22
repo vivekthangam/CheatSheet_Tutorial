@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: Data Plane vs Control Plane & The Envoy C++ Event-Driven Architecture
+## Scenario 1: Data Plane vs Control Plane & The Envoy C++ Event-Driven Architecture
 **Interviewer Evaluation:** Assesses architectural separation between policy enforcement (Envoy) and policy management (Istiod), thread models, and zero-downtime hot restarts.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 A Service Mesh decouples cross-cutting networking concerns (mTLS, retries, rate limiting, distributed tracing) from application business logic:
 1. **The Data Plane (Envoy Proxy)**:
    - High-performance, low-memory C++ proxy deployed as a sidecar container alongside every application container.
@@ -68,7 +68,7 @@ Service Mesh Architecture:
 **Interviewer Evaluation:** Assesses understanding of real-time configuration streaming over gRPC without restarting proxies.
 
 #### Technical Deep Dive
-Unlike NGINX which historically required configuration reloads, Envoy is configured **100% dynamically** at runtime via the **xDS v3 Protocol** (gRPC streaming):
+Unlike NGINX which historically required configuration reloads, Envoy is configured **100% dynamically**at runtime via the**xDS v3 Protocol** (gRPC streaming):
 1. **LDS (Listener Discovery Service)**: Discovers network ports and IP addresses to bind to (e.g., bind to port 15001 to intercept all pod traffic).
 2. **RDS (Route Discovery Service)**: Discovers HTTP route tables (path prefix `/api/v1`, header matching, URL rewrites).
 3. **CDS (Cluster Discovery Service)**: Discovers upstream backend clusters (group of pods providing a service, load balancing policies).
@@ -92,10 +92,10 @@ Kubernetes Pod Scaling Event ---> Kube-Apiserver notifies Istiod
 
 ---
 
-### Scenario 3: Sidecar Traffic Interception: iptables vs Istio Ambient Mesh (eBPF)
+## Scenario 3: Sidecar Traffic Interception: iptables vs Istio Ambient Mesh (eBPF)
 **Interviewer Evaluation:** Evaluates packet redirection mechanisms, kernel overhead, resource costs, and the evolution toward sidecar-less service mesh.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **Sidecar Injection with `iptables`**:
    - The `istio-init` container runs with `NET_ADMIN` privileges before the application starts.
    - Injects `iptables -t nat` PREROUTING and OUTPUT rules:
@@ -112,16 +112,16 @@ Kubernetes Pod Scaling Event ---> Kube-Apiserver notifies Istiod
 
 ---
 
-### Scenario 4: Canary Releases & Outlier Detection with VirtualService & DestinationRule
+## Scenario 4: Canary Releases & Outlier Detection with VirtualService & DestinationRule
 **Interviewer Evaluation:** Tests defining weighted traffic splitting, circuit breaking, passive health checks, and ejecting failing pods.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 - **VirtualService**: Routes and splits incoming traffic based on weights, headers, or paths.
 - **DestinationRule**: Configures policies applied *after* routing has occurred (load balancing algorithm, TLS modes, circuit breaking).
 - **Outlier Detection (Passive Health Checking)**:
   Envoy tracks real-time response codes from backend pods. If a pod returns consecutive HTTP 502/503 errors, Envoy **automatically ejects the pod** from the load balancing pool for a designated duration:
 
-```yaml
+```yaml`
 # VirtualService: 90% Production / 10% Canary Split
 apiVersion: networking.istio.io/v1alpha3
 kind: VirtualService
@@ -169,10 +169,10 @@ spec:
 
 ---
 
-### Scenario 5: War Room: The Cluster-Wide Istiod xDS Push Storm Outage
+## Scenario 5: War Room: The Cluster-Wide Istiod xDS Push Storm Outage
 **Interviewer Evaluation:** Evaluates diagnosing control plane CPU collapse caused by mass endpoint churn across large Kubernetes clusters.
 
-#### Incident Scenario
+### Incident Scenario
 During an automated cluster node upgrade rolling out 200 nodes, all microservices experienced high latency, and new pods remained stuck in `CrashLoopBackOff`. Istiod control plane pods pegged CPU at 100% and crashed with OutOfMemoryError.
 
 #### Root Cause Analysis
@@ -184,7 +184,7 @@ During an automated cluster node upgrade rolling out 200 nodes, all microservice
 #### Remediation & Prevention
 - Implemented **Istio `Sidecar` Resources**:
   Restricted each microservice's Envoy sidecar to only discover services it actually communicates with:
-  ```yaml
+  ```yaml`
   apiVersion: networking.istio.io/v1alpha3
   kind: Sidecar
   metadata:
@@ -204,14 +204,14 @@ During an automated cluster node upgrade rolling out 200 nodes, all microservice
 
 ---
 
-### Critical Envoy Metrics for SRE Monitoring
+## Critical Envoy Metrics for SRE Monitoring
 
-| Metric | Significance | Action on Alert |
-| :--- | :--- | :--- |
-| `cluster.upstream_rq_5xx` | Backend service returning 5xx errors | Check backend pod logs / DB saturation |
-| `cluster.upstream_cx_connect_timeout` | TCP handshake to backend timed out | Network congestion or pod freeze |
-| `cluster.ejections_active` | Pods ejected via Outlier Detection | Pod failing health checks; inspect pod health |
-| `server.live` | Envoy proxy health status (1 = Healthy)| Check if proxy crashed |
+| Metric                                | Significance                            | Action on Alert                               |
+| :------------------------------------ | :-------------------------------------- | :-------------------------------------------- |
+| `cluster.upstream_rq_5xx`             | Backend service returning 5xx errors    | Check backend pod logs / DB saturation        |
+| `cluster.upstream_cx_connect_timeout` | TCP handshake to backend timed out      | Network congestion or pod freeze              |
+| `cluster.ejections_active`            | Pods ejected via Outlier Detection      | Pod failing health checks; inspect pod health |
+| `server.live`                         | Envoy proxy health status (1 = Healthy) | Check if proxy crashed                        |
 
 ---
 

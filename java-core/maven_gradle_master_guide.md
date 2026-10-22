@@ -1,6 +1,7 @@
 # 📦 Maven & Gradle Build Automation Enterprise Master Guide
 
-[🏠 Back to Home](README.md) | [☕ JVM & GC](jvm_gc_profiling_master_guide.md) | [🧵 Java Concurrency](java_thread.md) | [🍃 Spring Master Guide](spring_master_guide.md) | [🧪 Test Automation](test_automation_master_guide.md)
+| [🏠 Back to Home](README.md) | [☕ JVM & GC](jvm_gc_profiling_master_guide.md) | [🧵 Java Concurrency](java_thread.md) | [🍃 Spring Master Guide](spring_master_guide.md) | [🧪 Test Automation](test_automation_master_guide.md) |
+| ---------------------------- | ---------------------------------------------- | ------------------------------------- | ------------------------------------------------ | ----------------------------------------------------- |
 
 ---
 
@@ -78,7 +79,7 @@ Artifacts are resolved through a hierarchy of repositories:
 
 ### 4. Diagnostic Environment Setup
 Ensure your development environment has modern build automation tooling installed:
-- **Apache Maven 3.9+** or **Maven 4.0**
+- **Apache Maven 3.9+**or**Maven 4.0**
 - **Gradle 8.5+** (Utilizing Kotlin DSL)
 - **Java 17 LTS / Java 21 LTS** JDK
 - **Dependency Graph Visualizer**: `mvn dependency:tree` and `gradle dependencies`
@@ -89,7 +90,7 @@ Ensure your development environment has modern build automation tooling installe
 
 ## 1.1 The Real-World Mental Model (The Assembly Line vs The Smart Construction Crew)
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph MavenModel["🏭 Apache Maven: Rigid Linear Assembly Line"]
         direction LR
@@ -125,8 +126,8 @@ flowchart TD
     class M_Val,M_Comp,M_Test,M_Pack,M_Ver,M_Inst mvn;
     class G_CJ,G_PR,G_CTJ,G_CLS,G_TEST,G_JAR,G_ASM gradle;
 ```
-
-##### 1. Visual Architecture & Execution Paradigms
+### 1. Visual Architecture & Execution Paradigms
+#### 1. Visual Architecture & Execution Paradigms
 - **Maven's Monolithic Pipeline**:
   - Operates as a deterministic, non-branching conveyor belt. Lifecycles are composed of fixed, sequentially locked phases.
   - Phase execution requires all preceding phases in that lifecycle to execute unconditionally in strict sequence (e.g., executing `mvn package` implicitly mandates `validate`, `compile`, and `test`).
@@ -136,7 +137,7 @@ flowchart TD
   - Enables true multi-threaded parallel execution across independent branches (e.g., `compileJava` and `processResources` execute simultaneously on separate worker threads).
 
 ##### 2. Execution Flow & Lifecycle State Transitions
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant CLI as CLI Invocation
@@ -179,13 +180,13 @@ sequenceDiagram
   - *Symptom*: CI build agents exhaust host RAM and trigger Linux kernel OOM killer (`exit code 137`).
   - *Root Cause*: Ephemeral CI nodes spawn new daemons without teardown hooks, stranding multi-gigabyte JVM heaps.
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Maven: Run with thread concurrency and debug phase timings
   mvn clean test -T 1C -X -DtrimStackTrace=false
-  
+
   # Gradle: Check task execution reasons and detect why tasks ran instead of UP-TO-DATE
   ./gradlew test --info | grep -E "(Executing task|Task .* is not UP-TO-DATE)"
-  
+
   # Gradle: Terminate all orphan background daemons
   ./gradlew --stop && pkill -f '.*GradleDaemon.*'
   ```
@@ -226,17 +227,17 @@ Gradle: The Directed Acyclic Graph (DAG) (Smart Task Graph)
 
 ### Maven Standard Directory Layout
 Maven enforces a strict directory standard recognized by all IDEs and CI engines:
-```mermaid
+```mermaid`
 flowchart TD
     subgraph Root["📁 my-project/ (Root Project Workspace)"]
         POM["📄 pom.xml<br/><i>(Project Object Model & Dependencies)</i>"]
-        
+
         subgraph SrcTree["📁 src/ (Source Directory Hierarchy)"]
             subgraph MainTree["📁 main/ (Production Payload)"]
                 MainJava["📁 java/<br/><b>Application .java sources</b><br/><i>(Transformed to target/classes)</i>"]
                 MainRes["📁 resources/<br/><b>application.yml, configs, assets</b><br/><i>(Filtered to root of classpath)</i>"]
             end
-            
+
             subgraph TestTree["📁 test/ (Verification Payload)"]
                 TestJava["📁 java/<br/><b>JUnit / TestNG unit & integ tests</b><br/><i>(Transformed to target/test-classes)</i>"]
                 TestRes["📁 resources/<br/><b>Mock payloads, test DB schemas</b><br/><i>(Isolated to test classpath)</i>"]
@@ -268,7 +269,7 @@ flowchart TD
     class TestTree,TestJava,TestRes test;
     class TargetTree,TClasses,TTestClasses,TReports,TJar target;
 ```
-
+#### 1. Visual Architecture & Directory Topology
 ##### 1. Visual Architecture & Directory Topology
 - **Convention-Over-Configuration Hierarchy**:
   - The standard layout eliminates arbitrary path declarations in build scripts: Maven plugins natively assume `src/main/java` contains production sources and `src/test/java` contains test sources.
@@ -278,7 +279,7 @@ flowchart TD
   - `src/test/*` artifacts are strictly sequestered from the final distribution archive (`target/*.jar`), preventing test doubles, mock frameworks, and sensitive test credentials from leaking into production.
 
 ##### 2. Execution Flow & Lifecycle State Transitions
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant Engine as Maven Plexus Engine
@@ -318,13 +319,13 @@ sequenceDiagram
   - *Symptom*: Staging/Test API keys or passwords accidentally packaged into the production container.
   - *Root Cause*: Developer placed test configs in `src/main/resources/` instead of `src/test/resources/`.
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Inspect contents of packaged JAR without extraction
   jar tf target/my-project-1.0.0.jar
-  
+
   # Verify whether sensitive properties leaked into the final archive
   unzip -p target/my-project-1.0.0.jar application.yml | grep -iE "(password|secret|key)"
-  
+
   # Print all effective directory paths configured for Maven
   mvn help:effective-pom | grep -E "(sourceDirectory|scriptSourceDirectory|testSourceDirectory)"
   ```
@@ -347,7 +348,7 @@ my-project/
 </details>
 
 ### Anatomical `pom.xml` Walkthrough
-```xml
+```xml`
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -391,7 +392,7 @@ Gradle executes every build in **three distinct phases**:
 2. **Configuration Phase**: Executes the build scripts (`build.gradle.kts`) of all participating projects to instantiate task objects and construct the Task DAG. *Code written outside a task action runs here!*
 3. **Execution Phase**: Executes the subset of tasks requested on the CLI (`./gradlew build`) in topological DAG order.
 
-```kotlin
+```kotlin`
 // build.gradle.kts (Kotlin DSL)
 plugins {
     java
@@ -434,7 +435,7 @@ Never require developers or CI servers to have Maven or Gradle pre-installed on 
 1. **Guaranteed Reproducibility**: Enforces that every developer, Docker container, and GitHub Actions runner uses the exact same version (e.g., Gradle 8.6 or Maven 3.9.6).
 2. **Automatic Bootstrapping**: If the binary is missing, the wrapper automatically downloads and verifies the correct distribution using SHA-256 checksums before running.
 
-```bash
+```bash`
 # Generate Maven Wrapper in a project
 mvn wrapper:wrapper -Dmaven=3.9.6
 
@@ -471,7 +472,7 @@ gradle wrapper --gradle-version 8.6 --distribution-type all
 
 # TRACK 2: MASTER BUILD ENGINES & CONFIGURATION CATALOG
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph MavenArchitecture["🏛️ Apache Maven Engine Architecture"]
         direction TB
@@ -498,17 +499,17 @@ flowchart TD
     class GradleArchitecture,G_DaemonCLI,G_DaemonJVM,G_InitConf,G_DAG,G_WorkerAPI,G_Cache gradle;
 ```
 
-| Dimension | Apache Maven | Gradle |
-| :--- | :--- | :--- |
-| **Configuration Model** | Declarative XML (`pom.xml`) | Programmatic Type-Safe Kotlin DSL (`build.gradle.kts`) |
-| **Execution Paradigm** | Fixed Linear Lifecycles & Sequential Phases | Dynamic Directed Acyclic Graph (DAG) of Granular Tasks |
-| **Incremental Builds** | Plugin-dependent & limited to compile outputs | Native Universal Input/Output Fingerprinting (`UP-TO-DATE`) |
-| **Build Caching** | Local repository caching only (`~/.m2/repository`) | Multi-layer Local (`~/.gradle/caches`) + Shared Remote Cache |
-| **Process Model** | Short-lived, cold JVM process per execution | Persistent background Daemon with in-memory VFS & JIT |
-| **Multi-Module Topology**| Parent POM `<modules>` inheritance tree | `settings.gradle.kts` `include()` + Composite Builds |
-| **Parallel Execution** | Module-level multithreading (`-T 1C`) | Intra-project task parallelization + Worker API forks |
-
-##### 1. Visual Architecture & Core Engine Topology
+| Dimension                 | Apache Maven                                       | Gradle                                                       |
+| :------------------------ | :------------------------------------------------- | :----------------------------------------------------------- |
+| **Configuration Model**   | Declarative XML (`pom.xml`)                        | Programmatic Type-Safe Kotlin DSL (`build.gradle.kts`)       |
+| **Execution Paradigm**    | Fixed Linear Lifecycles & Sequential Phases        | Dynamic Directed Acyclic Graph (DAG) of Granular Tasks       |
+| **Incremental Builds**    | Plugin-dependent & limited to compile outputs      | Native Universal Input/Output Fingerprinting (`UP-TO-DATE`)  |
+| **Build Caching**         | Local repository caching only (`~/.m2/repository`) | Multi-layer Local (`~/.gradle/caches`) + Shared Remote Cache |
+| **Process Model**         | Short-lived, cold JVM process per execution        | Persistent background Daemon with in-memory VFS & JIT        |
+| **Multi-Module Topology** | Parent POM `<modules>` inheritance tree            | `settings.gradle.kts` `include()` + Composite Builds         |
+| **Parallel Execution**    | Module-level multithreading (`-T 1C`)              | Intra-project task parallelization + Worker API forks        |
+## 1. Visual Architecture & Core Engine Topology
+### 1. Visual Architecture & Core Engine Topology
 - **Maven Sisu/Plexus Inversion-of-Control**:
   - Maven utilizes the Eclipse Sisu / Plexus IoC container to discover and inject plugin components (Mojos) at runtime based on `META-INF/plexus/components.xml`.
   - Architecture favors strict immutability: project structure is defined entirely before build execution begins, eliminating side-effects during configuration.
@@ -516,8 +517,8 @@ flowchart TD
   - Decouples user-facing CLI terminal interactions from heavy build execution. The client is a lightweight native/Java wrapper that forwards stdio streams over a local loopback TCP socket.
   - The Daemon process retains loaded classes, file-system caches, and JIT compiler profiling data across successive invocations.
 
-##### 2. Execution Flow & Lifecycle State Transitions
-```mermaid
+#### 2. Execution Flow & Lifecycle State Transitions
+```mermaid`
 sequenceDiagram
     autonumber
     participant CLI as Terminal Invocation
@@ -562,13 +563,13 @@ sequenceDiagram
   - *Symptom*: Multi-threaded Maven build (`-T 4`) hangs indefinitely on inter-module dependencies.
   - *Root Cause*: Plugin execution inside child modules creates circular thread dependencies or lock contentions on `~/.m2` local artifact locks.
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Check Gradle Daemon status and resource consumption
   ./gradlew --status
-  
+
   # Profile Maven execution times across all lifecycles and plugins
   mvn clean package -Dprofile -DtrimStackTrace=false
-  
+
   # Inspect active JVM threads inside the Gradle daemon
   jstack $(pgrep -f '.*GradleDaemon.*') | grep -E "State:|daemon"
   ```
@@ -600,7 +601,7 @@ Maven vs Gradle Architectural Comparison Matrix:
 ### Deep Overview
 Maven provides three built-in lifecycles. Each lifecycle consists of an ordered sequence of phases. Invoking a phase automatically executes all preceding phases in that lifecycle.
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph Lifecycles["🔄 Apache Maven 3 Built-in Lifecycles"]
         direction TB
@@ -616,7 +617,7 @@ flowchart TD
                 direction LR
                 D_Val["validate"] --> D_GenSrc["generate-sources"] --> D_ProcRes["process-resources<br/><i>(resources:resources)</i>"]
             end
-            
+
             subgraph PhaseGroup2["Compilation & Testing"]
                 direction LR
                 D_Comp["compile<br/><i>(compiler:compile)</i>"] --> D_TestComp["test-compile<br/><i>(compiler:testCompile)</i>"] --> D_Test["test<br/><i>(surefire:test)</i>"]
@@ -651,7 +652,7 @@ flowchart TD
     class DefaultLife,D_Val,D_GenSrc,D_ProcRes,D_Comp,D_TestComp,D_Test,D_Pack,D_IntegTest,D_Ver,D_Inst,D_Dep default;
     class SiteLife,S1,S2,S3 site;
 ```
-
+#### 1. Visual Architecture & Phase Sequence Topology
 ##### 1. Visual Architecture & Phase Sequence Topology
 - **Three Independent Lifecycles**:
   - `clean`, `default`, and `site` are completely decoupled lifecycle pipelines. Invoking a phase in one lifecycle (e.g., `mvn clean`) does NOT trigger any phases in another lifecycle unless explicitly chained on the CLI (`mvn clean install`).
@@ -661,7 +662,7 @@ flowchart TD
   - Phases themselves possess zero inherent executable bytecode; they are logical milestones. Executable tasks (*Mojos*) are bound to phases either by packaging type mappings (`<packaging>jar</packaging>`) or explicit `<executions>` declarations in `pom.xml`.
 
 ##### 2. Execution Flow & Lifecycle State Transitions
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant Invoker as User CLI
@@ -698,13 +699,13 @@ sequenceDiagram
   - `-DskipTests`: Compiles test source files in `test-compile`, but skips running test executions.
   - `-Dmaven.test.skip=true`: Completely skips compiling test source files AND skips test executions (leaves `target/test-classes` empty).
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Display all plugin goals bound to every lifecycle phase in current project
   mvn fr.jcgay.maven.plugins:lifecycle-mapping-plugin:list
-  
+
   # Run clean and verify skipping unit tests while running integration tests
   mvn clean verify -Dtest=false -DfailIfNoTests=false
-  
+
   # Force offline mode to verify build executes without remote HTTP repository calls
   mvn verify -o
   ```
@@ -735,7 +736,7 @@ validate ──► compile ──► test ──► package ──► verify ─
 ## 2.2 Maven Core Plugins Ecosystem (Compiler, Surefire, Failsafe, Shade, JaCoCo)
 
 ### Production Plugin Configuration Blueprint
-```xml
+```xml`
 <build>
     <plugins>
         <!-- 1. Compiler Plugin: Enforce Java 21 & Parameter Reflection -->
@@ -831,9 +832,9 @@ validate ──► compile ──► test ──► package ──► verify ─
 ## 2.3 Maven Dependency Mediation & Conflict Resolution
 
 ### The "Nearest-Definition Wins" Rule
-When two transitive dependencies conflict in Maven, Maven does **not** pick the newest version! It uses **Nearest-Definition Wins** in the dependency tree:
+When two transitive dependencies conflict in Maven, Maven does **not**pick the newest version! It uses**Nearest-Definition Wins** in the dependency tree:
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph Root["🏢 Root Application: Your Project (Depth 0)"]
         direction TB
@@ -872,7 +873,7 @@ flowchart TD
     class DepC_v1 winner;
     class Level3,DepC_v2 omitted;
 ```
-
+#### 1. Visual Architecture & Dependency Tree Mediation Algorithm
 ##### 1. Visual Architecture & Dependency Tree Mediation Algorithm
 - **Nearest-Definition Wins**:
   - Maven traverses the dependency tree and calculates the topological depth (distance in hops from the root project) for every requested artifact.
@@ -881,7 +882,7 @@ flowchart TD
   - If two conflicting versions exist at the exact same depth in the tree, Maven resolves the conflict by picking whichever dependency is declared first in the upstream `pom.xml`.
 
 ##### 2. Execution Flow & Lifecycle State Transitions
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant Engine as Maven Dependency Resolver
@@ -913,13 +914,13 @@ sequenceDiagram
   - *Root Cause*: A shallow legacy dependency pulled an obsolete version of a core transitive library (such as Jackson, Netty, or Guava), shadowing the modern version required by Spring Boot.
   - *Fix*: Pin the uniform version inside the root project's `<dependencyManagement>` or enforce `<dependencyConvergence/>` via `maven-enforcer-plugin`.
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Print the verbose dependency tree highlighting all shadowed and omitted artifacts
   mvn dependency:tree -Dverbose
-  
+
   # Search specifically for conflicting versions of a problematic artifact
   mvn dependency:tree -Dverbose -Dincludes=com.fasterxml.jackson.core:*
-  
+
   # Analyze unused declared and used undeclared classpath dependencies
   mvn dependency:analyze
   ```
@@ -942,7 +943,7 @@ Your Project
 - If two versions appear at the exact same depth, **First-Declared Wins** based on order in `pom.xml`.
 
 ### Enforcing Modern Resolution with Enforcer Plugin
-```xml
+```xml`
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-enforcer-plugin</artifactId>
@@ -971,7 +972,7 @@ Your Project
 ## 2.4 Maven Multi-Module Enterprise Architecture & Bill of Materials (BOM)
 
 ### Multi-Module Hierarchy
-```mermaid
+```mermaid`
 flowchart TD
     subgraph ParentProject["🏢 Parent Aggregator & Config Root: enterprise-root/"]
         direction TB
@@ -1003,17 +1004,17 @@ flowchart TD
     class BOM bom;
     class Modules,M1,M2,M3 module;
 ```
-
+#### 1. Visual Architecture & Reactor Hierarchy Topology
 ##### 1. Visual Architecture & Reactor Hierarchy Topology
 - **Parent Aggregator vs Inheritance**:
-  - The root POM serves two dual roles: an **Aggregator** (`<modules>` list instructing the Maven Reactor to build subprojects) and an **Inheritance Parent** (`<parent>` tags in children providing dependency versions and build plugins).
+  - The root POM serves two dual roles: an **Aggregator**(`<modules>` list instructing the Maven Reactor to build subprojects) and an**Inheritance Parent** (`<parent>` tags in children providing dependency versions and build plugins).
   - Centralizes dependency versions via `<dependencyManagement>` and build plugins via `<pluginManagement>`, ensuring uniform versions across 50+ microservices without child POM version duplication.
 - **Topological Reactor Order**:
   - The Maven Reactor analyzes inter-module `<dependencies>` and sorts the modules into a Directed Acyclic Graph (DAG).
   - The execution order is strictly deterministic: `enterprise-root` (metadata) $\rightarrow$ `common-dto` $\rightarrow$ `core-domain` $\rightarrow$ `api-gateway`.
 
 ##### 2. Execution Flow & Lifecycle State Transitions
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant CLI as Developer / CI Runner
@@ -1045,13 +1046,13 @@ sequenceDiagram
 - **Resuming Failed Multi-Module Builds**:
   - If module 14 out of 20 fails during a 45-minute build, do NOT re-run from scratch. Use the Reactor resume flag.
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Resume a failed multi-module build from the specific failed project
   mvn compile -rf :core-domain
-  
+
   # Build only a specific submodule and all its upstream dependencies
   mvn package -pl :api-gateway -am
-  
+
   # Build only a specific submodule and all downstream dependents
   mvn package -pl :common-dto -amd
   ```
@@ -1073,7 +1074,7 @@ enterprise-root/
 </details>
 
 ### Root `pom.xml` Dependency Management with Spring Boot BOM
-```xml
+```xml`
 <packaging>pom</packaging>
 <modules>
     <module>common-dto</module>
@@ -1119,7 +1120,7 @@ Before running a task, Gradle hashes all inputs. If the hashes match the previou
 ```
 
 ### Custom High-Performance Incremental Task in Kotlin DSL
-```kotlin
+```kotlin`
 abstract class CodeGeneratorTask : DefaultTask() {
 
     @get:InputDirectory
@@ -1158,7 +1159,7 @@ Reuses task outputs across different machines, branches, and CI nodes:
 - **Local Cache**: Stored in `~/.gradle/caches/build-cache-1`.
 - **Remote Distributed Cache**: Hosted via Gradle Enterprise / Develocity or an HTTP REST endpoint (e.g., Nginx or S3).
 
-```kotlin
+```kotlin`
 // settings.gradle.kts: Enabling Remote Build Cache
 buildCache {
     local {
@@ -1185,7 +1186,7 @@ A background JVM process that stays alive between build invocations:
 - **Keeps JIT Optimizations Warm**: HotSpot compiler optimizes build logic after a few runs.
 - **Retains In-Memory Caches**: Holds task execution graphs and filesystem watch caches.
 - Configured in `gradle.properties`:
-  ```properties
+  ```properties`
   org.gradle.daemon=true
   org.gradle.jvmargs=-Xmx4g -XX:+UseG1GC -XX:MaxMetaspaceSize=1g
   org.gradle.parallel=true
@@ -1207,7 +1208,7 @@ In traditional workflows, if you are developing `app-service` and need to test a
 
 With **Gradle Composite Builds**, you substitute binary dependencies with live local source code instantly:
 
-```kotlin
+```kotlin`
 // app-service/settings.gradle.kts
 rootProject.name = "app-service"
 
@@ -1223,7 +1224,7 @@ Now, clicking "Run" in your IDE compiles `enterprise-common` from source directl
 
 Gradle provides expressive dependency resolution rules that eliminate Maven's blunt "nearest wins" limitations:
 
-```kotlin
+```kotlin`
 dependencies {
     implementation("org.apache.logging.log4j:log4j-core") {
         version {
@@ -1249,7 +1250,7 @@ dependencies {
 ### Google Jib: Containerize Without Docker Daemons
 Traditional Docker builds require a running Docker daemon, root privileges in CI, and slow Dockerfile layers. Google Jib builds optimized, layered OCI Docker images directly from Maven or Gradle:
 
-```kotlin
+```kotlin`
 // build.gradle.kts with Jib Plugin
 plugins {
     id("com.google.cloud.tools.jib") version "3.4.0"
@@ -1278,7 +1279,7 @@ jib {
 ```
 
 Execute build and publish with a single command:
-```bash
+```bash`
 ./gradlew jib
 ```
 
@@ -1304,7 +1305,7 @@ When Maven resolves dependencies, it delegates to **Eclipse Aether (now Maven Re
 
 Gradle constructs a Directed Acyclic Graph (DAG) of tasks during the Configuration Phase:
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph DAG["⚡ Gradle Task Execution Graph (DAG) Engine"]
         direction TB
@@ -1359,8 +1360,8 @@ flowchart TD
     class CLS,BUILD target;
     class WorkerAPI,W_NoIso,W_CLIso,W_ProcIso worker;
 ```
-
-##### 1. Visual Architecture & Task Graph Topology
+### 1. Visual Architecture & Task Graph Topology
+#### 1. Visual Architecture & Task Graph Topology
 - **Topological Task Sorting**:
   - During the Configuration phase, Gradle constructs a Directed Acyclic Graph (DAG) where nodes represent `Task` instances and edges represent explicit (`dependsOn`) or implicit (output property consumed as input property) data dependencies.
   - Tasks without mutual dependencies (e.g., `compileJava` and `processResources`) occupy the same topological tier and execute concurrently across CPU cores when `--parallel` is active.
@@ -1368,7 +1369,7 @@ flowchart TD
   - The Worker API decouples task action orchestration from raw thread execution. It submits `WorkQueue` items to a managed thread pool that respects `--max-workers` limits, preventing host CPU oversubscription.
 
 ##### 2. Execution Flow & Lifecycle State Transitions
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant Engine as Gradle Task Scheduler
@@ -1410,13 +1411,13 @@ sequenceDiagram
   - *Symptom*: Compilation fails with `Process 'Gradle Worker Daemon 1' finished with non-zero exit value 137`.
   - *Root Cause*: Host kernel out-of-memory killer killed the forked compiler worker.
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Run Gradle build with task execution timeline profiling
   ./gradlew build --profile
-  
+
   # Inspect task dependency chains that lead to a specific task
   ./gradlew help --task test
-  
+
   # Check if parallel worker execution is saturated
   ./gradlew build --parallel --max-workers=8 --info | grep "Starting process"
   ```
@@ -1455,7 +1456,7 @@ Task Execution Graph (DAG):
 
 Gradle employs a multi-tiered ClassLoader hierarchy to isolate the build runtime from user plugins and project dependencies:
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph JDKLayer["☕ JDK Core Layer"]
         direction TB
@@ -1505,8 +1506,8 @@ flowchart TD
     class ScriptLayer,RootScript,SubScript script;
     class Sandboxes,TaskIsolated,AppRuntime sandbox;
 ```
-
-##### 1. Visual Architecture & ClassLoader Hierarchy Topology
+### 1. Visual Architecture & ClassLoader Hierarchy Topology
+#### 1. Visual Architecture & ClassLoader Hierarchy Topology
 - **Strict Hierarchical Isolation**:
   - Gradle uses a tree of isolated `ClassLoader` instances to prevent classpath cross-contamination.
   - The build tool runtime classes (`Gradle Core`) reside at the top of the user hierarchy.
@@ -1516,7 +1517,7 @@ flowchart TD
   - This prevents classpath collision: a Gradle plugin built with Jackson 2.11 can execute in the same build process without conflicting with the application's modern Jackson 2.16 runtime dependencies.
 
 ##### 2. Execution Flow & Lifecycle State Transitions
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant JVM as JVM System ClassLoader
@@ -1550,13 +1551,13 @@ sequenceDiagram
   - *Symptom*: Persistent CI daemons crash after 20 builds with `java.lang.OutOfMemoryError: Metaspace`.
   - *Root Cause*: Dynamically generated task classes in non-cacheable custom plugins holding strong static references, preventing ClassLoader unloading.
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Inspect Metaspace memory usage and classloader count in the running daemon
   jcmd $(pgrep -f '.*GradleDaemon.*') VM.classloader_stats
-  
+
   # Inspect class loading activity during script compilation
   ./gradlew help -Dorg.gradle.logging.level=debug | grep -E "Class loaded|ClassLoader"
-  
+
   # Check build classpath dependencies
   ./gradlew buildEnvironment
   ```
@@ -1599,7 +1600,7 @@ When executing `build.gradle.kts`, Gradle compiles the Kotlin code into JVM byte
 
 ## 3.5 Gradle Daemon Socket IPC & Memory Architecture
 
-```mermaid
+```mermaid`
 flowchart LR
     subgraph ClientSide["🖥️ Developer Terminal / CI Client"]
         direction TB
@@ -1620,15 +1621,15 @@ flowchart LR
     subgraph DaemonSide["☕ Gradle Daemon (Background JVM HotSpot)"]
         direction TB
         ServerSocket["ServerSocket Listener<br/><i>(127.0.0.1:49152 / af_unix)</i>"]
-        
+
         subgraph DaemonMemory["In-Memory Subsystems (Pre-warmed)"]
             VFS["<b>Virtual File System (VFS)</b><br/><i>Kernel inotify / fsevents listeners</i>"]
             JIT["<b>C2 JIT Optimized Bytecode</b><br/><i>Pre-compiled compiler & plugin methods</i>"]
             ClassCache["<b>In-Memory ClassLoader Pool</b><br/><i>Pre-loaded plugin bytecode</i>"]
         end
-        
+
         TaskExec["Task Execution Engine<br/><i>(Builds DAG & dispatches workers)</i>"]
-        
+
         ServerSocket --> TaskExec
         TaskExec <---> DaemonMemory
     end
@@ -1647,8 +1648,8 @@ flowchart LR
     class DaemonSide,ServerSocket,TaskExec daemon;
     class DaemonMemory,VFS,JIT,ClassCache memory;
 ```
-
-##### 1. Visual Architecture & IPC Channel Topology
+### 1. Visual Architecture & IPC Channel Topology
+#### 1. Visual Architecture & IPC Channel Topology
 - **Client-Server Separation**:
   - The `./gradlew` CLI script does not compile or run the build directly. It launches a lightweight client JVM that reads `registry.bin` to locate an idle, compatible daemon process.
   - If a compatible daemon is found, the client connects to it over local loopback; if no daemon matches the requested JDK vendor, version, or JVM arguments, the launcher forks a brand-new daemon process.
@@ -1657,7 +1658,7 @@ flowchart LR
   - The daemon streams live status events, styled terminal ANSI sequences, and build metrics back to the client in real time.
 
 ##### 2. Execution Flow & Lifecycle State Transitions
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant CLI as gradlew CLI Launcher
@@ -1700,16 +1701,16 @@ sequenceDiagram
   - *Root Cause*: An unclean process termination or sudden power loss left `registry.bin.lck` locked on disk.
   - *Fix*: Delete `~/.gradle/daemon/<version>/*.lck` files.
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Check status of all active and idle Gradle Daemons
   ./gradlew --status
-  
+
   # Gracefully terminate all running daemons
   ./gradlew --stop
-  
+
   # Forcefully terminate runaway daemons on Unix host
   pkill -9 -f '.*GradleDaemon.*'
-  
+
   # Inspect active daemon socket connections on Linux
   lsof -iTCP -sTCP:LISTEN | grep -i java
   ```
@@ -1740,7 +1741,7 @@ User Terminal (CLI)                      Gradle Daemon (Background JVM)
 
 ## 4.1 Enterprise Multi-Module Parent POM Template
 
-```xml
+```xml`
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -1800,7 +1801,7 @@ User Terminal (CLI)                      Gradle Daemon (Background JVM)
 
 Instead of duplicating build configuration across 50 microservice subprojects, create **Convention Plugins** using `build-logic`:
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph ROOT["Enterprise Monorepo Root (enterprise-monorepo)"]
         SETT["settings.gradle.kts<br/><code>includeBuild(&quot;build-logic&quot;)<br/>include(&quot;services:order-service&quot;)<br/>include(&quot;services:payment-service&quot;)</code>"]
@@ -1835,7 +1836,7 @@ flowchart TD
     class CONV,P1,P2 convStyle;
     class SVC,ORD,PAY svcStyle;
 ```
-
+### Architectural Breakdown: Enterprise Convention Plugins with `build-logic`
 #### Architectural Breakdown: Enterprise Convention Plugins with `build-logic`
 
 ##### 1. Visual Architecture & Monorepo Topology
@@ -1868,7 +1869,7 @@ flowchart TD
 - **Task Lambda Serialization Failures in Convention Plugins**: Embedding non-serializable objects (such as open file handles, database connections, or raw Project references) within convention plugin task actions causes Gradle's Configuration Cache to fail with `ConfigurationCacheException`.
   - *Mitigation*: Strictly inject Gradle managed types (`Property<T>`, `DirectoryProperty`, `Provider<T>`) and worker executors instead of capturing project state in closures.
 - **SRE Diagnostic Runbook**:
-  ```bash
+  ```bash`
   # Validate build-logic compilation independently with detailed stack traces
   ./gradlew :build-logic:build --stacktrace
 
@@ -1902,7 +1903,7 @@ enterprise-monorepo/
 </details>
 
 ### `build-logic/src/main/kotlin/java-common-conventions.gradle.kts`
-```kotlin
+```kotlin`
 plugins {
     java
     checkstyle
@@ -1922,7 +1923,7 @@ tasks.withType<Test> {
 ```
 
 ### `services/order-service/build.gradle.kts` (Zero Boilerplate!)
-```kotlin
+```kotlin`
 plugins {
     id("java-common-conventions")
     id("spring-boot-conventions")
@@ -1941,15 +1942,15 @@ Follow these five rules to accelerate enterprise builds by 70%:
 1. **Enable Filesystem Watching**: `org.gradle.vfs.watch=true` keeps directory file-change listeners active.
 2. **Thread Parallelization**: Run Maven with multiple threads: `mvn clean install -T 1C` (1 thread per CPU core).
 3. **Skip Redundant Quality Checks in Local Dev**:
-   ```bash
+   ```bash`
    mvn clean install -DskipTests -Dcheckstyle.skip -Djacoco.skip
    ```
-4. **Tune JVM Memory for the Build Daemon**:
+1. **Tune JVM Memory for the Build Daemon**:
    Give the build process sufficient heap to avoid GC thrashing:
-   ```properties
+   ```properties`
    org.gradle.jvmargs=-Xmx6g -XX:+UseG1GC -XX:+ParallelRefProcEnabled
    ```
-5. **Prune Unused Repositories**: Every declared repository adds network HTTP latency during resolution checks. Place `mavenCentral()` first.
+1. **Prune Unused Repositories**: Every declared repository adds network HTTP latency during resolution checks. Place `mavenCentral()` first.
 
 ---
 
@@ -1957,7 +1958,7 @@ Follow these five rules to accelerate enterprise builds by 70%:
 
 Optimize GitHub Actions / GitLab CI pipelines by executing unit tests and integration tests in parallel shards:
 
-```yaml
+```yaml`
 # GitHub Actions Test Matrix
 jobs:
   test:
@@ -1982,7 +1983,7 @@ jobs:
 
 Automatically fail pull requests containing known Common Vulnerabilities and Exposures (CVEs):
 
-```xml
+```xml`
 <!-- OWASP Dependency-Check Maven Plugin -->
 <plugin>
     <groupId>org.owasp</groupId>
@@ -2035,7 +2036,8 @@ Automatically fail pull requests containing known Common Vulnerabilities and Exp
 ### Root Cause Analysis (RCA)
 - **Symptom**: Jenkins build agents ran out of memory, and CI builds timed out after 60 minutes with `Gradle daemon disappeared unexpectedly`.
 - **Investigation**:
-  - Executed `ps aux | grep GradleDaemon` on the build runner: Found 22 orphan Gradle daemon processes running concurrently, consuming 100% of host RAM.
+| - Executed `ps aux` | grep GradleDaemon` on the build runner: Found 22 orphan Gradle daemon processes running concurrently, consuming 100% of host RAM.` |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
   - Jenkins was spinning up ephemeral build directories without stopping daemons. Each build had slightly different JVM arguments, causing Gradle to fork a new daemon process every build until the host ran out of native memory.
 - **Resolution**: Configured CI build step to run with `--no-daemon` on ephemeral worker nodes or added post-build step: `./gradlew --stop`.
 
@@ -2077,7 +2079,7 @@ Automatically fail pull requests containing known Common Vulnerabilities and Exp
 
 ## 5.6 Emergency Build Triage & Forensic Command Reference
 
-```bash
+```bash`
 # ==============================================================================
 # BUILD AUTOMATION EMERGENCY WAR ROOM RUNBOOK
 # ==============================================================================
@@ -2104,13 +2106,13 @@ pkill -f '.*GradleDaemon.*'
 ```
 
 ---
-
+## Q01: Explain Maven's "Nearest-Definition Wins" conflict resolution algorithm.
 # TRACK 6: CRACK-THE-INTERVIEW QUESTION BANK (50 SENIOR/STAFF+ SCENARIOS)
 
-#### Q01: Explain Maven's "Nearest-Definition Wins" conflict resolution algorithm.
+## Q01: Explain Maven's "Nearest-Definition Wins" conflict resolution algorithm.
 > **Answer**: When two versions of the same dependency are transitively requested, Maven picks the version that is closest to the root project in the dependency tree (shallowest depth). If both versions are at the exact same depth, the version declared first in the POM file takes precedence. Maven never compares semantic version numbers to pick the newest version automatically.
 
-#### Q02: What is the difference between `<dependencyManagement>` and `<dependencies>` in Maven?
+### Q02: What is the difference between `<dependencyManagement>` and `<dependencies>` in Maven?
 > **Answer**: `<dependencies>` declares libraries that are immediately added to the project's compilation and runtime classpath. `<dependencyManagement>` is a centralized lookup table that configures version numbers, scopes, and exclusions for dependencies without adding them to the classpath. Child modules only inherit the dependency if they declare it in their own `<dependencies>` section, but they omit the `<version>` tag.
 
 #### Q03: What are the three phases of a Gradle build lifecycle, and what code executes in each?
@@ -2177,7 +2179,8 @@ pkill -f '.*GradleDaemon.*'
 
 #### Q19: How do you exclude a transitive dependency in Gradle?
 > **Answer**:
-> ```kotlin
+>
+```kotlin`
 > implementation("org.springframework.boot:spring-boot-starter-web") {
 >     exclude(group = "org.springframework.boot", module = "spring-boot-starter-tomcat")
 > }
@@ -2218,7 +2221,8 @@ pkill -f '.*GradleDaemon.*'
 
 #### Q31: How do you run tests in parallel in Gradle?
 > **Answer**:
-> ```kotlin
+>
+```kotlin`
 > tasks.withType<Test> {
 >     maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
 > }
@@ -2229,7 +2233,8 @@ pkill -f '.*GradleDaemon.*'
 
 #### Q33: How do you enforce Java toolchain versions in Gradle?
 > **Answer**:
-> ```kotlin
+>
+```kotlin`
 > java {
 >     toolchain {
 >         languageVersion.set(JavaLanguageVersion.of(21))

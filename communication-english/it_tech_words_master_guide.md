@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [💼 Business English Guide](business_english_corporate_words_master_guide.md) | [📖 IELTS 500 Lexicon](ielts_500_words_master_guide.md) | [💬 500 Spoken English Scenarios](spoken_english_500_scenarios_master_guide.md) | [🎭 Idioms Guide](english_idioms_master_guide.md) | [💬 Phrases Guide](english_phrases_master_guide.md)
-
+| [🏠 Back to Home](README.md) | [💼 Business English Guide](business_english_corporate_words_master_guide.md) | [📖 IELTS 500 Lexicon](ielts_500_words_master_guide.md) | [💬 500 Spoken English Scenarios](spoken_english_500_scenarios_master_guide.md) | [🎭 Idioms Guide](english_idioms_master_guide.md) | [💬 Phrases Guide](english_phrases_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------- |
+## *(75 Core Technical Terms, Architectural Concepts & Engineering Vocabulary with Tamil Intuition, Real PR Reviews, War Room Dialogues & System Design Scenarios)*
 # 💻 IT & Software Engineering Technical Words Master Guide (Global Tech, Silicon Valley & Cloud Architecture Fluency)
-### *(75 Core Technical Terms, Architectural Concepts & Engineering Vocabulary with Tamil Intuition, Real PR Reviews, War Room Dialogues & System Design Scenarios)*
+## *(75 Core Technical Terms, Architectural Concepts & Engineering Vocabulary with Tamil Intuition, Real PR Reviews, War Room Dialogues & System Design Scenarios)*
 
 [![IT Technical Terms](https://img.shields.io/badge/Engineering%20Vocabulary-Global%20IT%20Fluency-blue.svg?style=for-the-badge)]()
 [![System Design](https://img.shields.io/badge/Architecture-Distributed%20Systems-brightgreen.svg?style=for-the-badge)]()
@@ -27,13 +28,13 @@ Every single term in this guide contains:
 
 ## 📑 Master Catalog Overview (75 High-Impact IT Terms)
 
-| Category | Words Covered | Core Technical Concepts |
-| :--- | :---: | :--- |
-| **1. Distributed Systems & Architecture** | **Words 1–15** | *Idempotency, Decoupling / Loosely Coupled, Circuit Breaker, Rate Limiting / Throttling, High Availability (HA), Sharding / Partitioning, Backpressure, Failover, CQRS, Eventual Consistency, Reverse Proxy, Sidecar Pattern, Ingress & Egress, Service Mesh, Monolith vs. Microservices* |
-| **2. Data Engineering & Databases** | **Words 16–30** | *Cache Stampede / Avalanche, Deadlock, Connection Pool Exhaustion, Replication Lag, CAP Theorem, ACID vs. BASE, Cold Start, Write-Through vs. Cache-Aside, Change Data Capture (CDC), Database Indexing (B-Tree vs. LSM-Tree), Optimistic vs. Pessimistic Locking, Hotspotting, Polling vs. WebSockets vs. SSE, Dirty Read vs. Phantom Read, Write-Ahead Logging (WAL)* |
-| **3. Concurrency, Performance & Memory** | **Words 31–45** | *Race Condition, Memory Leak, Garbage Collection Pause / Stop-The-World, P99 / P95 Latency, Throughput vs. Latency, Concurrency vs. Parallelism, Thread Pool Starvation, Mutex vs. Semaphore, Non-Blocking I/O (NIO), Context Switching, CPU Throttling, Thread Contention, Graceful Degradation, Telemetry, Heap vs. Stack Memory* |
-| **4. Cloud Infrastructure & DevOps** | **Words 46–60** | *Blue-Green vs. Canary Deployment, Infrastructure as Code (IaC), Immutable Infrastructure, Observability, Zero Trust Architecture, Rolling Update, Liveness vs. Readiness Probes, Horizontal vs. Vertical Scaling, Secret Management / Key Vault, Cascading Failure, Autoscaling (HPA), Chaos Engineering, SLA vs. SLO vs. SLI, DaemonSet vs. StatefulSet, Container Orchestration* |
-| **5. Web Protocols, APIs & Security** | **Words 61–75** | *Payload, Serialization vs. Deserialization, CORS, CSRF, XSS, mTLS (Mutual TLS), Webhook, Stateless vs. Stateful, Man-in-the-Middle (MITM), JWT (JSON Web Token), API Gateway, Multiplexing, DNS Propagation, DDoS, Envelope Encryption* |
+| Category                                  | Words Covered   | Core Technical Concepts                                                                                                                                                                                                                                                                                                                                                             |
+| :---------------------------------------- | :-------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Distributed Systems & Architecture**|**Words 1–15**  | *Idempotency, Decoupling / Loosely Coupled, Circuit Breaker, Rate Limiting / Throttling, High Availability (HA), Sharding / Partitioning, Backpressure, Failover, CQRS, Eventual Consistency, Reverse Proxy, Sidecar Pattern, Ingress & Egress, Service Mesh, Monolith vs. Microservices*                                                                                           |
+| **2. Data Engineering & Databases**|**Words 16–30** | *Cache Stampede / Avalanche, Deadlock, Connection Pool Exhaustion, Replication Lag, CAP Theorem, ACID vs. BASE, Cold Start, Write-Through vs. Cache-Aside, Change Data Capture (CDC), Database Indexing (B-Tree vs. LSM-Tree), Optimistic vs. Pessimistic Locking, Hotspotting, Polling vs. WebSockets vs. SSE, Dirty Read vs. Phantom Read, Write-Ahead Logging (WAL)*             |
+| **3. Concurrency, Performance & Memory**|**Words 31–45** | *Race Condition, Memory Leak, Garbage Collection Pause / Stop-The-World, P99 / P95 Latency, Throughput vs. Latency, Concurrency vs. Parallelism, Thread Pool Starvation, Mutex vs. Semaphore, Non-Blocking I/O (NIO), Context Switching, CPU Throttling, Thread Contention, Graceful Degradation, Telemetry, Heap vs. Stack Memory*                                                 |
+| **4. Cloud Infrastructure & DevOps**|**Words 46–60** | *Blue-Green vs. Canary Deployment, Infrastructure as Code (IaC), Immutable Infrastructure, Observability, Zero Trust Architecture, Rolling Update, Liveness vs. Readiness Probes, Horizontal vs. Vertical Scaling, Secret Management / Key Vault, Cascading Failure, Autoscaling (HPA), Chaos Engineering, SLA vs. SLO vs. SLI, DaemonSet vs. StatefulSet, Container Orchestration* |
+| **5. Web Protocols, APIs & Security**|**Words 61–75** | *Payload, Serialization vs. Deserialization, CORS, CSRF, XSS, mTLS (Mutual TLS), Webhook, Stateless vs. Stateful, Man-in-the-Middle (MITM), JWT (JSON Web Token), API Gateway, Multiplexing, DNS Propagation, DDoS, Envelope Encryption*                                                                                                                                            |
 
 ---
 
@@ -51,11 +52,11 @@ Every single term in this guide contains:
 
 ### 📊 Quick Reference Table: High-Frequency Production Terms
 
-| Term & Pronunciation | Architecture Domain | Tamil Meaning & Intuition | Production Incident / War Room Context | Staff Engineer Rule |
-| :--- | :--- | :--- | :--- | :--- |
-| **Idempotency / Idempotent** (`[eye-duhm-POH-tuhnt]`) | Distributed Systems | ஒரு செயலை ஒருமுறை செய்தாலும், தவறுதலாக பத்து முறை செய்தாலும், முடிவில் இரட்டை மாற்றமோ பக்கவிளைவோ இன்றி ஒரே நிலையாக இருத்தல். | *The customer was billed three times because the bank webhook processor was not idempotent under message retry storms.* | Enforce unique `Idempotency-Key` headers stored with TTL in Redis for all financial/mutating API endpoints. |
-| **Cache Stampede / Avalanche** (`[kash stam-PEED]`) | Data Engineering & Caching | ஒரு பிரபலமான கேச் கீ (Cache Key) ஒரே விநாடியில் expire ஆகும்போது, பல்லாயிரக்கணக்கான கோரிக்கைகள் நேரடியாக DB-ஐ தாக்கி முடக்குதல். | *When the World Cup live score cache expired, 200,000 requests bypassed Redis in one second, crushing our Postgres database instantly.* | Mitigate with randomized TTL jitter (`TTL + rand(δ)`) and distributed Mutex locks so only 1 worker queries DB on cache miss. |
-| **Garbage Collection (Stop-The-World)** (`[STAH-the-world]`) | Concurrency & Memory | பயன்பாட்டில் இல்லாத குப்பையான மெமரியை சுத்தம் செய்ய, அப்ளிகேஷனின் அனைத்து த்ரெட்களையும் சில நொடிகள் மொத்தமாக உறைய வைத்தல். | *Our 32GB JVM heap triggered a full garbage collection cycle, freezing all user requests for 6 full seconds and causing load balancers to mark nodes dead.* | Tune heap headroom, eliminate unnecessary object allocations, and adopt ultra-low pause collectors (Java 21 ZGC / Shenandoah). |
+| Term & Pronunciation                                         | Architecture Domain        | Tamil Meaning & Intuition                                                                                                        | Production Incident / War Room Context                                                                                                                      | Staff Engineer Rule                                                                                                            |
+| :----------------------------------------------------------- | :------------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| **Idempotency / Idempotent** (`[eye-duhm-POH-tuhnt]`)        | Distributed Systems        | ஒரு செயலை ஒருமுறை செய்தாலும், தவறுதலாக பத்து முறை செய்தாலும், முடிவில் இரட்டை மாற்றமோ பக்கவிளைவோ இன்றி ஒரே நிலையாக இருத்தல்.     | *The customer was billed three times because the bank webhook processor was not idempotent under message retry storms.*                                     | Enforce unique `Idempotency-Key` headers stored with TTL in Redis for all financial/mutating API endpoints.                    |
+| **Cache Stampede / Avalanche** (`[kash stam-PEED]`)          | Data Engineering & Caching | ஒரு பிரபலமான கேச் கீ (Cache Key) ஒரே விநாடியில் expire ஆகும்போது, பல்லாயிரக்கணக்கான கோரிக்கைகள் நேரடியாக DB-ஐ தாக்கி முடக்குதல். | *When the World Cup live score cache expired, 200,000 requests bypassed Redis in one second, crushing our Postgres database instantly.*                     | Mitigate with randomized TTL jitter (`TTL + rand(δ)`) and distributed Mutex locks so only 1 worker queries DB on cache miss.   |
+| **Garbage Collection (Stop-The-World)** (`[STAH-the-world]`) | Concurrency & Memory       | பயன்பாட்டில் இல்லாத குப்பையான மெமரியை சுத்தம் செய்ய, அப்ளிகேஷனின் அனைத்து த்ரெட்களையும் சில நொடிகள் மொத்தமாக உறைய வைத்தல்.       | *Our 32GB JVM heap triggered a full garbage collection cycle, freezing all user requests for 6 full seconds and causing load balancers to mark nodes dead.* | Tune heap headroom, eliminate unnecessary object allocations, and adopt ultra-low pause collectors (Java 21 ZGC / Shenandoah). |
 
 ---
 
@@ -90,7 +91,7 @@ Every single term in this guide contains:
 - **Tamil Meaning & Intuition**: *பயன்பாட்டில் இல்லாத குப்பையான மெமரியை சுத்தம் செய்வதற்காக, அப்ளிகேஷனின் அனைத்து த்ரெட்களையும் சில நொடிகள் மொத்தமாக உறைய வைக்கும் JVM செயல்முறை.*
 - **Technical Definition**: An execution pause in managed runtimes (like the JVM) where all application threads are halted while the garbage collector collects memory and compacts the heap.
 - **Natural Collocations**: *Stop-The-World pause, GC pause latency, tune garbage collector, G1GC / ZGC.*
-- 💻 **Code Review / PR**: *"Migrating our financial order-matching engine to Java 21 with the **ZGC** collector eliminated our 800ms **Stop-The-World** latency spikes."*
+- 💻 **Code Review / PR**: *"Migrating our financial order-matching engine to Java 21 with the **ZGC**collector eliminated our 800ms**Stop-The-World** latency spikes."*
 - 🏗️ **System Design**: *"For ultra-low-latency microservices, configure heap allocations carefully and eliminate object churn to prevent concurrent mark-sweep pauses from violating our 10ms SLA."*
 - 🚨 **War Room Incident**: *"Our 32GB JVM heap triggered a full garbage collection cycle, freezing all user requests for 6 full seconds and causing load balancers to mark the servers dead."*
 - 🎯 **Staff Engineer Tip**: Huge heaps (e.g., >32GB) with older garbage collectors (like Parallel GC or CMS) can produce catastrophic multi-second Stop-The-World pauses. For modern Java microservices, prioritize Generational ZGC or Shenandoah.
@@ -120,7 +121,7 @@ In global engineering teams (Google, Uber, Meta, Amazon, Microsoft, Netflix), se
 
 When an incident occurs or an architecture review happens:
 - A junior engineer says: *"The database is slow because too many people are using it at once, and it crashed."*
-- A staff engineer says: *"We are experiencing a **cache stampede** that saturated our database **connection pool**, triggering **cascading timeouts** and thread pool **starvation**."*
+- A staff engineer says: *"We are experiencing a **cache stampede**that saturated our database**connection pool**, triggering **cascading timeouts**and thread pool**starvation**."*
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -146,7 +147,7 @@ This guide decodes the **75 most critical IT technical words** that every softwa
 # 2. Category 1: Distributed Systems & High-Level Architecture (Words 1–15)
 
 ---
-
+## 1. **Idempotency / Idempotent** `[eye-duhm-POH-tuhnt]` *(Noun / Adjective)*
 ### 1. **Idempotency / Idempotent** `[eye-duhm-POH-tuhnt]` *(Noun / Adjective)*
 - **Tamil Meaning**: ஒரு செயலை ஒருமுறை செய்தாலும் சரி, தவறுதலாக பத்து முறை செய்தாலும் சரி, முடிவில் எந்தவித பக்கவிளைவோ இரட்டை மாற்றமோ ஏற்படாமல் ஒரே நிலையாக இருக்கும் தன்மை.
 - **Technical Definition**: An operation that can be applied multiple times without changing the result beyond the initial application ($f(f(x)) = f(x)$).
@@ -290,7 +291,7 @@ This guide decodes the **75 most critical IT technical words** that every softwa
 - **Tamil Meaning**:
   - *Monolith*: அனைத்து அம்சங்களும் ஒரே பெரிய ஒற்றைக் குறியீட்டுக் கோப்பாக இயங்கும் பிரம்மாண்ட அப்ளிகேஷன்.
   - *Microservices*: சிறிய தனித்தனி சுதந்திரமான அப்ளிகேஷன்களாகப் பிரித்து ஒவ்வொன்றும் தனித்தனி டேட்டாபேஸுடன் இயங்கும் கட்டமைப்பு.
-- 💻 *Code Review / PR*: *"Let's extract the PDF generation logic from our core **monolith** into a lightweight Go **microservice**."*
+- 💻 *Code Review / PR*: *"Let's extract the PDF generation logic from our core **monolith**into a lightweight Go**microservice**."*
 - 🏗️ *System Design*: *"Prematurely decomposing a simple system into 30 distributed **microservices** introduces severe network latency and debugging hell."*
 
 ---
@@ -298,7 +299,7 @@ This guide decodes the **75 most critical IT technical words** that every softwa
 # 3. Category 2: Data Engineering, Databases & Caching (Words 16–30)
 
 ---
-
+## 16. **Cache Stampede / Cache Avalanche** `[kash stam-PEED / AV-uh-lanch]` *(Noun)*
 ### 16. **Cache Stampede / Cache Avalanche** `[kash stam-PEED / AV-uh-lanch]` *(Noun)*
 - **Tamil Meaning**: ஒரு பிரபலமான கேச் கீ (Cache Key) ஒரே விநாடியில் எக்ஸ்பைர் (expire) ஆகும்போது, ஒரே நேரத்தில் பல்லாயிரக்கணக்கான கோரிக்கைகள் நேரடியாக டேட்டாபேஸை தாக்கி அதை செயலிழக்கச் செய்யும் பேராபத்து.
 - **Technical Definition**: A phenomenon where many concurrent requests miss the cache simultaneously upon TTL expiration, all querying the underlying database at the exact same moment.
@@ -340,7 +341,7 @@ This guide decodes the **75 most critical IT technical words** that every softwa
 - **Tamil Meaning**: ஒரு விநியோகிக்கப்பட்ட கணினி அமைப்பில் (Distributed System) ஒரே நேரத்தில் Consistency (துல்லியம்), Availability (கிடைக்கும் தன்மை), Partition Tolerance (நெட்வொர்க் பிளவு தாங்குதல்) ஆகிய மூன்றையும் பெற முடியாது; ஏதேனும் இரண்டை மட்டுமே தேர்ந்தெடுக்க முடியும் என்ற அடிப்படை விதி.
 - **Technical Definition**: A theorem in theoretical computer science stating that any distributed data store can simultaneously provide at most two out of three guarantees: Consistency, Availability, and Partition Tolerance.
 - **Natural Collocations**: *CAP theorem trade-offs, CP system vs AP system*.
-- 🏗️ *System Design*: *"Because network partitions are inevitable across cloud data centers (P), system designers must choose between **CP** (e.g., HBase, Spanner) and **AP** (e.g., Cassandra, DynamoDB)."*
+- 🏗️ *System Design*: *"Because network partitions are inevitable across cloud data centers (P), system designers must choose between **CP**(e.g., HBase, Spanner) and**AP** (e.g., Cassandra, DynamoDB)."*
 
 ---
 
@@ -348,7 +349,7 @@ This guide decodes the **75 most critical IT technical words** that every softwa
 - **Tamil Meaning**:
   - *ACID (Atomicity, Consistency, Isolation, Durability)*: பாரம்பரிய வங்கிகளுக்கு தேவையான 100% சமரசமற்ற உடனடி துல்லியம்.
   - *BASE (Basically Available, Soft state, Eventual consistency)*: உலகளாவிய சமூக வலைத்தளங்களுக்கு தேவையான அதிவேக, நெகிழ்வான அணுகுமுறை.
-- 🏗️ *System Design*: *"Relational SQL databases prioritize strict **ACID** transaction semantics, whereas NoSQL architectures embrace **BASE** for massive global horizontal scale."*
+- 🏗️ *System Design*: *"Relational SQL databases prioritize strict **ACID**transaction semantics, whereas NoSQL architectures embrace**BASE** for massive global horizontal scale."*
 
 ---
 
@@ -406,7 +407,7 @@ This guide decodes the **75 most critical IT technical words** that every softwa
   - *Polling*: 'பதில் வந்தாச்சா?' என்று வாடிக்கையாளர் மீண்டும் மீண்டும் சர்வரைக் கேட்டுக்கொண்டே இருப்பது.
   - *WebSockets*: இருபுறமும் முழுமையாகத் திறந்திருக்கும் இருவழித் தொலைபேசி இணைப்பு (Two-way full duplex).
   - *SSE (Server-Sent Events)*: சர்வரில் இருந்து வாடிக்கையாளருக்கு மட்டுமே செய்திகள் வந்து விழும் ஒருவழி அறிவிப்பு இணைப்பு.
-- 🏗️ *System Design*: *"For real-time stock ticker prices, **Server-Sent Events (SSE)** are far simpler and more lightweight than full **WebSockets**."*
+- 🏗️ *System Design*: *"For real-time stock ticker prices, **Server-Sent Events (SSE)**are far simpler and more lightweight than full**WebSockets**."*
 
 ---
 
@@ -428,7 +429,7 @@ This guide decodes the **75 most critical IT technical words** that every softwa
 # 4. Category 3: Concurrency, Performance & Memory Mechanics (Words 31–45)
 
 ---
-
+## 31. **Race Condition** `[REYS kuhn-DISH-uhn]` *(Noun)*
 ### 31. **Race Condition** `[REYS kuhn-DISH-uhn]` *(Noun)*
 - **Tamil Meaning**: இரண்டு த்ரெட்கள் ஒரே டேட்டாவை ஒரே நேரத்தில் மாற்ற முயன்று, யார் முதலில் முடித்தார்கள் என்பதைப் பொறுத்து எதிர்பாராத விசித்திரமான தவறான முடிவுகள் உண்டாகும் நிலை.
 - **Technical Definition**: An undesirable situation that occurs when a device or system attempts to perform two or more operations at the same time, but because of the nature of the device or system, the operations must be done in the proper sequence to be done correctly.
@@ -451,7 +452,7 @@ This guide decodes the **75 most critical IT technical words** that every softwa
 - **Tamil Meaning**: பயன்பாட்டில் இல்லாத குப்பையான மெமரியை சுத்தம் செய்வதற்காக, அப்ளிகேஷனின் அனைத்து த்ரெட்களையும் சில நொடிகள் மொத்தமாக உறைய வைக்கும் JVM செயல்முறை.
 - **Technical Definition**: An execution pause in managed runtimes (like the JVM) where all application threads are halted while the garbage collector collects memory and compacts the heap.
 - **Natural Collocations**: *Stop-The-World pause, GC pause latency, tune garbage collector, G1GC / ZGC*.
-- 💻 *Code Review / PR*: *"Migrating our financial order-matching engine to Java 21 with the **ZGC** collector eliminated our 800ms **Stop-The-World** latency spikes."*
+- 💻 *Code Review / PR*: *"Migrating our financial order-matching engine to Java 21 with the **ZGC**collector eliminated our 800ms**Stop-The-World** latency spikes."*
 - 🚨 *War Room Incident*: *"Our 32GB JVM heap triggered a full garbage collection cycle, freezing all user requests for 6 full seconds and causing load balancers to mark the servers dead."*
 
 ---
@@ -469,7 +470,7 @@ This guide decodes the **75 most critical IT technical words** that every softwa
 - **Tamil Meaning**:
   - *Latency*: ஒரு தனி கோரிக்கை சென்று பதில் வர ஆகும் கால தாமதம் (Time per request).
   - *Throughput*: ஒரு குறிப்பிட்ட விநாடியில் அந்த சிஸ்டம் ஒட்டுமொத்தமாக எத்தனை ஆயிரம் கோரிக்கைகளை கையாள்கிறது என்ற உற்பத்தி திறன் (Requests per second).
-- 🏗️ *System Design*: *"A bullet train may have high **latency** (takes 2 hours to arrive), but phenomenal **throughput** (transports 1,500 people per trip)."*
+- 🏗️ *System Design*: *"A bullet train may have high **latency**(takes 2 hours to arrive), but phenomenal**throughput** (transports 1,500 people per trip)."*
 
 ---
 
@@ -549,7 +550,7 @@ This guide decodes the **75 most critical IT technical words** that every softwa
 # 5. Category 4: Cloud Infrastructure, DevOps & Reliability (Words 46–60)
 
 ---
-
+## 46. **Blue-Green vs. Canary Deployment** `[bloo-green / kuh-NAIR-ee dih-PLOY-muhnt]` *(Noun)*
 ### 46. **Blue-Green vs. Canary Deployment** `[bloo-green / kuh-NAIR-ee dih-PLOY-muhnt]` *(Noun)*
 - **Tamil Meaning**:
   - *Blue-Green*: இரண்டு முழுமையான சர்வர் சூழல்களை வைத்துக்கொண்டு (Blue-பழையது, Green-புதியது), சுவிட்ச் போடுவது போல் டிராஃபிக்கை நொடியில் மாற்றுதல்.
@@ -666,7 +667,7 @@ This guide decodes the **75 most critical IT technical words** that every softwa
 # 6. Category 5: Web Protocols, APIs & Network Security (Words 61–75)
 
 ---
-
+## 61. **Payload** `[PEY-lohd]` *(Noun)*
 ### 61. **Payload** `[PEY-lohd]` *(Noun)*
 - **Tamil Meaning**: ஹெட்டர்கள், ஐபி முகவரிகள் போன்ற நெட்வொர்க் வழித்தட விபரங்களை நீக்கிவிட்டு, உண்மையில் நாம் அனுப்ப நினைத்த அசல் சரக்கு / டேட்டா (Body content).
 - **Technical Definition**: The actual cargo or essential data carried in an HTTP request or response body, excluding surrounding metadata or headers.
@@ -783,46 +784,46 @@ This guide decodes the **75 most critical IT technical words** that every softwa
 
 # 7. The Top 25 IT Engineering Acronyms Decoded
 
-| Acronym | Full Form | Tamil Meaning & Real Tech Context |
-| :--- | :--- | :--- |
-| **API** | Application Programming Interface | இரண்டு மென்பொருட்கள் ஒன்றுடன் ஒன்று பேசிக்கொள்ளும் இணைப்பு பாலம். |
-| **CI / CD** | Continuous Integration / Continuous Deployment | கோடை தானாக டெஸ்ட் செய்து தானாகவே சர்வரில் வெளியிடும் பைப்லைன். |
-| **SRE** | Site Reliability Engineering | கூகுள் உருவாக்கிய சாப்ட்வேர் சார்ந்த உள்கட்டமைப்பு நம்பகத்தன்மை துறை. |
-| **JWT** | JSON Web Token | பயனரின் அடையாளத்தை டிஜிட்டல் கையொப்பத்துடன் சுமந்து செல்லும் டோக்கன். |
-| **CORS** | Cross-Origin Resource Sharing | மற்றொரு டொமைனில் இருந்து ஏபிஐ அழைப்புகளை கட்டுப்படுத்தும் பிரவுசர் விதி. |
-| **mTLS** | Mutual Transport Layer Security | கிளைன்ட், சர்வர் இருவருமே பரஸ்பரம் சான்றிதழை சரிபார்க்கும் நெறிமுறை. |
-| **TTL** | Time To Live | கேச் அல்லது டிஎன்எஸ் பதிவு எத்தனை நொடிகள் உயிரோடு இருக்க வேண்டும் என்ற கால வரம்பு. |
-| **OOM** | Out Of Memory | ரேம் மெமரி முழுவதும் தீர்ந்துபோய் ஜாவா அல்லது கன்டெய்னர் சாகும் நிலை. |
-| **RPC** | Remote Procedure Call | மற்றொரு சர்வரில் இருக்கும் மெத்தடை உள்ளூர் மெத்தட் போல் அழைக்கும் முறை (gRPC). |
-| **CRUD** | Create, Read, Update, Delete | டேட்டாபேஸில் செய்யப்படும் நான்கு அடிப்படை செயல்பாடுகள். |
-| **ORM** | Object-Relational Mapping | டேட்டாபேஸ் அட்டவணைகளை ஜாவா ஆப்ஜெக்ட்டாக இணைக்கும் பாலம் (Hibernate). |
-| **VPC** | Virtual Private Cloud | கிளவுடில் நமது நிறுவனத்திற்காக ஒதுக்கப்படும் தனிப்பட்ட பிரத்தியேக நெட்வொர்க். |
-| **IAM** | Identity and Access Management | யார் யாருக்கு எந்த கிளவுட் சர்வரில் என்னென்ன அதிகாரம் உண்டு என்பதை நிர்ணயிக்கும் அமைப்பு. |
-| **DNS** | Domain Name System | மனிதர்கள் படிக்கும் இணைய முகவரியை (google.com) ஐபி முகவரியாக மாற்றும் போன்புக். |
-| **SPOF** | Single Point of Failure | பழுதானால் மொத்த அமைப்பையும் கவிழ்த்துவிடும் ஒற்றை பலவீன அங்கம். |
-| **ACID** | Atomicity, Consistency, Isolation, Durability | வங்கி டேட்டாபேஸிற்கு தேவையான நான்கு புனித நற்பண்புகள். |
-| **BASE** | Basically Available, Soft State, Eventual Consistency | NoSQL டேட்டாபேஸ்கள் பின்பற்றும் நெகிழ்வான அணுகுமுறை. |
-| **RPO / RTO** | Recovery Point Objective / Recovery Time Objective | பேக்கப் இழப்பு வரம்பு / சர்வர் முடங்கினால் மீண்டும் உயிர்ப்பிக்க எடுக்கும் அதிகபட்ச நேரம். |
-| **NIO** | Non-Blocking Input/Output | த்ரெட்டை முடக்காமல் இயங்கும் அதிவேக நெட்வொர்க் பரிமாற்ற முறை. |
-| **GC** | Garbage Collection | ஜாவா மெமரியில் உள்ள குப்பைகளை தானாக துடைக்கும் தூய்மைப் பணியாளர். |
-| **HPA** | Horizontal Pod Autoscaler | கியூபர்னெட்டீஸில் சுமை கூடும்போது தானாக போட்களை அதிகரிக்கும் கருவி. |
-| **NAT** | Network Address Translation | பிரைவேட் ஐபி முகவரிகளை பப்ளிக் ஐபி முகவரியாக மாற்றி இணையத்திற்கு அனுப்பும் தொழில்நுட்பம். |
-| **SSL / TLS**| Secure Sockets Layer / Transport Layer Security | இணையத்தில் செல்லும் தகவல்களை என்கிரிப்ட் செய்து பாதுகாக்கும் நெறிமுறை. |
-| **WAF** | Web Application Firewall | SQL Injection, XSS போன்ற இணையத் தாக்குதல்களை வடிகட்டும் மென்பொருள் சுவர். |
-| **SDK** | Software Development Kit | ஒரு குறிப்பிட்ட தளத்தில் அப்ளிகேஷன் எழுத வழங்கப்படும் கருவிகள் மற்றும் லைப்ரரிகளின் தொகுப்பு. |
+| Acronym       | Full Form                                             | Tamil Meaning & Real Tech Context                                                             |
+| :------------ | :---------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| **API**       | Application Programming Interface                     | இரண்டு மென்பொருட்கள் ஒன்றுடன் ஒன்று பேசிக்கொள்ளும் இணைப்பு பாலம்.                             |
+| **CI / CD**   | Continuous Integration / Continuous Deployment        | கோடை தானாக டெஸ்ட் செய்து தானாகவே சர்வரில் வெளியிடும் பைப்லைன்.                                |
+| **SRE**       | Site Reliability Engineering                          | கூகுள் உருவாக்கிய சாப்ட்வேர் சார்ந்த உள்கட்டமைப்பு நம்பகத்தன்மை துறை.                         |
+| **JWT**       | JSON Web Token                                        | பயனரின் அடையாளத்தை டிஜிட்டல் கையொப்பத்துடன் சுமந்து செல்லும் டோக்கன்.                         |
+| **CORS**      | Cross-Origin Resource Sharing                         | மற்றொரு டொமைனில் இருந்து ஏபிஐ அழைப்புகளை கட்டுப்படுத்தும் பிரவுசர் விதி.                      |
+| **mTLS**      | Mutual Transport Layer Security                       | கிளைன்ட், சர்வர் இருவருமே பரஸ்பரம் சான்றிதழை சரிபார்க்கும் நெறிமுறை.                          |
+| **TTL**       | Time To Live                                          | கேச் அல்லது டிஎன்எஸ் பதிவு எத்தனை நொடிகள் உயிரோடு இருக்க வேண்டும் என்ற கால வரம்பு.            |
+| **OOM**       | Out Of Memory                                         | ரேம் மெமரி முழுவதும் தீர்ந்துபோய் ஜாவா அல்லது கன்டெய்னர் சாகும் நிலை.                         |
+| **RPC**       | Remote Procedure Call                                 | மற்றொரு சர்வரில் இருக்கும் மெத்தடை உள்ளூர் மெத்தட் போல் அழைக்கும் முறை (gRPC).                |
+| **CRUD**      | Create, Read, Update, Delete                          | டேட்டாபேஸில் செய்யப்படும் நான்கு அடிப்படை செயல்பாடுகள்.                                       |
+| **ORM**       | Object-Relational Mapping                             | டேட்டாபேஸ் அட்டவணைகளை ஜாவா ஆப்ஜெக்ட்டாக இணைக்கும் பாலம் (Hibernate).                          |
+| **VPC**       | Virtual Private Cloud                                 | கிளவுடில் நமது நிறுவனத்திற்காக ஒதுக்கப்படும் தனிப்பட்ட பிரத்தியேக நெட்வொர்க்.                 |
+| **IAM**       | Identity and Access Management                        | யார் யாருக்கு எந்த கிளவுட் சர்வரில் என்னென்ன அதிகாரம் உண்டு என்பதை நிர்ணயிக்கும் அமைப்பு.     |
+| **DNS**       | Domain Name System                                    | மனிதர்கள் படிக்கும் இணைய முகவரியை (google.com) ஐபி முகவரியாக மாற்றும் போன்புக்.               |
+| **SPOF**      | Single Point of Failure                               | பழுதானால் மொத்த அமைப்பையும் கவிழ்த்துவிடும் ஒற்றை பலவீன அங்கம்.                               |
+| **ACID**      | Atomicity, Consistency, Isolation, Durability         | வங்கி டேட்டாபேஸிற்கு தேவையான நான்கு புனித நற்பண்புகள்.                                        |
+| **BASE**      | Basically Available, Soft State, Eventual Consistency | NoSQL டேட்டாபேஸ்கள் பின்பற்றும் நெகிழ்வான அணுகுமுறை.                                          |
+| **RPO / RTO** | Recovery Point Objective / Recovery Time Objective    | பேக்கப் இழப்பு வரம்பு / சர்வர் முடங்கினால் மீண்டும் உயிர்ப்பிக்க எடுக்கும் அதிகபட்ச நேரம்.    |
+| **NIO**       | Non-Blocking Input/Output                             | த்ரெட்டை முடக்காமல் இயங்கும் அதிவேக நெட்வொர்க் பரிமாற்ற முறை.                                 |
+| **GC**        | Garbage Collection                                    | ஜாவா மெமரியில் உள்ள குப்பைகளை தானாக துடைக்கும் தூய்மைப் பணியாளர்.                             |
+| **HPA**       | Horizontal Pod Autoscaler                             | கியூபர்னெட்டீஸில் சுமை கூடும்போது தானாக போட்களை அதிகரிக்கும் கருவி.                           |
+| **NAT**       | Network Address Translation                           | பிரைவேட் ஐபி முகவரிகளை பப்ளிக் ஐபி முகவரியாக மாற்றி இணையத்திற்கு அனுப்பும் தொழில்நுட்பம்.     |
+| **SSL / TLS** | Secure Sockets Layer / Transport Layer Security       | இணையத்தில் செல்லும் தகவல்களை என்கிரிப்ட் செய்து பாதுகாக்கும் நெறிமுறை.                        |
+| **WAF**       | Web Application Firewall                              | SQL Injection, XSS போன்ற இணையத் தாக்குதல்களை வடிகட்டும் மென்பொருள் சுவர்.                     |
+| **SDK**       | Software Development Kit                              | ஒரு குறிப்பிட்ட தளத்தில் அப்ளிகேஷன் எழுத வழங்கப்படும் கருவிகள் மற்றும் லைப்ரரிகளின் தொகுப்பு. |
 
 ---
 
 # 8. Real-World Engineering Dialogues (PR Review, System Design & Sev-1 War Room)
-
+## 🎭 Scenario A: Pull Request (PR) Architectural Debate
 ### 🎭 Scenario A: Pull Request (PR) Architectural Debate
 
 > **Staff Architect (Suresh)**:
 > *"Looking at your PR on line 142, you are calling the external payment gateway inside the `@Transactional` method.
 >
-> If the third-party payment gateway takes 8 seconds to respond under heavy load, your thread will hold open the HikariCP connection for that entire duration. Under peak traffic, this will cause **connection pool exhaustion** and trigger **cascading failures** across our unrelated user login endpoints.
+> If the third-party payment gateway takes 8 seconds to respond under heavy load, your thread will hold open the HikariCP connection for that entire duration. Under peak traffic, this will cause **connection pool exhaustion**and trigger**cascading failures** across our unrelated user login endpoints.
 >
-> Furthermore, if the client experiences a network timeout and retries the request, your endpoint is not **idempotent**, meaning the customer could be charged twice. Please extract the HTTP call outside the database transaction, enforce an **idempotency key** backed by Redis, and wrap the client in a **circuit breaker**."*
+> Furthermore, if the client experiences a network timeout and retries the request, your endpoint is not **idempotent**, meaning the customer could be charged twice. Please extract the HTTP call outside the database transaction, enforce an **idempotency key**backed by Redis, and wrap the client in a**circuit breaker**."*
 >
 > **Senior Engineer (Vignesh)**:
 > *"Brilliant catch, Suresh. I will move the network I/O outside the transaction boundaries, use an `Idempotency-Key` header with atomic Redis locking, and configure Resilience4j to fast-fail if the gateway latency breaches our 2-second timeout SLA."*
@@ -834,11 +835,11 @@ This guide decodes the **75 most critical IT technical words** that every softwa
 > **Incident Commander**: *"Status check! Checkout service is throwing 504 Gateway Timeouts across US-East. What are the metrics showing?"*
 >
 > **SRE Lead (Priya)**:
-> *"Our Datadog APM **telemetry** indicates that our database **P99 latency** skyrocketed from 12ms to 14,000ms.
+> *"Our Datadog APM **telemetry**indicates that our database**P99 latency** skyrocketed from 12ms to 14,000ms.
 >
 > What happened is that our top product inventory key expired from Redis at 12:00 PM without any TTL jitter. This triggered a massive **cache stampede** where 40,000 concurrent requests bypassed Redis and hammered Postgres simultaneously.
 >
-> The database CPU hit 100%, causing severe **thread pool starvation** in our backend pods. Kubernetes readiness probes started failing, and pods are getting killed in an endless **cascading reboot loop**."*
+> The database CPU hit 100%, causing severe **thread pool starvation**in our backend pods. Kubernetes readiness probes started failing, and pods are getting killed in an endless**cascading reboot loop**."*
 >
 > **Incident Commander**: *"What is our mitigation plan?"*
 >

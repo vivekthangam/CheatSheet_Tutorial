@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [⚛️ React Master Guide](react_master_guide.md) | [🅰️ Angular Master Guide](angular_master_guide.md)
+| [🏠 Back to Home](README.md) | [⚛️ React Master Guide](react_master_guide.md) | [🅰️ Angular Master Guide](angular_master_guide.md) |
+| --- | --- | --- |
 
 # 🌐 Frontend Polyglot: JavaScript, TypeScript, React & Angular Technical Terms Encyclopedia
 
@@ -55,11 +56,11 @@ Every single term in this guide strictly follows the **6-Part Zero-Ambiguity Bre
 # Section 1: Modern JavaScript Runtime & Memory Architecture
 
 ---
-
+## 1.1 The V8 Event Loop: Microtask Queue vs Macrotask Queue
 ### 1.1 The V8 Event Loop: Microtask Queue vs Macrotask Queue
 - **Plain-English Definition & Real-World Analogy:**
   JavaScript is **single-threaded**: it can only execute one line of code at any given millisecond. The **Event Loop** is a continuously running orchestrator that coordinates when synchronous code, microtasks, and macrotasks are pushed onto the Call Stack.
-  *Real-World Analogy:* Think of a bank teller (the Call Stack).
+  * Real-World Analogy:* Think of a bank teller (the Call Stack).
   - **Synchronous code:** The customer currently standing at the counter.
   - **Microtasks (`Promise.then`, `queueMicrotask`):** VIP customers standing in an express line. The teller MUST serve *every single VIP customer* in line before calling anyone from the general waiting lobby!
   - **Macrotasks (`setTimeout`, `setInterval`, I/O events):** Regular ticket holders waiting in the lobby.
@@ -75,7 +76,7 @@ Every single term in this guide strictly follows the **6-Part Zero-Ambiguity Bre
 5. Repeat from Step 2!
 ```
 - **How To Verify It in Code:**
-```javascript
+```javascript`
 console.log('1. Synchronous Main'); // Step 1: Call stack executes immediately
 
 setTimeout(() => {
@@ -95,22 +96,22 @@ Promise.resolve().then(() => {
 // 4. Macrotask (setTimeout)
 ```
 - **Common Issues & Traps:**
-  - **Microtask Starvation:** If you trigger recursive `Promise.resolve().then(...)` microtasks in an infinite loop, the Event Loop will **never** advance to Macrotasks or UI Rendering, freezing the browser tab completely!
+  - **Microtask Starvation:**If you trigger recursive `Promise.resolve().then(...)` microtasks in an infinite loop, the Event Loop will**never** advance to Macrotasks or UI Rendering, freezing the browser tab completely!
 
 ---
 
 ### 1.2 Closures, Lexical Scope & The Scope Chain
 - **Plain-English Definition & Real-World Analogy:**
-  A **Closure** is a function bundled together with references to its surrounding lexical environment. In simple terms: **A function remembers the variables from where it was created, even when executed in a completely different part of the program!**
-  *Real-World Analogy:* A backpack. When a student leaves home (the outer function finishes executing), they put a notebook in their backpack. Wherever they travel in the world (the inner function called elsewhere), they can still open their backpack and read that notebook.
+  A **Closure**is a function bundled together with references to its surrounding lexical environment. In simple terms:**A function remembers the variables from where it was created, even when executed in a completely different part of the program!**
+  * Real-World Analogy:* A backpack. When a student leaves home (the outer function finishes executing), they put a notebook in their backpack. Wherever they travel in the world (the inner function called elsewhere), they can still open their backpack and read that notebook.
 - **Why It Exists & What It Solves:**
   Before ES6 classes, closures were the *only* way in JavaScript to create **private variables and state encapsulation** that outside code could not directly tamper with.
 - **Under-the-Hood Mechanics:**
-  - When an outer function executes, the V8 engine creates an **Execution Context** containing an **Environment Record**.
+  - When an outer function executes, the V8 engine creates an **Execution Context**containing an**Environment Record**.
   - When the outer function returns an inner function, V8 detects that the inner function references outer variables.
   - Instead of discarding the outer scope on stack pop, V8 moves those referenced variables to the **Heap Memory** and attaches a hidden `[[Scopes]]` property to the inner function instance!
 - **How To Use It (Encapsulated Factory Blueprint):**
-```javascript
+```javascript`
 function createSecureWallet(initialBalance) {
   // Private variable: unreachable from outside!
   let balance = initialBalance;
@@ -140,12 +141,12 @@ console.log(wallet.balance); // undefined (Completely private!)
 ### 1.3 The Prototype Chain (`__proto__` vs `prototype`)
 - **Plain-English Definition & Real-World Analogy:**
   JavaScript does not have traditional class-based inheritance; it uses **Prototypal Inheritance**. Every object has a hidden link to another object called its **Prototype**. When you ask for a property that doesn't exist on an object, JavaScript walks up the chain until it finds it or hits `null`.
-  *Real-World Analogy:* A child asking for money. If the child doesn't have it, they ask their parent. If the parent doesn't have it, they ask the grandparent. If the grandparent doesn't have it, the answer is `undefined`.
+  * Real-World Analogy:* A child asking for money. If the child doesn't have it, they ask their parent. If the parent doesn't have it, they ask the grandparent. If the grandparent doesn't have it, the answer is `undefined`.
 - **The Core Difference:**
   - `prototype`: A property that exists **ONLY on constructor functions / classes**. It defines the blueprint of properties that will be shared by instances created with `new`.
   - `__proto__` (or `Object.getPrototypeOf()`): A property that exists on **EVERY object instance**. It points directly to the prototype object it inherited from!
 - **Under-the-Hood Traversal:**
-```javascript
+```javascript`
 const user = { name: "Alice" };
 user.toString(); 
 
@@ -163,9 +164,9 @@ user.toString();
   - It traverses all object references, "marking" every object it can reach as alive.
   - In the "sweep" phase, any object in memory that was **not marked** is reclaimed.
 - **The WeakMap Solution:**
-  - A standard `Map` holds a **strong reference** to its keys. If you store a DOM element as a key in a standard `Map`, that DOM node will **NEVER be garbage collected**, even if removed from the HTML document!
-  - A **`WeakMap`** holds only **weak references** to its keys. If no other part of the application references that DOM node, V8 will garbage collect it automatically, preventing memory leaks!
-```javascript
+  - A standard `Map` holds a **strong reference**to its keys. If you store a DOM element as a key in a standard `Map`, that DOM node will**NEVER be garbage collected**, even if removed from the HTML document!
+  - A **`WeakMap`**holds only**weak references** to its keys. If no other part of the application references that DOM node, V8 will garbage collect it automatically, preventing memory leaks!
+```javascript`
 // Memory Leak Prevention with WeakMap
 const clickMetadata = new WeakMap();
 
@@ -182,7 +183,7 @@ button.remove();
 # Section 2: TypeScript Deep Dive & Type System Internals
 
 ---
-
+## 2.1 Structural vs Nominal Typing
 ### 2.1 Structural vs Nominal Typing
 - **Nominal Typing (Java, C++, C#):**
   - Type compatibility is based on **explicit names and declarations**.
@@ -190,7 +191,7 @@ button.remove();
 - **Structural Typing / "Duck Typing" (TypeScript):**
   - Type compatibility is based **strictly on the shape of the data**, not its name!
   - *"If it walks like a duck and quacks like a duck, it is a duck."*
-```typescript
+```typescript`
 type User = { id: string; name: string };
 type Customer = { id: string; name: string; age: number };
 
@@ -209,16 +210,16 @@ user = customer;
 - **The Critical Consequence:**
   - Types do **NOT exist at runtime**!
   - You cannot write `if (payload instanceof UserInterface)` because `UserInterface` does not exist in JavaScript bytecode!
-  - Runtime validation of incoming API data must be performed using libraries like **Zod** or **Valibot**!
+  - Runtime validation of incoming API data must be performed using libraries like **Zod**or**Valibot**!
 
 ---
 
 ### 2.3 Type Narrowing & Discriminated Unions
 - **Plain-English Definition & Real-World Analogy:**
   A **Discriminated Union** (or Tagged Union) is a union of object types that all share a single common literal field (the "discriminant tag").
-  *Real-World Analogy:* Packages with different colored labels: Red = fragile glassware, Blue = heavy books. Just looking at the label tells you exactly how to handle the box safely.
+  * Real-World Analogy:* Packages with different colored labels: Red = fragile glassware, Blue = heavy books. Just looking at the label tells you exactly how to handle the box safely.
 - **Production Pattern Blueprint:**
-```typescript
+```typescript`
 interface LoadingState {
   status: 'loading'; // Discriminant tag
 }
@@ -252,11 +253,11 @@ function renderUI(state: NetworkState) {
 ---
 
 ### 2.4 `unknown` vs `any` vs `never`
-| Type | Mental Model | Safety Level | Operations Allowed |
-| :--- | :--- | :--- | :--- |
-| **`any`** | *"I don't care, turn off the type checker."* | ❌ Unsafe (Disables TS) | Anything (Can call `x.foo()`, crashes at runtime if missing) |
-| **`unknown`** | *"I don't know what this is yet, force me to verify it first."* | ✅ 100% Safe | **ZERO operations** allowed until narrowed via `typeof` or `instanceof` |
-| **`never`** | *"This value can mathematically never happen."* | 🛡️ Exhaustive check | Used in exhaustive `switch` statements to guarantee all cases are handled |
+| Type          | Mental Model                                                    | Safety Level           | Operations Allowed                                                        |
+| :------------ | :-------------------------------------------------------------- | :--------------------- | :------------------------------------------------------------------------ |
+| **`any`**     | *"I don't care, turn off the type checker."*                    | ❌ Unsafe (Disables TS) | Anything (Can call `x.foo()`, crashes at runtime if missing)              |
+| **`unknown`**| *"I don't know what this is yet, force me to verify it first."* | ✅ 100% Safe            |**ZERO operations** allowed until narrowed via `typeof` or `instanceof`   |
+| **`never`**   | *"This value can mathematically never happen."*                 | 🛡️ Exhaustive check   | Used in exhaustive `switch` statements to guarantee all cases are handled |
 
 ---
 
@@ -264,7 +265,7 @@ function renderUI(state: NetworkState) {
 - **Generics (`<T>`):** Type variables that allow writing reusable, type-safe functions and classes without losing type information.
 - **Mapped Types:** Transforming an existing type into a new type by iterating over its keys (`[K in keyof T]`).
 - **Conditional Types (`T extends U ? X : Y`):** Selecting types based on relationships:
-```typescript
+```typescript`
 // Unwrapping a Promise return type using 'infer'
 type Await<T> = T extends Promise<infer U> ? U : T;
 
@@ -277,10 +278,10 @@ type ResolvedUser = Await<UserPromise>; // Resolves to { id: string }!
 # Section 3: React 18/19 Internals & Fiber Architecture
 
 ---
-
+## 3.1 The Virtual DOM vs Incremental DOM
 ### 3.1 The Virtual DOM vs Incremental DOM
 - **The Problem with Real Browser DOM:**
-  The browser DOM tree is massive. Reading and writing to it (`document.createElement`, modifying styles) triggers browser **Reflow (Layout calculation)** and **Repaint**, which are the slowest operations in modern browsers.
+  The browser DOM tree is massive. Reading and writing to it (`document.createElement`, modifying styles) triggers browser **Reflow (Layout calculation)**and**Repaint**, which are the slowest operations in modern browsers.
 - **Virtual DOM (React):**
   - An in-memory lightweight JavaScript object representation of the real DOM.
   - When state changes, React creates a new Virtual DOM tree, computes the mathematical difference (**Diffing Algorithm**) against the previous snapshot, and batches the minimal set of changes to apply to the real DOM in one browser paint cycle.
@@ -309,7 +310,7 @@ type ResolvedUser = Await<UserPromise>; // Resolves to { id: string }!
   - **Urgent:** Typing into a search input, clicking a tab button (expects immediate 16ms visual feedback).
   - **Non-Urgent / Transition:** Filtering a list of 5,000 search results based on that text input.
 - **`useTransition` in Action:**
-```jsx
+```jsx`
 function SearchPage() {
   const [query, setQuery] = useState("");
   const [filteredList, setFilteredList] = useState([]);
@@ -346,7 +347,7 @@ function SearchPage() {
   - Execute **ONLY on the Node.js server**.
   - **Zero JavaScript shipped to the client!** Eliminates massive dependencies (like Markdown parsers or date formatters) from the client bundle.
   - Can directly query databases via SQL or read files from the server filesystem safely:
-```jsx
+```jsx`
 // React Server Component: Runs ONLY on server! Zero client bundle weight!
 export default async function ProductPage({ params }) {
   const product = await db.products.findUnique({ where: { id: params.id } });
@@ -387,7 +388,7 @@ export default async function ProductPage({ params }) {
 # Section 4: Angular 18+ Architecture & Next-Gen Reactivity
 
 ---
-
+## 4.1 Change Detection: Default vs `OnPush`
 ### 4.1 Change Detection: Default vs `OnPush`
 - **Default Change Detection (Zone.js):**
   - Whenever ANY event happens (click, `setTimeout`, HTTP response), Angular traverses the **ENTIRE component tree** from the root down, checking every single binding in the application.
@@ -396,8 +397,9 @@ export default async function ProductPage({ params }) {
   - Instructs Angular to skip this component and its children **UNLESS**:
     1. An `@Input()` reference physically changes (`prev !== curr` by object identity).
     2. An event handler inside this component fires (`(click)`).
-    3. An Observable bound via `| async` pipe emits a new value.
-    4. A Signal read by the template updates!
+| 3. An Observable bound via `` | async` pipe emits a new value.` |
+| --- | --- |
+    1. A Signal read by the template updates!
 
 ---
 
@@ -411,7 +413,7 @@ export default async function ProductPage({ params }) {
   - A Signal is a reactive value wrapper (`signal(10)`).
   - When a component template reads a Signal, Angular creates a **direct dependency subscription**.
   - When `mySignal.set(20)` is called, Angular updates **ONLY that specific DOM text node directly**, without needing Zone.js or checking any other component in the tree!
-```typescript
+```typescript`
 @Component({
   selector: 'app-counter',
   standalone: true,

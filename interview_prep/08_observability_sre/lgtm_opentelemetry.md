@@ -111,12 +111,12 @@ OpenTelemetry is intentionally divided into four distinct components to prevent 
      [Grafana Mimir]     [Grafana Loki]     [Grafana Tempo]
 ```
 
-| Component | Responsibility | Coupling / Dependency Rule |
-| :--- | :--- | :--- |
-| **OTel API** | Defines the interfaces, data models, no-op implementations, and context abstractions (`Tracer`, `Meter`, `Context`). | **Zero external dependencies**. Safe to bundle inside open-source libraries and domain code. If no SDK is registered at runtime, the API defaults to zero-allocation No-Op. |
-| **OTel SDK** | Concrete implementation of the API. Manages memory buffers, batching queues, thread-local scopes, tail/head samplers, and network exporters. | Included **only at application runtime** (e.g., `main()` application entry point or injected via JVM Java Agent). Must never be imported by reusable libraries. |
-| **Semantic Conventions** | Standardized schema for attribute keys and values across the industry (e.g., `http.request.method`, `db.system`, `rpc.grpc.status_code`, `exception.stacktrace`). | Enforces uniform nomenclature so dashboards, alerting rules, and query analyzers work identically across Java, Go, Rust, and Python services. |
-| **OTel Collector** | An out-of-process, high-performance binary (written in Go) that receives telemetry, applies pipelines (scrubbing, batching, tail sampling), and routes to storage. | Decouples services from backends. Services output OTLP to `localhost:4317`; the Collector decides whether data goes to Mimir, Tempo, Loki, Datadog, or S3. Applications never talk directly to storage backends. |
+| Component                | Responsibility                                                                                                                                                     | Coupling / Dependency Rule                                                                                                                                                                                       |
+| :----------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **OTel API**| Defines the interfaces, data models, no-op implementations, and context abstractions (`Tracer`, `Meter`, `Context`).                                               |**Zero external dependencies**. Safe to bundle inside open-source libraries and domain code. If no SDK is registered at runtime, the API defaults to zero-allocation No-Op.                                      |
+| **OTel SDK**             | Concrete implementation of the API. Manages memory buffers, batching queues, thread-local scopes, tail/head samplers, and network exporters.                       | Included**only at application runtime** (e.g., `main()` application entry point or injected via JVM Java Agent). Must never be imported by reusable libraries.                                                   |
+| **Semantic Conventions** | Standardized schema for attribute keys and values across the industry (e.g., `http.request.method`, `db.system`, `rpc.grpc.status_code`, `exception.stacktrace`).  | Enforces uniform nomenclature so dashboards, alerting rules, and query analyzers work identically across Java, Go, Rust, and Python services.                                                                    |
+| **OTel Collector**       | An out-of-process, high-performance binary (written in Go) that receives telemetry, applies pipelines (scrubbing, batching, tail sampling), and routes to storage. | Decouples services from backends. Services output OTLP to `localhost:4317`; the Collector decides whether data goes to Mimir, Tempo, Loki, Datadog, or S3. Applications never talk directly to storage backends. |
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"What happens at runtime if an application calls `Tracer.spanBuilder("checkout").startSpan()` but no OTel SDK is initialized on the classpath?"*
@@ -138,12 +138,12 @@ A junior engineer sets up a CPU monitoring alert using the query `http_requests_
 
 ##### 1. Instant Vector vs Range Vector
 - **Instant Vector**: A set of time series containing a **single sample for each series**, all evaluated at the exact same evaluation timestamp (the current instant). Instant vectors are the *only* vector type that can be directly graphed in Grafana panels or compared using numeric threshold operators (`> 100`).
-  ```promql
+  ```promql`
   http_requests_total{status="200"}
   # Returns: [ {status="200", instance="10.0.1.5"} => 842109 ] @ timestamp 14:00:00
   ```
 - **Range Vector**: A set of time series containing a **buffer of historical samples over a time window** for each series. Demarcated by square brackets `[5m]`. It represents an array of `(timestamp, value)` tuples per series.
-  ```promql
+  ```promql`
   http_requests_total{status="200"}[5m]
   # Returns: [ {status="200"} => [(13:55:00, 840000), (13:56:00, 840500), ..., (14:00:00, 842109)] ]
   ```
@@ -172,7 +172,7 @@ Counter Value
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"What is the difference between `rate()` and `irate()`, and which one should you use for critical SLA alerting rules?"*
-- **Winning Answer**: `rate()` calculates the average rate across the entire range window (e.g., `[5m]`), smoothing out short-lived spikes. `irate()` (instant rate) looks only at the **last two samples** within the range window. `irate()` is excellent for high-resolution diagnostic graphing of volatile spikes, but **dangerous for alerting**. Because `irate()` only looks at two scrapes, a single momentary burst can trigger an alert, or an ephemeral counter scrape anomaly can cause false negatives. Always use `rate()` for alerting rules.
+- **Winning Answer**: `rate()` calculates the average rate across the entire range window (e.g., `[5m]`), smoothing out short-lived spikes. `irate()` (instant rate) looks only at the **last two samples**within the range window. `irate()` is excellent for high-resolution diagnostic graphing of volatile spikes, but**dangerous for alerting**. Because `irate()` only looks at two scrapes, a single momentary burst can trigger an alert, or an ephemeral counter scrape anomaly can cause false negatives. Always use `rate()` for alerting rules.
 
 ---
 
@@ -189,7 +189,7 @@ Your company spends $45,000/month operating a 24-node Elasticsearch cluster for 
 #### 3. Standout Technical Answer
 
 ##### 1. The Core Architectural Divergence
-- **Elasticsearch**: Parses every single incoming JSON field, splits log strings into tokens, and constructs an **inverted index** on disk. Searching "Error" is instantaneous because the word points directly to document IDs. However, the index itself often consumes **100% to 150% as much disk space as the raw data**, requiring terabytes of high-performance NVMe SSDs and enormous JVM heaps to keep indices in memory.
+- **Elasticsearch**: Parses every single incoming JSON field, splits log strings into tokens, and constructs an **inverted index**on disk. Searching "Error" is instantaneous because the word points directly to document IDs. However, the index itself often consumes**100% to 150% as much disk space as the raw data**, requiring terabytes of high-performance NVMe SSDs and enormous JVM heaps to keep indices in memory.
 - **Grafana Loki**: Inspired by Prometheus. Loki **does not index the text of the log message**. It only indexes the **metadata labels** (e.g., `{environment="prod", namespace="billing", app="payment-service"}`).
 
 ```
@@ -213,11 +213,12 @@ Your company spends $45,000/month operating a 24-node Elasticsearch cluster for 
 ##### 2. Storage Economics
 1. **Index Size**: Loki's index is typically less than **1% to 3%** of the ingested data volume, allowing the entire active index to easily reside in memory or cheap BoltDB/TSDB files.
 2. **Object Storage Native**: Once a chunk reaches 1.5MB or 2 hours of age, Loki compresses it using Snappy/zstd and flushes it directly to AWS S3, Google Cloud Storage, or MinIO. S3 storage costs ~$0.023/GB/month compared to ~$0.25/GB/month for high-IOPS provisioned EBS NVMe volumes.
-3. **Multi-Tenant Sharding**: Chunks are grouped by streams. When querying `{app="payment-service"} |= "user_id=9821"`, Loki's querier uses the label index to fetch only the S3 chunks belonging to `payment-service` across the specified timeframe, and executes a distributed multi-core `grep` in parallel across querier workers.
+| 3. **Multi-Tenant Sharding**: Chunks are grouped by streams. When querying `{app="payment-service"}` | = "user_id=9821"`, Loki's querier uses the label index to fetch only the S3 chunks belonging to `payment-service` across the specified timeframe, and executes a distributed multi-core `grep` in parallel across querier workers.` |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"If Loki doesn't index the log body, won't searching a multi-terabyte outage take hours?"*
-- **Winning Answer**: No, because Loki decomposes query processing across distributed horizontal **Querier** pods. When a user queries a 2-hour window, the **Query-Frontend** cuts the query into 15-minute sub-ranges and distributes them across 20 querier workers. Each querier streams compressed chunks from S3 and decompresses them in memory at multi-gigabyte-per-second speeds using SIMD CPU instructions. A query across 500GB of raw logs executes in 2 to 4 seconds, trading cheap horizontal CPU cores during queries for massive ongoing disk storage savings.
+- **Winning Answer**: No, because Loki decomposes query processing across distributed horizontal **Querier**pods. When a user queries a 2-hour window, the**Query-Frontend** cuts the query into 15-minute sub-ranges and distributes them across 20 querier workers. Each querier streams compressed chunks from S3 and decompresses them in memory at multi-gigabyte-per-second speeds using SIMD CPU instructions. A query across 500GB of raw logs executes in 2 to 4 seconds, trading cheap horizontal CPU cores during queries for massive ongoing disk storage savings.
 
 ---
 
@@ -282,12 +283,12 @@ A developer needs to pass an internal `account_type=enterprise_vip` flag and a `
 
 ##### 1. Span Attributes vs Baggage
 
-| Dimension | OpenTelemetry Span Attributes | OpenTelemetry Baggage |
-| :--- | :--- | :--- |
-| **Scope** | **Local to a single span**. Stored in memory and exported directly to the tracing backend (Tempo). | **Distributed across network hops**. Propagated downstream across all HTTP/gRPC process boundaries. |
-| **Propagation** | **Never leaves the process** where the span was created. | Injected into the outgoing HTTP `baggage` header or gRPC metadata. |
-| **Visibility in Tempo** | Queryable via TraceQL (`{ span.user_tier = "vip" }`). | **Not automatically attached to spans**. It is an in-memory context store; it only becomes an attribute if explicitly copied by code. |
-| **Network Cost** | Zero network bandwidth cost between microservices. | Consumes HTTP header bytes on **every single outbound RPC call** down the entire call chain. |
+| Dimension               | OpenTelemetry Span Attributes                                                                      | OpenTelemetry Baggage                                                                                                                 |
+| :---------------------- | :------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| **Scope**|**Local to a single span**. Stored in memory and exported directly to the tracing backend (Tempo). | **Distributed across network hops**. Propagated downstream across all HTTP/gRPC process boundaries.                                   |
+| **Propagation**|**Never leaves the process** where the span was created.                                           | Injected into the outgoing HTTP `baggage` header or gRPC metadata.                                                                    |
+| **Visibility in Tempo**| Queryable via TraceQL (`{ span.user_tier = "vip" }`).                                              |**Not automatically attached to spans**. It is an in-memory context store; it only becomes an attribute if explicitly copied by code. |
+| **Network Cost**        | Zero network bandwidth cost between microservices.                                                 | Consumes HTTP header bytes on**every single outbound RPC call** down the entire call chain.                                           |
 
 ##### 2. The Security Risk & Architectural Violation
 The Security Architect blocked the PR for two critical reasons:
@@ -358,7 +359,7 @@ Designed by Brendan Gregg for hardware resources, operating systems, and capacit
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"Can a system have low Utilization under the USE method but still suffer catastrophic performance degradation?"*
-- **Winning Answer**: Yes, via **high Saturation** or **lock contention**. For example, a PostgreSQL database running on a 64-core machine might show only 25% CPU Utilization, but 100 queries are queued waiting for a row-level exclusive transaction lock. The CPU is idle, but Saturation is extreme, leading to immediate application timeouts.
+- **Winning Answer**: Yes, via **high Saturation**or**lock contention**. For example, a PostgreSQL database running on a 64-core machine might show only 25% CPU Utilization, but 100 queries are queued waiting for a row-level exclusive transaction lock. The CPU is idle, but Saturation is extreme, leading to immediate application timeouts.
 
 ---
 
@@ -384,12 +385,12 @@ Your engineering VP announces: *"Our SLA with customers is 99.99% availability, 
 
 ##### 2. Downtime Allowance Table (Rolling 30-Day Window)
 
-| Target Availability | Allowed Downtime per 30 Days | Allowed Downtime per Year |
-| :--- | :--- | :--- |
-| **99% (Two Nines)** | 7.2 hours | 3.65 days |
-| **99.9% (Three Nines)** | 43.2 minutes | 8.76 hours |
-| **99.99% (Four Nines)** | 4.32 minutes | 52.56 minutes |
-| **99.999% (Five Nines)**| 25.9 seconds | 5.26 minutes |
+| Target Availability      | Allowed Downtime per 30 Days | Allowed Downtime per Year |
+| :----------------------- | :--------------------------- | :------------------------ |
+| **99% (Two Nines)**      | 7.2 hours                    | 3.65 days                 |
+| **99.9% (Three Nines)**  | 43.2 minutes                 | 8.76 hours                |
+| **99.99% (Four Nines)**  | 4.32 minutes                 | 52.56 minutes             |
+| **99.999% (Five Nines)** | 25.9 seconds                 | 5.26 minutes              |
 
 ##### 3. Why Internal SLO Must Be Tighter Than External SLA
 If your customer SLA is $99.9\%$ and your internal SLO is also $99.9\%$, the exact moment your internal alert triggers, you are **already paying financial penalties to customers**.
@@ -427,17 +428,17 @@ You are rolling out the OpenTelemetry Collector across a global hybrid enterpris
 
 ##### 1. Protocol Comparison
 
-| Metric / Dimension | OTLP / gRPC (Port 4317) | OTLP / HTTP Protobuf (Port 4318) |
-| :--- | :--- | :--- |
-| **Transport Layer** | HTTP/2 multiplexed streams over a persistent long-lived TCP connection. | HTTP/1.1 or HTTP/2 standard POST requests. |
-| **Payload Serialization**| Binary Protocol Buffers. | Binary Protocol Buffers (standard) or JSON. |
-| **CPU & Serialization** | Lowest CPU consumption and maximum serialization throughput. | Low CPU (Protobuf) or Moderate CPU (JSON). |
-| **Load Balancing** | **Requires L7 (gRPC-aware) load balancer**. Standard L4 load balancers pin all traffic to one pod due to persistent TCP. | Trivial L4/L7 load balancing (Envoy, AWS ALB, standard Nginx reverse proxies). |
-| **Firewall & Proxy Traversal** | Often blocked or truncated by corporate proxies, Deep Packet Inspection (DPI), or legacy WAFs. | Traverses any standard HTTP/HTTPS firewall on standard ports without issues. |
-| **Serverless (Lambda)** | Poor fit: persistent connection teardown adds latency to short-lived executions. | **Ideal**: Clean stateless request-response cycle. |
+| Metric / Dimension             | OTLP / gRPC (Port 4317)                                                                                                  | OTLP / HTTP Protobuf (Port 4318)                                               |
+| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| **Transport Layer**            | HTTP/2 multiplexed streams over a persistent long-lived TCP connection.                                                  | HTTP/1.1 or HTTP/2 standard POST requests.                                     |
+| **Payload Serialization**      | Binary Protocol Buffers.                                                                                                 | Binary Protocol Buffers (standard) or JSON.                                    |
+| **CPU & Serialization**        | Lowest CPU consumption and maximum serialization throughput.                                                             | Low CPU (Protobuf) or Moderate CPU (JSON).                                     |
+| **Load Balancing**|**Requires L7 (gRPC-aware) load balancer**. Standard L4 load balancers pin all traffic to one pod due to persistent TCP. | Trivial L4/L7 load balancing (Envoy, AWS ALB, standard Nginx reverse proxies). |
+| **Firewall & Proxy Traversal** | Often blocked or truncated by corporate proxies, Deep Packet Inspection (DPI), or legacy WAFs.                           | Traverses any standard HTTP/HTTPS firewall on standard ports without issues.   |
+| **Serverless (Lambda)**| Poor fit: persistent connection teardown adds latency to short-lived executions.                                         |**Ideal**: Clean stateless request-response cycle.                             |
 
 ##### 2. Recommended Production Strategy
-1. **Inside Kubernetes / High-Volume Microservices**: Standardize on **OTLP/gRPC (4317)** communicating to a local OTel Collector running as a **DaemonSet** or **Sidecar**. Long-lived connection multiplexing avoids TCP handshake churn and minimizes memory buffers.
+1. **Inside Kubernetes / High-Volume Microservices**: Standardize on **OTLP/gRPC (4317)**communicating to a local OTel Collector running as a**DaemonSet**or**Sidecar**. Long-lived connection multiplexing avoids TCP handshake churn and minimizes memory buffers.
 2. **Serverless (Lambda, Cloud Run) & Cross-VPC / Edge Ingress**: Use **OTLP/HTTP Protobuf (4318)**. It clean-closes stateless requests, easily passes through AWS API Gateways and Cloudflare proxies, and prevents the "stuck TCP connection" issue common to gRPC over L4 load balancers.
 
 #### 4. Follow-Up Trap Question & Winning Answer
@@ -477,13 +478,13 @@ Your organization maintains 200 legacy microservices written in Java 8, Go, C++,
 
 ##### 1. Comparative Architecture Matrix
 
-| Dimension | eBPF Auto-Instrumentation (Beyla) | Language Bytecode Agent (Java Agent) | Manual SDK Instrumentation |
-| :--- | :--- | :--- | :--- |
-| **Code Changes** | **Zero**. No recompilation, no Dockerfile edits. | **Zero code**, but requires editing JVM container startup args (`-javaagent`). | Requires manual code changes, commits, PR reviews, and deployments. |
-| **Language Support** | Polyglot (Go, C++, Rust, Java, Node.js, Python). Works on any compiled binary. | Language-specific (JVM only, or Python monkey-patching). Cannot instrument Go/C++. | Universal, but must be written in every language's native SDK. |
-| **Depth of Telemetry** | Edge-level HTTP/gRPC requests, SQL timings, TCP latency, socket drops. | Method-level execution, stack traces, JDBC statements, Spring controller routing. | **Infinite depth**: Business attributes (`cart_value`, `user_id`, `tenant_id`, custom loops). |
-| **Kernel Permissions** | Requires `CAP_SYS_ADMIN` or `CAP_BPF` Linux privileges in Kubernetes. | Standard unprivileged container permissions. | Standard unprivileged container permissions. |
-| **Context Propagation** | Inspects HTTP headers directly off the socket buffer to read W3C `traceparent`. | Seamless thread-local and executor bytecode injection. | Complete developer control over async contexts. |
+| Dimension               | eBPF Auto-Instrumentation (Beyla)                                               | Language Bytecode Agent (Java Agent)                                               | Manual SDK Instrumentation                                                                    |
+| :---------------------- | :------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| **Code Changes**|**Zero**. No recompilation, no Dockerfile edits.                                | **Zero code**, but requires editing JVM container startup args (`-javaagent`).     | Requires manual code changes, commits, PR reviews, and deployments.                           |
+| **Language Support**    | Polyglot (Go, C++, Rust, Java, Node.js, Python). Works on any compiled binary.  | Language-specific (JVM only, or Python monkey-patching). Cannot instrument Go/C++. | Universal, but must be written in every language's native SDK.                                |
+| **Depth of Telemetry**| Edge-level HTTP/gRPC requests, SQL timings, TCP latency, socket drops.          | Method-level execution, stack traces, JDBC statements, Spring controller routing.  |**Infinite depth**: Business attributes (`cart_value`, `user_id`, `tenant_id`, custom loops). |
+| **Kernel Permissions**  | Requires `CAP_SYS_ADMIN` or `CAP_BPF` Linux privileges in Kubernetes.           | Standard unprivileged container permissions.                                       | Standard unprivileged container permissions.                                                  |
+| **Context Propagation** | Inspects HTTP headers directly off the socket buffer to read W3C `traceparent`. | Seamless thread-local and executor bytecode injection.                             | Complete developer control over async contexts.                                               |
 
 ##### 2. Where eBPF Wins vs Where It Fails
 - **Wins**: Instant day-1 visibility across legacy services, compiled Go binaries where Java agents cannot run, and zero-touch RED metric generation across the entire cluster without engineering buy-in.
@@ -501,7 +502,7 @@ Your organization maintains 200 legacy microservices written in Java 8, Go, C++,
 
 #### 1. Exact Scenario & Question
 A production OTel Collector cluster crashes under high load with repeated Kubernetes `OOMKilled` (Exit Code 137) errors. You review the `otel-collector-config.yaml` and discover the following processor pipeline:
-```yaml
+```yaml`
 service:
   pipelines:
     traces:
@@ -547,13 +548,13 @@ The interviewer asks: *"Identify all critical design flaws in this pipeline sequ
 ```
 
 ##### 3. Production Configuration
-```yaml
+```yaml`
 processors:
   memory_limiter:
     check_interval: 1s
     limit_percentage: 80       # Hard limit: drops data if exceeded
     spike_limit_percentage: 20 # Soft limit: triggers backpressure to receivers
-  
+
   tail_sampling:
     decision_wait: 10s
     expected_new_traces_per_sec: 5000
@@ -643,7 +644,7 @@ Because Pod A never sees the error on Span 2, it drops Span 1. The trace becomes
 
 #### 1. Exact Scenario & Question
 Following a midnight deployment, the memory usage on your Grafana Mimir / Prometheus cluster spikes from 32GB to 512GB, and the ingestors begin crashing with out-of-memory errors. The root cause is a new metric:
-```java
+```java`
 httpRequestsCounter.labels(method, path, userId, customerIp).inc();
 ```
 The interviewer asks: *"What is metric cardinality? Why did adding `userId` destroy the TSDB? How do you calculate the active time-series footprint, and how can an OTel Collector filter or aggregate this label before it hits Mimir?"*
@@ -657,7 +658,8 @@ The interviewer asks: *"What is metric cardinality? Why did adding `userId` dest
 
 ##### 1. Mathematical Cardinality Explosion
 In Prometheus and Mimir, each unique combination of metric name and key-value label pairs constitutes an independent **time series**:
-$$\text{Total Time Series} = \prod_{i=1}^{n} |\text{Cardinality of Label } i|$$
+| $$\text{Total Time Series} = \prod\_{i=1}^{n} | \text{Cardinality of Label } i | $$  |
+| --------------------------------------------- | ------------------------------ | --- |
 
 Suppose your API has:
 - `method`: 4 values (`GET`, `POST`, `PUT`, `DELETE`)
@@ -674,7 +676,7 @@ Every single time series requires an in-memory chunk head buffer (~4KB to 10KB i
 ##### 2. Mitigation via OTel Collector Transform Processor
 You do not need to wait for a microservice hotfix to be coded and deployed. You can drop or aggregate the toxic label immediately at the OTel Collector layer using the `transform` processor:
 
-```yaml
+```yaml`
 processors:
   transform:
     error_mode: ignore
@@ -684,14 +686,14 @@ processors:
           # Delete the high-cardinality labels completely
           - delete_key(attributes, "user_id")
           - delete_key(attributes, "customer_ip")
-          
+
           # Normalize variable URL paths (/users/9821/profile -> /users/{id}/profile)
           - replace_pattern(attributes["path"], "/users/[0-9]+", "/users/{id}")
 ```
 
 ##### 3. How to Detect High Cardinality in Production
 Execute this PromQL meta-query in Grafana against Prometheus to identify the offending label name immediately:
-```promql
+```promql`
 # Top 10 metrics with the highest active series count
 topk(10, count by (__name__) ({__name__=~".+"}))
 
@@ -701,7 +703,7 @@ topk(5, count by (__name__, user_id) (http_requests_total))
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"If an application legitimately needs to correlate a specific `userId` with a slow request, where should that data live if NOT in Prometheus metrics?"*
-- **Winning Answer**: It belongs in **Distributed Tracing (Tempo)** or **Logs (Loki)**! Traces and logs are event-based and designed to handle infinite cardinality. In Tempo, attach `user_id` as a **Span Attribute**. In Loki, include `user_id` inside the unindexed structured JSON log payload (`{"level":"info","user_id":"9821"}`). This enables 100% searchability without creating a single time-series in your TSDB.
+- **Winning Answer**: It belongs in **Distributed Tracing (Tempo)**or**Logs (Loki)**! Traces and logs are event-based and designed to handle infinite cardinality. In Tempo, attach `user_id` as a **Span Attribute**. In Loki, include `user_id` inside the unindexed structured JSON log payload (`{"level":"info","user_id":"9821"}`). This enables 100% searchability without creating a single time-series in your TSDB.
 
 ---
 
@@ -748,7 +750,7 @@ Every block flushed to S3 contains:
 
 ##### 3. How a Query Executes in < 50ms
 When Grafana requests Trace ID `4bf92f35...`:
-1. The **Tempo Querier** inspects the in-memory **Block Metadata Cache**.
+1. The **Tempo Querier**inspects the in-memory**Block Metadata Cache**.
 2. It evaluates the Bloom Filters for blocks whose time range matches the query. 99.9% of blocks return "Definitely Not Here" and are completely skipped.
 3. For the 1 block where the Bloom Filter returns "Might be here", Tempo fetches only the small `id-index` from S3.
 4. It reads the byte offset and issues an **HTTP Range Request** (`bytes=1048576-2097152`) to S3, downloading only the exact spans needed without downloading the entire 500MB block.
@@ -772,7 +774,7 @@ During a major incident, an alert fires showing p99 checkout latency spiked to 8
 #### 3. Standout Technical Answer
 
 ##### 1. What is an Exemplar?
-An **Exemplar** is a direct reference to a specific data point outside the metric set—specifically, a **Trace ID** attached directly to a specific histogram bucket metric sample at the exact moment the metric was incremented.
+An **Exemplar**is a direct reference to a specific data point outside the metric set—specifically, a**Trace ID** attached directly to a specific histogram bucket metric sample at the exact moment the metric was incremented.
 
 ```
 Metric Latency Graph (Prometheus / Mimir)
@@ -830,7 +832,7 @@ A Spring Boot 3 service running on Java 21 migrates to Virtual Threads (`spring.
 ##### 1. Why Context Breaks
 The OpenTelemetry Java SDK stores the active Span in a `ThreadLocal` variable (`io.opentelemetry.context.ThreadLocalContextStorage`).
 When an application switches execution threads:
-```java
+```java`
 // Thread 1 (HTTP Request Worker) has active Span A in ThreadLocal
 CompletableFuture.supplyAsync(() -> {
     // Thread 2 (ForkJoinPool worker) has EMPTY ThreadLocal!
@@ -843,7 +845,7 @@ CompletableFuture.supplyAsync(() -> {
 To propagate context, the caller thread's active `Context` must be captured and explicitly bound to the asynchronous task.
 
 ##### Pattern A: Safe `try-with-resources` Scope Hand-Off
-```java
+```java`
 Context currentContext = Context.current(); // Capture active context from Thread 1
 
 CompletableFuture.supplyAsync(() -> {
@@ -861,7 +863,7 @@ CompletableFuture.supplyAsync(() -> {
 
 ##### Pattern B: Context-Aware Executor Wrapper
 Instead of polluting business code with try-finally blocks, wrap the `ExecutorService` using OpenTelemetry's built-in wrapper:
-```java
+```java`
 ExecutorService originalPool = Executors.newVirtualThreadPerTaskExecutor();
 // Wraps every submitted Runnable/Callable with Context.current().wrap(...)
 Executor wrappedExecutor = Context.taskWrapping(originalPool);
@@ -874,7 +876,7 @@ CompletableFuture.runAsync(() -> {
 
 ##### 3. Special Case: Spring Boot 3 Reactive / WebFlux
 In Project Reactor, threads hop constantly across `Schedulers.parallel()`. You must enable Micrometer Context Propagation:
-```java
+```java`
 // Place in application startup
 Hooks.enableAutomaticContextPropagation();
 ```
@@ -916,7 +918,7 @@ Context propagation requires two components:
 ##### 2. Java Implementation: TextMapSetter & TextMapGetter
 
 ###### The Kafka Header Injector (Producer Side)
-```java
+```java`
 TextMapSetter<ProducerRecord<?, ?>> setter = (record, key, value) -> {
     if (record != null) {
         record.headers().remove(key); // Remove stale headers
@@ -940,7 +942,7 @@ try (Scope scope = producerSpan.makeCurrent()) {
 ```
 
 ###### The Kafka Header Extractor (Consumer Side)
-```java
+```java`
 TextMapGetter<ConsumerRecord<?, ?>> getter = new TextMapGetter<>() {
     @Override
     public Iterable<String> keys(ConsumerRecord<?, ?> carrier) {
@@ -976,7 +978,7 @@ public void listen(ConsumerRecord<String, OrderEvent> record) {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"In a high-throughput Kafka consumer that processes messages in batches of 500 records at a time, how should the consumer span be structured?"*
-- **Winning Answer**: A single batch contains 500 records originating from 500 completely different client transactions (different Trace IDs). You **must not** make the batch consumer span a child of any single record's context. Instead, the batch processing span should be an independent root span, and each record should be linked using **Span Links** (`spanBuilder.addLink(recordSpanContext)`). This accurately records that the batch was triggered by multiple distinct traces without corrupting single-transaction latency waterfalls.
+- **Winning Answer**: A single batch contains 500 records originating from 500 completely different client transactions (different Trace IDs). You **must not**make the batch consumer span a child of any single record's context. Instead, the batch processing span should be an independent root span, and each record should be linked using**Span Links** (`spanBuilder.addLink(recordSpanContext)`). This accurately records that the batch was triggered by multiple distinct traces without corrupting single-transaction latency waterfalls.
 
 ---
 
@@ -995,7 +997,7 @@ You are architecting a centralized observability platform for an enterprise with
 ##### 1. The `X-Scope-OrgID` Mechanism
 Grafana Mimir and Loki feature native, zero-leak multi-tenancy. Multi-tenancy is activated by setting `auth_enabled: true` in their configuration.
 When active, every single inbound HTTP request (both push and query) **must contain the HTTP header**:
-```http
+```http`
 X-Scope-OrgID: tenant-marketing-prod
 ```
 
@@ -1025,7 +1027,7 @@ X-Scope-OrgID: tenant-marketing-prod
 
 ##### 3. OTel Collector Tenant Routing
 The OTel Collector can dynamically inject `X-Scope-OrgID` using the `routing` or `headers` processor based on Kubernetes namespace or pod labels:
-```yaml
+```yaml`
 exporters:
   otlphttp/mimir:
     endpoint: http://mimir-gateway.monitoring:8080/otlp
@@ -1033,9 +1035,12 @@ exporters:
       X-Scope-OrgID: "team-finance"
 ```
 
+| --- | --- | --- |
+| --- | --- | --- |
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"Can an admin run a global cross-tenant query across all 50 business units without disabling multi-tenancy?"*
-- **Winning Answer**: Yes. Mimir and Loki support **Multi-Tenant Federation** via pipe-delimited header syntax: `X-Scope-OrgID: team-a|team-b|team-c`. The querier parses the delimited list and executes sub-queries across all specified tenant prefixes in parallel, aggregating the results into a unified dashboard while still blocking unauthorized tenants.
+| - **Winning Answer**: Yes. Mimir and Loki support **Multi-Tenant Federation** via pipe-delimited header syntax: `X-Scope-OrgID: team-a` | team-b | team-c`. The querier parses the delimited list and executes sub-queries across all specified tenant prefixes in parallel, aggregating the results into a unified dashboard while still blocking unauthorized tenants.` |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 
 ---
 
@@ -1054,26 +1059,26 @@ A security audit reveals that user passwords, credit card numbers, and Bearer au
 The OpenTelemetry Collector provides the **`transform` processor**, which runs the high-performance **OpenTelemetry Transformation Language (OTTL)**. It operates directly on in-memory Protobuf objects without JSON serialization overhead.
 
 ##### Production PII Scrubbing Configuration
-```yaml
+```yaml`
 processors:
   transform:
     error_mode: ignore
-    
+
     # 1. TRACE ATTRIBUTE SANITIZATION
     trace_statements:
       - context: span
         statements:
           # Redact Authorization Bearer tokens in HTTP headers
           - replace_all_patterns(attributes, "value", "(?i)bearer\\s+[A-Za-z0-9\\-\\._~\\+\\/]+=*", "Bearer [REDACTED]")
-          
+
           # Mask 16-digit Credit Card Numbers (Visa, Mastercard, Amex)
           - replace_all_patterns(attributes, "value", "\\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|3[47][0-9]{13})\\b", "[CREDIT_CARD_REDACTED]")
-          
+
           # Completely delete sensitive keys if present
           - delete_key(attributes, "password")
           - delete_key(attributes, "ssn")
           - delete_key(attributes, "secret_key")
-          
+
           # Redact SQL query bind parameters if mistakenly captured
           - replace_pattern(attributes["db.statement"], "(?i)values\\s*\\(.*\\)", "VALUES ([REDACTED])")
 
@@ -1088,7 +1093,7 @@ processors:
 ```
 
 ##### Pipeline Placement
-```yaml
+```yaml`
 service:
   pipelines:
     traces:
@@ -1124,13 +1129,13 @@ You are architecting the Kubernetes telemetry topology for a 500-node cluster ho
 
 ##### 1. Comparative Architecture Matrix
 
-| Architectural Dimension | Sidecar (Pod Level) | DaemonSet (Node Level) | Central Gateway (Cluster Level) |
-| :--- | :--- | :--- | :--- |
-| **Resource Overhead** | **Extremely High**. 4,000 pods = 4,000 collectors. Consumes massive aggregate CPU/RAM buffers. | **Optimal Low**. Exactly 1 collector per physical node (500 total). Shared memory cache. | Scaled dynamically via HPA based on ingress traffic volume. |
-| **Network Hop** | Localhost IPC (zero network transit). | Localhost/Node-IP (Linux loopback or hostPort). | Cross-node network hop across Kubernetes overlay network. |
-| **Failure Blast Radius** | Isolated to a single pod. | If a node's collector dies, all pods on that node lose telemetry. | If the gateway fails, cluster-wide telemetry drops (unless buffered). |
-| **Tail Sampling Feasibility** | **Impossible**. Sidecars cannot coordinate trace IDs across different pods. | **Impossible**. Spans land on different nodes. | **Ideal**. Gateway pods receive traces routed by consistent hash of Trace ID. |
-| **Security & Secrets** | Secrets (API keys) injected into every user container namespace. | Node-level secret isolation. | Centralized secret management (S3 credentials, cloud keys live only on Gateway). |
+| Architectural Dimension       | Sidecar (Pod Level)                                                                            | DaemonSet (Node Level)                                                                   | Central Gateway (Cluster Level)                                                  |
+| :---------------------------- | :--------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
+| **Resource Overhead**|**Extremely High**. 4,000 pods = 4,000 collectors. Consumes massive aggregate CPU/RAM buffers. | **Optimal Low**. Exactly 1 collector per physical node (500 total). Shared memory cache. | Scaled dynamically via HPA based on ingress traffic volume.                      |
+| **Network Hop**               | Localhost IPC (zero network transit).                                                          | Localhost/Node-IP (Linux loopback or hostPort).                                          | Cross-node network hop across Kubernetes overlay network.                        |
+| **Failure Blast Radius**      | Isolated to a single pod.                                                                      | If a node's collector dies, all pods on that node lose telemetry.                        | If the gateway fails, cluster-wide telemetry drops (unless buffered).            |
+| **Tail Sampling Feasibility**|**Impossible**. Sidecars cannot coordinate trace IDs across different pods.                    | **Impossible**. Spans land on different nodes.                                           | **Ideal**. Gateway pods receive traces routed by consistent hash of Trace ID.    |
+| **Security & Secrets**        | Secrets (API keys) injected into every user container namespace.                               | Node-level secret isolation.                                                             | Centralized secret management (S3 credentials, cloud keys live only on Gateway). |
 
 ##### 2. The Enterprise Gold-Standard: Two-Tier Hybrid Architecture
 No single deployment model solves all problems. The industry standard uses a **Two-Tier Topology**:
@@ -1167,7 +1172,7 @@ No single deployment model solves all problems. The industry standard uses a **T
 
 #### 1. Exact Scenario & Question
 A senior developer creates a Grafana dashboard with the query:
-```promql
+```promql`
 rate(sum(http_requests_total{status="500"}[5m]))
 ```
 The query either returns a syntax error or produces wildly inaccurate, jagged spikes during pod restarts. The interviewer asks: *"Why is `rate(sum(...))` mathematically invalid in PromQL? What is the correct syntax, and what happens to counter reset detection when you aggregate before calculating the rate?"*
@@ -1181,9 +1186,9 @@ The query either returns a syntax error or produces wildly inaccurate, jagged sp
 
 ##### 1. The Syntax Failure
 `sum()` is an **aggregation operator** that takes an Instant Vector and aggregates it into a smaller Instant Vector.
-`rate()` is a **function** that **strictly requires a Range Vector** (e.g., `[5m]`).
+`rate()` is a **function**that**strictly requires a Range Vector** (e.g., `[5m]`).
 When you write:
-```promql
+```promql`
 sum(http_requests_total[5m]) # SYNTAX ERROR!
 ```
 Prometheus throws an error because `sum()` cannot operate on range vectors directly.
@@ -1193,12 +1198,12 @@ If written in systems that permit it or disguised via subqueries (`rate(sum(http
 ##### 2. The Mathematical Disaster: Destroying Counter Reset Detection
 Assume you have 2 pods serving traffic. Pod 1 crashes and restarts:
 
-| Timestamp | Pod 1 Counter | Pod 2 Counter | `sum()` (Raw Sum) | What `rate()` Sees |
-| :--- | :--- | :--- | :--- | :--- |
-| **t = 1** | 100 | 100 | **200** | Normal |
-| **t = 2** | 150 | 120 | **270** | Delta: $+70$ |
-| **t = 3 (Pod 1 crashes!)** | **0** (restarted) | 140 | **140** | **DROP: $270 \to 140$!** |
-| **t = 4** | 20 | 160 | **180** | Delta: $+40$ |
+| Timestamp                  | Pod 1 Counter    | Pod 2 Counter | `sum()` (Raw Sum) | What `rate()` Sees       |
+| :------------------------- | :--------------- | :------------ | :---------------- | :----------------------- |
+| **t = 1**| 100              | 100           |**200**           | Normal                   |
+| **t = 2**| 150              | 120           |**270**           | Delta: $+70$             |
+| **t = 3 (Pod 1 crashes!)**|**0**(restarted) | 140           | **140**|**DROP: $270 \to 140$!** |
+| **t = 4**| 20               | 160           |**180**           | Delta: $+40$             |
 
 - If you run `rate()` on each series first (`sum(rate(http_requests_total[5m]))`):
   - Prometheus inspects Pod 1 individually, detects the drop from $150 \to 0$, recognizes a **pod restart counter reset**, and correctly adds the pre-crash rate.
@@ -1210,7 +1215,7 @@ Assume you have 2 pods serving traffic. Pod 1 crashes and restarts:
 
 ##### 3. The Golden Rule of PromQL
 > **ALWAYS CALCULATE `rate()` FIRST, THEN AGGREGATE WITH `sum()`!**
-```promql
+```promql`
 # CORRECT:
 sum(rate(http_requests_total{status="500"}[5m])) by (service)
 ```
@@ -1218,7 +1223,7 @@ sum(rate(http_requests_total{status="500"}[5m])) by (service)
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"When calculating `histogram_quantile()` for p99 latency, should `histogram_quantile()` be inside or outside the `sum()` aggregation?"*
 - **Winning Answer**: `histogram_quantile` must be **outside** the `sum(rate(...))`. You must first calculate the per-second rate of increase across the bucket range vector, sum the buckets by the `le` (less-than-or-equal) label, and finally feed that aggregated instant vector into `histogram_quantile`:
-```promql
+```promql`
 histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
 ```
 
@@ -1242,7 +1247,7 @@ Grafana Loki can transform raw log streams into real-time Prometheus-compatible 
 
 ##### 1. Calculating Per-Second Request Rate
 To calculate the total query rate per second grouped by database name:
-```logql
+```logql`
 sum by (db) (
   rate(
     {container="monolith", env="prod"} 
@@ -1252,13 +1257,14 @@ sum by (db) (
 )
 ```
 - `{container="monolith", env="prod"}`: Uses the indexed label stream to isolate chunks.
-- `| logfmt`: Parses the logfmt key-value pairs in memory.
-- `| msg = "sql exec"`: Filters only database execution log lines.
+| - `` | logfmt`: Parses the logfmt key-value pairs in memory.`         |
+| ---- | -------------------------------------------------------------- |
+| - `` | msg = "sql exec"`: Filters only database execution log lines.` |
 - `rate(... [1m])`: Counts the matching log lines per second over a 1-minute rolling window.
 
 ##### 2. Calculating p95 Query Latency using `unwrap`
 To extract the numeric `duration_ms` field and calculate p95 latency:
-```logql
+```logql`
 quantile_over_time(0.95,
   {container="monolith", env="prod"}
   | logfmt
@@ -1266,12 +1272,13 @@ quantile_over_time(0.95,
   | unwrap duration_ms [5m]
 ) by (db)
 ```
-- `| unwrap duration_ms`: Extracts the value of `duration_ms`, converts the string into a 64-bit floating-point number, and exposes it as a sample value.
+| - `` | unwrap duration_ms`: Extracts the value of `duration_ms`, converts the string into a 64-bit floating-point number, and exposes it as a sample value.` |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 - `quantile_over_time(0.95, ... [5m])`: Calculates the 95th percentile duration over the past 5 minutes.
 
 ##### 3. Formatting with Unit Conversion
 If the duration includes unit suffixes (e.g., `duration="412ms"` or `duration="1.2s"`), use the duration conversion function:
-```logql
+```logql`
 quantile_over_time(0.95,
   {app="monolith"} | logfmt | unwrap duration_ms(duration) [5m]
 )
@@ -1302,7 +1309,7 @@ A payment transaction is failing with an intermittent 5-second delay. You know t
 TraceQL allows expressive, structural querying across distributed trace trees. Unlike legacy tools that only search attributes on a single span in isolation, TraceQL can evaluate relationships between different spans across the same trace.
 
 ##### 2. The Solution TraceQL Query
-```traceql
+```traceql`
 { 
   span.http.route = "/api/v1/checkout" && duration < 6s 
 } 
@@ -1320,18 +1327,18 @@ TraceQL allows expressive, structural querying across distributed trace trees. U
 ##### 3. Other High-Value Production TraceQL Patterns
 
 ###### Finding Unhandled Errors with Specific HTTP Status:
-```traceql
+```traceql`
 { span.http.status_code >= 500 && status = error }
 ```
 
 ###### Isolating Microservices Calling Specific Database Tables:
-```traceql
+```traceql`
 { resource.service.name = "billing" } && { span.db.sql.table = "invoices" && duration > 1s }
 ```
 
 ###### Coalesced Multi-Condition Query:
 Find traces that touched both the `inventory` service and the `fraud-detection` service where fraud detection took $> 80\%$ of total trace time:
-```traceql
+```traceql`
 { resource.service.name = "fraud-detection" && duration > 2s } && { resource.service.name = "inventory" }
 ```
 
@@ -1377,13 +1384,13 @@ An OpenTelemetry `Counter` is strictly **monotonic**: it only accepts positive v
 (Requests) (Bytes on NIC) (Active Conn) (RAM/CPU/Queue)
 ```
 
-| Instrument | Type | Monotonic? | Production Use Case | Real-World Code Example |
-| :--- | :--- | :--- | :--- | :--- |
-| **Counter** | Synchronous | **Yes** ($\Delta \ge 0$) | Completed events, total requests served, orders placed. | `requestsCounter.add(1, attrs)` |
-| **Asynchronous Counter** | Asynchronous (Callback) | **Yes** ($\Delta \ge 0$) | Cumulative hardware or OS counters scraped from `/proc`. | `meter.counterBuilder("network.rx").buildWithCallback(obs -> obs.record(getNicRxBytes()))` |
-| **UpDownCounter** | Synchronous | **No** (Accepts $\pm v$) | Active items, items currently in an in-memory queue, active HTTP requests in-flight. | `inFlightRequests.add(-1, attrs)` |
-| **Asynchronous Gauge** | Asynchronous (Callback) | **No** (Instant value) | Current environmental measurements: CPU utilization, available heap memory, room temperature. | `meter.gaugeBuilder("jvm.memory.used").buildWithCallback(obs -> obs.record(runtime.totalMemory()))` |
-| **Histogram** | Synchronous | N/A (Distribution) | Duration of operations (latency), payload byte sizes, request packet sizes. | `requestDuration.record(0.412, attrs)` |
+| Instrument               | Type                    | Monotonic?               | Production Use Case                                                                           | Real-World Code Example                                                                             |
+| :----------------------- | :---------------------- | :----------------------- | :-------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| **Counter**| Synchronous             |**Yes** ($\Delta \ge 0$) | Completed events, total requests served, orders placed.                                       | `requestsCounter.add(1, attrs)`                                                                     |
+| **Asynchronous Counter**| Asynchronous (Callback) |**Yes** ($\Delta \ge 0$) | Cumulative hardware or OS counters scraped from `/proc`.                                      | `meter.counterBuilder("network.rx").buildWithCallback(obs -> obs.record(getNicRxBytes()))`          |
+| **UpDownCounter**| Synchronous             |**No** (Accepts $\pm v$) | Active items, items currently in an in-memory queue, active HTTP requests in-flight.          | `inFlightRequests.add(-1, attrs)`                                                                   |
+| **Asynchronous Gauge**| Asynchronous (Callback) |**No** (Instant value)   | Current environmental measurements: CPU utilization, available heap memory, room temperature. | `meter.gaugeBuilder("jvm.memory.used").buildWithCallback(obs -> obs.record(runtime.totalMemory()))` |
+| **Histogram**            | Synchronous             | N/A (Distribution)       | Duration of operations (latency), payload byte sizes, request packet sizes.                   | `requestDuration.record(0.412, attrs)`                                                              |
 
 ##### 3. Synchronous vs Asynchronous (Observable) Rules
 - **Synchronous**: Your application code actively records values as events occur in the execution path (e.g., inside an HTTP filter).
@@ -1424,14 +1431,14 @@ To eliminate false alarms, an alert requires **two conditions simultaneously**:
 1. A **Long Window** (to ensure the burn is substantial).
 2. A **Short Window** (to ensure the burn is still actively occurring right now).
 
-| Severity / Action | Burn Rate | % Budget Burned | Long Window | Short Window | Error Rate ($99.9\%$ SLO) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Page (P1 Critical)** | **$14.4\times$** | $2\%$ in 1 hour | **1 hour** | **5 minutes** | $> 1.44\%$ |
-| **Page (P1 Critical)** | **$6\times$** | $5\%$ in 6 hours | **6 hours** | **30 minutes**| $> 0.6\%$ |
-| **Ticket (P3 Next Day)**| **$1\times$** | $10\%$ in 3 days | **3 days** | **6 hours** | $> 0.1\%$ |
+| Severity / Action        | Burn Rate        | % Budget Burned  | Long Window | Short Window   | Error Rate ($99.9\%$ SLO) |
+| :----------------------- | :--------------- | :--------------- | :---------- | :------------- | :------------------------ |
+| **Page (P1 Critical)**|**$14.4\times$**| $2\%$ in 1 hour  |**1 hour**|**5 minutes**  | $> 1.44\%$                |
+| **Page (P1 Critical)**|**$6\times$**| $5\%$ in 6 hours |**6 hours**|**30 minutes** | $> 0.6\%$                 |
+| **Ticket (P3 Next Day)**|**$1\times$**| $10\%$ in 3 days |**3 days**|**6 hours**    | $> 0.1\%$                 |
 
 ##### 4. Production Prometheus Alerting Rule
-```yaml
+```yaml`
 groups:
   - name: slo_alerts
     rules:
@@ -1478,7 +1485,7 @@ A security compliance mandate requires that all application logs containing cust
 
 ##### 1. Global Retention via Compactor
 Loki does not use background database row deletes. Instead, the **Loki Compactor** is responsible for applying retention policies to S3 chunks.
-```yaml
+```yaml`
 compactor:
   working_directory: /var/loki/compactor
   retention_enabled: true
@@ -1492,15 +1499,22 @@ limits_config:
 ```
 - **How it executes**: The Compactor wakes up periodically (e.g., every 10 minutes), downloads the index tables, identifies all chunk IDs whose `endTime` is older than the retention cutoff, and issues high-throughput bulk delete calls (`DeleteObjects` in S3 API).
 
+| --- | --- |
+| --- | --- |
+| --- | --- |
 ##### 2. Targeted GDPR Deletions (Log Deletion API)
-Deleting a specific user's logs (`{app="billing"} |= "user_id=12345"`) from immutable S3 chunks presents a classic distributed systems challenge: you cannot edit an S3 object in place.
+| Deleting a specific user's logs (`{app="billing"}` | = "user_id=12345"`) from immutable S3 chunks presents a classic distributed systems challenge: you cannot edit an S3 object in place.` |
+| --- | --- |
 
+| --- | --- |
+| --- | --- |
 Loki solves this via the **Compactor Deletion Tombstone Protocol**:
 1. **Request Submission**: An admin submits a deletion request via the Loki API:
-   `POST /loki/api/v1/delete?query={app="billing"}|="user_id=12345"&start=1725100000`
-2. **Tombstone Creation**: Loki writes a small deletion record (tombstone) to S3.
-3. **Query Filtering**: Immediately upon creation of the tombstone, Queriers read the tombstone cache and filter out any matching log lines at query time. The user's data is invisible immediately.
-4. **Physical Rewrite (Compaction)**: During its next maintenance cycle, the Compactor downloads the chunks affected by the query, decompresses them, strips out the lines matching the deletion filter, writes brand new clean chunks to S3, and physically deletes the old chunks.
+| `POST /loki/api/v1/delete?query={app="billing"}` | ="user_id=12345"&start=1725100000`` |
+| --- | --- |
+1. **Tombstone Creation**: Loki writes a small deletion record (tombstone) to S3.
+2. **Query Filtering**: Immediately upon creation of the tombstone, Queriers read the tombstone cache and filter out any matching log lines at query time. The user's data is invisible immediately.
+3. **Physical Rewrite (Compaction)**: During its next maintenance cycle, the Compactor downloads the chunks affected by the query, decompresses them, strips out the lines matching the deletion filter, writes brand new clean chunks to S3, and physically deletes the old chunks.
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"Can you use AWS S3 Bucket Lifecycle Rules (e.g., expire objects after 90 days) instead of running the Loki Compactor?"*
@@ -1512,7 +1526,7 @@ Loki solves this via the **Compactor Deletion Tombstone Protocol**:
 
 #### 1. Exact Scenario & Question
 During a performance audit, an engineer benchmarks an API using 10,000 requests. They calculate the exact 99th percentile latency in Java as $412\text{ms}$. However, when they query Prometheus using:
-```promql
+```promql`
 histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
 ```
 Prometheus reports $485\text{ms}$. The engineer claims Prometheus has a bug. The interviewer asks: *"How does `histogram_quantile()` calculate quantiles under the hood? Why is it a mathematical approximation, and how does bucket design affect measurement precision?"*
@@ -1549,12 +1563,12 @@ $$\text{Max Error} = \text{Upper Bound} - \text{Lower Bound}$$
 
 ##### 3. How to Fix Bucket Precision
 1. **Narrow Critical Latency Buckets**: Place exponentially denser buckets around your SLA boundary:
-   ```yaml
+   ```yaml`
    # Instead of: [0.1, 0.5, 1.0, 5.0]
    # Use targeted buckets around your 400ms SLA:
    buckets: [0.05, 0.1, 0.2, 0.3, 0.35, 0.4, 0.45, 0.5, 0.75, 1.0, 2.5]
    ```
-2. **Native Histograms (Prometheus 2.40+)**: Adopt Prometheus **Native Histograms** (sparse exponential buckets). Instead of fixed labels, native histograms dynamically calculate 160+ logarithmic buckets per series without label explosion, achieving $< 1\%$ quantile error.
+1. **Native Histograms (Prometheus 2.40+)**: Adopt Prometheus **Native Histograms** (sparse exponential buckets). Instead of fixed labels, native histograms dynamically calculate 160+ logarithmic buckets per series without label explosion, achieving $< 1\%$ quantile error.
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"Why can't you calculate the average of multiple `histogram_quantile()` queries across 5 different Kubernetes clusters?"*
@@ -1596,8 +1610,8 @@ Tempo and Jaeger apply mathematical graph adjustments based on the **parent-chil
 > **The Fundamental Axiom of Synchronous Distributed Tracing:**
 > A synchronous child span can **never start before its parent starts**, and can **never end after its parent ends**.
 
-$$\text{Child.StartTime} \ge \text{Parent.StartTime} + \text{NetworkLatency}_{\text{min}}$$
-$$\text{Child.EndTime} \le \text{Parent.EndTime} - \text{NetworkLatency}_{\text{min}}$$
+$$\text{Child.StartTime} \ge \text{Parent.StartTime} + \text{NetworkLatency}\_{\text{min}}$$
+$$\text{Child.EndTime} \le \text{Parent.EndTime} - \text{NetworkLatency}\_{\text{min}}$$
 
 ##### The Adjustment Algorithm:
 1. Tempo calculates the network round-trip time:
@@ -1637,20 +1651,20 @@ Without Semantic Conventions, every team invents their own schema, making automa
 ##### 2. The HTTP Semantic Convention Evolution (v1.20+ Migration)
 OpenTelemetry overhauled HTTP semantic conventions to align with the Elastic Common Schema (ECS) and network standards:
 
-| Legacy OTel Attribute (v1.19 and earlier) | Current Standard Semantic Convention (v1.28+) | Description |
-| :--- | :--- | :--- |
-| `http.status_code` | **`http.response.status_code`** | Numeric HTTP response status (`200`, `500`). |
-| `http.method` | **`http.request.method`** | Normalized HTTP method (`GET`, `POST`). |
-| `http.url` | **`url.full`** | The full absolute URL. |
-| `http.target` | **`url.path`** | Path and query parameters. |
-| `http.scheme` | **`url.scheme`** | URI scheme (`https`, `http`). |
-| `net.peer.name` | **`server.address`** | Server domain or IP address. |
-| `net.peer.port` | **`server.port`** | Server port number (`443`). |
+| Legacy OTel Attribute (v1.19 and earlier) | Current Standard Semantic Convention (v1.28+) | Description                                  |
+| :---------------------------------------- | :-------------------------------------------- | :------------------------------------------- |
+| `http.status_code`                        | **`http.response.status_code`**               | Numeric HTTP response status (`200`, `500`). |
+| `http.method`                             | **`http.request.method`**                     | Normalized HTTP method (`GET`, `POST`).      |
+| `http.url`                                | **`url.full`**                                | The full absolute URL.                       |
+| `http.target`                             | **`url.path`**                                | Path and query parameters.                   |
+| `http.scheme`                             | **`url.scheme`**                              | URI scheme (`https`, `http`).                |
+| `net.peer.name`                           | **`server.address`**                          | Server domain or IP address.                 |
+| `net.peer.port`                           | **`server.port`**                             | Server port number (`443`).                  |
 
 ##### 3. How to Enforce Compliance Across a Global Organization
 1. **Zero-Code Instrumentation Injection**: Use the official OpenTelemetry Java/Node/Python Agents, which automatically adhere to the latest semantic conventions without manual developer input.
 2. **OTel Collector Schema Normalization**: Use the `transform` processor at the collector gateway to automatically remap legacy keys to standard keys:
-   ```yaml
+   ```yaml`
    processors:
      transform:
        trace_statements:
@@ -1658,7 +1672,7 @@ OpenTelemetry overhauled HTTP semantic conventions to align with the Elastic Com
            statements:
              - set(attributes["http.response.status_code"], attributes["http.status_code"]) where attributes["http.response.status_code"] == nil
    ```
-3. **CI/CD Linting**: Integrate OpenTelemetry schema validation into integration tests via Testcontainers to reject PRs that emit non-compliant attribute keys.
+1. **CI/CD Linting**: Integrate OpenTelemetry schema validation into integration tests via Testcontainers to reject PRs that emit non-compliant attribute keys.
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"What happens if you have dashboards querying the old `http.status_code` attribute while newly deployed services emit `http.response.status_code`?"*
@@ -1732,7 +1746,7 @@ Your engineering team implements progressive canary deployments using Argo Rollo
 
 ##### 1. The Canary Error Budget Mathematics
 Let:
-- Monthly SLO = $99.9\%$ ($\text{Allowed Error Rate } E_{\text{target}} = 0.001$).
+- Monthly SLO = $99.9\%$ ($\text{Allowed Error Rate } E\_{\text{target}} = 0.001$).
 - Canary traffic weight $W = 10\% = 0.10$.
 - Evaluation window $T = 15\text{ minutes}$.
 - Total monthly seconds $M = 30 \times 24 \times 3600 = 2,592,000\text{ seconds}$.
@@ -1743,7 +1757,7 @@ $$\text{Canary Error Rate} = \frac{\sum \text{rate}(http\_requests\_total\{statu
 If the canary error rate exceeds the allowable threshold relative to the baseline stable deployment, the deployment must immediately abort.
 
 ##### 2. Argo Rollouts Declarative `AnalysisTemplate`
-```yaml
+```yaml`
 apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
 metadata:
@@ -1781,7 +1795,7 @@ If the canary service throws unexpected 500s or suffers a latency regression, Ar
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"What happens if the canary deployment receives so little traffic (e.g., 2 requests per minute) that a single 500 error causes the calculated error rate to jump to 50%?"*
 - **Winning Answer**: This is the **Small Sample Size Fallacy**. A single failed health-check probe would trigger a false-positive rollback. To prevent this, add a **traffic threshold guard** to the analysis query:
-  ```promql
+  ```promql`
   sum(rate(http_requests_total{role="canary"}[2m])) > 10
   ```
   If total traffic is below 10 requests/sec, the analysis step reports `Inconclusive` rather than `Failed`, preventing accidental rollbacks during low-traffic maintenance windows.
@@ -1800,7 +1814,7 @@ You manage a mission-critical OTel Collector Gateway cluster in Kubernetes. A wo
 
 #### 3. Standout Technical Answer
 
-Achieving zero-drop telemetry requires hardening both the **Kubernetes Gateway Infrastructure** and the **Client-Side SDKs**.
+Achieving zero-drop telemetry requires hardening both the **Kubernetes Gateway Infrastructure**and the**Client-Side SDKs**.
 
 ```
 [ Microservice App Pod ]
@@ -1817,7 +1831,7 @@ Achieving zero-drop telemetry requires hardening both the **Kubernetes Gateway I
 ```
 
 ##### 1. Kubernetes Gateway Hardening Manifest
-```yaml
+```yaml`
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1904,7 +1918,7 @@ Inspect the Prometheus logs to find the exact corrupt segment number (e.g., `000
 
 ###### Step 2: Use `promtool tsdb` to Analyze and Repair
 Exec into the container or mount the volume in a rescue container and run:
-```bash
+```bash`
 # Analyze the TSDB directory for corruption
 promtool tsdb analyze /prometheus/data
 
@@ -1914,7 +1928,7 @@ mv /prometheus/data/wal/00000412 /prometheus/data/wal/00000412.bak
 
 ###### Step 3: Emergency Flag Recovery
 If Prometheus still refuses to boot, restart Prometheus with the internal repair flag enabled:
-```yaml
+```yaml`
 containers:
   - name: prometheus
     args:
@@ -1947,7 +1961,7 @@ In maritime safety, a "Dead-Man's Pedal" requires a train engineer to press a pe
 
 In observability:
 - An alerting system that only sends alerts when something breaks **cannot alert you if the alerting system itself is broken**.
-- A **Dead-Man's Snitch** reverses the logic: Prometheus continuously fires an alert that is **ALWAYS FIRING 24/7/365**.
+- A **Dead-Man's Snitch**reverses the logic: Prometheus continuously fires an alert that is**ALWAYS FIRING 24/7/365**.
 - This alert is sent to an independent external third-party service (e.g., Dead Man's Snitch, Healthchecks.io, PagerDuty Heartbeat).
 - If the external service **fails to hear the heartbeat for 90 seconds**, it assumes Prometheus, Alertmanager, or the network is dead, and immediately pages the Staff SRE team.
 
@@ -1965,7 +1979,7 @@ In observability:
 ##### 2. Implementation Manifest
 
 ###### Step 1: The Prometheus Always-Firing Rule
-```yaml
+```yaml`
 groups:
   - name: watchdog_heartbeat
     rules:
@@ -1980,7 +1994,7 @@ groups:
 
 ###### Step 2: Alertmanager Route Configuration
 Route the `Watchdog` alert away from human on-call engineers and directly to the heartbeat webhook:
-```yaml
+```yaml`
 route:
   receiver: default-pagerduty
   routes:
@@ -2044,14 +2058,14 @@ cAdvisor never gets a chance to scrape the spike; the container is already dead!
 ##### 3. The Correct Production OOMKill Alert
 The fact that a container was terminated by the OOMKiller is recorded by the **Linux kernel in the container exit status (Exit Code 137)** and reported to the Kubernetes API server.
 This state is scraped and exposed as a metric by **`kube-state-metrics`**:
-```promql
+```promql`
 # ALERT: Container was OOMKilled within the last 5 minutes
 increase(kube_pod_container_status_terminated_reason{reason="OOMKilled"}[5m]) > 0
 ```
 
 ##### 4. Container CrashLoopBackOff Detection
 To alert on rapid container crashes regardless of reason:
-```promql
+```promql`
 # ALERT: Pod is restarting more than 3 times in 15 minutes
 increase(kube_pod_container_status_restarts_total[15m]) > 3
 ```
@@ -2077,7 +2091,7 @@ Your executive operations dashboard takes 45 seconds to load. It contains 32 pan
 ##### 1. Implement Prometheus Recording Rules (The 100x Speedup)
 If a panel calculates an expensive aggregation over a 30-day window (`sum(rate(http_requests_total[30d]))`), Mimir must read hundreds of millions of raw samples on every single dashboard refresh.
 - **Solution**: Pre-calculate the rate at scrape time using a **Recording Rule**:
-  ```yaml
+  ```yaml`
   groups:
     - name: http_recording_rules
       interval: 1m
@@ -2093,7 +2107,7 @@ In Grafana Mimir and Loki, enable the **Query-Frontend**:
 - **Query Splitting**: Splits a 30-day query into thirty 1-day sub-queries, executing them across 30 querier pods in parallel.
 
 ##### 3. Optimize Panel Query Logic
-- **Use `$__rate_interval` instead of `$__interval`**: `$__rate_interval` guarantees that the range window is always at least four times the scrape interval, preventing `rate()` calculation gaps and null data points.
+- **Use `$_\_rate\_interval` instead of `$__interval`**: `$__rate_interval` guarantees that the range window is always at least four times the scrape interval, preventing `rate()` calculation gaps and null data points.
 - **Debounce Variable Queries**: If a dashboard has template variables (e.g., `$pod`, `$namespace`), disable "Refresh on time range change" on variables that do not depend on time, avoiding redundant API server calls.
 
 ##### 4. Collapse Closed Rows (Lazy Loading)
@@ -2104,8 +2118,8 @@ Grafana only executes queries for panels that are **currently visible in the bro
 In panel query options, set **Max Data Points** to match the display resolution (e.g., `1920` for a 1080p screen). There is zero human visual benefit in returning 500,000 data points to render a 1,000-pixel-wide line chart.
 
 #### 4. Follow-Up Trap Question & Winning Answer
-- **Interviewer Trap**: *"What is the difference between Prometheus `$__interval` and `$__rate_interval` in Grafana, and why does using `$__interval` inside `rate()` cause broken graphs?"*
-- **Winning Answer**: `$__interval` is calculated as $\frac{\text{Time Range}}{\text{Panel Pixel Width}}$. If you zoom into a 5-minute window, `$__interval` can drop to `200ms`. If your scrape interval is `15s`, writing `rate(http_requests_total[$__interval])` will query a range smaller than the distance between two scrapes. The query finds zero or only one sample point, causing `rate()` to return empty results and rendering a completely blank or broken graph. `$__rate_interval` guarantees the window is always $\ge (\text{scrape\_interval} + \text{resolution\_interval})$, preventing blank panels.
+- **Interviewer Trap**: *"What is the difference between Prometheus `$_\_interval` and `$__rate_interval` in Grafana, and why does using `$__interval` inside `rate()` cause broken graphs?"*
+- **Winning Answer**: `$_\_interval` is calculated as $\frac{\text{Time Range}}{\text{Panel Pixel Width}}$. If you zoom into a 5-minute window, `$__interval` can drop to `200ms`. If your scrape interval is `15s`, writing `rate(http_requests_total[$_\_interval])` will query a range smaller than the distance between two scrapes. The query finds zero or only one sample point, causing `rate()` to return empty results and rendering a completely blank or broken graph. `$__rate_interval` guarantees the window is always $\ge (\text{scrape\_interval} + \text{resolution\_interval})$, preventing blank panels.
 
 ---
 
@@ -2166,10 +2180,10 @@ Your enterprise operates a hybrid cloud architecture. Security regulations manda
 
 #### 3. Standout Technical Answer
 
-The OpenTelemetry Collector provides the **`routing` processor** (and in newer versions, the **`routing` connector**) to evaluate attribute values and direct spans, metrics, or logs to distinct downstream pipelines.
+The OpenTelemetry Collector provides the **`routing` processor**(and in newer versions, the**`routing` connector**) to evaluate attribute values and direct spans, metrics, or logs to distinct downstream pipelines.
 
 ##### Production Dynamic Routing Configuration
-```yaml
+```yaml`
 receivers:
   otlp:
     protocols:
@@ -2213,7 +2227,7 @@ service:
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"What happens if an incoming span does not have the `k8s.namespace.name` attribute populated?"*
-- **Winning Answer**: If the attribute is missing or does not match any value in the routing table, the processor routes the data to the configured **`default_exporters`** (in this case, Grafana Cloud). To ensure Kubernetes metadata is always present, deploy the **`k8sattributes` processor** immediately before the routing processor; it queries the local Kubelet API to inject pod, namespace, and container labels automatically based on the client's IP address.
+- **Winning Answer**: If the attribute is missing or does not match any value in the routing table, the processor routes the data to the configured **`default_exporters`**(in this case, Grafana Cloud). To ensure Kubernetes metadata is always present, deploy the**`k8sattributes` processor** immediately before the routing processor; it queries the local Kubelet API to inject pod, namespace, and container labels automatically based on the client's IP address.
 
 ---
 
@@ -2253,7 +2267,7 @@ OpenTelemetry supports **Composite Propagators**. A composite propagator can:
 
 ##### 3. Configuration via Environment Variables
 No code changes are required. Set the standard OpenTelemetry configuration variable across all containers:
-```bash
+```bash`
 # Dual Extraction & Injection (W3C + B3 Multi-Header + Jaeger + Baggage)
 export OTEL_PROPAGATORS="tracecontext,b3multi,jaeger,baggage"
 ```
@@ -2311,7 +2325,7 @@ eBPF hooks directly into the Linux kernel network subsystem:
 
 ##### 3. Pinpointing the Root Cause via eBPF Metrics
 Deploying eBPF node exporters exposes kernel TCP metrics directly to Prometheus:
-```promql
+```promql`
 # ALERT: TCP Retransmissions spiking between Gateway and Search Node
 rate(node_netstat_Tcp_RetransSegs[1m]) > 50
 
@@ -2383,10 +2397,11 @@ Execute hotfix (scale pool / circuit break) and verify Error Budget burn halts
    - The issue is NOT payment and NOT the network. The issue is strictly isolated to `auth-service`.
 4. **Step 4 (2:30 - 3:15) - Log Correlation via Loki**:
    - In the Tempo span view, click the built-in **"Logs for this Span"** button.
-   - Grafana automatically generates a Loki LogQL query filtered by `{app="auth-service"} |= "9f8c1a..."`.
+| - Grafana automatically generates a Loki LogQL query filtered by `{app="auth-service"}` | = "9f8c1a..."`.` |
+| --------------------------------------------------------------------------------------- | ---------------- |
    - The exact log line appears:
      `FATAL [HikariPool-1] Connection is not available, request timed out after 30000ms. Active: 20/20, Awaiting: 841`
-5. **Step 5 (3:15 - 4:00) - Actionable Resolution**:
+1. **Step 5 (3:15 - 4:00) - Actionable Resolution**:
    - Announce in the war-room: *"The root cause is PostgreSQL connection pool starvation in `auth-service`. A slow migration lock blocked thread acquisition."*
    - Execute mitigation: Terminate blocking lock on DB, scale Hikari pool, and watch Error Budget burn return to 0%.
 
@@ -2412,7 +2427,7 @@ You operate 500 OTel Collectors across global edge datacenters. A sudden cyberat
 Managing thousands of distributed telemetry agents via static Helm values or Kubernetes ConfigMaps is brittle, slow, and impossible on edge/bare-metal machines.
 
 ##### 2. What is OpAMP?
-**OpAMP (Open Agent Management Protocol)** is an official OpenTelemetry standard protocol (running over WebSocket or HTTP) designed for communication between a **Central Management Server** (e.g., BindPlane, Grafana Fleet Management) and large fleets of **OpenTelemetry Collectors**.
+**OpAMP (Open Agent Management Protocol)**is an official OpenTelemetry standard protocol (running over WebSocket or HTTP) designed for communication between a**Central Management Server**(e.g., BindPlane, Grafana Fleet Management) and large fleets of**OpenTelemetry Collectors**.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -2479,7 +2494,7 @@ Your enterprise operates applications across AWS EKS and an on-premises air-gapp
 
 ##### 1. On-Premises Edge Collector Manifest (Client)
 The edge collector acts as the mTLS **Client**:
-```yaml
+```yaml`
 exporters:
   otlp/cross_cloud:
     endpoint: "telemetry.corp.aws.domain.com:4317"
@@ -2492,7 +2507,7 @@ exporters:
 
 ##### 2. AWS Ingress Gateway Collector Manifest (Server)
 The AWS collector acts as the mTLS **Server**:
-```yaml
+```yaml`
 receivers:
   otlp:
     protocols:
@@ -2529,14 +2544,14 @@ A database engineer questions how Prometheus stores 100,000 samples per second w
 
 #### 3. Standout Technical Answer
 
-Prometheus implements Facebook's **Gorilla TSDB compression algorithm**, decomposing time-series samples into two separate streams: **Timestamps** and **Values**.
+Prometheus implements Facebook's **Gorilla TSDB compression algorithm**, decomposing time-series samples into two separate streams: **Timestamps**and**Values**.
 
 ##### 1. Timestamp Compression: Delta-of-Deltas
 Timestamps in regular scrapes occur at uniform intervals (e.g., every 15 seconds):
-- Timestamps: $t_0 = 100$, $t_1 = 115$, $t_2 = 130$, $t_3 = 145$.
-- **First Delta**: $D_1 = t_1 - t_0 = 15$. $D_2 = t_2 - t_1 = 15$.
+- Timestamps: $t\_0 = 100$, $t\_1 = 115$, $t\_2 = 130$, $t\_3 = 145$.
+- **First Delta**: $D\_1 = t\_1 - t\_0 = 15$. $D\_2 = t\_2 - t\_1 = 15$.
 - **Delta-of-Delta ($D'$)**:
-  $$D' = D_n - D_{n-1} = 15 - 15 = 0$$
+  $$D' = D\_n - D\_{n-1} = 15 - 15 = 0$$
 
 Gorilla encodes the Delta-of-Delta using variable-length bit packing:
 - If $D' = 0$: Store a **single bit `0`**!
@@ -2555,7 +2570,7 @@ Encoded as:                        '0'             '0'             '0' (1 bit ea
 ##### 2. Value Compression: XOR Floating-Point Encoding
 Floating-point values (IEEE 754) often change very little between consecutive samples (e.g., CPU load: $0.412 \to 0.415$):
 1. Prometheus calculates the bitwise XOR between the current float and the previous float:
-   $$\text{XOR} = V_{\text{current}} \oplus V_{\text{previous}}$$
+   $$\text{XOR} = V\_{\text{current}} \oplus V\_{\text{previous}}$$
 2. If the value did not change ($\text{XOR} = 0$):
    - Store a **single bit `0`**.
 3. If the value changed:
@@ -2566,7 +2581,7 @@ Floating-point values (IEEE 754) often change very little between consecutive sa
      - Store bit `1`, followed by 5 bits (leading zero count), 6 bits (length), and the meaningful bits.
 
 ##### 3. Aggregate Storage Result
-Combining 1-bit timestamps with XOR delta-encoded floats yields an average footprint of **1.37 bytes per sample** in production, compressing raw 16-byte telemetry by **over $90\%$**.
+Combining 1-bit timestamps with XOR delta-encoded floats yields an average footprint of **1.37 bytes per sample**in production, compressing raw 16-byte telemetry by**over $90\%$**.
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"What happens to Gorilla compression efficiency if metric values jump wildly and unpredictably between negative, positive, and NaN values every scrape?"*
@@ -2590,13 +2605,13 @@ An enterprise observability platform must monitor itself using a dedicated, isol
 
 ##### 1. OpenTelemetry Collector Health Golden Metrics
 
-| Metric Name | Type | Warning Threshold | Operational Meaning |
-| :--- | :--- | :--- | :--- |
-| **`otelcol_receiver_refused_spans`** | Counter | $> 0$ | The collector is **dropping spans at the front door** due to backpressure or memory exhaustion! |
-| **`otelcol_processor_dropped_spans`** | Counter | $> 0$ | A processor (e.g., `memory_limiter` or `filter`) is actively discarding data. |
-| **`otelcol_exporter_queue_capacity`** | Gauge | N/A | Total capacity of the internal retry memory buffer. |
-| **`otelcol_exporter_queue_size`** | Gauge | $> 80\%$ capacity | The exporter cannot write to S3/Tempo fast enough; queue is about to overflow. |
-| **`otelcol_process_memory_rss`** | Gauge | $> 85\%$ container limit | Pod is approaching Kubernetes `OOMKilled` threshold. |
+| Metric Name                           | Type    | Warning Threshold        | Operational Meaning                                                                            |
+| :------------------------------------ | :------ | :----------------------- | :--------------------------------------------------------------------------------------------- |
+| **`otelcol_receiver_refused_spans`**  | Counter | $> 0$                    | The collector is**dropping spans at the front door** due to backpressure or memory exhaustion! |
+| **`otelcol_processor_dropped_spans`** | Counter | $> 0$                    | A processor (e.g., `memory_limiter` or `filter`) is actively discarding data.                  |
+| **`otelcol_exporter_queue_capacity`** | Gauge   | N/A                      | Total capacity of the internal retry memory buffer.                                            |
+| **`otelcol_exporter_queue_size`**     | Gauge   | $> 80\%$ capacity        | The exporter cannot write to S3/Tempo fast enough; queue is about to overflow.                 |
+| **`otelcol_process_memory_rss`**      | Gauge   | $> 85\%$ container limit | Pod is approaching Kubernetes `OOMKilled` threshold.                                           |
 
 ##### 2. Grafana Mimir & Loki Health Metrics
 - **`mimir_ingester_instances_in_ring`**: Ensures all ingester pods are healthy in the hash ring.
@@ -2607,7 +2622,7 @@ An enterprise observability platform must monitor itself using a dedicated, isol
 - **`tempo_discarded_spans_total`**: Spans dropped by Tempo due to live block memory overflow or rate limiting.
 
 ##### 3. Automated Alerting Rule for Telemetry Dropping
-```yaml
+```yaml`
 groups:
   - name: observability_self_monitoring
     rules:
@@ -2665,7 +2680,7 @@ ERROR BUDGET REMAINING:
 ##### 2. Technical CI/CD Deployment Gate (GitHub Actions)
 Integrate an automated gate into the deployment pipeline that queries Mimir before allowing a deployment to proceed:
 
-```yaml
+```yaml`
 jobs:
   check-error-budget:
     runs-on: ubuntu-latest
@@ -2677,9 +2692,9 @@ jobs:
           QUERY='1 - (sum(increase(http_requests_total{status=~"5.."}[30d])) / sum(increase(http_requests_total[30d]))) / 0.001'
           RESPONSE=$(curl -sG --data-urlencode "query=$QUERY" http://mimir.corp.net/api/v1/query)
           BUDGET_REMAINING=$(echo $RESPONSE | jq -r '.data.result[0].value[1]')
-          
+
           echo "Current Error Budget Remaining: $BUDGET_REMAINING"
-          
+
           # If budget is <= 0, fail the pipeline!
           if (( $(echo "$BUDGET_REMAINING <= 0" | bc -l) )); then
             echo "::error::CRITICAL: 30-Day Error Budget is EXHAUSTED! Automated Feature Freeze is active."
@@ -2696,7 +2711,7 @@ jobs:
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"What happens if a critical security vulnerability (e.g., Log4Shell) needs to be deployed while the Error Budget is at 0% and the feature freeze is active?"*
-- **Winning Answer**: The Error Budget Policy must contain an explicit **Emergency Break-Glass Procedure**. A deployment can bypass the automated CI/CD freeze gate only if the PR includes a specific signed label (e.g., `hotfix:security-break-glass`) and requires dual sign-off from both the **VP of Engineering** and the **Staff SRE Lead**.
+- **Winning Answer**: The Error Budget Policy must contain an explicit **Emergency Break-Glass Procedure**. A deployment can bypass the automated CI/CD freeze gate only if the PR includes a specific signed label (e.g., `hotfix:security-break-glass`) and requires dual sign-off from both the **VP of Engineering**and the**Staff SRE Lead**.
 
 ---
 
@@ -2713,7 +2728,7 @@ Unlike Java or Node.js, Go compiles directly to machine code without a virtual m
 #### 3. Standout Technical Answer
 
 ##### 1. The Myth Debunked
-Compiled Go binaries **can be auto-instrumented** at runtime using **eBPF uprobes (User Probes)** without source code modification or recompilation.
+Compiled Go binaries **can be auto-instrumented**at runtime using**eBPF uprobes (User Probes)** without source code modification or recompilation.
 
 ##### 2. How Grafana Beyla Executes Under the Hood
 1. **ELF Binary Inspection & Symbol Parsing**:
@@ -2723,16 +2738,16 @@ Compiled Go binaries **can be auto-instrumented** at runtime using **eBPF uprobe
      `net/http.serverHandler.ServeHTTP()`
      `google.golang.org/grpc.(*Server).processUnaryRPC()`
 2. **Attaching eBPF uprobes**:
-   - Beyla asks the Linux kernel to attach a **uprobe** at the function's entry point address and a **uretprobe** at the function's return address.
+   - Beyla asks the Linux kernel to attach a **uprobe**at the function's entry point address and a**uretprobe** at the function's return address.
 3. **Memory Inspection via eBPF**:
    - When an HTTP request enters the Go binary, the kernel transfers control to the eBPF uprobe.
    - The uprobe inspects the CPU registers and goroutine stack to read function arguments:
      - Extracts the URL path and HTTP method from the `http.Request` pointer.
      - Reads the incoming `traceparent` string directly from the HTTP header map memory offset.
-   - It records the nanosecond timestamp $t_0$.
+   - It records the nanosecond timestamp $t\_0$.
 4. **Calculating Duration on Return**:
    - When the Go function finishes, the `uretprobe` fires.
-   - It records $t_1$, calculates $\Delta t = t_1 - t_0$, reads the HTTP response status code, and writes an OTLP Span directly into the eBPF ring buffer.
+   - It records $t\_1$, calculates $\Delta t = t\_1 - t\_0$, reads the HTTP response status code, and writes an OTLP Span directly into the eBPF ring buffer.
 
 ```
 [ Go Binary in User Space ]
@@ -2780,7 +2795,7 @@ By default, the OTel Collector buffers outgoing spans in an **in-memory queue** 
 ##### 2. The Solution: File-Backed Persistent Storage Buffer
 Configure the OTel Collector to spill overflow telemetry onto a fast local NVMe SSD persistent volume using the **`file_storage` extension**:
 
-```yaml
+```yaml`
 extensions:
   file_storage:
     directory: /var/otel/buffer
@@ -2866,7 +2881,7 @@ Your company operates in two AWS regions: `us-east-1` (Primary) and `us-west-2` 
 
 ##### 2. Core Architectural Pillars
 1. **Dual-Shipping at the Collector**: The OTel Collector exporter pipeline is configured to push telemetry to **both regional gateways simultaneously**:
-   ```yaml
+   ```yaml`
    exporters:
      otlp/region_east: { endpoint: "mimir.us-east-1.internal:4317" }
      otlp/region_west: { endpoint: "mimir.us-west-2.internal:4317" }
@@ -2876,8 +2891,8 @@ Your company operates in two AWS regions: `us-east-1` (Primary) and `us-west-2` 
          receivers: [otlp]
          exporters: [otlp/region_east, otlp/region_west]
    ```
-2. **Cross-Region S3 Replication (CRR)**: Both S3 buckets (metrics, logs, traces) have bidirectional asynchronous replication enabled. If an entire cloud region vanishes, all historical data exists in the survivor region.
-3. **Mimir Deduplication (`query-frontend`)**: When two collectors push the identical metric sample to Mimir, Mimir's query engine uses the `cluster` and `replica` labels to automatically **deduplicate identical samples at query time**, ensuring dashboards show clean lines without jagged double-counted spikes.
+1. **Cross-Region S3 Replication (CRR)**: Both S3 buckets (metrics, logs, traces) have bidirectional asynchronous replication enabled. If an entire cloud region vanishes, all historical data exists in the survivor region.
+2. **Mimir Deduplication (`query-frontend`)**: When two collectors push the identical metric sample to Mimir, Mimir's query engine uses the `cluster` and `replica` labels to automatically **deduplicate identical samples at query time**, ensuring dashboards show clean lines without jagged double-counted spikes.
 
 ##### 3. RTO and RPO Metrics
 - **RTO (Recovery Time Objective)**: **< 5 seconds**. Route53 DNS health checks automatically switch `grafana.company.com` to the `us-west-2` endpoint. The West cluster is already warm and actively ingesting data.
@@ -2983,12 +2998,12 @@ You are hired as the Principal Observability Architect for a global banking plat
 
 ### Anti-Pattern 1: Injecting High-Cardinality Variables into Prometheus Labels
 - ❌ **Wrong**: Adding user IDs, order IDs, or timestamps into metric labels:
-  ```java
+  ```java`
   Metrics.counter("checkout_failures", "user_id", userId, "order_id", orderId).increment();
   ```
 - 💥 **Production Blast**: Generates 10 million distinct time series in Mimir/Prometheus. Ingestor pods exceed memory limits, enter `OOMKilled` crash loops, and crash the entire company-wide monitoring stack.
-- ✅ **Fix**: Keep Prometheus metric labels bounded to low-cardinality enumerations (`status`, `payment_method`, `region`). Place high-cardinality IDs (`user_id`, `order_id`) in **OpenTelemetry Span Attributes** or **Loki Log Payloads**:
-  ```java
+- ✅ **Fix**: Keep Prometheus metric labels bounded to low-cardinality enumerations (`status`, `payment_method`, `region`). Place high-cardinality IDs (`user_id`, `order_id`) in **OpenTelemetry Span Attributes**or**Loki Log Payloads**:
+  ```java`
   Metrics.counter("checkout_failures", "payment_method", "credit_card").increment();
   Span.current().setAttribute("user_id", userId);
   ```
@@ -3008,7 +3023,7 @@ You are hired as the Principal Observability Architect for a global banking plat
 - ❌ **Wrong**: Running an OpenTelemetry Collector pipeline without the `memory_limiter` processor, or placing it after `batch` and `tail_sampling`.
 - 💥 **Production Blast**: During traffic surges, incoming telemetry saturates heap memory. The Linux kernel OOMKiller abruptly kills the collector process (Exit Code 137), dropping all buffered telemetry instantly.
 - ✅ **Fix**: Place `memory_limiter` as the **strict first processor** in every pipeline:
-  ```yaml
+  ```yaml`
   processors:
     memory_limiter:
       check_interval: 1s
@@ -3036,14 +3051,14 @@ You are hired as the Principal Observability Architect for a global banking plat
 
 ### Anti-Pattern 5: Failing to Close OpenTelemetry `Scope` in Multi-Threaded Code
 - ❌ **Wrong**: Creating a span and calling `makeCurrent()` without wrapping it in a `try-with-resources` block:
-  ```java
+  ```java`
   Scope scope = span.makeCurrent();
   doSomeWork();
   span.end(); // FORGOT scope.close()!
   ```
 - 💥 **Production Blast**: The `ThreadLocal` context storage is never popped. When the worker thread is returned to the thread pool and re-used by another user's request, the old span is erroneously treated as the parent of the new user's actions. Traces become corrupted and customer IDs leak across traces.
 - ✅ **Fix**: Always enforce `try-with-resources`:
-  ```java
+  ```java`
   try (Scope scope = span.makeCurrent()) {
       doSomeWork();
   } finally {
@@ -3056,12 +3071,12 @@ You are hired as the Principal Observability Architect for a global banking plat
 
 ### Anti-Pattern 6: Searching High-Volume Loki Logs with Unindexed Global Regex Filters
 - ❌ **Wrong**: Running a global LogQL query across all logs without specifying stream selector labels:
-  ```logql
+  ```logql`
   {job=~".+"} |= "NullPointerException"
   ```
 - 💥 **Production Blast**: Loki queriers attempt to download and decompress petabytes of raw S3 chunks across the entire company. The query times out after 10 minutes, consuming 100% of cluster CPU and starving all other engineers' dashboards.
 - ✅ **Fix**: Always scope queries using precise indexed stream labels (`namespace`, `app`, `env`):
-  ```logql
+  ```logql`
   {namespace="production", app="payment-service"} |= "NullPointerException"
   ```
 - 🧠 **Architecture Insight**: Loki's index points to streams, not words. Without a narrow stream filter, Loki is forced to perform a brute-force `grep` across the entire universe of data in S3.
@@ -3070,11 +3085,11 @@ You are hired as the Principal Observability Architect for a global banking plat
 
 ### Anti-Pattern 7: Alerting on Raw Gauges or Instant Rates instead of Multi-Burn-Rate SLOs
 - ❌ **Wrong**: Creating alerts based on raw thresholds:
-  ```promql
+  ```promql`
   http_requests_failed > 10
   ```
   or single-window instant rates:
-  ```promql
+  ```promql`
   rate(http_requests_total{status="500"}[1m]) > 0.05
   ```
 - 💥 **Production Blast**: On-call engineers are paged 15 times a night for 30-second transient spikes that resolve themselves immediately. Engineers mute PagerDuty notifications, leading to catastrophic undetected outages.
@@ -3092,7 +3107,7 @@ You are hired as the Principal Observability Architect for a global banking plat
   Within 10 minutes, this single metric generated **14 million unique time series**, overflowing the Mimir TSDB head memory and triggering an avalanche of unrecoverable OOMKilled crashes.
 - 🛠️ **War-Room Remediation**:
   1. The SRE team injected an emergency metric drop rule on the ingress OTel Collector gateways:
-     ```yaml
+     ```yaml`
      processors:
        filter:
          metrics:
@@ -3100,8 +3115,8 @@ You are hired as the Principal Observability Architect for a global banking plat
              match_type: strict
              metric_names: [http_auth_attempts_total]
      ```
-  2. The collector dropped the offending metric at the wire before forwarding to Mimir.
-  3. Mimir ingestors were rebooted, and dashboards recovered in 6 minutes.
+  1. The collector dropped the offending metric at the wire before forwarding to Mimir.
+  2. Mimir ingestors were rebooted, and dashboards recovered in 6 minutes.
 - 🛡️ **Long-Term Prevention**:
   - Implemented **Mimir Tenant Limits**: enforced `max_global_series_per_user: 500000`. Any microservice attempting to exceed 500,000 active series is automatically rate-limited without impacting other tenants.
   - Added a CI/CD linter that fails builds if Prometheus metric registrations contain non-enumerated variable names.
@@ -3116,14 +3131,14 @@ You are hired as the Principal Observability Architect for a global banking plat
   2. Captured the trace: revealed an external fraud detection service was stalling on thread locks.
 - 🛡️ **Long-Term Prevention**:
   - Replaced head sampling with a **Two-Tier OTel Gateway cluster running Tail-Based Sampling**.
-  - Configured tail-sampling policy to capture **100% of all spans with duration $> 2000\text{ms}$** and **100% of spans with `error=true`**, while sampling healthy fast spans down to 0.1%.
+  - Configured tail-sampling policy to capture **100% of all spans with duration $> 2000\text{ms}$**and**100% of spans with `error=true`**, while sampling healthy fast spans down to 0.1%.
 
 ---
 
 ### Incident 3: The Loki OOM Pod Eviction Storm Triggered by an Unbounded Label Stream Avalanche
 - 🚨 **The Crisis**: The Grafana Loki logging cluster entered a continuous CrashLoopBackOff state. Every time the ingester pods booted, they ran out of memory within 90 seconds and were evicted by the Kubernetes scheduler.
 - 🔍 **Root Cause**: A developer added a dynamic label to the Promtail/Fluentbit log shipper:
-  ```yaml
+  ```yaml`
   labels:
     user_id: "$user_id"
   ```
@@ -3159,35 +3174,35 @@ You are hired as the Principal Observability Architect for a global banking plat
 
 ### 1. The LGTM + OTel Architecture At-A-Glance
 
-| Component | Primary Telemetry Pillar | Primary Protocol / Ingress | Storage Engine | Query Language | Primary S3 File Format |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Grafana Mimir** | **Metrics** | Prometheus Remote Write / OTLP | Cloud Object Storage (S3/GCS) | **PromQL** | TSDB 2-hour Blocks (Gorilla Encoded) |
-| **Grafana Loki** | **Logs** | Push API / OTLP HTTP | Cloud Object Storage (S3/GCS) | **LogQL** | Compressed Chunks (Snappy/Gzip) |
-| **Grafana Tempo** | **Traces** | OTLP gRPC (4317) / OTLP HTTP (4318) | Cloud Object Storage (S3/GCS) | **TraceQL** | Apache Parquet Columnar Blocks |
-| **Grafana UI** | **Visualization** | HTTP/HTTPS (Port 3000) | SQLite / Postgres (Metadata) | All Languages | N/A (Visualization Engine) |
-| **OTel Collector** | **Collection & Routing**| OTLP gRPC (4317) / OTLP HTTP (4318) | In-Memory / File-Storage Buffer | OTTL (Transform) | N/A (Telemetry Pipeline Proxy) |
+| Component          | Primary Telemetry Pillar | Primary Protocol / Ingress          | Storage Engine                  | Query Language   | Primary S3 File Format               |
+| :----------------- | :----------------------- | :---------------------------------- | :------------------------------ | :--------------- | :----------------------------------- |
+| **Grafana Mimir**|**Metrics**| Prometheus Remote Write / OTLP      | Cloud Object Storage (S3/GCS)   |**PromQL**       | TSDB 2-hour Blocks (Gorilla Encoded) |
+| **Grafana Loki**|**Logs**| Push API / OTLP HTTP                | Cloud Object Storage (S3/GCS)   |**LogQL**        | Compressed Chunks (Snappy/Gzip)      |
+| **Grafana Tempo**|**Traces**| OTLP gRPC (4317) / OTLP HTTP (4318) | Cloud Object Storage (S3/GCS)   |**TraceQL**      | Apache Parquet Columnar Blocks       |
+| **Grafana UI**|**Visualization**        | HTTP/HTTPS (Port 3000)              | SQLite / Postgres (Metadata)    | All Languages    | N/A (Visualization Engine)           |
+| **OTel Collector**|**Collection & Routing** | OTLP gRPC (4317) / OTLP HTTP (4318) | In-Memory / File-Storage Buffer | OTTL (Transform) | N/A (Telemetry Pipeline Proxy)       |
 
 ---
 
 ### 2. Standard Network Ports Cheat Sheet
 
-| Port Number | Protocol | Component | Default Usage |
-| :--- | :--- | :--- | :--- |
-| **`4317`** | gRPC | OpenTelemetry Collector | Standard OTLP gRPC Receiver |
-| **`4318`** | HTTP | OpenTelemetry Collector | Standard OTLP HTTP Protobuf/JSON Receiver |
-| **`9090`** | HTTP | Prometheus | Web UI, PromQL API Scrape Endpoint |
-| **`3100`** | HTTP | Grafana Loki | Loki Ingestion and LogQL Query Port |
-| **`3200`** | HTTP | Grafana Tempo | Tempo Ingestion and TraceQL Query Port |
-| **`8080`** | HTTP | Grafana Mimir | Mimir Gateway / Query-Frontend Port |
-| **`3000`** | HTTP | Grafana | Central Web Dashboard UI |
-| **`13133`** | HTTP | OpenTelemetry Collector | Health Check Extension Endpoint |
-| **`8888`** | HTTP | OpenTelemetry Collector | Collector Self-Monitoring Metrics Endpoint |
+| Port Number | Protocol | Component               | Default Usage                              |
+| :---------- | :------- | :---------------------- | :----------------------------------------- |
+| **`4317`**  | gRPC     | OpenTelemetry Collector | Standard OTLP gRPC Receiver                |
+| **`4318`**  | HTTP     | OpenTelemetry Collector | Standard OTLP HTTP Protobuf/JSON Receiver  |
+| **`9090`**  | HTTP     | Prometheus              | Web UI, PromQL API Scrape Endpoint         |
+| **`3100`**  | HTTP     | Grafana Loki            | Loki Ingestion and LogQL Query Port        |
+| **`3200`**  | HTTP     | Grafana Tempo           | Tempo Ingestion and TraceQL Query Port     |
+| **`8080`**  | HTTP     | Grafana Mimir           | Mimir Gateway / Query-Frontend Port        |
+| **`3000`**  | HTTP     | Grafana                 | Central Web Dashboard UI                   |
+| **`13133`** | HTTP     | OpenTelemetry Collector | Health Check Extension Endpoint            |
+| **`8888`**  | HTTP     | OpenTelemetry Collector | Collector Self-Monitoring Metrics Endpoint |
 
 ---
 
 ### 3. Core PromQL / LogQL / TraceQL Formula Reference
 
-```promql
+```promql`
 # 1. Standard RED Method: Request Rate (Per-Second)
 sum(rate(http_requests_total[5m])) by (service)
 
@@ -3205,7 +3220,7 @@ and
 (sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > (14.4 * 0.001))
 ```
 
-```logql
+```logql`
 # 5. LogQL: Real-Time Request Rate from Logs
 sum(rate({app="checkout"} | json | status >= 500 [1m])) by (endpoint)
 
@@ -3213,7 +3228,7 @@ sum(rate({app="checkout"} | json | status >= 500 [1m])) by (endpoint)
 quantile_over_time(0.95, {app="checkout"} | logfmt | unwrap duration_ms [5m])
 ```
 
-```traceql
+```traceql`
 # 7. TraceQL: Cross-Service Latency Bottleneck Isolation
 { span.http.route = "/checkout" && duration > 3s } >> { span.db.system = "postgresql" && duration > 2s }
 ```
@@ -3222,15 +3237,15 @@ quantile_over_time(0.95, {app="checkout"} | logfmt | unwrap duration_ms [5m])
 
 ### 4. Top 10 High-Frequency Architectural Traps & Counter-Strategies
 
-| Interviewer Trap | Correct Architectural Counter-Strategy |
-| :--- | :--- |
-| *"Should we put user ID in Prometheus labels?"* | **NEVER**. High cardinality will crash the TSDB. Put user ID in Span Attributes or Log bodies. |
-| *"Why not write `rate(sum(metric[5m]))`?"* | Destroys counter reset detection. **Always `sum(rate(metric[5m]))`**. |
-| *"Can we use Head Sampling for error forensics?"*| **No**. Head sampling drops 99% of rare errors. Use **Tail-Based Sampling** on a gateway. |
-| *"Why did Virtual Threads lose trace context?"* | Virtual Threads hop across carriers; unclosed `ThreadLocal` scopes lose context. Wrap executors with `Context.taskWrapping()`. |
-| *"Does Loki build inverted full-text indexes?"* | **No**. Loki indexes only stream metadata labels; raw chunks are stored compressed in S3. |
-| *"Why did gRPC OTLP overload 1 collector pod?"* | HTTP/2 multiplexes over a single persistent TCP socket. Use **L7 Load Balancing** or headless services. |
-| *"Can we average p99 quantiles across clusters?"* | **Never**. Quantiles cannot be averaged. Aggregate the underlying histogram buckets first via `sum()`. |
-| *"Where does `memory_limiter` go in OTel pipelines?"*| **Strictly FIRST**. It must shed load before memory is allocated for transforms. |
-| *"Why did our 5m rate alert miss a 3-day slow burn?"*| Short windows miss slow leaks. Use the **Google SRE Multi-Window Multi-Burn-Rate alerting standard**. |
-| *"What happens if `scope.close()` is omitted?"* | ThreadLocal memory leak. Old context pollutes subsequent transactions on reused threads. |
+| Interviewer Trap                                      | Correct Architectural Counter-Strategy                                                                                         |
+| :---------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| *"Should we put user ID in Prometheus labels?"*       | **NEVER**. High cardinality will crash the TSDB. Put user ID in Span Attributes or Log bodies.                                 |
+| *"Why not write `rate(sum(metric[5m]))`?"*            | Destroys counter reset detection. **Always `sum(rate(metric[5m]))`**.                                                          |
+| *"Can we use Head Sampling for error forensics?"*     | **No**. Head sampling drops 99% of rare errors. Use **Tail-Based Sampling** on a gateway.                                      |
+| *"Why did Virtual Threads lose trace context?"*       | Virtual Threads hop across carriers; unclosed `ThreadLocal` scopes lose context. Wrap executors with `Context.taskWrapping()`. |
+| *"Does Loki build inverted full-text indexes?"*       | **No**. Loki indexes only stream metadata labels; raw chunks are stored compressed in S3.                                      |
+| *"Why did gRPC OTLP overload 1 collector pod?"*       | HTTP/2 multiplexes over a single persistent TCP socket. Use **L7 Load Balancing** or headless services.                        |
+| *"Can we average p99 quantiles across clusters?"*     | **Never**. Quantiles cannot be averaged. Aggregate the underlying histogram buckets first via `sum()`.                         |
+| *"Where does `memory_limiter` go in OTel pipelines?"* | **Strictly FIRST**. It must shed load before memory is allocated for transforms.                                               |
+| *"Why did our 5m rate alert miss a 3-day slow burn?"* | Short windows miss slow leaks. Use the **Google SRE Multi-Window Multi-Burn-Rate alerting standard**.                          |
+| *"What happens if `scope.close()` is omitted?"*       | ThreadLocal memory leak. Old context pollutes subsequent transactions on reused threads.                                       |

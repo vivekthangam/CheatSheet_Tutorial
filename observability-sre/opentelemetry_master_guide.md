@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [🔭 LGTM Observability](lgtm_master_guide.md) | [☸️ Kubernetes Master](kubernetes_master_guide.md) | [💻 IT Tech Words](it_tech_words_master_guide.md)
+| [🏠 Back to Home](README.md) | [🔭 LGTM Observability](lgtm_master_guide.md) | [☸️ Kubernetes Master](kubernetes_master_guide.md) | [💻 IT Tech Words](it_tech_words_master_guide.md) |
+| ---------------------------- | --------------------------------------------- | -------------------------------------------------- | ------------------------------------------------- |
 
 # 🔭 OpenTelemetry (OTel) Distributed Tracing, Telemetry Pipelines & SRE Master Guide
-
+## *(The Definitive Staff SRE & Cloud Architect's Manual: W3C Trace Context Propagation, OTel Collector DAG Pipelines, Tail-Based Sampling, High-Cardinality Metrics, Java/Node.js Instrumentation & 50 Production Scenarios)*
 ### *(The Definitive Staff SRE & Cloud Architect's Manual: W3C Trace Context Propagation, OTel Collector DAG Pipelines, Tail-Based Sampling, High-Cardinality Metrics, Java/Node.js Instrumentation & 50 Production Scenarios)*
 
 [![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-1.30%2B%20Standard-purple.svg?style=for-the-badge&logo=opentelemetry)]()
@@ -100,7 +101,7 @@ Imagine ordering a custom laptop online:
 ## 4. Beginner Code Walkthrough
 
 ### 1. Manual Tracing in Node.js
-```typescript
+```typescript`
 import { trace, SpanStatusCode } from '@opentelemetry/api';
 
 const tracer = trace.getTracer('order-service', '1.0.0');
@@ -151,7 +152,7 @@ export async function processOrder(orderId: string, amount: number) {
 ---
 
 ## 7. Top 10 Junior Interview Questions
-
+### Q1: What is the W3C `traceparent` header format?
 #### Q1: What is the W3C `traceparent` header format?
 > **ELI5**: A passport stamp formatted like `version-traceid-parentid-flags`.
 > **Technical**: It is a 4-part hyphen-delimited string: `00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01` (Version: 2 hex chars, Trace ID: 32 hex chars, Parent Span ID: 16 hex chars, Trace Flags: 2 hex chars indicating sampling status).
@@ -166,12 +167,12 @@ export async function processOrder(orderId: string, amount: number) {
 
 ## 1. Master Comparison Matrix
 
-| Dimension | OpenTelemetry (OTel) | Jaeger | Prometheus | Datadog (Vendor) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Standard Type** | **Open Vendor-Neutral Standard** | Tracing Backend | Metric Storage & TSDB | Proprietary Platform |
-| **Pillars Covered** | **Traces, Metrics, Logs** | Traces only | Metrics only | Full APM + Logs |
-| **Agent / Collector** | Unified OTel Collector | Jaeger Agent (Deprecated) | Pull Scraper | Datadog Agent |
-| **Vendor Lock-in** | **Zero (Export anywhere)** | Low | Low | High |
+| Dimension             | OpenTelemetry (OTel)             | Jaeger                    | Prometheus            | Datadog (Vendor)     |
+| :-------------------- | :------------------------------- | :------------------------ | :-------------------- | :------------------- |
+| **Standard Type**|**Open Vendor-Neutral Standard** | Tracing Backend           | Metric Storage & TSDB | Proprietary Platform |
+| **Pillars Covered**|**Traces, Metrics, Logs**        | Traces only               | Metrics only          | Full APM + Logs      |
+| **Agent / Collector** | Unified OTel Collector           | Jaeger Agent (Deprecated) | Pull Scraper          | Datadog Agent        |
+| **Vendor Lock-in**|**Zero (Export anywhere)**       | Low                       | Low                   | High                 |
 
 ---
 
@@ -198,7 +199,7 @@ export async function processOrder(orderId: string, amount: number) {
 
 ## Blueprint 1: Hardened Enterprise OTel Collector Configuration
 
-```yaml
+```yaml`
 # /etc/otelcol/config.yaml
 receivers:
   otlp:
@@ -248,13 +249,13 @@ service:
 ---
 
 # TRACK 5: THE PRODUCTION SCENARIO MASTER BANK (TROUBLESHOOTING & RCA)
-
+## Incident 1: The High-Cardinality Metric Explosion Outage
 ### Incident 1: The High-Cardinality Metric Explosion Outage
 - **Severity**: P1 SRE Outage.
 - **Symptom**: Prometheus server runs out of memory, crash-looping with OOMKilled; alerting dashboards go dark.
 - **RCA**: A developer added `http_requests_total{user_id="12345"}` where `user_id` had 10 million distinct active users. Each unique label combination created a distinct time-series in the TSDB, saturating memory.
 - **Remediation**:
-```yaml
+```yaml`
 # Drop high-cardinality metric labels in Collector transform processor:
 processors:
   transform:
@@ -317,7 +318,8 @@ processors:
 > **Standout Answer**:
 > 1. Application-level: Use an OpenTelemetry `SpanProcessor` filter to redact credit cards, SSNs, and Authorization tokens before span dispatch.
 > 2. Collector-level: Use the `transform` processor with regex masking:
-> ```yaml
+>
+```yaml`
 > processors:
 >   transform:
 >     trace_statements:
@@ -336,15 +338,18 @@ processors:
 
 ## ⚖️ OpenTelemetry Production Hardening Cheat Sheet
 
-| Component / Setting | Recommended Setting | Production Purpose |
-| :--- | :--- | :--- |
-| **`memory_limiter`** | `check_interval: 1s`, `limit_percentage: 80` | Protects collector pods from OOMKilled crashes |
-| **`batch` processor** | `send_batch_size: 8192`, `timeout: 1s` | Optimizes compression and network I/O to storage backends |
-| **`traceparent`** | W3C Standard (`00-...`) | Universal context propagation across microservice languages |
-| **`max_queue_size`** | `2048` | Caps client JVM in-memory buffer during collector outages |
-| **`tail_sampling`** | 100% on errors, 5% on 200 OK | Minimizes cloud storage bill while preserving diagnostic fidelity |
-| **`otel.exporter.otlp.protocol`** | `grpc` (port 4317) | Binary HTTP/2 protocol reduces network overhead over HTTP/JSON |
+| Component / Setting               | Recommended Setting                          | Production Purpose                                                |
+| :-------------------------------- | :------------------------------------------- | :---------------------------------------------------------------- |
+| **`memory_limiter`**              | `check_interval: 1s`, `limit_percentage: 80` | Protects collector pods from OOMKilled crashes                    |
+| **`batch` processor**             | `send_batch_size: 8192`, `timeout: 1s`       | Optimizes compression and network I/O to storage backends         |
+| **`traceparent`**                 | W3C Standard (`00-...`)                      | Universal context propagation across microservice languages       |
+| **`max_queue_size`**              | `2048`                                       | Caps client JVM in-memory buffer during collector outages         |
+| **`tail_sampling`**               | 100% on errors, 5% on 200 OK                 | Minimizes cloud storage bill while preserving diagnostic fidelity |
+| **`otel.exporter.otlp.protocol`** | `grpc` (port 4317)                           | Binary HTTP/2 protocol reduces network overhead over HTTP/JSON    |
 
+| --- | --- |
+| --- | --- |
 ---
-[🏠 Back to Home](README.md) | [📊 LGTM Observability Stack](lgtm_master_guide.md)
+| [🏠 Back to Home](README.md) | [📊 LGTM Observability Stack](lgtm_master_guide.md) |
+| --- | --- |
 

@@ -1,6 +1,7 @@
 # 🎨 Modern CSS, Sass/SCSS & Browser Rendering Engine Architecture Master Guide
 
-[🏠 Back to Home](../README.md) | [🚀 Tier-1 V8/React/TS Bible](v8_react_ts_core_internals_interview_master_guide.md) | [🎨 CSS Scenarios](../scenarios/css_sass_scenarios_master_guide.md) | [🟨 JavaScript Master Guide](javascript_master_guide.md) | [📘 TypeScript Master Guide](typescript_master_guide.md) | [⚛️ React Master Guide](react_master_guide.md)
+| [🏠 Back to Home](../README.md) | [🚀 Tier-1 V8/React/TS Bible](v8_react_ts_core_internals_interview_master_guide.md) | [🎨 CSS Scenarios](../scenarios/css_sass_scenarios_master_guide.md) | [🟨 JavaScript Master Guide](javascript_master_guide.md) | [📘 TypeScript Master Guide](typescript_master_guide.md) | [⚛️ React Master Guide](react_master_guide.md) |
+| ------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------- |
 
 A battle-tested engineering handbook and architectural reference for mastering modern CSS (CSS3, CSS Grid, Subgrid, Flexbox, Container Queries, Cascade Layers `@layer`, `:has()`, OKLCH, View Transitions), Sass/SCSS module architecture (`@use`, `@forward`), and browser rendering engine internals (Blink, WebKit, Gecko). Written for Senior Frontend Engineers, Design System Architects, and UI Performance Engineers building 60 FPS, accessible, resilient enterprise web experiences.
 
@@ -146,7 +147,7 @@ Detailed Rendering Pipeline Stages & Invalidation Boundaries:
 
 **Layout Thrashing** occurs when JavaScript interleaves DOM style writes with DOM geometry reads inside a tight loop:
 
-```javascript
+```javascript`
 // THE CATASTROPHIC ANTI-PATTERN: Layout Thrashing!
 // Reads geometry immediately after writing style -> Forces synchronous reflow on EVERY iteration!
 for (let i = 0; i < elements.length; i++) {
@@ -207,13 +208,13 @@ Dart Sass Preprocessing Architecture:
 
 ### Part D: The Rosetta Stone: Modern CSS vs Sass vs CSS Modules vs Utility CSS
 
-| Feature / Goal | Modern CSS (Vanilla CSS3/CSS4) | Sass / SCSS (Dart Sass) | CSS Modules | Utility CSS (Tailwind) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Variables** | `var(--primary-color)` (Dynamic, live in DOM tree) | `$primary-color: #3b82f6;` (Static compile-time constant) | Supports CSS variables | `bg-blue-500` (Predefined utility classes) |
-| **Scoping** | Native CSS `@scope (.card) { ... }` | Manual BEM naming (`.card__title`) | Unique hash appended (`.card_a8f9x`) | Global utility classes |
-| **Mixins / Logic** | Not supported natively | `@mixin`, `@include`, `@for`, `@each` | Not supported | Handled via framework components |
-| **Nesting** | Native CSS Nesting (`& > h2`) | SCSS Nesting (`&__element`) | Standard SCSS/CSS nesting | Arbitrary variants (`[&>h2]:text-lg`) |
-| **Compilation** | **Zero build tools required** | Requires Dart Sass compiler | Requires bundler (Webpack/Vite) | Requires PostCSS compiler |
+| Feature / Goal     | Modern CSS (Vanilla CSS3/CSS4)                     | Sass / SCSS (Dart Sass)                                   | CSS Modules                          | Utility CSS (Tailwind)                     | -   |
+| :----------------- | :------------------------------------------------- | :-------------------------------------------------------- | :----------------------------------- | :----------------------------------------- | --- |
+| **Variables**      | `var(--primary-color)` (Dynamic, live in DOM tree) | `$primary-color: #3b82f6;` (Static compile-time constant) | Supports CSS variables               | `bg-blue-500` (Predefined utility classes) | -   |
+| **Scoping**        | Native CSS `@scope (.card) { ... }`                | Manual BEM naming (`.card__title`)                        | Unique hash appended (`.card_a8f9x`) | Global utility classes                     | __  |
+| **Mixins / Logic** | Not supported natively                             | `@mixin`, `@include`, `@for`, `@each`                     | Not supported                        | Handled via framework components           | -   |
+| **Nesting**        | Native CSS Nesting (`& > h2`)                      | SCSS Nesting (`&__element`)                               | Standard SCSS/CSS nesting            | Arbitrary variants (`[&>h2]:text-lg`)      | __  |
+| **Compilation**|**Zero build tools required**                      | Requires Dart Sass compiler                               | Requires bundler (Webpack/Vite)      | Requires PostCSS compiler                  | -   |
 
 ---
 
@@ -256,7 +257,7 @@ A **Formatting Context** is an environment in which a set of box elements are la
 
 Below is a complete, modern responsive component combining **CSS Grid, Subgrid, Container Queries, and CSS Custom Properties** with zero external dependencies:
 
-```html
+```html`
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -366,7 +367,7 @@ Below is a complete, modern responsive component combining **CSS Grid, Subgrid, 
 
 ### Trap 1: Margin Collapse Surprises
 - **Root Cause**: In normal block flow, vertical margins of adjacent sibling block elements combine into a single margin equal to the larger of the two (`margin-bottom: 30px` + `margin-top: 20px` = `30px`, not `50px`). Margins also collapse between parents and first/last children.
-```css
+```css`
 /* BAD: Relying on margin collapse or margins leaking out of parents */
 .parent { background: #333; }
 .child { margin-top: 40px; } /* Pulls the PARENT down, creating space ABOVE parent! */
@@ -380,7 +381,7 @@ Below is a complete, modern responsive component combining **CSS Grid, Subgrid, 
 
 ### Trap 2: The Stacking Context `z-index` Mirage
 - **Root Cause**: Setting `z-index: 9999` on a child element whose parent container has an active stacking context with `z-index: 1` will never break above a sibling container with `z-index: 2`.
-```css
+```css`
 /* BAD: Child trapped inside parent's stacking context */
 .modal-overlay {
   position: relative;
@@ -399,7 +400,7 @@ dialog::backdrop {
 
 ### Trap 3: Mobile `100vh` Address Bar Jump vs `100dvh`
 - **Root Cause**: On mobile browsers (Safari iOS, Chrome Android), `100vh` calculates viewport height based on the **retracted URL address bar**. When the address bar is visible, the bottom 60px of the page is cut off underneath the browser UI.
-```css
+```css`
 /* BAD: Cut off on mobile screens */
 .hero-screen { height: 100vh; }
 
@@ -412,7 +413,7 @@ dialog::backdrop {
 
 ### Trap 4: Overriding Specificity with `!important`
 - **Root Cause**: Using `!important` artificially elevates specificity to the highest cascade priority level, creating an escalation arms race that makes downstream component styling un-maintainable.
-```css
+```css`
 /* BAD: Specificity nuclear war */
 .header .nav .item a { color: blue !important; }
 
@@ -429,7 +430,7 @@ dialog::backdrop {
 
 ### Trap 5: Animating Non-Composite Properties (Triggering Continuous Reflow)
 - **Root Cause**: Animating `top`, `left`, `width`, `height`, or `margin` forces the browser to recalculate layout and repaint on every single frame, choking the CPU main thread and dropping frame rates to 15 FPS.
-```css
+```css`
 /* BAD: Forces Layout + Paint on every frame (JANKY!) */
 .tooltip {
   transition: top 0.3s, left 0.3s;
@@ -474,15 +475,15 @@ dialog::backdrop {
 
 ### Q4: What are CSS Custom Properties (CSS Variables) and how do they differ from Sass variables?
 - **ELI5**: Sass variables are baked into stone before your website is published. CSS Variables are live digital signs inside the browser that you can change with JavaScript at any time while the website is running.
-- **Staff+ Answer**: Sass variables (`$color`) are **compile-time static constants** that are resolved by the Dart Sass compiler into hardcoded values during the build; they do not exist in the browser DOM. CSS Custom Properties (`--color: #38bdf8`) are **runtime, dynamic DOM properties** that follow the CSS Cascade, inherit down the DOM tree, can be scoped per component or theme, and can be read/updated dynamically at runtime via JavaScript (`el.style.setProperty('--color', val)`).
+- **Staff+ Answer**: Sass variables (`$color`) are **compile-time static constants**that are resolved by the Dart Sass compiler into hardcoded values during the build; they do not exist in the browser DOM. CSS Custom Properties (`--color: #38bdf8`) are**runtime, dynamic DOM properties** that follow the CSS Cascade, inherit down the DOM tree, can be scoped per component or theme, and can be read/updated dynamically at runtime via JavaScript (`el.style.setProperty('--color', val)`).
 
 ### Q5: What does the `:has()` selector do in modern CSS?
 - **ELI5**: It is a parent detector! It lets you change how a house looks depending on what kinds of pets or furniture are inside it.
 - **Staff+ Answer**: Known as the "Parent Selector", `:has()` is a relational pseudo-class that matches an element if any of the relative selectors passed as an argument match at least one element. It enables bidirectional styling (styling a parent based on child states, e.g. `form:has(input:invalid) { border-color: red; }`), eliminating dozens of lines of redundant JavaScript DOM inspection.
 
 ### Q6: What is the difference between `em` and `rem` units?
-- **ELI5**: `rem` looks at the root grandma of the whole website (`<html>`) to decide font size. `em` looks at its direct mommy container, so if you nest `em`s, they can grow bigger and bigger like a runaway snowball.
-- **Staff+ Answer**: `rem` (root em) is relative to the `font-size` of the root element (`<html>`, defaulting to 16px in most browsers). `em` is relative to the computed `font-size` of the **current element** (for typography) or the current element's font size (when used for padding/margin). Using nested `em` values for font sizes causes compounding scaling bugs, whereas `rem` guarantees predictable, scalable typography across the entire page.
+- **ELI5**: `rem` looks at the root grandma of the whole website (<html>) to decide font size. `em` looks at its direct mommy container, so if you nest `em`s, they can grow bigger and bigger like a runaway snowball.
+- **Staff+ Answer**: `rem` (root em) is relative to the `font-size` of the root element (<html>, defaulting to 16px in most browsers). `em` is relative to the computed `font-size` of the **current element** (for typography) or the current element's font size (when used for padding/margin). Using nested `em` values for font sizes causes compounding scaling bugs, whereas `rem` guarantees predictable, scalable typography across the entire page.
 
 ### Q7: What is CSS Subgrid (`grid-template-columns: subgrid`)?
 - **ELI5**: It lets child boxes share the exact same grid ruler markings that their parents are using, so columns line up perfectly even if elements are deeply nested.
@@ -506,14 +507,14 @@ dialog::backdrop {
 
 ## Modern CSS & Sass Capabilities
 
-| Technology / Feature | Production Purpose | Architectural Advantage | Browser / Engine Bottleneck |
-| :--- | :--- | :--- | :--- |
-| **Container Queries (`@container`)** | Component-relative responsive styling | True modularity; components adapt based on parent slot width. | Requires defining `container-type: inline-size`. |
-| **CSS Subgrid** | Multi-card row/column track alignment | Aligns headers, descriptions, and buttons across siblings. | Supported in all modern evergreen browsers (Chromium, WebKit, Gecko). |
-| **Cascade Layers (`@layer`)** | Eliminates specificity wars | Controls precedence order across Reset, Library, and App code. | Must load all layers in uniform declaration order. |
-| **Relative Color Syntax (`color-mix()`)** | Dynamic color palettes in OKLCH | Generates tints, shades, and accessible contrast ratios natively. | Wide gamut requires Display P3 capable monitor hardware. |
-| **View Transitions API** | Native animated route transitions | Smooth DOM morphing between pages with zero heavy JS animation libraries. | MPA cross-document transitions require modern Chromium/Safari. |
-| **Dart Sass Modules (`@use`, `@forward`)** | Encapsulated SCSS architecture | Namespaced variables; prevents multi-megabyte duplicate CSS bundle bloat. | Requires migrating legacy `@import` codebases. |
+| Technology / Feature                       | Production Purpose                    | Architectural Advantage                                                   | Browser / Engine Bottleneck                                           |
+| :----------------------------------------- | :------------------------------------ | :------------------------------------------------------------------------ | :-------------------------------------------------------------------- |
+| **Container Queries (`@container`)**       | Component-relative responsive styling | True modularity; components adapt based on parent slot width.             | Requires defining `container-type: inline-size`.                      |
+| **CSS Subgrid**                            | Multi-card row/column track alignment | Aligns headers, descriptions, and buttons across siblings.                | Supported in all modern evergreen browsers (Chromium, WebKit, Gecko). |
+| **Cascade Layers (`@layer`)**              | Eliminates specificity wars           | Controls precedence order across Reset, Library, and App code.            | Must load all layers in uniform declaration order.                    |
+| **Relative Color Syntax (`color-mix()`)**  | Dynamic color palettes in OKLCH       | Generates tints, shades, and accessible contrast ratios natively.         | Wide gamut requires Display P3 capable monitor hardware.              |
+| **View Transitions API**                   | Native animated route transitions     | Smooth DOM morphing between pages with zero heavy JS animation libraries. | MPA cross-document transitions require modern Chromium/Safari.        |
+| **Dart Sass Modules (`@use`, `@forward`)** | Encapsulated SCSS architecture        | Namespaced variables; prevents multi-megabyte duplicate CSS bundle bloat. | Requires migrating legacy `@import` codebases.                        |
 
 ---
 
@@ -523,9 +524,9 @@ dialog::backdrop {
 
 Rendering 20,000 DOM elements in a standard webpage crushes browser performance. The engine must compute layout and paint for all 20,000 nodes, even if 19,950 of them are scrolled miles off-screen.
 
-Modern CSS provides **`content-visibility: auto`** and **`contain`**:
+Modern CSS provides **`content-visibility: auto`**and**`contain`**:
 
-```css
+```css`
 /* TURBOCHARGE LARGE LISTS & TABLES: */
 .massive-list-row {
   content-visibility: auto;      /* 1. BROWSER SKIPS LAYOUT & PAINT FOR OFF-SCREEN ROWS! */
@@ -552,7 +553,7 @@ DOM Node Off-Screen Rendering Optimization:
 
 ## Blueprint 1: Enterprise Design Token Architecture with CSS Custom Properties
 
-```css
+```css`
 /* ============================================================================
    Enterprise Multi-Theme Design Token Architecture (Light / Dark / High-Contrast)
    ============================================================================ */
@@ -604,7 +605,7 @@ DOM Node Off-Screen Rendering Optimization:
 
 Create modular, scalable design system architecture:
 
-```scss
+```scss`
 // ============================================================================
 // File: src/styles/abstracts/_tokens.scss
 // ============================================================================
@@ -680,7 +681,7 @@ Engineers analyzed the CSS bundle using Chrome Coverage tools:
 1. 94% of the CSS in the bundle was completely unused on any given page.
 2. Searching the compiled CSS file showed thousands of identical duplicates of `.btn-primary`, `.table`, and grid utility classes.
 3. Root cause: Every individual component SCSS file contained:
-```scss
+```scss`
 // THE DISASTROUS ANTI-PATTERN:
 @import 'bootstrap/scss/bootstrap'; // Re-compiles all 15,000 lines of Bootstrap into EVERY component!
 ```
@@ -688,7 +689,7 @@ Because legacy `@import` performs dumb string concatenation, importing `bootstra
 
 ### The Permanent Engineering Remediation
 The architecture was migrated to modern Dart Sass `@use`:
-```scss
+```scss`
 // PERMANENT FIX: Scoped Module Inclusion
 @use 'bootstrap/scss/functions' as bs;
 @use 'bootstrap/scss/variables' as bs-var;
@@ -720,14 +721,14 @@ To achieve CLS < 0.01 and 60 FPS:
    - Every dynamic widget, banner, and image must reserve its bounding box up front using `aspect-ratio: 16 / 9;` or explicit `min-height`.
 2. **Tabular Numerals for Live Prices**:
    - Standard proportional fonts cause price digits to vary in width (`1` is narrower than `8`), causing price containers to vibrate horizontally on every tick. Enforce monospace numbers via:
-   ```css
+   ```css`
    .ticker-price { font-variant-numeric: tabular-nums; }
    ```
-3. **CSS Containment**:
+1. **CSS Containment**:
    - Isolate price card subtrees using `contain: layout style paint;`. This guarantees the browser that DOM changes inside a card **cannot affect the layout geometry of external sibling elements**, restricting reflow recalculations to that single card!
-4. **Hardware-Accelerated Price Flash Animations**:
+2. **Hardware-Accelerated Price Flash Animations**:
    - Animate flash color indicators using CSS custom properties with `@property` or composite-only opacity overlays:
-   ```css
+   ```css`
    .price-card::after {
      content: '';
      position: absolute;
@@ -748,59 +749,61 @@ To achieve CLS < 0.01 and 60 FPS:
 
 ## Part 2: Master Quick-Reference Table (Scenarios 1–50)
 
-| # | Architecture / Failure Scenario | Core Technical Bottleneck | Staff+ Production Solution |
-| :--- | :--- | :--- | :--- |
-| **1** | **CLS & Layout Thrashing** | Interleaved geometry reads/writes in high-speed feed | `contain: layout`, `aspect-ratio`, `font-variant-numeric: tabular-nums` |
-| **2** | **Sass `@import` Bundle Bloat** | Repeated imports duplicating CSS framework output | Migrate to Dart Sass `@use` and `@forward` namespaces |
-| **3** | **Trapped Stacking Contexts** | Modal hidden behind parent sibling stacking context | Render via HTML `<dialog>` or React/Angular Portals |
-| **4** | **Mobile `100vh` Address Bar Jump**| Mobile address bar sliding in/out resizing viewport | Replace with modern Dynamic Viewport unit `height: 100dvh` |
-| **5** | **Specificity Arms Race** | Third-party UI kit overriding app styles with `!important` | Organize stylesheet into Cascade Layers (`@layer`) |
-| **6** | **Excessive VRAM Consumption** | Applying `will-change: transform` to thousands of cards | Apply `will-change` only during active animation; clean up on finish |
-| **7** | **Off-Screen Massive DOM Freezes** | Browser calculating layout for 20,000 hidden nodes | Apply `content-visibility: auto` and `contain-intrinsic-size` |
-| **8** | **Card Grid Misalignment** | Varying title/body lengths causing ragged footers | Use `display: grid; grid-template-rows: subgrid;` |
-| **9** | **Responsive Component Redundancy**| Writing duplicate media queries for every container size | Replace with CSS Container Queries (`@container (min-width)`) |
-| **10** | **Flash of Unstyled Content (FOUC)**| Client-side theme JavaScript executing after paint | Inject blocking inline theme script in `<head>` before stylesheets |
-| **11** | **Margin Collapse Breaking Layout**| Sibling vertical margins collapsing unpredictably | Use CSS Flexbox/Grid `gap` or `display: flow-root` |
-| **12** | **Text Truncation in Flex Containers**| Flex child with `text-overflow: ellipsis` overflowing | Set `min-width: 0` on flex items to enable text shrinkage |
-| **13** | **Wide Gamut Color Clipping** | Hex/sRGB colors appearing dull on Retina/HDR displays | Use modern OKLCH / Display P3 color spaces: `oklch(0.65 0.25 140)` |
-| **14** | **Scroll-Driven Animation Main Thread Lag**| JS scroll listeners firing thousands of events | Use native CSS Scroll-Driven Animations: `animation-timeline: scroll()` |
-| **15** | **Sticky Header Jitter on iOS** | `position: sticky` jumping during touch momentum | Ensure all ancestor elements have `overflow: visible` |
-| **16** | **CSS Modules Hash Invalidation** | Modifying one CSS class busting CDN caches for all | Configure stable content-based scoping hashes in bundler |
-| **17** | **Smooth Page Morphing Transitions**| Route navigation triggering harsh visual flashes | Implement the native View Transitions API (`document.startViewTransition`) |
-| **18** | **Form Validation State Styling** | Needing to style form wrapper when input is invalid | Use `:has()` selector: `.form-group:has(input:invalid)` |
-| **19** | **Font Swapping Layout Shifts (FOUT)**| Custom web font loading shifting line heights | Use `font-display: swap` with `size-adjust` metrics matching fallback |
-| **20** | **Button Click Delay on Mobile** | 300ms double-tap zoom delay on mobile taps | Set `touch-action: manipulation` or configure standard `<meta viewport>` |
-| **21** | **Print Stylesheet Formatting Collapse**| Dynamic web dashboard printing unreadable grey blocks | Implement dedicated `@media print` removing backgrounds and navigations |
-| **22** | **Fluid Typography Overflow** | Hardcoded media queries causing awkward text wraps | Use mathematical fluid clamp: `font-size: clamp(1rem, 2.5vw, 2.5rem)` |
-| **23** | **SVG Icon Color Hardcoding** | Hardcoded SVG fills ignoring parent hover themes | Replace hardcoded SVG fills with `fill: currentColor` |
-| **24** | **High-Contrast Dark Mode Blinding** | Switching to dark mode rendering pure `#000` pitch black | Use accessible dark surfaces (slate `#0f172a`) to reduce optical eye strain |
-| **25** | **Dropdown Clipped by Overflow** | Menu cut off by parent container's `overflow: hidden` | Use the modern CSS Popover API (`popover="auto"`) |
-| **26** | **Button Spinner Layout Expansion** | Adding spinner icon widening button footprint | Position spinner absolutely or overlay with grid overlap tracks |
-| **27** | **CSS Variable Inheritance Invalidation**| Overriding custom properties causing recalculation cascade | Scope custom properties tightly to the leaf component selector |
-| **28** | **Auto-Fill vs Auto-Fit Grid Gaps** | Grid items expanding awkwardly on large screens | Use `auto-fill` to preserve fixed slots, `auto-fit` to expand items |
-| **29** | **Line Clamp Cross-Browser Inconsistency**| Multi-line text truncation breaking in older browsers | Use standard `-webkit-line-clamp: 3; display: -webkit-box;` |
-| **30** | **Anchor Tag Click Target Too Small** | Mobile users missing small text links | Expand touch target via pseudo-element: `.link::after { inset: -10px; }` |
-| **31** | **Scrollbar Layout Jumps (Page Shift)**| Content height toggling causing scrollbar to appear/hide | Enforce stable scrollbar gutter: `scrollbar-gutter: stable;` |
-| **32** | **CSS In-JS Runtime Performance Overhead**| Generating runtime style tags on every component render | Migrate to zero-runtime CSS: Vanilla Extract, StyleX, Tailwind |
-| **33** | **Table Column Width Disproportion** | Table columns dancing wildly as table rows stream in | Enforce fixed table layout calculation: `table-layout: fixed;` |
-| **34** | **Focus Outline Inaccessibility** | Removing focus outlines (`outline: none`) without fallback | Use `:focus-visible` to show focus rings strictly on keyboard navigation |
-| **35** | **Background Gradient Color Banding** | Subtle gradients exhibiting harsh banding steps | Use modern perceptual color space interpolation: `linear-gradient(in oklch, ...)` |
-| **36** | **Nested Scroll Parent Trapping** | Inner modal scroll bubbling to background page | Set `overscroll-behavior: contain;` on the scrollable container |
-| **37** | **CSS Grid Minimum Track Size Collapse** | Grid items overflowing grid columns | Ensure grid tracks use `minmax(0, 1fr)` instead of `1fr` to permit shrinkage |
-| **38** | **Image Aspect Ratio Squishing** | Responsive images stretching awkwardly | Pair responsive dimensions with `object-fit: cover;` |
-| **39** | **Animation Stutter on Low-End Devices** | Complex box-shadows animating at 12 FPS | Animate an overlaid pseudo-element's `opacity` rather than `box-shadow` |
-| **40** | **Hidden Content Accidental Accessibility Leak**| Visually hidden elements still readable by tabs | Ensure hidden content uses `display: none` or `inert` attribute |
-| **41** | **Dynamic Gradient Color Transition Failure**| Standard CSS unable to interpolate gradient stops | Register CSS custom property with `@property` and typed syntax |
-| **42** | **Dark Mode Image Blinding** | Bright white images glaring in dark mode | Apply `filter: brightness(0.85) contrast(1.1);` to dark mode images |
-| **43** | **CSS Sub-Pixel Rendering Rounding Bugs**| Thin borders disappearing on high-DPI screens | Use integer pixel strokes or explicit `box-shadow` inset outlines |
-| **44** | **Accidental Pointer Events Blocking** | Invisible overlay div intercepting clicks | Set `pointer-events: none;` on decorative or non-interactive layers |
-| **45** | **Zero Specificity Utility Overrides** | Utilities unable to override component rules cleanly | Wrap utility classes inside `@layer utilities` or `:where()` |
-| **46** | **Media Query Print Bleed** | Printable receipts printing across 3 blank pages | Use CSS page-break rules: `break-inside: avoid; page-break-inside: avoid;` |
-| **47** | **Dynamic Font Face Loading Flicker** | Text disappearing while custom web font loads | Configure `@font-face` with `font-display: optional` or `swap` |
-| **48** | **Mobile Safe Area Notch Clipping** | Floating navigation bar clipped by iPhone home bar | Pad elements using environment safe areas: `padding-bottom: env(safe-area-inset-bottom);` |
-| **49** | **Flex Item Auto Minimum Size Bug** | Flex child refusing to shrink smaller than its content | Add `min-width: 0;` to allow the flex item to shrink below content size |
-| **50** | **CSS Backdrop Filter GPU Fallback** | `backdrop-filter: blur(10px)` failing on older engines | Provide solid fallback background color before applying backdrop blur |
+| #      | Architecture / Failure Scenario                  | Core Technical Bottleneck                                  | Staff+ Production Solution                                                                |
+| :----- | :----------------------------------------------- | :--------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
+| **1**|**CLS & Layout Thrashing**                       | Interleaved geometry reads/writes in high-speed feed       | `contain: layout`, `aspect-ratio`, `font-variant-numeric: tabular-nums`                   |
+| **2**|**Sass `@import` Bundle Bloat**                  | Repeated imports duplicating CSS framework output          | Migrate to Dart Sass `@use` and `@forward` namespaces                                     |
+| **3**|**Trapped Stacking Contexts**                    | Modal hidden behind parent sibling stacking context        | Render via HTML `<dialog>` or React/Angular Portals                                       |
+| **4**|**Mobile `100vh` Address Bar Jump**              | Mobile address bar sliding in/out resizing viewport        | Replace with modern Dynamic Viewport unit `height: 100dvh`                                |
+| **5**|**Specificity Arms Race**                        | Third-party UI kit overriding app styles with `!important` | Organize stylesheet into Cascade Layers (`@layer`)                                        |
+| **6**|**Excessive VRAM Consumption**                   | Applying `will-change: transform` to thousands of cards    | Apply `will-change` only during active animation; clean up on finish                      |
+| **7**|**Off-Screen Massive DOM Freezes**               | Browser calculating layout for 20,000 hidden nodes         | Apply `content-visibility: auto` and `contain-intrinsic-size`                             |
+| **8**|**Card Grid Misalignment**                       | Varying title/body lengths causing ragged footers          | Use `display: grid; grid-template-rows: subgrid;`                                         |
+| **9**|**Responsive Component Redundancy**              | Writing duplicate media queries for every container size   | Replace with CSS Container Queries (`@container (min-width)`)                             |
+| **10**|**Flash of Unstyled Content (FOUC)**             | Client-side theme JavaScript executing after paint         | Inject blocking inline theme script in `<head>` before stylesheets                        |
+| **11**|**Margin Collapse Breaking Layout**              | Sibling vertical margins collapsing unpredictably          | Use CSS Flexbox/Grid `gap` or `display: flow-root`                                        |
+| **12**|**Text Truncation in Flex Containers**           | Flex child with `text-overflow: ellipsis` overflowing      | Set `min-width: 0` on flex items to enable text shrinkage                                 |
+| **13**|**Wide Gamut Color Clipping**                    | Hex/sRGB colors appearing dull on Retina/HDR displays      | Use modern OKLCH / Display P3 color spaces: `oklch(0.65 0.25 140)`                        |
+| **14**|**Scroll-Driven Animation Main Thread Lag**      | JS scroll listeners firing thousands of events             | Use native CSS Scroll-Driven Animations: `animation-timeline: scroll()`                   |
+| **15**|**Sticky Header Jitter on iOS**                  | `position: sticky` jumping during touch momentum           | Ensure all ancestor elements have `overflow: visible`                                     |
+| **16**|**CSS Modules Hash Invalidation**                | Modifying one CSS class busting CDN caches for all         | Configure stable content-based scoping hashes in bundler                                  |
+| **17**|**Smooth Page Morphing Transitions**             | Route navigation triggering harsh visual flashes           | Implement the native View Transitions API (`document.startViewTransition`)                |
+| **18**|**Form Validation State Styling**                | Needing to style form wrapper when input is invalid        | Use `:has()` selector: `.form-group:has(input:invalid)`                                   |
+| **19**|**Font Swapping Layout Shifts (FOUT)**           | Custom web font loading shifting line heights              | Use `font-display: swap` with `size-adjust` metrics matching fallback                     |
+| **20**|**Button Click Delay on Mobile**                 | 300ms double-tap zoom delay on mobile taps                 | Set `touch-action: manipulation` or configure standard `<meta viewport>`                  |
+| **21**|**Print Stylesheet Formatting Collapse**         | Dynamic web dashboard printing unreadable grey blocks      | Implement dedicated `@media print` removing backgrounds and navigations                   |
+| **22**|**Fluid Typography Overflow**                    | Hardcoded media queries causing awkward text wraps         | Use mathematical fluid clamp: `font-size: clamp(1rem, 2.5vw, 2.5rem)`                     |
+| **23**|**SVG Icon Color Hardcoding**                    | Hardcoded SVG fills ignoring parent hover themes           | Replace hardcoded SVG fills with `fill: currentColor`                                     |
+| **24**|**High-Contrast Dark Mode Blinding**             | Switching to dark mode rendering pure `#000` pitch black   | Use accessible dark surfaces (slate `#0f172a`) to reduce optical eye strain               |
+| **25**|**Dropdown Clipped by Overflow**                 | Menu cut off by parent container's `overflow: hidden`      | Use the modern CSS Popover API (`popover="auto"`)                                         |
+| **26**|**Button Spinner Layout Expansion**              | Adding spinner icon widening button footprint              | Position spinner absolutely or overlay with grid overlap tracks                           |
+| **27**|**CSS Variable Inheritance Invalidation**        | Overriding custom properties causing recalculation cascade | Scope custom properties tightly to the leaf component selector                            |
+| **28**|**Auto-Fill vs Auto-Fit Grid Gaps**              | Grid items expanding awkwardly on large screens            | Use `auto-fill` to preserve fixed slots, `auto-fit` to expand items                       |
+| **29**|**Line Clamp Cross-Browser Inconsistency**       | Multi-line text truncation breaking in older browsers      | Use standard `-webkit-line-clamp: 3; display: -webkit-box;`                               |
+| **30**|**Anchor Tag Click Target Too Small**            | Mobile users missing small text links                      | Expand touch target via pseudo-element: `.link::after { inset: -10px; }`                  |
+| **31**|**Scrollbar Layout Jumps (Page Shift)**          | Content height toggling causing scrollbar to appear/hide   | Enforce stable scrollbar gutter: `scrollbar-gutter: stable;`                              |
+| **32**|**CSS In-JS Runtime Performance Overhead**       | Generating runtime style tags on every component render    | Migrate to zero-runtime CSS: Vanilla Extract, StyleX, Tailwind                            |
+| **33**|**Table Column Width Disproportion**             | Table columns dancing wildly as table rows stream in       | Enforce fixed table layout calculation: `table-layout: fixed;`                            |
+| **34**|**Focus Outline Inaccessibility**                | Removing focus outlines (`outline: none`) without fallback | Use `:focus-visible` to show focus rings strictly on keyboard navigation                  |
+| **35**|**Background Gradient Color Banding**            | Subtle gradients exhibiting harsh banding steps            | Use modern perceptual color space interpolation: `linear-gradient(in oklch, ...)`         |
+| **36**|**Nested Scroll Parent Trapping**                | Inner modal scroll bubbling to background page             | Set `overscroll-behavior: contain;` on the scrollable container                           |
+| **37**|**CSS Grid Minimum Track Size Collapse**         | Grid items overflowing grid columns                        | Ensure grid tracks use `minmax(0, 1fr)` instead of `1fr` to permit shrinkage              |
+| **38**|**Image Aspect Ratio Squishing**                 | Responsive images stretching awkwardly                     | Pair responsive dimensions with `object-fit: cover;`                                      |
+| **39**|**Animation Stutter on Low-End Devices**         | Complex box-shadows animating at 12 FPS                    | Animate an overlaid pseudo-element's `opacity` rather than `box-shadow`                   |
+| **40**|**Hidden Content Accidental Accessibility Leak** | Visually hidden elements still readable by tabs            | Ensure hidden content uses `display: none` or `inert` attribute                           |
+| **41**|**Dynamic Gradient Color Transition Failure**    | Standard CSS unable to interpolate gradient stops          | Register CSS custom property with `@property` and typed syntax                            |
+| **42**|**Dark Mode Image Blinding**                     | Bright white images glaring in dark mode                   | Apply `filter: brightness(0.85) contrast(1.1);` to dark mode images                       |
+| **43**|**CSS Sub-Pixel Rendering Rounding Bugs**        | Thin borders disappearing on high-DPI screens              | Use integer pixel strokes or explicit `box-shadow` inset outlines                         |
+| **44**|**Accidental Pointer Events Blocking**           | Invisible overlay div intercepting clicks                  | Set `pointer-events: none;` on decorative or non-interactive layers                       |
+| **45**|**Zero Specificity Utility Overrides**           | Utilities unable to override component rules cleanly       | Wrap utility classes inside `@layer utilities` or `:where()`                              |
+| **46**|**Media Query Print Bleed**                      | Printable receipts printing across 3 blank pages           | Use CSS page-break rules: `break-inside: avoid; page-break-inside: avoid;`                |
+| **47**|**Dynamic Font Face Loading Flicker**            | Text disappearing while custom web font loads              | Configure `@font-face` with `font-display: optional` or `swap`                            |
+| **48**|**Mobile Safe Area Notch Clipping**              | Floating navigation bar clipped by iPhone home bar         | Pad elements using environment safe areas: `padding-bottom: env(safe-area-inset-bottom);` |
+| **49**|**Flex Item Auto Minimum Size Bug**              | Flex child refusing to shrink smaller than its content     | Add `min-width: 0;` to allow the flex item to shrink below content size                   |
+| **50**|**CSS Backdrop Filter GPU Fallback**             | `backdrop-filter: blur(10px)` failing on older engines     | Provide solid fallback background color before applying backdrop blur                     |
 
 ---
 
-[🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [🟨 JavaScript Master Guide](javascript_master_guide.md) | [📘 TypeScript Master Guide](typescript_master_guide.md) | [⚛️ React Master Guide](react_master_guide.md) | [🅰️ Angular Master Guide](angular_master_guide.md)
+| ---------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| --- | --- | --- | --- | --- | --- |
+| [🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [🟨 JavaScript Master Guide](javascript_master_guide.md) | [📘 TypeScript Master Guide](typescript_master_guide.md) | [⚛️ React Master Guide](react_master_guide.md) | [🅰️ Angular Master Guide](angular_master_guide.md) |

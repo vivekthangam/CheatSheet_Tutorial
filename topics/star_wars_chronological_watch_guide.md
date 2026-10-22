@@ -34,17 +34,17 @@ The galactic calendar revolves around the **Battle of Yavin** (the destruction o
 
 ## 🏛️ Era 1: Age of Republic (Prequels & Fall of the Jedi)
 
-*Charts the twilight decades of the corrupt Galactic Republic, the tragedy of the Clone Wars, and the catastrophic fall of the Jedi Order.*
+* Charts the twilight decades of the corrupt Galactic Republic, the tragedy of the Clone Wars, and the catastrophic fall of the Jedi Order.*
 
-| Title | Type | Timeline | Key Story Arc & Canonical Notes |
-| :--- | :--- | :--- | :--- |
-| **Star Wars: Episode I – The Phantom Menace** | 🎬 Film | 32 BBY | The discovery of Anakin Skywalker on Tatooine and the resurgence of the Sith (Darth Maul). |
-| **Star Wars: Tales of the Jedi** *(Episodes 1–3)* | 📺 Animated Anthology | ~36–32 BBY | Explores Count Dooku's growing disillusionment with the Jedi Council and Ahsoka Tano's birth. |
-| **Star Wars: Episode II – Attack of the Clones** | 🎬 Film | 22 BBY | Beginning of the Clone Wars; introduction of the Grand Army of the Republic and Count Dooku's Confederacy. |
-| **Star Wars: The Clone Wars** *(Feature Film)* | 🎬 Animated Movie | 22 BBY | Serves as the theatrical pilot for the series; introduces Anakin's Padawan, Ahsoka Tano. |
-| **Star Wars: The Clone Wars** *(Seasons 1–7)* | 📺 Animated Series | 22–19 BBY | **Crucial:** Fills the 3-year gap between Episodes II and III. Season 7's *Siege of Mandalore* arc overlaps directly with *Episode III*. |
-| **Star Wars: Episode III – Revenge of the Sith** | 🎬 Film | 19 BBY | The climax of the Clone Wars, Order 66, fall of the Jedi Order, and birth of Darth Vader. |
-| **Star Wars: Tales of the Jedi** *(Episodes 4–6)* | 📺 Animated Anthology | 19–18 BBY | Covers Dooku's final fall and Ahsoka surviving the immediate aftermath of Order 66. |
+| Title                                             | Type                  | Timeline   | Key Story Arc & Canonical Notes                                                                                                          |
+| :------------------------------------------------ | :-------------------- | :--------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| **Star Wars: Episode I – The Phantom Menace**     | 🎬 Film               | 32 BBY     | The discovery of Anakin Skywalker on Tatooine and the resurgence of the Sith (Darth Maul).                                               |
+| **Star Wars: Tales of the Jedi** *(Episodes 1–3)* | 📺 Animated Anthology | ~36–32 BBY | Explores Count Dooku's growing disillusionment with the Jedi Council and Ahsoka Tano's birth.                                            |
+| **Star Wars: Episode II – Attack of the Clones**  | 🎬 Film               | 22 BBY     | Beginning of the Clone Wars; introduction of the Grand Army of the Republic and Count Dooku's Confederacy.                               |
+| **Star Wars: The Clone Wars** *(Feature Film)*    | 🎬 Animated Movie     | 22 BBY     | Serves as the theatrical pilot for the series; introduces Anakin's Padawan, Ahsoka Tano.                                                 |
+| **Star Wars: The Clone Wars** *(Seasons 1–7)*     | 📺 Animated Series    | 22–19 BBY  | **Crucial:** Fills the 3-year gap between Episodes II and III. Season 7's *Siege of Mandalore* arc overlaps directly with *Episode III*. |
+| **Star Wars: Episode III – Revenge of the Sith**  | 🎬 Film               | 19 BBY     | The climax of the Clone Wars, Order 66, fall of the Jedi Order, and birth of Darth Vader.                                                |
+| **Star Wars: Tales of the Jedi** *(Episodes 4–6)* | 📺 Animated Anthology | 19–18 BBY  | Covers Dooku's final fall and Ahsoka surviving the immediate aftermath of Order 66.                                                      |
 
 > [!TIP]
 > **The Episode III / Clone Wars Season 7 Overlap:**
@@ -54,37 +54,37 @@ The galactic calendar revolves around the **Battle of Yavin** (the destruction o
 
 ## 🚀 Era 2: Age of Rebellion (Rise of the Empire & Original Trilogy)
 
-*Spans the dark times of the Galactic Empire's iron reign up to the legendary Galactic Civil War and the liberation of the galaxy.*
+* Spans the dark times of the Galactic Empire's iron reign up to the legendary Galactic Civil War and the liberation of the galaxy.*
 
-| Title | Type | Timeline | Key Story Arc & Canonical Notes |
-| :--- | :--- | :--- | :--- |
-| **Star Wars: The Bad Batch** *(Seasons 1–3)* | 📺 Animated Series | 19–18 BBY | Follows Clone Force 99 through the immediate decommissioning of clones and the rise of Stormtroopers. |
-| **Star Wars: Tales of the Empire** | 📺 Animated Series | 19–0 BBY | Dual storylines chronicling Morgan Elsbeth's rise and Barriss Offee's path through the Imperial Inquisitorius. |
-| **Star Wars: Tales of the Underworld** | 📺 Animated Series | ~15–10 BBY | Focuses on the galactic fringe, bounty hunters (Cad Bane), and underworld syndicates. |
-| **Star Wars: Maul – Shadow Lord** | 📺 Animated Series | ~12–10 BBY | Details Maul building Crimson Dawn and consolidating underworld dominance across the Outer Rim. |
-| **Solo: A Star Wars Story** | 🎬 Film | 14–10 BBY | Han Solo's origin story, meeting Chewbacca and Lando Calrissian, and the famous Kessel Run in the Millennium Falcon. |
-| **Obi-Wan Kenobi** | 📺 Live-Action Series | 9 BBY | A broken Obi-Wan in exile on Tatooine steps back into action to rescue young Princess Leia and faces Darth Vader. |
-| **Andor** *(Seasons 1–2)* | 📺 Live-Action Series | 5–0 BBY | Gritty espionage thriller charting Cassian Andor's radicalization and the covert birth of the Rebel Alliance. |
-| **Star Wars Rebels** *(Seasons 1–4)* | 📺 Animated Series | 5–1 BBY | Follows the Ghost crew on Lothal; bridges into major lore (Thrawn, the World Between Worlds, Ahsoka). |
-| **Rogue One: A Star Wars Story** | 🎬 Film | 0 BBY | Direct prologue to Episode IV. Follows the daring suicide mission on Scarif to steal the Death Star schematics. |
-| **Star Wars: Episode IV – A New Hope** | 🎬 Film | 0 BBY / 0 ABY | Luke Skywalker embarks on his Jedi journey; the Battle of Yavin and the destruction of the first Death Star. |
-| **Star Wars: Episode V – The Empire Strikes Back** | 🎬 Film | 3 ABY | The Empire strikes back at Hoth; Luke trains with Yoda on Dagobah; Darth Vader's earth-shattering revelation. |
-| **Star Wars: Episode VI – Return of the Jedi** | 🎬 Film | 4 ABY | The rescue of Han Solo, the Battle of Endor, the redemption of Anakin Skywalker, and the Emperor's defeat. |
+| Title                                              | Type                  | Timeline      | Key Story Arc & Canonical Notes                                                                                      |
+| :------------------------------------------------- | :-------------------- | :------------ | :------------------------------------------------------------------------------------------------------------------- |
+| **Star Wars: The Bad Batch** *(Seasons 1–3)*       | 📺 Animated Series    | 19–18 BBY     | Follows Clone Force 99 through the immediate decommissioning of clones and the rise of Stormtroopers.                |
+| **Star Wars: Tales of the Empire**                 | 📺 Animated Series    | 19–0 BBY      | Dual storylines chronicling Morgan Elsbeth's rise and Barriss Offee's path through the Imperial Inquisitorius.       |
+| **Star Wars: Tales of the Underworld**             | 📺 Animated Series    | ~15–10 BBY    | Focuses on the galactic fringe, bounty hunters (Cad Bane), and underworld syndicates.                                |
+| **Star Wars: Maul – Shadow Lord**                  | 📺 Animated Series    | ~12–10 BBY    | Details Maul building Crimson Dawn and consolidating underworld dominance across the Outer Rim.                      |
+| **Solo: A Star Wars Story**                        | 🎬 Film               | 14–10 BBY     | Han Solo's origin story, meeting Chewbacca and Lando Calrissian, and the famous Kessel Run in the Millennium Falcon. |
+| **Obi-Wan Kenobi**                                 | 📺 Live-Action Series | 9 BBY         | A broken Obi-Wan in exile on Tatooine steps back into action to rescue young Princess Leia and faces Darth Vader.    |
+| **Andor** *(Seasons 1–2)*                          | 📺 Live-Action Series | 5–0 BBY       | Gritty espionage thriller charting Cassian Andor's radicalization and the covert birth of the Rebel Alliance.        |
+| **Star Wars Rebels** *(Seasons 1–4)*               | 📺 Animated Series    | 5–1 BBY       | Follows the Ghost crew on Lothal; bridges into major lore (Thrawn, the World Between Worlds, Ahsoka).                |
+| **Rogue One: A Star Wars Story**                   | 🎬 Film               | 0 BBY         | Direct prologue to Episode IV. Follows the daring suicide mission on Scarif to steal the Death Star schematics.      |
+| **Star Wars: Episode IV – A New Hope**             | 🎬 Film               | 0 BBY / 0 ABY | Luke Skywalker embarks on his Jedi journey; the Battle of Yavin and the destruction of the first Death Star.         |
+| **Star Wars: Episode V – The Empire Strikes Back** | 🎬 Film               | 3 ABY         | The Empire strikes back at Hoth; Luke trains with Yoda on Dagobah; Darth Vader's earth-shattering revelation.        |
+| **Star Wars: Episode VI – Return of the Jedi**     | 🎬 Film               | 4 ABY         | The rescue of Han Solo, the Battle of Endor, the redemption of Anakin Skywalker, and the Emperor's defeat.           |
 
 ---
 
 ## 🛡️ Era 3: The New Republic (The "Mandoverse")
 
-*Following the Emperor's defeat, the fledgling New Republic struggles to govern the Outer Rim while remnants of the Empire consolidate in secret under Imperial warlords.*
+* Following the Emperor's defeat, the fledgling New Republic struggles to govern the Outer Rim while remnants of the Empire consolidate in secret under Imperial warlords.*
 
-| Title | Type | Timeline | Key Story Arc & Canonical Notes |
-| :--- | :--- | :--- | :--- |
-| **The Mandalorian** *(Seasons 1–2)* | 📺 Live-Action Series | 9 ABY | Lone bounty hunter Din Djarin discovers and protects the Force-sensitive foundling Grogu. |
-| **The Book of Boba Fett** | 📺 Live-Action Series | ~9–10 ABY | Boba Fett claims Jabba's throne on Tatooine. **Essential:** Episodes 5–7 serve as *The Mandalorian Season 2.5*. |
-| **The Mandalorian** *(Season 3)* | 📺 Live-Action Series | ~10 ABY | Din Djarin and Bo-Katan Kryze unite the scattered clans to reclaim their homeworld of Mandalore. |
-| **Star Wars: Skeleton Crew** | 📺 Live-Action Series | ~9–11 ABY | Amblin-style coming-of-age adventure of four lost children navigating unknown space alongside a Force-wielder. |
-| **Ahsoka** *(Season 1)* | 📺 Live-Action Series | 11–12 ABY | Ahsoka Tano investigates Grand Admiral Thrawn's return from an extra-galactic exile with Ezra Bridger. |
-| **Star Wars: The Mandalorian and Grogu** | 🎬 Feature Film | ~12+ ABY | Continues the flagship Mandoverse saga on the big screen, bridging toward the climactic Imperial remnant war. |
+| Title                                    | Type                  | Timeline  | Key Story Arc & Canonical Notes                                                                                |
+| :--------------------------------------- | :-------------------- | :-------- | :------------------------------------------------------------------------------------------------------------- |
+| **The Mandalorian** *(Seasons 1–2)*      | 📺 Live-Action Series | 9 ABY     | Lone bounty hunter Din Djarin discovers and protects the Force-sensitive foundling Grogu.                      |
+| **The Book of Boba Fett**                | 📺 Live-Action Series | ~9–10 ABY | Boba Fett claims Jabba's throne on Tatooine.**Essential:** Episodes 5–7 serve as *The Mandalorian Season 2.5*. |
+| **The Mandalorian** *(Season 3)*         | 📺 Live-Action Series | ~10 ABY   | Din Djarin and Bo-Katan Kryze unite the scattered clans to reclaim their homeworld of Mandalore.               |
+| **Star Wars: Skeleton Crew**             | 📺 Live-Action Series | ~9–11 ABY | Amblin-style coming-of-age adventure of four lost children navigating unknown space alongside a Force-wielder. |
+| **Ahsoka** *(Season 1)*                  | 📺 Live-Action Series | 11–12 ABY | Ahsoka Tano investigates Grand Admiral Thrawn's return from an extra-galactic exile with Ezra Bridger.         |
+| **Star Wars: The Mandalorian and Grogu** | 🎬 Feature Film       | ~12+ ABY  | Continues the flagship Mandoverse saga on the big screen, bridging toward the climactic Imperial remnant war.  |
 
 > [!IMPORTANT]
 > **Do NOT Skip *The Book of Boba Fett*!**
@@ -94,22 +94,22 @@ The galactic calendar revolves around the **Battle of Yavin** (the destruction o
 
 ## 🔮 Era 4: Age of Resistance (The Sequel Trilogy)
 
-*Decades after Endor, the legacy of the Skywalker family faces its final test against the neo-fascist First Order and the lingering shadow of the Sith.*
+* Decades after Endor, the legacy of the Skywalker family faces its final test against the neo-fascist First Order and the lingering shadow of the Sith.*
 
-| Title | Type | Timeline | Key Story Arc & Canonical Notes |
-| :--- | :--- | :--- | :--- |
-| **Star Wars Resistance** *(Season 1)* | 📺 Animated Series | 34 BBY | Kazuda Xiono infiltrates the Colossus platform as a spy for General Leia Organa; leads into *The Force Awakens*. |
-| **Star Wars: Episode VII – The Force Awakens** | 🎬 Film | 34 ABY | Rey, Finn, and Poe Dameron join the Resistance against Kylo Ren and the First Order's Starkiller Base. |
-| **Star Wars: Episode VIII – The Last Jedi** | 🎬 Film | 34 ABY | Rey tracks down a disillusioned Luke Skywalker on Ahch-To; the Battle of Crait and the survival of hope. |
-| **Star Wars Resistance** *(Season 2)* | 📺 Animated Series | 34–35 ABY | Runs concurrent with and immediately after *The Last Jedi*, showing the galaxy-wide desperation. |
-| **Star Wars: Episode IX – The Rise of Skywalker** | 🎬 Film | 35 ABY | The culmination of the 9-film Skywalker Saga; the final clash on Exegol between Rey, Ben Solo, and the reborn Emperor. |
+| Title                                             | Type               | Timeline  | Key Story Arc & Canonical Notes                                                                                        |
+| :------------------------------------------------ | :----------------- | :-------- | :--------------------------------------------------------------------------------------------------------------------- |
+| **Star Wars Resistance** *(Season 1)*             | 📺 Animated Series | 34 BBY    | Kazuda Xiono infiltrates the Colossus platform as a spy for General Leia Organa; leads into *The Force Awakens*.       |
+| **Star Wars: Episode VII – The Force Awakens**    | 🎬 Film            | 34 ABY    | Rey, Finn, and Poe Dameron join the Resistance against Kylo Ren and the First Order's Starkiller Base.                 |
+| **Star Wars: Episode VIII – The Last Jedi**       | 🎬 Film            | 34 ABY    | Rey tracks down a disillusioned Luke Skywalker on Ahch-To; the Battle of Crait and the survival of hope.               |
+| **Star Wars Resistance** *(Season 2)*             | 📺 Animated Series | 34–35 ABY | Runs concurrent with and immediately after *The Last Jedi*, showing the galaxy-wide desperation.                       |
+| **Star Wars: Episode IX – The Rise of Skywalker** | 🎬 Film            | 35 ABY    | The culmination of the 9-film Skywalker Saga; the final clash on Exegol between Rey, Ben Solo, and the reborn Emperor. |
 
 ---
 
 ## 🎨 Standalone & Non-Canon Anthologies
 
-| Title | Format | Canon Status | Viewing Recommendation |
-| :--- | :--- | :--- | :--- |
+| Title                                  | Format                | Canon Status  | Viewing Recommendation                                                                                                                                |
+| :------------------------------------- | :-------------------- | :------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Star Wars: Visions** *(Volumes 1–3)* | 📺 Animated Anthology | **Non-Canon** | Exceptional standalone artistic shorts produced by premier international animation studios. Enjoy anytime without worrying about timeline continuity! |
 
 ---
@@ -155,7 +155,7 @@ Use this checklist to track your journey through the galaxy:
 
 Short on time? Here is the **Core Theatrical & Live-Action Fast-Track** (cuts hundreds of animated hours down to the essential spine of galactic lore):
 
-```mermaid
+```mermaid`
 graph TD
     Ep1["1. Episode I: The Phantom Menace"] --> Ep2["2. Episode II: Attack of the Clones"]
     Ep2 --> Ep3["3. Episode III: Revenge of the Sith"]
@@ -185,4 +185,4 @@ graph TD
 * [Plex Entertainment Editorial Guide](https://www.plex.tv/blog/star-wars-movies-in-order/)
 
 ---
-*May the Force be with you on your marathon!* 🌌
+* May the Force be with you on your marathon!* 🌌

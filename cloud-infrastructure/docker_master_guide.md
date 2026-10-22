@@ -144,13 +144,14 @@ Between `containerd` and the running container sits a lightweight intermediary p
 `runc` is the reference implementation of the Open Container Initiative (OCI) runtime-spec. Written in Go and C, it is a transient, single-invocation CLI tool whose sole purpose is to spawn a container and immediately exit:
 - **OCI Bundle Ingestion**: Accepts a standardized filesystem root (`rootfs/`) and a declarative manifest (`config.json`) defining the namespaces, capabilities, environment, and cgroup limits.
 - **Kernel Isolation Invocation Pipeline**:
-  1. Invokes the `clone(2)` system call with flags `CLONE_NEWPID | CLONE_NEWNET | CLONE_NEWNS | CLONE_NEWIPC | CLONE_NEWUTS | CLONE_NEWUSER`.
-  2. Uses `setns(2)` to attach to existing namespaces or `unshare(2)` to disassociate from host namespaces.
-  3. Executes `pivot_root(2)`: Pivots the mount namespace so that `rootfs` becomes the new root directory `/`, simultaneously unmounting and hiding the host's real root filesystem (a critical security advancement over legacy `chroot(2)`).
-  4. Writes the new child process PID into `/sys/fs/cgroup/<group>/cgroup.procs`.
-  5. Drops unneeded Linux kernel capabilities (e.g., `CAP_SYS_ADMIN`, `CAP_SYS_RAWIO`).
-  6. Compiles and attaches the Seccomp BPF filter program to the task via `prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, ...)`.
-  7. Replaces itself with the container's designated executable via `execve(2)`.
+| 1. Invokes the `clone(2)` system call with flags `CLONE_NEWPID` | CLONE_NEWNET | CLONE_NEWNS | CLONE_NEWIPC | CLONE_NEWUTS | CLONE_NEWUSER`.` |
+| --- | --- | --- | --- | --- | --- |
+  1. Uses `setns(2)` to attach to existing namespaces or `unshare(2)` to disassociate from host namespaces.
+  2. Executes `pivot_root(2)`: Pivots the mount namespace so that `rootfs` becomes the new root directory `/`, simultaneously unmounting and hiding the host's real root filesystem (a critical security advancement over legacy `chroot(2)`).
+  3. Writes the new child process PID into `/sys/fs/cgroup/<group>/cgroup.procs`.
+  4. Drops unneeded Linux kernel capabilities (e.g., `CAP_SYS_ADMIN`, `CAP_SYS_RAWIO`).
+  5. Compiles and attaches the Seccomp BPF filter program to the task via `prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, ...)`.
+  6. Replaces itself with the container's designated executable via `execve(2)`.
 - Once the application binary starts executing inside the isolated kernel boundary, `runc` exits cleanly.
 
 ---
@@ -158,15 +159,15 @@ Between `containerd` and the running container sits a lightweight intermediary p
 ### Component 6: Linux Kernel Isolation Substrate (The 7 Namespaces)
 Linux Namespaces partition global OS resources into isolated virtual instances. A process inside a namespace believes it is the sole occupant of the machine:
 
-| Namespace | Linux Kernel Flag | What It Virtualizes & Isolates | Real-World Production Significance |
-| :--- | :--- | :--- | :--- |
-| **`PID`** | `CLONE_NEWPID` | Process IDs & process tree | Inside the container, your web server sees itself as **PID 1**. On the host, it has a regular high PID (e.g., PID 49281). Processes inside cannot see or signal host processes. |
-| **`NET`** | `CLONE_NEWNET` | Network devices, IP addresses, ports, routing tables | Container gets its own private `lo` loopback and `eth0` interface with an isolated port range. Two containers on the same host can both bind to port `80` without collision. |
-| **`MNT`** | `CLONE_NEWNS` | Filesystem mount table | Mounts and unmounts inside the container do not alter host filesystem mounts. Enables isolated root filesystems via `pivot_root(2)`. |
-| **`IPC`** | `CLONE_NEWIPC` | System V IPC & POSIX message queues | Prevents processes in different containers from communicating or corrupting each other via shared memory segments (`shmget(2)`) or semaphores. |
-| **`UTS`** | `CLONE_NEWUTS` | Hostname and NIS domain name | Allows each container to declare its own fully qualified domain name and hostname (e.g., `hostname -F /etc/hostname`) without mutating the host's identity. |
-| **`USER`** | `CLONE_NEWUSER` | User IDs (UID) & Group IDs (GID) mappings | **Rootless Containers**: Maps container UID 0 (root) to an unprivileged high UID (e.g., UID 100001) on the host. If a container escapes, the attacker possesses zero root privileges on the host kernel! |
-| **`CGROUP`** | `CLONE_NEWCGROUP` | Virtualized view of `/proc/self/cgroup` | Masks the host's global cgroup hierarchy, showing the container only its own relative resource slice. |
+| Namespace    | Linux Kernel Flag | What It Virtualizes & Isolates                       | Real-World Production Significance                                                                                                                                                                       |
+| :----------- | :---------------- | :--------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`PID`**    | `CLONE_NEWPID`    | Process IDs & process tree                           | Inside the container, your web server sees itself as**PID 1**. On the host, it has a regular high PID (e.g., PID 49281). Processes inside cannot see or signal host processes.                           |
+| **`NET`**    | `CLONE_NEWNET`    | Network devices, IP addresses, ports, routing tables | Container gets its own private `lo` loopback and `eth0` interface with an isolated port range. Two containers on the same host can both bind to port `80` without collision.                             |
+| **`MNT`**    | `CLONE_NEWNS`     | Filesystem mount table                               | Mounts and unmounts inside the container do not alter host filesystem mounts. Enables isolated root filesystems via `pivot_root(2)`.                                                                     |
+| **`IPC`**    | `CLONE_NEWIPC`    | System V IPC & POSIX message queues                  | Prevents processes in different containers from communicating or corrupting each other via shared memory segments (`shmget(2)`) or semaphores.                                                           |
+| **`UTS`**    | `CLONE_NEWUTS`    | Hostname and NIS domain name                         | Allows each container to declare its own fully qualified domain name and hostname (e.g., `hostname -F /etc/hostname`) without mutating the host's identity.                                              |
+| **`USER`**| `CLONE_NEWUSER`   | User IDs (UID) & Group IDs (GID) mappings            |**Rootless Containers**: Maps container UID 0 (root) to an unprivileged high UID (e.g., UID 100001) on the host. If a container escapes, the attacker possesses zero root privileges on the host kernel! |
+| **`CGROUP`** | `CLONE_NEWCGROUP` | Virtualized view of `/proc/self/cgroup`              | Masks the host's global cgroup hierarchy, showing the container only its own relative resource slice.                                                                                                    |
 
 ---
 
@@ -186,7 +187,8 @@ While namespaces govern what a process can **see**, cgroups govern what a proces
   - `io.max` enforces hard read/write limits: `8:0 rbps=20971520 wbps=10485760` (caps major/minor device `8:0` to 20MB/s read, 10MB/s write).
 - **PIDs Controller (`pids.max`)**:
   - Enforces a ceiling on the total number of executable threads/processes (e.g., `pids.max=100`).
-  - Immunizes the host against malicious fork-bombs (`:(){ :|:& };:`).
+| - Immunizes the host against malicious fork-bombs (`:(){ :` | :& };:`).` |
+| --- | --- |
 
 ---
 
@@ -198,7 +200,7 @@ Docker builds filesystems through stacked, content-addressable layers powered by
   - **`Upperdir` (Ephemeral Read-Write Container Layer)**: A single read-write directory allocated exclusively to this specific container. Any file created, modified, or written at runtime lives here.
   - **`Workdir` (Filesystem Scratch Space)**: An internal housekeeping directory required by the Linux kernel to stage file modifications and perform atomic rename operations before exposing them to user space.
   - **`Merged View` (Unified Mount Point)**: The virtual filesystem root mounted at the container's root directory:
-    ```bash
+    ```bash`
     mount -t overlay overlay \
       -o lowerdir=/var/lib/docker/overlay2/l3:/var/lib/docker/overlay2/l2:/var/lib/docker/overlay2/l1,\
     upperdir=/var/lib/docker/overlay2/c_rw/diff,\
@@ -216,15 +218,15 @@ Docker builds filesystems through stacked, content-addressable layers powered by
 
 ## 1.3 Architecture Taxonomy: Containers vs Type-1 Hypervisors vs Type-2 VMs vs WebAssembly
 
-| Dimension | Linux Containers (Docker/OCI) | Type-1 Hypervisor (ESXi, KVM) | Type-2 Hypervisor (VirtualBox) | WebAssembly (Wasm/WASI) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Virtualization Level** | **OS-Level Isolation** (Shared Kernel) | **Hardware Virtualization** (Bare Metal) | **Hardware Virtualization** (Hosted OS) | **Instruction-Level Sandbox** (Stack VM) |
-| **Kernel Model** | Single shared Linux host kernel | Multiple independent guest OS kernels | Multiple independent guest OS kernels | Zero kernel; executed by Wasm host runtime |
-| **Startup Latency** | **50ms – 500ms** (Fork/exec process) | **15s – 60s** (Virtual BIOS + kernel boot) | **30s – 120s** (OS boot over host OS) | **< 5ms** (Instantiate sandbox memory) |
-| **Memory Overhead** | **Near Zero** (~15-30MB baseline) | **High** (~1-4GB per guest OS minimum) | **Very High** (Guest OS + VirtualBox RAM) | **Sub-Megabyte** (~2-5MB) |
-| **Isolation Boundary** | Linux Namespaces + cgroups + Seccomp | Intel VT-x / AMD-V Hardware Rings (Ring -1) | Software Trap-and-Emulate + Ring -1 | Linear memory sandbox & capability-based |
-| **Portability** | High (Any Linux host matching architecture)| High (Across compatible hypervisors) | Moderate (Developer laptops) | **Extreme** (Cross-architecture & cross-OS) |
-| **Hardware Access** | Direct Native Host Performance | Near-native via SR-IOV / VT-d | Slow (Emulated device drivers) | Sandboxed POSIX via WASI system interface |
+| Dimension                | Linux Containers (Docker/OCI)               | Type-1 Hypervisor (ESXi, KVM)               | Type-2 Hypervisor (VirtualBox)           | WebAssembly (Wasm/WASI)                     |
+| :----------------------- | :------------------------------------------ | :------------------------------------------ | :--------------------------------------- | :------------------------------------------ |
+| **Virtualization Level**|**OS-Level Isolation**(Shared Kernel)       | **Hardware Virtualization**(Bare Metal)     | **Hardware Virtualization**(Hosted OS)   | **Instruction-Level Sandbox** (Stack VM)    |
+| **Kernel Model**         | Single shared Linux host kernel             | Multiple independent guest OS kernels       | Multiple independent guest OS kernels    | Zero kernel; executed by Wasm host runtime  |
+| **Startup Latency**|**50ms – 500ms**(Fork/exec process)         | **15s – 60s**(Virtual BIOS + kernel boot)   | **30s – 120s**(OS boot over host OS)     | **< 5ms** (Instantiate sandbox memory)      |
+| **Memory Overhead**|**Near Zero**(~15-30MB baseline)            | **High**(~1-4GB per guest OS minimum)       | **Very High**(Guest OS + VirtualBox RAM) | **Sub-Megabyte** (~2-5MB)                   |
+| **Isolation Boundary**   | Linux Namespaces + cgroups + Seccomp        | Intel VT-x / AMD-V Hardware Rings (Ring -1) | Software Trap-and-Emulate + Ring -1      | Linear memory sandbox & capability-based    |
+| **Portability**| High (Any Linux host matching architecture) | High (Across compatible hypervisors)        | Moderate (Developer laptops)             |**Extreme** (Cross-architecture & cross-OS) |
+| **Hardware Access**      | Direct Native Host Performance              | Near-native via SR-IOV / VT-d               | Slow (Emulated device drivers)           | Sandboxed POSIX via WASI system interface   |
 
 ---
 
@@ -233,7 +235,7 @@ Docker builds filesystems through stacked, content-addressable layers powered by
 Let us construct a production-ready, zero-vulnerability Dockerfile for a Go API service. This blueprint enforces multi-stage caching, distroless minimal runtime footprint, non-root user execution, and proper PID 1 signal handling.
 
 ### 1. The Multi-Stage Dockerfile (`Dockerfile`)
-```dockerfile
+```dockerfile`
 # ==============================================================================
 # STAGE 1: Dependency & Compilation Builder
 # ==============================================================================
@@ -433,7 +435,7 @@ A comprehensive systems engineering catalog of the core Docker and container run
   - Build stages cannot share in-memory state; only explicitly copied filesystem files (`COPY --from=builder`) are transferred.
   - Target stage must be declared after or at the stage being referenced.
 - **Production Multi-Stage Dockerfile (Go / Distroless)**:
-```dockerfile
+```dockerfile`
 # Stage 1: Build & Compilation Environment
 FROM golang:1.22-alpine AS builder
 WORKDIR /app
@@ -467,7 +469,7 @@ ENTRYPOINT ["/app/server"]
 - **Hard Limitations & Quotas**:
   - Cache mounts are local to the builder daemon; they are not automatically shared across multiple remote CI runner machines without a remote cache backend (e.g. `--cache-to=type=registry`).
 - **Production Dockerfile with Pip & Apt Cache Mounts**:
-```dockerfile
+```dockerfile`
 # syntax=docker/dockerfile:1.4
 FROM python:3.11-slim
 WORKDIR /app
@@ -501,7 +503,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
   - `tmpfs` mounts cannot be shared between multiple containers.
   - Bind mounts cannot utilize Docker volume drivers.
 - **Production CLI & Compose Storage Snippets**:
-```bash
+```bash`
 # High-security production run with tmpfs and named volume
 docker run -d \
   --name secure-worker \
@@ -530,7 +532,7 @@ docker run -d \
 - **Hard Limitations & Quotas**:
   - Default bridge network does **not** support automatic DNS resolution by container name (requires user-defined bridge).
 - **Production CLI Example**:
-```bash
+```bash`
 # Create user-defined bridge with custom subnet
 docker network create --driver bridge --subnet 172.28.0.0/16 prod-network
 
@@ -555,7 +557,7 @@ docker run -d --name web-api --network prod-network -e REDIS_HOST=redis-db my-we
   - Memory limit cannot exceed physical host RAM + swap.
   - JVM applications $< \text{Java 10}$ require explicit flags (`-XX:+UseCGroupMemoryLimitForHeap`) to detect container limits.
 - **Production CLI Resource Quota Enforcement**:
-```bash
+```bash`
 docker run -d \
   --name hardened-api \
   --cpus="2.0" \
@@ -580,13 +582,13 @@ docker run -d \
 - **Hard Limitations & Quotas**:
   - Healthcheck command exit codes: `0` = Healthy, `1` = Unhealthy, `2` = Reserved.
 - **Production Dockerfile & Compose Healthcheck**:
-```dockerfile
+```dockerfile`
 # Native lightweight healthcheck without heavy curl dependency
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
   CMD ["/app/healthcheck-binary"] || exit 1
 ```
 
-```yaml
+```yaml`
 # docker-compose.yml self-healing orchestration
 services:
   web:
@@ -613,7 +615,7 @@ services:
   - Applications writing temporary files (like `/tmp/cache` or PID files) crash unless temporary directories are explicitly mounted as `tmpfs`.
   - Software requiring elevated network binding (ports $<1024$) requires `CAP_NET_BIND_SERVICE`.
 - **Production Hardened Execution Command**:
-```bash
+```bash`
 docker run -d \
   --name zero-trust-app \
   --read-only \
@@ -638,7 +640,7 @@ docker run -d \
   - By default, Docker has **zero log rotation enabled**. A verbose app can write a 100 GB log file, exhausting all host disk inodes!
   - Excessive stdout logging introduces CPU overhead in high-throughput applications.
 - **Production `daemon.json` Log Rotation Configuration**:
-```json
+```json`
 {
   "log-driver": "json-file",
   "log-opts": {
@@ -653,7 +655,7 @@ docker run -d \
 
 ## 9. Docker Init System (`--init`, Tini, PID 1 Zombie Reaping)
 
-- **Overview**: When a container runs, the process specified in `ENTRYPOINT` runs as **PID 1** (Process ID 1). In Linux, PID 1 has special kernel responsibilities: it must adopt orphaned child processes and reap zombie processes (`wait()`). Runtimes like Node.js, Python, and Java do **not** reap zombies by default!
+- **Overview**: When a container runs, the process specified in `ENTRYPOINT` runs as **PID 1**(Process ID 1). In Linux, PID 1 has special kernel responsibilities: it must adopt orphaned child processes and reap zombie processes (`wait()`). Runtimes like Node.js, Python, and Java do**not** reap zombies by default!
 - **Pros (Advantages)**:
   - Passing `--init` injects a tiny, specialized init process (**Tini**) as PID 1.
   - Properly handles and forwards Linux termination signals (`SIGTERM`, `SIGINT`) to child processes for clean shutdowns.
@@ -661,7 +663,7 @@ docker run -d \
 - **Cons (Disadvantages & Costs)**:
   - Adds a tiny binary dependency (Tini is $<1\text{ MB}$).
 - **Production CLI & Compose Example**:
-```bash
+```bash`
 # Runs container with built-in Tini init process
 docker run -d --init --name node-worker my-nodejs-app:v1.0
 ```
@@ -678,7 +680,7 @@ docker run -d --init --name node-worker my-nodejs-app:v1.0
   - Requires maintaining and rotating private signing keys.
   - If keys expire or are lost, builds and deployments halt immediately.
 - **Production CLI Enforcement**:
-```bash
+```bash`
 # Enable Docker Content Trust in terminal or CI pipeline
 export DOCKER_CONTENT_TRUST=1
 
@@ -837,7 +839,7 @@ Docker uses the Linux `overlay2` storage driver. It is an in-kernel union mount 
 +-------------------------------------------------------------------------------+
 
                        /var/lib/docker/overlay2/
-                       
+
    [ MERGED VIEW: /merged ] ◄── Container process interacts ONLY with this!
          │
          ├────────────────────────────────────────────────┐
@@ -999,7 +1001,7 @@ A high-frequency trading API written in Rust takes 18 minutes to compile in CI p
 ### Production Implementation: Hardened Dockerfile
 Create `Dockerfile.rust`:
 
-```dockerfile
+```dockerfile`
 # syntax=docker/dockerfile:1.6
 # Enable advanced BuildKit features
 
@@ -1069,7 +1071,7 @@ A banking web proxy handles external untrusted HTTP requests. Security policies 
 ### Production Implementation: Hardened Docker Compose Definition
 Create `docker-compose.security.yml`:
 
-```yaml
+```yaml`
 version: '3.8'
 
 services:
@@ -1077,7 +1079,7 @@ services:
     image: nginx:1.25-alpine
     container_name: production_edge_proxy
     restart: unless-stopped
-    
+
     # 1. Enforce Read-Only Root Filesystem:
     # Kernel prevents any modification to binaries, libraries, or configs
     read_only: true
@@ -1132,7 +1134,7 @@ A financial transaction service deployed via Docker Swarm or standalone Docker e
 ### Production Implementation: Graceful Node.js Process & Health Engine
 Create `server.js`:
 
-```javascript
+```javascript`
 const http = require('http');
 
 let isShuttingDown = false;
@@ -1152,7 +1154,7 @@ const server = http.createServer((req, res) => {
 
   // Track active inflight transaction
   activeConnections++;
-  
+
   // Simulate transactional processing
   setTimeout(() => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -1185,7 +1187,7 @@ server.listen(8080, () => {
 ```
 
 ### Production Dockerfile with Explicit Stop Timeout:
-```dockerfile
+```dockerfile`
 FROM node:20-alpine
 
 WORKDIR /app
@@ -1237,7 +1239,7 @@ A VoIP / SIP media gateway processes 100,000 UDP RTP audio packets per second. T
 ### Production Implementation: High-Throughput Macvlan Network Setup
 Execute on the Docker host:
 
-```bash
+```bash`
 # Step 1: Create an isolated 802.1q Macvlan network attached to physical NIC
 docker network create -d macvlan \
   --subnet=192.168.10.0/24 \
@@ -1282,7 +1284,7 @@ Enterprise security mandates that CI/CD build agents running on Kubernetes are f
 ### Production Implementation: Kubernetes Daemonless Build Pod Spec
 Create `kaniko-build-job.yaml`:
 
-```yaml
+```yaml`
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -1365,7 +1367,7 @@ pgtables:4192kB oom_score_adj:0
 
 ### Emergency Mitigation (War-Room Fix)
 Manually force the JVM maximum heap ceiling below the cgroup limit via environment variables:
-```bash
+```bash`
 # Update running containers dynamically without recreation:
 docker update --memory 4g --memory-swap 4g checkout_api_42
 
@@ -1391,7 +1393,7 @@ Docker CLI: "docker ps" failing with "fork/exec /usr/bin/docker-init: cannot all
 
 ### Forensic Inspection
 An engineer managed to run an unbuffered system inspection:
-```bash
+```bash`
 $ cat /proc/sys/kernel/pid_max
 32768
 
@@ -1403,18 +1405,18 @@ Over 32,000 zombie (`<defunct>`) processes were polluting the process table.
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. A Node.js microservice processed media files by shelling out via `child_process.spawn('ffmpeg', ...)`.
 2. The Dockerfile had specified:
-   ```dockerfile
+   ```dockerfile`
    ENTRYPOINT ["node", "index.js"]
    ```
-3. Node.js ran as **PID 1** inside the container.
-4. When `ffmpeg` completed its job, it exited, becoming a zombie awaiting reaping by its parent.
-5. Due to an unhandled promise rejection in the Node.js event loop, Node.js never attached a `child.on('exit')` listener and failed to call the `waitpid(2)` syscall.
-6. Because Node.js was PID 1, the kernel kept every terminated `ffmpeg` process entry alive in the kernel process table indefinitely.
-7. Over 48 hours, 32,690 zombie processes filled the global Linux kernel PID table, reaching `/proc/sys/kernel/pid_max`.
-8. Once the kernel PID table was saturated, no process on the **entire host** (including the root host SSH daemon or Docker engine) could spawn any new thread or process (`fork(2)` returned `EAGAIN`).
+1. Node.js ran as **PID 1** inside the container.
+2. When `ffmpeg` completed its job, it exited, becoming a zombie awaiting reaping by its parent.
+3. Due to an unhandled promise rejection in the Node.js event loop, Node.js never attached a `child.on('exit')` listener and failed to call the `waitpid(2)` syscall.
+4. Because Node.js was PID 1, the kernel kept every terminated `ffmpeg` process entry alive in the kernel process table indefinitely.
+5. Over 48 hours, 32,690 zombie processes filled the global Linux kernel PID table, reaching `/proc/sys/kernel/pid_max`.
+6. Once the kernel PID table was saturated, no process on the **entire host** (including the root host SSH daemon or Docker engine) could spawn any new thread or process (`fork(2)` returned `EAGAIN`).
 
 ### Emergency Mitigation (War-Room Fix)
-```bash
+```bash`
 # Forcefully terminate the rogue container from the host by killing its root shim:
 pkill -9 -f "containerd-shim.*<rogue_container_id>"
 
@@ -1424,13 +1426,13 @@ echo 4194304 > /proc/sys/kernel/pid_max
 
 ### Permanent Architectural Fix
 1. Enable `tini` as the subreaper init process:
-   ```dockerfile
+   ```dockerfile`
    # Add tini to Alpine
    RUN apk add --no-cache tini
    ENTRYPOINT ["/sbin/tini", "--", "node", "index.js"]
    ```
-2. Impose a hard PID limit on the container via cgroups to prevent host exhaustion:
-   ```bash
+1. Impose a hard PID limit on the container via cgroups to prevent host exhaustion:
+   ```bash`
    docker run --pids-limit 500 my-service:latest
    ```
 
@@ -1446,7 +1448,7 @@ Trigger: "No space left on device" errors reported across all containers, but "d
 ```
 
 ### Telemetry & Forensic Metrics
-```bash
+```bash`
 $ df -h /var/lib/docker
 Filesystem      Size  Used Avail Use% Mounted on
 /dev/nvme0n1p1  500G  100G  400G  20% /var/lib/docker
@@ -1465,7 +1467,7 @@ The disk had **400 GB of free space**, but **0 free inodes** (`IUse% 100%`).
 5. When inodes are exhausted, the kernel returns `ENOSPC` ("No space left on device") on any `creat(2)` or `mkdir(2)` syscall, freezing all databases, Docker daemon logging, and system operations across the entire host.
 
 ### Emergency Mitigation (War-Room Fix)
-```bash
+```bash`
 # 1. Identify the rogue container consuming inodes:
 find /var/lib/docker/overlay2 -maxdepth 3 -name "diff" -exec sh -c 'echo $(find "$1" | wc -l) "$1"' _ {} \; | sort -rn | head -n 5
 
@@ -1476,12 +1478,12 @@ docker system prune -a --volumes -f
 
 ### Permanent Architectural Fix
 1. Mount ephemeral scratchpaths as memory-backed `tmpfs`:
-   ```dockerfile
+   ```dockerfile`
    # In docker-compose:
    tmpfs:
      - /tmp:size=100M
    ```
-2. Configure automated Docker system cleanup daemons via systemd timers running `docker image prune -a --filter "until=72h"`.
+1. Configure automated Docker system cleanup daemons via systemd timers running `docker image prune -a --filter "until=72h"`.
 
 ---
 
@@ -1514,16 +1516,16 @@ A penetration test conducted against an enterprise payments platform resulted in
 
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. A junior developer wanted their CI/CD monitoring container to view running container stats. They mounted the Docker daemon UNIX socket:
-   ```yaml
+   ```yaml`
    volumes:
      - /var/run/docker.sock:/var/run/docker.sock
    ```
-2. **The Architectural Vulnerability**: The Docker UNIX socket gives **unrestricted root access to the Docker API**.
-3. Anyone who can communicate with `/var/run/docker.sock` can instruct the Docker daemon to launch a new container that mounts the entire host root directory (`/`) into `/host` with full read/write permissions.
-4. The attacker exploited a command injection flaw in the web app, issued raw HTTP commands over the UNIX socket, spawned an unconfined Alpine container, and edited `/host/etc/shadow` and `/host/root/.ssh/authorized_keys`.
+1. **The Architectural Vulnerability**: The Docker UNIX socket gives **unrestricted root access to the Docker API**.
+2. Anyone who can communicate with `/var/run/docker.sock` can instruct the Docker daemon to launch a new container that mounts the entire host root directory (`/`) into `/host` with full read/write permissions.
+3. The attacker exploited a command injection flaw in the web app, issued raw HTTP commands over the UNIX socket, spawned an unconfined Alpine container, and edited `/host/etc/shadow` and `/host/root/.ssh/authorized_keys`.
 
 ### Emergency Remediation & Forensics
-```bash
+```bash`
 # 1. Immediately isolate the compromised instance from the network
 aws ec2 stop-instances --instance-ids i-0abcdef1234567890
 
@@ -1560,18 +1562,18 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. **The Difference in C Libraries**: Standard Linux distributions (Ubuntu, Debian, RHEL) use **GNU C Library (`glibc`)**. Alpine Linux uses **`musl libc`** to maintain a tiny 5 MB footprint.
 2. **Parallel DNS Queries**: When resolving a hostname, `musl libc` issues both the IPv4 (`A`) record and IPv6 (`AAAA`) record queries **concurrently over the same UDP socket**.
-3. **The Linux Netfilter Conntrack Race**: In Docker bridge networking, UDP packets pass through Linux netfilter conntrack. When two UDP packets from the same socket arrive simultaneously, netfilter experiences a race condition in `__nf_conntrack_confirm()`, dropping one of the packets.
+3. **The Linux Netfilter Conntrack Race**: In Docker bridge networking, UDP packets pass through Linux netfilter conntrack. When two UDP packets from the same socket arrive simultaneously, netfilter experiences a race condition in `__nf_conntrack_confirm()`, dropping one of the packets.__
 4. **The 5-Second Timeout**: `musl libc`’s DNS resolver does not implement exponential backoff; its hardcoded retry timeout is **5 seconds**. The client sat completely blocked waiting for the dropped UDP response to time out.
 
 ### Permanent Architectural Fix
 1. **Migrate from Alpine to Distroless Debian / Slim Debian**:
-   ```dockerfile
+   ```dockerfile`
    # Replace: FROM alpine:3.19
    # With:
    FROM gcr.io/distroless/static-debian12:nonroot
    ```
-2. **If Alpine Must Be Used**, configure DNS options inside `/etc/resolv.conf`:
-   ```dockerfile
+1. **If Alpine Must Be Used**, configure DNS options inside `/etc/resolv.conf`:
+   ```dockerfile`
    # In docker-compose or Kubernetes:
    dns_opt:
      - single-request-reopen
@@ -1599,7 +1601,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 **Question**: Why does running `apt-get update` on a separate line from `apt-get install` in a Dockerfile cause severe production bugs?
 * **Evaluator Criteria**: Docker layer caching mechanics.
 * **Standout Technical Answer**:
-  ```dockerfile
+  ```dockerfile`
   # FATAL CACHE TRAP:
   RUN apt-get update
   RUN apt-get install -y nginx
@@ -1608,7 +1610,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 * **Follow-Up Trap & Winning Answer**:
   * *Trap*: "What is the correct production idiom?"
   * *Winning Answer*: Chain them into a single atomic instruction followed by index cleanup:
-    ```dockerfile
+    ```dockerfile`
     RUN apt-get update && apt-get install -y --no-install-recommends \
         nginx \
         curl \
@@ -1651,7 +1653,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 **Question**: What happens if you define both an `ENTRYPOINT` and a `CMD` in the same Dockerfile?
 * **Evaluator Criteria**: Understanding instruction composition rules.
 * **Standout Technical Answer**: They compose together. `ENTRYPOINT` defines the executable binary, and `CMD` supplies the default arguments passed to that binary:
-  ```dockerfile
+  ```dockerfile`
   ENTRYPOINT ["/usr/bin/python3"]
   CMD ["app.py"]
   ```
@@ -1703,7 +1705,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 * **Follow-Up Trap & Winning Answer**:
   * *Trap*: "How do you configure log rotation globally for all containers on a Docker host?"
   * *Winning Answer*: In `/etc/docker/daemon.json`, configure the logging options:
-    ```json
+    ```json`
     {
       "log-driver": "json-file",
       "log-opts": {
@@ -1718,7 +1720,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 ### Question 11
 **Question**: What is the difference between `docker rm` and `docker rmi`?
 * **Evaluator Criteria**: Basic command taxonomy.
-* **Standout Technical Answer**: `docker rm` deletes one or more **containers** (stateful execution instances). `docker rmi` (or `docker image rm`) deletes one or more **images** (read-only filesystem templates).
+* **Standout Technical Answer**: `docker rm` deletes one or more **containers**(stateful execution instances). `docker rmi` (or `docker image rm`) deletes one or more**images** (read-only filesystem templates).
 * **Follow-Up Trap & Winning Answer**:
   * *Trap*: "What happens if you run `docker rmi` on an image that is currently being used by a stopped container?"
   * *Winning Answer*: The Docker daemon rejects the command with an error stating that the image is being used by a stopped container (`conflict: unable to delete <image_id> (must be forced)`). You must delete the stopped container first or pass `-f`.
@@ -1800,11 +1802,11 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 * **Evaluator Criteria**: Linux IPC namespaces and POSIX shared memory.
 * **Standout Technical Answer**: By default, each container has an isolated IPC namespace (`CLONE_NEWIPC`), preventing them from seeing each other's POSIX shared memory segments (`/dev/shm`).
   1. Launch Container A with shared memory enabled:
-     ```bash
+     ```bash`
      docker run -d --name producer --ipc=shareable -v /dev/shm:/dev/shm app/producer
      ```
-  2. Launch Container B joining Container A's IPC namespace:
-     ```bash
+  1. Launch Container B joining Container A's IPC namespace:
+     ```bash`
      docker run -d --name consumer --ipc=container:producer -v /dev/shm:/dev/shm app/consumer
      ```
   Both containers now share the exact same IPC namespace and `/dev/shm` virtual memory buffer, allowing zero-copy, lockless atomic memory access across processes with sub-microsecond latency.
@@ -1828,7 +1830,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 **Question**: Explain how Docker BuildKit's secret mount works under the hood, and why it is vastly superior to using environment variables or build args.
 * **Evaluator Criteria**: Secure CI/CD build pipelines and credential isolation.
 * **Standout Technical Answer**:
-  ```dockerfile
+  ```dockerfile`
   RUN --mount=type=secret,id=npm_token \
       NPM_TOKEN=$(cat /run/secrets/npm_token) npm publish
   ```
@@ -1845,7 +1847,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 ### Question 21
 **Question**: What is the difference between `docker exec` and running a process directly in the container?
 * **Evaluator Criteria**: Linux kernel `setns(2)` mechanics.
-* **Standout Technical Answer**: When a container starts, `runc` creates new namespaces via `clone(2)` and starts the initial process (PID 1). When you run `docker exec -it <container> /bin/sh`, the Docker daemon uses `containerd` to spawn a **new, separate process** on the host. It then calls the Linux **`setns(2)`** syscall to attach this new process to the existing namespaces (PID, NET, MNT) of the running container.
+* **Standout Technical Answer**: When a container starts, `runc` creates new namespaces via `clone(2)` and starts the initial process (PID 1). When you run `docker exec -it <container> /bin/sh`, the Docker daemon uses `containerd` to spawn a **new, separate process**on the host. It then calls the Linux**`setns(2)`** syscall to attach this new process to the existing namespaces (PID, NET, MNT) of the running container.
 * **Follow-Up Trap & Winning Answer**:
   * *Trap*: "Does `docker exec` run inside the container's cgroup resource limits?"
   * *Winning Answer*: Yes. The daemon attaches the newly executed process to the container's existing cgroup in `/sys/fs/cgroup`, ensuring that memory or CPU consumed by your debug session counts against the container's resource limits.
@@ -1889,7 +1891,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 **Question**: How do you enforce a strict memory limit with zero swap space for a container?
 * **Evaluator Criteria**: Linux kernel memory swap mechanics.
 * **Standout Technical Answer**: In Docker, the `--memory-swap` flag defines the **total** memory plus swap. To completely disable swap, you must set `--memory-swap` equal to `--memory`:
-  ```bash
+  ```bash`
   docker run -d --memory="1g" --memory-swap="1g" my-app
   ```
   If you omit `--memory-swap`, Docker defaults to allowing the container to consume an additional 1 GB of swap space on host disk, leading to massive disk I/O thrashing and severe performance degradation under memory pressure.
@@ -1956,11 +1958,11 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 * **Evaluator Criteria**: Modern container troubleshooting and debug workflows.
 * **Standout Technical Answer**:
   1. **Option 1: Ephemeral Debug Containers (Kubernetes)**: Attach an ephemeral debug container with busybox/alpine sharing the target pod's namespaces:
-     ```bash
+     ```bash`
      kubectl debug -it <pod> --image=busybox --target=<container_name>
      ```
-  2. **Option 2: Docker Namespace Attachment**: Launch an administrative container on the host node sharing the distroless container's network and process namespaces:
-     ```bash
+  1. **Option 2: Docker Namespace Attachment**: Launch an administrative container on the host node sharing the distroless container's network and process namespaces:
+     ```bash`
      docker run -it --rm --net=container:<target_id> --pid=container:<target_id> nicolaka/netshoot
      ```
      This launches a full suite of diagnostics tools (`tcpdump`, `curl`, `gdb`) directly inside the target container's namespaces without touching its filesystem!
@@ -2019,7 +2021,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 **Question**: You are designing a multi-tenant container execution platform where 10,000 untrusted customers submit and execute arbitrary Python and C++ code. The containers must spin up in under 200ms, support network calls, but guarantee that a zero-day Linux kernel vulnerability cannot compromise the host or neighbor tenants. What architecture do you choose, and why?
 * **Evaluator Criteria**: Multi-tenant threat modeling, hypervisor vs sandbox runtime selection, and performance trade-offs.
 * **Standout Technical Answer**:
-  **Choice**: A hybrid architecture utilizing **Google gVisor (`runsc`)** or **AWS Firecracker MicroVMs** mediated by an ephemeral container orchestrator.
+  **Choice**: A hybrid architecture utilizing **Google gVisor (`runsc`)**or**AWS Firecracker MicroVMs** mediated by an ephemeral container orchestrator.
   ```
   [ Customer Request ] ──► [ API Gateway ] ──► [ MicroVM Worker Pool ]
                                                       │
@@ -2043,18 +2045,18 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 * **Evaluator Criteria**: Linux kernel networking, netfilter conntrack mechanics, and high-performance container networking.
 * **Standout Technical Answer**:
   1. **Forensic Diagnosis**: Check kernel logs and limits:
-     ```bash
+     ```bash`
      sysctl net.netfilter.nf_conntrack_count
      sysctl net.netfilter.nf_conntrack_max
      # Check dmesg: "nf_conntrack: table full, dropping packet"
      ```
-  2. **Root Cause**: Every TCP and UDP connection passing through Docker's bridge network traverses `iptables`, creating a stateful connection entry in the host kernel's `conntrack` hash table. At 200,000 requests/sec, the table exhausts its allocation, causing the kernel to drop all incoming TCP SYN packets.
-  3. **Architectural Solutions**:
+  1. **Root Cause**: Every TCP and UDP connection passing through Docker's bridge network traverses `iptables`, creating a stateful connection entry in the host kernel's `conntrack` hash table. At 200,000 requests/sec, the table exhausts its allocation, causing the kernel to drop all incoming TCP SYN packets.
+  2. **Architectural Solutions**:
      - **Tactic 1 (Bypass Conntrack with NOTRACK)**: Insert an iptables `raw` table rule to bypass tracking for high-volume stateless services:
-       ```bash
+       ```bash`
        iptables -t raw -A PREROUTING -p tcp --dport 80 -j NOTRACK
        ```
-     - **Tactic 2 (Migrate to Host Networking or IPVLAN L2/L3)**: Replace the Docker bridge network with **`--net=host`** or an **IPVLAN L3** network driver. IPVLAN operates at the IP layer without using Linux software bridges or NAT, completely bypassing netfilter and the conntrack engine.
+     - **Tactic 2 (Migrate to Host Networking or IPVLAN L2/L3)**: Replace the Docker bridge network with **`--net=host`**or an**IPVLAN L3** network driver. IPVLAN operates at the IP layer without using Linux software bridges or NAT, completely bypassing netfilter and the conntrack engine.
 * **Follow-Up Trap & Winning Answer**:
   * *Trap*: "What is the consequence of bypassing conntrack with `NOTRACK` regarding stateful firewall rules?"
   * *Winning Answer*: You lose stateful inspection (`-m state --state ESTABLISHED,RELATED`). You must explicitly author reciprocal incoming and outgoing firewall rules for both request and response traffic.
@@ -2079,7 +2081,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 * **Evaluator Criteria**: OCI artifact distribution, lazy-loading snapshotters, and eStargz / CRFS.
 * **Standout Technical Answer**:
   1. **The Insight**: Studies by Google and AWS reveal that containers typically read only **6% to 10%** of their total image data during startup; the remaining 90% (CUDA libraries, extraneous tools) is never touched during cold start.
-  2. **The Architecture**: Implement **Lazy-Loading OCI Images** using **eStargz** (Extended Stargz) or **Nydus** in conjunction with `containerd`’s **Stargz Snapshotter**.
+  2. **The Architecture**: Implement **Lazy-Loading OCI Images**using**eStargz**(Extended Stargz) or**Nydus**in conjunction with `containerd`’s**Stargz Snapshotter**.
   3. **How It Works**:
      - Standard OCI images package layers as solid `.tar.gz` blocks, requiring the entire 10 GB tarball to be downloaded and decompressed before the container can launch.
      - eStargz formats each layer tarball with an index table of contents (TOC) appended at the end.
@@ -2100,8 +2102,9 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
   2. The attacker modifies `/bin/sh` inside the container to point to a malicious script.
   3. When `runc` executes the target binary, its own executable memory is exposed inside the container via the Linux pseudo-filesystem at `/proc/self/exe`.
   4. The malicious container script opens `/proc/self/exe` in read-only mode and spawns a background thread waiting for the `runc` process to exit.
-  5. The moment `runc` terminates execution, the script re-opens its held file descriptor in write-mode (`/proc/self/fd/<id>`) with `O_WRONLY | O_TRUNC` and writes a malicious payload directly into the host's `/usr/bin/runc` binary!
-  6. The next time the administrator or Docker daemon invokes `runc` on the host, the compromised binary executes arbitrary code as host root.
+| 5. The moment `runc` terminates execution, the script re-opens its held file descriptor in write-mode (`/proc/self/fd/<id>`) with `O_WRONLY` | O_TRUNC` and writes a malicious payload directly into the host's `/usr/bin/runc` binary!` |
+| --- | --- |
+  1. The next time the administrator or Docker daemon invokes `runc` on the host, the compromised binary executes arbitrary code as host root.
 * **Follow-Up Trap & Winning Answer**:
   * *Trap*: "How did the OCI team permanently patch CVE-2019-5736?"
   * *Winning Answer*: `runc` was patched to create an in-memory anonymous copy of itself via `memfd_create(2)`. Before joining the container namespaces, `runc` copies its binary into the anonymous memory descriptor, seals the memory (`F_SEAL_SEAL`), and executes from that sealed buffer. Even if the container gains access to `/proc/self/exe`, it can only overwrite the ephemeral, sealed in-memory copy, leaving the host on-disk binary intact.
@@ -2155,7 +2158,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
   In traditional Unix, root was an all-or-nothing flag (`UID == 0`). Linux divided root powers into distinct, granular **Capabilities**:
   - `CAP_NET_BIND_SERVICE`: The specific privilege required to bind a network socket to ports lower than 1024.
   - When configuring the container, you set:
-    ```yaml
+    ```yaml`
     user: "10001:10001"
     cap_drop:
       - ALL
@@ -2251,12 +2254,12 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
   Inside a container, open file descriptors (files, sockets, pipes) are constrained by the process's `RLIMIT_NOFILE` limit.
   - If an application leaks TCP sockets or file handles, it eventually reaches this limit and fails with `EMFILE: Too many open files`.
   - To inspect current file descriptor usage for a container:
-    ```bash
+    ```bash`
     PID=$(docker inspect -f '{{.State.Pid}}' <id>)
     ls /proc/$PID/fd | wc -l
     ```
   - To configure file descriptor limits safely:
-    ```bash
+    ```bash`
     docker run -d --ulimit nofile=65535:65535 my-service
     ```
 * **Follow-Up Trap & Winning Answer**:

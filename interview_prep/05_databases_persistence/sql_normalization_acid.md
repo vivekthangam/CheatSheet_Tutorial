@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: Functional Dependencies & Normal Forms: 1NF to Boyce-Codd (BCNF)
+## Scenario 1: Functional Dependencies & Normal Forms: 1NF to Boyce-Codd (BCNF)
 **Interviewer Evaluation:** Assesses mathematical rigor in relational schema design, eliminating update anomalies, insertion anomalies, and deletion anomalies.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **First Normal Form (1NF)**:
    - Every column must contain atomic (indivisible) values. No multi-valued attributes, comma-separated lists, or nested repeating groups.
    - Each row must be uniquely identifiable via a Primary Key.
@@ -80,10 +80,10 @@ Normalization Evolution:
 
 ---
 
-### Scenario 3: The 4 ANSI SQL Isolation Levels vs Concurrency Anomalies
+## Scenario 3: The 4 ANSI SQL Isolation Levels vs Concurrency Anomalies
 **Interviewer Evaluation:** Assesses exact comprehension of transaction isolation boundaries, locking mechanisms, and race conditions.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 ANSI SQL defines four isolation levels to balance concurrency against data consistency:
 1. **Read Uncommitted**: Dirty Reads permitted. Sockets read uncommitted in-flight writes of other transactions.
 2. **Read Committed (PostgreSQL / Oracle Default)**:
@@ -96,12 +96,12 @@ ANSI SQL defines four isolation levels to balance concurrency against data consi
 4. **Serializable (Strongest)**:
    - Transactions execute with the guarantee that the result is identical to some purely sequential, serial execution order. Eliminates all anomalies.
 
-| Isolation Level | Dirty Read | Non-Repeatable Read | Phantom Read | Write Skew |
-| :--- | :---: | :---: | :---: | :---: |
-| **Read Uncommitted** | ❌ Allowed | ❌ Allowed | ❌ Allowed | ❌ Allowed |
-| **Read Committed** | ✅ Prevented | ❌ Allowed | ❌ Allowed | ❌ Allowed |
-| **Repeatable Read** | ✅ Prevented | ✅ Prevented | ⚠️ Engine Dependent | ❌ Allowed |
-| **Serializable** | ✅ Prevented | ✅ Prevented | ✅ Prevented | ✅ Prevented |
+| Isolation Level      | Dirty Read  | Non-Repeatable Read | Phantom Read        | Write Skew  |
+| :------------------- | :---------: | :-----------------: | :-----------------: | :---------: |
+| **Read Uncommitted** | ❌ Allowed   | ❌ Allowed           | ❌ Allowed           | ❌ Allowed   |
+| **Read Committed**   | ✅ Prevented | ❌ Allowed           | ❌ Allowed           | ❌ Allowed   |
+| **Repeatable Read**  | ✅ Prevented | ✅ Prevented         | ⚠️ Engine Dependent | ❌ Allowed   |
+| **Serializable**     | ✅ Prevented | ✅ Prevented         | ✅ Prevented         | ✅ Prevented |
 
 ---
 
@@ -138,10 +138,10 @@ Final State: Count = 0! (INVARIANT DESTROYED!)
 
 ---
 
-### Scenario 5: Two-Phase Commit (2PC) vs Compensating Saga Pattern
+## Scenario 5: Two-Phase Commit (2PC) vs Compensating Saga Pattern
 **Interviewer Evaluation:** Evaluates microservice data consistency, coordinator single-point-of-failure in 2PC, and asynchronous eventual consistency.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 In microservices architectures spanning multiple independent databases, distributed transactions cannot use native database locks:
 1. **Two-Phase Commit (2PC)**:
    - **Phase 1 (Prepare)**: Coordinator asks all participating databases: *"Can you commit?"* Nodes acquire local locks, prepare changes, and vote `YES` or `NO`.
@@ -157,14 +157,14 @@ In microservices architectures spanning multiple independent databases, distribu
 
 ---
 
-### Database Isolation Levels & Anomaly Prevention
+## Database Isolation Levels & Anomaly Prevention
 
-| Anomaly | Technical Definition | Minimum Level to Prevent |
-| :--- | :--- | :--- |
-| **Dirty Read** | Reading uncommitted writes of another transaction | Read Committed |
-| **Non-Repeatable Read** | Re-reading row returns mutated data | Repeatable Read |
-| **Phantom Read** | Range query returns newly inserted rows | Repeatable Read (InnoDB) / Serializable |
-| **Write Skew** | Disjoint row updates violating multi-row invariant | Serializable |
+| Anomaly                 | Technical Definition                               | Minimum Level to Prevent                |
+| :---------------------- | :------------------------------------------------- | :-------------------------------------- |
+| **Dirty Read**          | Reading uncommitted writes of another transaction  | Read Committed                          |
+| **Non-Repeatable Read** | Re-reading row returns mutated data                | Repeatable Read                         |
+| **Phantom Read**        | Range query returns newly inserted rows            | Repeatable Read (InnoDB) / Serializable |
+| **Write Skew**          | Disjoint row updates violating multi-row invariant | Serializable                            |
 
 ---
 

@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🛡️ Spring Security Master Guide](spring_security.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [🛡️ Spring Security Master Guide](spring_security.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) |
+| --- | --- | --- |
 
 # 🛡️ Spring Security 6 & OAuth2: Real-World Production Scenarios Master Guide
 
@@ -58,7 +59,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.security.config;
 
 import com.production.security.filter.JwtAuthenticationFilter;
@@ -103,7 +104,7 @@ public class ModernSecurityFilterChainConfig {
 - **Sample Input & Output:**
   - **Input Request**: `GET /api/v1/admin/audit` with header `Authorization: Bearer <valid_admin_jwt>`.
   - **Console Output**:
-    ```text
+    ```text`
     2026-09-13 23:35:10.015 DEBUG [http-nio-8080-exec-1] o.s.s.w.FilterChainProxy: Securing GET /api/v1/admin/audit
     2026-09-13 23:35:10.020 DEBUG [http-nio-8080-exec-1] c.p.s.f.JwtAuthenticationFilter: Validated Bearer JWT for principal: admin_user. Roles: [ROLE_ADMIN]
     2026-09-13 23:35:10.025 DEBUG [http-nio-8080-exec-1] o.s.s.w.a.i.FilterSecurityInterceptor: Authorized request for [ROLE_ADMIN]
@@ -134,7 +135,7 @@ public class ModernSecurityFilterChainConfig {
   - **Architecture:**
     1. Define two `@Bean SecurityFilterChain` methods.
     2. Chain 1 (Restricted API): Annotate with **`@Order(1)`** and define an explicit matcher:
-       `http.securityMatcher("/api/**").sessionManagement(STATELESS)...`
+       `http.securityMatcher("/api/**").sessionManagement(STATELESS)...`**
     3. Chain 2 (Default Web): Annotate with **`@Order(2)`** (or default) as the catch-all:
        `http.authorizeHttpRequests(auth -> auth.anyRequest().authenticated()).formLogin(...)`
   - **The Fatal Trap:** If the catch-all chain has `@Order(1)`, it intercepts all requests, and Chain 2 is never evaluated! Always order specific pattern matchers first.
@@ -175,7 +176,7 @@ public class ModernSecurityFilterChainConfig {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.security.filter;
 
 import jakarta.servlet.FilterChain;
@@ -217,7 +218,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 UsernamePasswordAuthenticationToken auth =
                     new UsernamePasswordAuthenticationToken(username, null, authorities);
-                
+
                 SecurityContextHolder.getContext().setAuthentication(auth);
             }
 
@@ -241,7 +242,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 - **Sample Input & Output:**
   - **Input Request**: `GET /api/v1/orders` with token for user `alice` having role `ROLE_USER`.
   - **Console Output**:
-    ```text
+    ```text`
     2026-09-13 23:38:12.110 DEBUG [exec-2] c.p.s.f.JwtAuthenticationFilter: Validated token for user alice. Context set with authorities: [ROLE_USER].
     2026-09-13 23:38:12.135 DEBUG [exec-2] c.p.s.f.JwtAuthenticationFilter: Request completed. SecurityContextHolder cleared successfully.
     ```
@@ -298,7 +299,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     1. **Parameter Spoofing**: If the controller method parameter `#id` is taken from user input (e.g. path variable) without validating that the authenticated principal actually owns that entity in the database, users can manipulate parameters to access unauthorized records.
     2. **Collection Leaks**: Using `@PreAuthorize` does not filter what is *returned* from a database query. If a method returns `List<Account>`, `@PreAuthorize` checks permission to invoke the method, but cannot ensure every account in the returned list belongs to the user.
   - **The Solution:**
-    Use **`@PostAuthorize("returnObject.ownerId == authentication.principal.id")`** for single entity reads, or **`@PostFilter("filterObject.ownerId == authentication.principal.id")`** to filter returned collections automatically.
+    Use **`@PostAuthorize("returnObject.ownerId == authentication.principal.id")`**for single entity reads, or**`@PostFilter("filterObject.ownerId == authentication.principal.id")`** to filter returned collections automatically.
 - **Follow-Up Trap:** *"Why does `@EnableMethodSecurity` in Spring Security 6 supersede the deprecated `@EnableGlobalMethodSecurity`?"*
   - *Winning Answer:* "`@EnableMethodSecurity` defaults `useAuthorizationManager=true`, replacing the legacy `AccessDecisionManager` / `Voter` architecture with modern, lightweight `AuthorizationManager` beans. It also activates JSR-250 and `@Secured` support natively without verbose configuration."*
 
@@ -311,7 +312,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.security.service;
 
 import org.springframework.security.access.prepost.PostAuthorize;
@@ -353,7 +354,7 @@ public class AccountReportService {
 - **Sample Input & Output:**
   - **Input Invocation**: User `john_doe` invokes `getActiveAccounts()`.
   - **Console Output**:
-    ```text
+    ```text`
     2026-09-13 23:41:00.010 DEBUG [exec-4] o.s.s.a.i.AuthorizationManagerAfterMethodInterceptor: Applying @PostFilter on return collection of size 3.
     Filtered out 1 record belonging to jane_smith. Returned 2 records belonging to john_doe.
     ```
@@ -379,7 +380,7 @@ public class AccountReportService {
 - **Standout Technical Answer:**
   - `@PostFilter` loads the entire dataset into JVM memory and then removes unauthorized elements. On 100,000 records, this consumes massive heap memory and triggers high GC pressure.
   - **Database-Level Filtering via SpEL:**
-    ```java
+    ```java`
     public interface OrderRepository extends JpaRepository<Order, Long> {
         @Query("SELECT o FROM Order o WHERE o.tenantId = ?#{principal.tenantId}")
         List<Order> findAllForCurrentTenant();
@@ -411,9 +412,9 @@ public class AccountReportService {
     - Spring Security sees an incoming `OPTIONS` request with **no credentials**.
     - It enforces `.anyRequest().authenticated()` and immediately responds with **`403 Forbidden`**!
   - **The Production Fix:**
-    1. Configure `http.cors(cors -> cors.configurationSource(corsConfigurationSource()))`.
-    2. Spring Security automatically inserts a **`CorsFilter` at the very first position** of the filter chain (before any authentication filters).
-    3. The `CorsFilter` intercepts the `OPTIONS` request, verifies origin and allowed headers, and returns **HTTP 200 OK** with `Access-Control-Allow-Origin` without requiring authentication.
+    3. Configure `http.cors(cors -> cors.configurationSource(corsConfigurationSource()))`.
+    4. Spring Security automatically inserts a **`CorsFilter` at the very first position** of the filter chain (before any authentication filters).
+    5. The `CorsFilter` intercepts the `OPTIONS` request, verifies origin and allowed headers, and returns **HTTP 200 OK** with `Access-Control-Allow-Origin` without requiring authentication.
 - **Follow-Up Trap:** *"Why must `allowCredentials(true)` NEVER be paired with `allowedOrigins(\"*\")` in CORS configuration?"*
   - *Winning Answer:* "The W3C CORS standard strictly prohibits `Access-Control-Allow-Origin: *` when `Access-Control-Allow-Credentials: true`. If configured, browsers will immediately block the response to prevent malicious third-party websites from stealing authenticated session cookies or credentials. You must specify exact explicit origins: `setAllowedOrigins(List.of(\"https://app.company.com\"))`."*
 
@@ -426,7 +427,7 @@ public class AccountReportService {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.security.cors;
 
 import org.springframework.context.annotation.Bean;
@@ -443,7 +444,7 @@ public class ProductionCorsConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        
+
         // Strict explicit origin: NEVER use wildcard "*" with credentials enabled!
         config.setAllowedOrigins(List.of("https://app.enterprise.com", "https://admin.enterprise.com"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
@@ -461,7 +462,7 @@ public class ProductionCorsConfig {
 - **Sample Input & Output:**
   - **Input Preflight**: `OPTIONS /api/v1/payments` with header `Origin: https://app.enterprise.com`.
   - **Console Output**:
-    ```text
+    ```text`
     2026-09-13 23:44:02.100 DEBUG [exec-1] o.s.w.c.CorsFilter: Handling CORS preflight request for Origin [https://app.enterprise.com]
     2026-09-13 23:44:02.105 DEBUG [exec-1] o.s.w.c.CorsFilter: Preflight request matched. Returning HTTP 200 with Access-Control-Allow-Origin: https://app.enterprise.com
     Preflight completed without requiring authentication.
@@ -515,7 +516,7 @@ public class ProductionCorsConfig {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.security.oauth2;
 
 import com.nimbusds.jwt.SignedJWT;
@@ -586,7 +587,7 @@ public class MultiTenantOAuth2Config {
 - **Sample Input & Output:**
   - **Input Request**: Request with token from issuer `https://company.okta.com/oauth2/default`.
   - **Console Output**:
-    ```text
+    ```text`
     Discovered new tenant issuer: https://company.okta.com/oauth2/default. Caching JWKS provider.
     JWKS keys retrieved and cached. Token signature validated successfully against tenant certificate!
     ```
@@ -620,7 +621,7 @@ public class MultiTenantOAuth2Config {
 - **Incident Summary:** Under high load on Java 21, Customer B intermittently received HTTP responses containing sensitive financial accounts belonging to Customer A.
 - **Root Cause Forensics:**
   The service enabled Virtual Threads (`spring.threads.virtual.enabled=true`). A custom logging filter set a tenant context in a static `ThreadLocal<String>`:
-  ```java
+  ```java`
   public class TenantFilter extends OncePerRequestFilter {
       public static final ThreadLocal<String> TENANT = new ThreadLocal<>();
       @Override
@@ -640,17 +641,17 @@ public class MultiTenantOAuth2Config {
 
 ---
 
-### Q20: WAR ROOM RCA: Catastrophic 0-Day Vulnerability via Accidental `permitAll("/**")` on Actuator
+### Q20: WAR ROOM RCA: Catastrophic 0-Day Vulnerability via Accidental `permitAll("/**")` on Actuator**
 - **Incident Summary:** An external security researcher extracted plain-text database credentials and cloud secrets from `/actuator/env` without providing any authentication.
 - **Root Cause Forensics:**
   A developer attempted to allow unauthenticated access to the health check probe:
-  ```java
+  ```java`
   // ANTI-PATTERN: Wildcard matchers overriding sensitive actuator endpoints
   http.authorizeHttpRequests(auth -> auth
       .requestMatchers("/**").permitAll() // Intended for health, opened EVERYTHING!
   );
   ```
-  Spring Security evaluates authorization rules in strict top-to-bottom order. The wildcard `/**` matched all Actuator endpoints, exposing `/actuator/env` and `/actuator/heapdump`.
+  Spring Security evaluates authorization rules in strict top-to-bottom order. The wildcard `/**` matched all Actuator endpoints, exposing `/actuator/env` and `/actuator/heapdump`.**
 - **The Permanent Fix:**
   1. Restrict permitAll to specific endpoints only:
      `requestMatchers(EndpointRequest.to(HealthEndpoint.class)).permitAll()`
@@ -663,15 +664,15 @@ public class MultiTenantOAuth2Config {
 
 ## Production Diagnostic Matrix & Best Practices Reference
 
-| Security Goal | Anti-Pattern / Naive Approach | Tier-1 Production Standard | Mechanical Guarantee & Benefit |
-| :--- | :--- | :--- | :--- |
-| **Stateless API Auth** | Storing JWTs in browser `localStorage` | `HttpOnly; Secure; SameSite=Strict` cookies | Immunizes tokens against Cross-Site Scripting (XSS) |
-| **Filter Lifecycle** | `@Component` on custom security filters | Explicit registration in `SecurityFilterChain` | Eliminates duplicate filter execution in Servlet container |
-| **CORS Preflight** | Wildcard `*` paired with `allowCredentials(true)` | Explicit origin allow-list + `CorsFilter` at index 0 | Complies with W3C standards; eliminates preflight 403s |
-| **Method Security** | `@PreAuthorize` on returned collections | `@PostFilter` or database-level SpEL queries | Prevents accidental data exfiltration of unauthorized rows |
-| **Multi-Tenant OAuth2** | Hardcoded single issuer URI | `JwtIssuerAuthenticationManagerResolver` | Dynamically resolves and caches multi-tenant JWKS |
-| **Virtual Thread Safety** | Unmanaged `ThreadLocal` in custom filters | Java 21 `ScopedValue` or strict `try-finally clearContext()` | Prevents cross-tenant credential leakage across carrier threads |
-| **Actuator Hardening** | Wildcard `permitAll("/**")` | `EndpointRequest.to(HealthEndpoint.class).permitAll()` | Locks down sensitive environment variables and heap dumps |
+| Security Goal             | Anti-Pattern / Naive Approach                     | Tier-1 Production Standard                                   | Mechanical Guarantee & Benefit                                  | -   |
+| :------------------------ | :------------------------------------------------ | :----------------------------------------------------------- | :-------------------------------------------------------------- | --- |
+| **Stateless API Auth**    | Storing JWTs in browser `localStorage`            | `HttpOnly; Secure; SameSite=Strict` cookies                  | Immunizes tokens against Cross-Site Scripting (XSS)             | -   |
+| **Filter Lifecycle**      | `@Component` on custom security filters           | Explicit registration in `SecurityFilterChain`               | Eliminates duplicate filter execution in Servlet container      | -   |
+| **CORS Preflight**        | Wildcard `*` paired with `allowCredentials(true)` | Explicit origin allow-list + `CorsFilter` at index 0         | Complies with W3C standards; eliminates preflight 403s          | -   |
+| **Method Security**       | `@PreAuthorize` on returned collections           | `@PostFilter` or database-level SpEL queries                 | Prevents accidental data exfiltration of unauthorized rows      | -   |
+| **Multi-Tenant OAuth2**   | Hardcoded single issuer URI                       | `JwtIssuerAuthenticationManagerResolver`                     | Dynamically resolves and caches multi-tenant JWKS               | -   |
+| **Virtual Thread Safety** | Unmanaged `ThreadLocal` in custom filters         | Java 21 `ScopedValue` or strict `try-finally clearContext()` | Prevents cross-tenant credential leakage across carrier threads | -   |
+| **Actuator Hardening**| Wildcard `permitAll("/**")`                       | `EndpointRequest.to(HealthEndpoint.class).permitAll()`       | Locks down sensitive environment variables and heap dumps       |**  |
 
 ---
 

@@ -1,5 +1,5 @@
 # Kubernetes & Cloud-Native Container Orchestration Engineering Master Guide
-### Control Plane Internals, etcd Raft Consensus, Kubelet CRI/CNI/CSI, Pod Lifecycle, Controller Reconciliation Loops & Production Systems Architecture
+## Control Plane Internals, etcd Raft Consensus, Kubelet CRI/CNI/CSI, Pod Lifecycle, Controller Reconciliation Loops & Production Systems Architecture
 
 [🏠 Back to Home](README.md)
 
@@ -100,7 +100,7 @@ Kubernetes (K8s) is the **Air Traffic Control System** for modern distributed co
 
 ![Kubernetes Topology & Control Plane Architecture](../assets/images/devops/kubernetes_architecture_control_plane.jpg)
 
-Kubernetes is a distributed, event-driven state machine engineered to maintain an invariant: **Actual State == Desired State**. The system is strictly divided into a centralized, highly available **Control Plane (Master)** and a scalable pool of **Worker Nodes**. The following sections provide an exhaustive technical breakdown of every component, daemon, controller, and subsystem depicted in the blueprint.
+Kubernetes is a distributed, event-driven state machine engineered to maintain an invariant: **Actual State == Desired State**. The system is strictly divided into a centralized, highly available **Control Plane (Master)**and a scalable pool of**Worker Nodes**. The following sections provide an exhaustive technical breakdown of every component, daemon, controller, and subsystem depicted in the blueprint.
 
 ---
 
@@ -218,7 +218,7 @@ The `kube-apiserver` is the stateless front door of the control plane. It is the
 ### Component 9: Pod Anatomy & The Pause Container Mechanics
 Under the hood, a Kubernetes Pod is **not an OS process**; it is a **collaborative envelope of shared Linux kernel namespaces**:
 - **The Universal Anchor: `Pause Container` (`registry.k8s.io/pause`)**:
-  - When `kubelet` creates a Pod, it does **not** launch your application container first. It launches a specialized helper container called the **Pause container**.
+  - When `kubelet` creates a Pod, it does **not**launch your application container first. It launches a specialized helper container called the**Pause container**.
   - The Pause container is written in pure C (less than 100 lines of code) and executes the `pause(2)` system call, which puts the process to sleep indefinitely until a signal is received.
   - Its sole responsibility is to **create and anchor the Pod's Linux Network Namespace and IPC Namespace**.
 - **Namespace Sharing Mechanics**:
@@ -237,15 +237,15 @@ Under the hood, a Kubernetes Pod is **not an OS process**; it is a **collaborati
 
 ## 1.3 Architecture Taxonomy: Kubernetes vs Docker Swarm vs Nomad vs AWS ECS
 
-| Feature / Dimension | Kubernetes (K8s) | HashiCorp Nomad | Docker Swarm | AWS ECS |
-| :--- | :--- | :--- | :--- | :--- |
-| **Architectural Model** | Declarative Microservice Mesh | Declarative Single-Binary Engine | Native Docker Clustering | Cloud-Proprietary Control Plane |
-| **Control Plane Complexity**| **Very High** (etcd, apiserver, scheduler, controllers) | **Low** (Single Go binary with Raft) | **Very Low** (Built directly into dockerd) | **Zero** (Managed entirely by AWS) |
-| **Workload Types** | OCI Containers, Virtual Machines (KubeVirt) | Containers, Non-containerized Binaries, Java | OCI Containers strictly | AWS EC2 / Fargate Containers strictly |
-| **Consensus Engine** | External/Stacked `etcd` (Raft) | Native embedded Raft consensus | Native embedded Raft consensus | Proprietary AWS Cloud DB |
-| **Extensibility** | **Limitless** (CRDs, Custom Controllers, Webhooks) | Moderate (Task Driver plugins) | None (Fixed API surface) | None (Closed proprietary API) |
-| **Ecosystem & Community** | **Ubiquitous Industry Standard** (CNCF) | Moderate (HashiCorp Enterprise) | Stagnant / Legacy Maintenance | Massive (AWS Enterprise lock-in) |
-| **Networking Model** | Flat Pod IP-per-Pod (CNI: Calico, Cilium) | Port allocation / Consul Connect | Overlay VXLAN with Routing Mesh | AWS VPC ENI direct allocation |
+| Feature / Dimension          | Kubernetes (K8s)                                       | HashiCorp Nomad                              | Docker Swarm                              | AWS ECS                               |
+| :--------------------------- | :----------------------------------------------------- | :------------------------------------------- | :---------------------------------------- | :------------------------------------ |
+| **Architectural Model**      | Declarative Microservice Mesh                          | Declarative Single-Binary Engine             | Native Docker Clustering                  | Cloud-Proprietary Control Plane       |
+| **Control Plane Complexity**|**Very High**(etcd, apiserver, scheduler, controllers) | **Low**(Single Go binary with Raft)          | **Very Low**(Built directly into dockerd) | **Zero** (Managed entirely by AWS)    |
+| **Workload Types**           | OCI Containers, Virtual Machines (KubeVirt)            | Containers, Non-containerized Binaries, Java | OCI Containers strictly                   | AWS EC2 / Fargate Containers strictly |
+| **Consensus Engine**         | External/Stacked `etcd` (Raft)                         | Native embedded Raft consensus               | Native embedded Raft consensus            | Proprietary AWS Cloud DB              |
+| **Extensibility**|**Limitless** (CRDs, Custom Controllers, Webhooks)     | Moderate (Task Driver plugins)               | None (Fixed API surface)                  | None (Closed proprietary API)         |
+| **Ecosystem & Community**|**Ubiquitous Industry Standard** (CNCF)                | Moderate (HashiCorp Enterprise)              | Stagnant / Legacy Maintenance             | Massive (AWS Enterprise lock-in)      |
+| **Networking Model**         | Flat Pod IP-per-Pod (CNI: Calico, Cilium)              | Port allocation / Consul Connect             | Overlay VXLAN with Routing Mesh           | AWS VPC ENI direct allocation         |
 
 ---
 
@@ -254,7 +254,7 @@ Under the hood, a Kubernetes Pod is **not an OS process**; it is a **collaborati
 Let us deploy an enterprise-grade payment processing microservice. This single manifest encapsulates rolling update strategies, security contexts, probes, resource bounds, and Pod anti-affinity.
 
 ### Complete Production Manifest (`payment-deployment.yaml`)
-```yaml
+```yaml`
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -268,7 +268,7 @@ spec:
   # Desired scale
   replicas: 3
   revisionHistoryLimit: 5 # Retain only 5 ReplicaSets for rollback to save etcd space
-  
+
   # Zero-Downtime Rolling Update Strategy
   strategy:
     type: RollingUpdate
@@ -439,7 +439,7 @@ spec:
 ### 2. Confusing Liveness Probes with Readiness Probes
 * **Antipattern**: Pointing the Liveness probe to an endpoint that verifies external database connectivity.
 * **Why it fails**: If the corporate PostgreSQL database experiences a 10-second blip, the liveness probe fails across **all 50 pods simultaneously**. Kubernetes kills and restarts all 50 pods at the same instant, creating a massive self-inflicted boot storm that hammers the recovering database into permanent oblivion.
-* **Fix**: Liveness probes should test **internal process health strictly** (deadlocks, infinite loops). Readiness probes should test **dependency readiness** to accept network traffic.
+* **Fix**: Liveness probes should test **internal process health strictly**(deadlocks, infinite loops). Readiness probes should test**dependency readiness** to accept network traffic.
 
 ### 3. Using Mutable Tags (`:latest`) in Production
 * **Antipattern**: Setting `image: payment-api:latest`.
@@ -564,7 +564,7 @@ A comprehensive architectural catalog detailing Kubernetes' native workload cont
 - **DNS Name Length**: Container and pod names cannot exceed 63 characters (RFC 1123 DNS label standard).
 
 ### Production Code Blueprint: Production Pod with InitContainer & Logging Sidecar
-```yaml
+```yaml`
 apiVersion: v1
 kind: Pod
 metadata:
@@ -659,7 +659,7 @@ spec:
 - **Rollout Timeout**: If pods fail to become ready within `progressDeadlineSeconds` (default 600s), the deployment enters a `Progressing = False` state.
 
 ### Production Code Blueprint: Zero-Downtime High-Availability Deployment
-```yaml
+```yaml`
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -749,7 +749,7 @@ spec:
 - **VolumeClaimTemplates Immutability**: Storage size and class inside `volumeClaimTemplates` cannot be updated after creation without recreating the StatefulSet.
 
 ### Production Code Blueprint: High-Availability Clustered StatefulSet with Headless DNS
-```yaml
+```yaml`
 apiVersion: v1
 kind: Service
 metadata:
@@ -836,7 +836,7 @@ spec:
 - **Rolling Update Surge Limit**: `maxSurge` defaults to 0 and can be at most 1 or a percentage, as nodes cannot host duplicate hostPort/hostNetwork pods.
 
 ### Production Code Blueprint: Production Node Exporter DaemonSet with Tolerations
-```yaml
+```yaml`
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -913,7 +913,7 @@ spec:
 - **Missed CronJob Windows**: If `startingDeadlineSeconds` is unset and the cluster is unavailable during scheduled execution, CronJob will fail to run if >100 missed schedules accumulate.
 
 ### Production Code Blueprint: Resilient CronJob with Concurrency Forbidding
-```yaml
+```yaml`
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -978,7 +978,7 @@ spec:
 - **NodePort Range**: Restricted by default to ports `30000-32767`.
 
 ### Production Code Blueprint: Production Cloud LoadBalancer Service with Local Routing
-```yaml
+```yaml`
 apiVersion: v1
 kind: Service
 metadata:
@@ -1025,7 +1025,7 @@ spec:
 - **Single Namespace Ingress Constraint**: Standard Ingress can only route traffic to Services located within the exact same namespace.
 
 ### Production Code Blueprint: Gateway API HTTPRoute with Canary Traffic Splitting
-```yaml
+```yaml`
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -1082,7 +1082,7 @@ spec:
 - **Env Var Immutability**: Values injected via `env` or `envFrom` are fixed at container start; updating the ConfigMap requires restarting or rolling out the Deployment.
 
 ### Production Code Blueprint: ExternalSecret Fetching from AWS Secrets Manager
-```yaml
+```yaml`
 apiVersion: external-secrets.io/v1beta1
 kind: SecretStore
 metadata:
@@ -1144,7 +1144,7 @@ spec:
 - **Spot Instance Eviction Window**: AWS Spot instances provide a 2-minute termination notice; Karpenter handles node drain, but workloads must handle graceful SIGTERM termination.
 
 ### Production Code Blueprint: Production HPA with Scale-Down Stabilization Window
-```yaml
+```yaml`
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -1211,7 +1211,7 @@ spec:
 - **L4 Maximum**: Native Kubernetes NetworkPolicies cannot inspect HTTP paths or headers (requires Cilium CiliumNetworkPolicy or Istio Service Mesh).
 
 ### Production Code Blueprint: Zero-Trust Default-Deny with Selective Ingress & DNS Egress
-```yaml
+```yaml`
 # 1. Default-Deny all Ingress and Egress traffic in the production namespace
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -1436,13 +1436,14 @@ Why doesn't the Kubernetes API server collapse under load when thousands of cont
 
 ### 1. The Watch Mechanism vs Polling
 Kubernetes **never polls**. Polling (`GET /pods` every 5 seconds) would generate an $O(N)$ query storm that overwhelms network interfaces and database memory. Instead, clients establish a long-lived **HTTP Chunked Streaming Watch**:
-```http
+```http`
 GET /api/v1/pods?watch=true&resourceVersion=1084201 HTTP/1.1
 Host: kube-apiserver:6443
 Accept: application/json
 Transfer-Encoding: chunked
 ```
-When an event occurs, the API server streams a chunked JSON delta: `{"type": "ADDED|MODIFIED|DELETED", "object": {...}}`.
+| When an event occurs, the API server streams a chunked JSON delta: `{"type": "ADDED` | MODIFIED | DELETED", "object": {...}}`.` |
+| --- | --- | --- |
 
 ### 2. SharedInformer Architecture
 Inside controllers (like `kube-controller-manager` or custom operators), a **SharedInformer** maintains a local, in-memory cache of objects:
@@ -1588,7 +1589,7 @@ Even if application containers crash, loop, and restart 50 times, the **Pause co
 Deploy a production-grade 3-node PostgreSQL replication cluster. Replicas require deterministic DNS addressing, dynamic EBS storage volume provisioning, ordered startup, and dedicated PVCs that remain pinned to their replica index.
 
 ### Complete Production Manifest (`postgres-statefulset.yaml`)
-```yaml
+```yaml`
 apiVersion: v1
 kind: Service
 metadata:
@@ -1696,7 +1697,7 @@ A critical billing API cannot tolerate standard rolling updates where broken rel
 ```
 
 ### Production Implementation (`rollout-canary.yaml`)
-```yaml
+```yaml`
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:
@@ -1762,7 +1763,7 @@ spec:
 ### Problem Statement
 Isolate the `banking-production` namespace completely. Default-deny all ingress and egress traffic. Permit inbound HTTP traffic strictly from the Ingress Controller namespace, and permit outbound egress traffic strictly to the internal Core PostgreSQL database port 5432, completely blocking container data exfiltration to the public internet.
 
-```yaml
+```yaml`
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -1836,7 +1837,7 @@ spec:
 Cluster Autoscaler takes 4–7 minutes to scale EC2 node groups, often fails to bin-pack efficiently, and is constrained by rigid AWS AutoScaling Groups. Replace it with **Karpenter**, which bypasses ASGs, communicates directly with AWS EC2 Fleet APIs to provision optimal instance types (combining Spot and On-Demand) in under 45 seconds, while enforcing zonal high availability via Topology Spread Constraints.
 
 ### 1. Karpenter NodePool Definition (`nodepool.yaml`)
-```yaml
+```yaml`
 apiVersion: karpenter.sh/v1beta1
 kind: NodePool
 metadata:
@@ -1868,7 +1869,7 @@ spec:
 ```
 
 ### 2. Workload Topology Spread Constraints (`workload.yaml`)
-```yaml
+```yaml`
 spec:
   topologySpreadConstraints:
     # Spread pods evenly across physical AWS Availability Zones
@@ -1920,7 +1921,7 @@ Developers must never commit plain or base64-encoded secrets to Git, nor should 
 ```
 
 ### 1. SecretStore Configuration (`secretstore.yaml`)
-```yaml
+```yaml`
 apiVersion: external-secrets.io/v1beta1
 kind: SecretStore
 metadata:
@@ -1939,7 +1940,7 @@ spec:
 ```
 
 ### 2. ExternalSecret Synchronization Manifest (`externalsecret.yaml`)
-```yaml
+```yaml`
 apiVersion: external-secrets.io/v1beta1
 kind: ExternalSecret
 metadata:
@@ -1980,7 +1981,7 @@ Impact: Complete cluster state freeze. Existing pods running, but zero rollouts,
 ```
 
 ### Forensic Telemetry & etcd Cluster Health
-```bash
+```bash`
 $ etcdctl endpoint health --cluster -w table
 +-------------------------+--------+-------------+-------+
 |        ENDPOINT         | HEALTH |    TOOK     | ERROR |
@@ -2004,7 +2005,7 @@ E0915 14:10:02.120914 1 storage_etcd.go:38] etcdserver: request timed out, no le
 
 ### Emergency Mitigation (War-Room Recovery)
 Force a single-node quorum on the remaining surviving etcd node:
-```bash
+```bash`
 # 1. Stop etcd on the surviving node:
 systemctl stop etcd
 
@@ -2038,7 +2039,7 @@ Impact: 1,500 pods evicted; massive scheduling stampede saturating the remaining
 ```
 
 ### Forensic Node Events
-```bash
+```bash`
 $ kubectl describe node k8s-worker-104
 Events:
   Warning  NodeNotReady     5m   kubelet  Node k8s-worker-104 status is now: NodeNotReady
@@ -2055,7 +2056,7 @@ Events:
 7. The `node-lifecycle-controller` on the control plane saw `NodeNotReady` exceeding `pod-eviction-timeout` (5m) and systematically deleted all 1,500 pods from the node, flooding the cluster scheduler with a tsunami of unschedulable workloads.
 
 ### Emergency Mitigation (War-Room Fix)
-```bash
+```bash`
 # 1. Restart containerd and kubelet on affected nodes to release stuck locks:
 systemctl restart containerd
 systemctl restart kubelet
@@ -2085,7 +2086,7 @@ Latency: Tail latency (p99) spiked from 15ms to exactly 5,005ms!
 1. Microservices resolved external payment APIs (`api.stripe.com`) and internal services hundreds of times per second.
 2. The pods queried cluster CoreDNS running at `10.96.0.10` over UDP port 53.
 3. In Linux netfilter, DNS lookups issue `A` and `AAAA` queries simultaneously over the same UDP socket.
-4. As revealed in Track 3, when two UDP packets from the same socket traverse the Linux bridge simultaneously, the kernel encounters an internal lock contention race in `__nf_conntrack_confirm()`, silently dropping the second UDP packet.
+4. As revealed in Track 3, when two UDP packets from the same socket traverse the Linux bridge simultaneously, the kernel encounters an internal lock contention race in `__nf_conntrack_confirm()`, silently dropping the second UDP packet.__
 5. The application's glibc DNS resolver waited for its hardcoded timeout: **exactly 5,000 milliseconds**.
 
 ### Permanent Architectural Fix: Deploy `NodeLocal DNSCache`
@@ -2131,23 +2132,23 @@ Trigger: 100,000 requests/second dropped at cloud edge; connection resets report
 
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. The Ingress Nginx deployment had been configured with:
-   ```yaml
+   ```yaml`
    resources:
      requests:
        cpu: "2000m"
      limits:
        cpu: "2000m" # CFS Quota = 200,000us per 100ms period
    ```
-2. Ingress Nginx runs an event-driven worker process model spawning one worker per detected CPU core. On 32-core physical worker nodes, Nginx spawned **32 worker processes**.
-3. When a traffic burst arrived, all 32 worker processes woke up concurrently to accept incoming TCP handshakes.
-4. In just **6.25 milliseconds**, the 32 processes burned through the 200ms container quota ($32 \times 6.25\text{ms} = 200\text{ms}$).
-5. The Linux kernel CFS scheduler immediately throttled the Ingress Nginx container for the remaining **93.75 milliseconds** of the period.
-6. Inbound TCP SYN packets queued up in the socket listen backlog (`net.core.somaxconn = 128`), overflowed, and were dropped with TCP RST.
+1. Ingress Nginx runs an event-driven worker process model spawning one worker per detected CPU core. On 32-core physical worker nodes, Nginx spawned **32 worker processes**.
+2. When a traffic burst arrived, all 32 worker processes woke up concurrently to accept incoming TCP handshakes.
+3. In just **6.25 milliseconds**, the 32 processes burned through the 200ms container quota ($32 \times 6.25\text{ms} = 200\text{ms}$).
+4. The Linux kernel CFS scheduler immediately throttled the Ingress Nginx container for the remaining **93.75 milliseconds** of the period.
+5. Inbound TCP SYN packets queued up in the socket listen backlog (`net.core.somaxconn = 128`), overflowed, and were dropped with TCP RST.
 
 ### Permanent Architectural Fix
-1. **Remove CPU Limits on Latency-Sensitive Network Proxies**: Ingress controllers should have high CPU **Requests** (e.g., `requests.cpu: 4000m`), but **NO CPU limits** (`limits.cpu: null`), preventing CFS quota throttling while protecting resources via priority classes.
+1. **Remove CPU Limits on Latency-Sensitive Network Proxies**: Ingress controllers should have high CPU **Requests**(e.g., `requests.cpu: 4000m`), but**NO CPU limits** (`limits.cpu: null`), preventing CFS quota throttling while protecting resources via priority classes.
 2. **Tune Nginx Worker Processes**: Pin Nginx worker processes explicitly via ConfigMap:
-   ```yaml
+   ```yaml`
    data:
      worker-processes: "4" # Avoid spawning 32 workers on high-core hosts!
      max-worker-connections: "65536"
@@ -2190,7 +2191,7 @@ When a Deployment rolling update occurs:
 ### Permanent Architectural Fix: The `preStop` Sleep Hook
 Add a `preStop` lifecycle hook to delay container termination until network routing tables have been completely flushed:
 
-```yaml
+```yaml`
 spec:
   containers:
     - name: payment-api
@@ -2228,7 +2229,7 @@ spec:
 * **Standout Technical Answer**: In Kubernetes, `1000m` CPU limit equates to 100 milliseconds of runtime within a 100ms CFS period (`cpu.cfs_period_us = 100000`). If an application spawns 16 threads, all 16 threads execute concurrently across multiple physical CPU cores. In just 6.25ms of real wall-clock time, the container exhausts its 100ms quota ($16 \times 6.25\text{ms} = 100\text{ms}$). The Linux kernel throttles the container process for the remaining 93.75ms of the period, introducing massive 94ms latency spikes into HTTP requests even when aggregate CPU utilization appears low.
 * **Follow-Up Trap & Winning Answer**:
   * *Trap*: "What is the industry standard recommendation for CPU limits on latency-sensitive web services?"
-  * *Winning Answer*: Set high CPU **Requests** to ensure guaranteed scheduling reservations, but set **No CPU Limits** (or tune CFS period via `CustomCPUCFSQuotaPeriod`), relying on memory limits and Pod PriorityClasses to prevent noisy-neighbor host starvation.
+  * *Winning Answer*: Set high CPU **Requests**to ensure guaranteed scheduling reservations, but set**No CPU Limits** (or tune CFS period via `CustomCPUCFSQuotaPeriod`), relying on memory limits and Pod PriorityClasses to prevent noisy-neighbor host starvation.
 
 ---
 
@@ -2256,7 +2257,7 @@ spec:
 **Question**: What is the purpose of `imagePullSecrets`, and where can it be configured to avoid repeating it in every Deployment?
 * **Evaluator Criteria**: Private container registry authentication.
 * **Standout Technical Answer**: `imagePullSecrets` provides the cryptographic Docker registry credentials (stored as a `kubernetes.io/dockerconfigjson` Secret) required by Kubelet to authenticate against private image registries. To avoid defining it manually in every Deployment YAML, you can attach it directly to the **ServiceAccount** in that namespace:
-  ```bash
+  ```bash`
   kubectl patch serviceaccount default -p '{"imagePullSecrets": [{"name": "enterprise-registry-key"}]}'
   ```
   Every pod launched using that ServiceAccount automatically inherits the registry credentials.
@@ -2381,7 +2382,7 @@ spec:
 **Question**: You need to ensure that an application container starts only after a database migration container finishes successfully, and both run inside the same Pod. How do you implement this?
 * **Evaluator Criteria**: Pod initialization lifecycle and Init Containers.
 * **Standout Technical Answer**: Use an **Init Container**:
-  ```yaml
+  ```yaml`
   spec:
     initContainers:
       - name: db-migration
@@ -2447,7 +2448,7 @@ spec:
 * **Evaluator Criteria**: Linux kernel IPVS vs netfilter performance scaling.
 * **Standout Technical Answer**:
   - `iptables` stores rules in sequential chains. When evaluating a packet, the Linux kernel traverses the chains linearly ($O(N)$). At 10,000 services (50,000 rules), evaluating every packet consumes massive CPU cycles and delays packet forwarding.
-  - `IPVS` (IP Virtual Server) is an in-kernel L4 transport load balancer that stores service endpoints in **Hash Tables** (`ipset`). Packet lookup is **$O(1)$ constant time**, regardless of whether the cluster has 10 services or 100,000 services.
+  - `IPVS` (IP Virtual Server) is an in-kernel L4 transport load balancer that stores service endpoints in **Hash Tables**(`ipset`). Packet lookup is**$O(1)$ constant time**, regardless of whether the cluster has 10 services or 100,000 services.
 
 ---
 
@@ -2476,7 +2477,7 @@ spec:
 **Question**: How do you gracefully drain a worker node for kernel maintenance without dropping active customer traffic?
 * **Evaluator Criteria**: Cluster node operations and drain mechanics.
 * **Standout Technical Answer**: Run:
-  ```bash
+  ```bash`
   kubectl drain <node-name> \
     --ignore-daemonsets \
     --delete-emptydir-data \
@@ -2610,7 +2611,7 @@ spec:
 * **Evaluator Criteria**: eBPF bytecode mechanics, XDP, and socket-level data path optimization.
 * **Standout Technical Answer**:
   Traditional `kube-proxy` relies on netfilter and `iptables`. Packets traverse the full Linux kernel network stack: socket layers, TCP/IP stack, netfilter hooks, and routing tables.
-  - **Cilium eBPF Architecture**: Cilium attaches eBPF programs directly to the **socket layer (`sock_ops`)** and the **Traffic Control (tc) subsystem** of the Linux kernel.
+  - **Cilium eBPF Architecture**: Cilium attaches eBPF programs directly to the **socket layer (`sock_ops`)**and the**Traffic Control (tc) subsystem** of the Linux kernel.
   - When Container A writes to a TCP socket destined for Container B's ClusterIP, Cilium’s eBPF program intercepts the syscall at the socket level (`sock_ops`), translates the Service IP to the Pod IP in-kernel via an eBPF B-tree map, and **rewrites the socket buffer directly to Container B's socket receive queue (`sk_buff`)**.
   - Packets bypass netfilter, iptables, and virtual ethernet encapsulation entirely, delivering bare-metal host network performance.
 
@@ -2637,7 +2638,7 @@ spec:
   1. **Define CRD**: Create `CustomResourceDefinition` (e.g., `DatabaseCluster`) specifying desired replicas, storage, and engine version with OpenAPI v3 validation.
   2. **Controller Scaffolding (Kubebuilder)**: Generate controller code using `controller-runtime` in Go.
   3. **The Reconcile Loop**:
-     ```go
+     ```go`
      func (r *DatabaseClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
          // 1. Fetch live DatabaseCluster state from API server cache
          var cluster myv1.DatabaseCluster
@@ -2651,7 +2652,7 @@ spec:
          return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
      }
      ```
-  4. **RBAC & Leader Election**: Ensure manager pods run with leader election enabled to prevent split-brain operator execution.
+  1. **RBAC & Leader Election**: Ensure manager pods run with leader election enabled to prevent split-brain operator execution.
 
 ---
 
@@ -2660,7 +2661,7 @@ spec:
 * **Evaluator Criteria**: API server queue management, fair-queuing algorithms, and flow schemas.
 * **Standout Technical Answer**:
   Prior to APF, API server requests were governed by simple concurrency limits (`--max-requests-inflight`). During an incident, misbehaving pods spamming list calls could consume all concurrency slots, locking out administrators and Kubelet heartbeats.
-  - **APF Architecture**: Replaces global limits with **FlowSchemas** and **PriorityLevels**:
+  - **APF Architecture**: Replaces global limits with **FlowSchemas**and**PriorityLevels**:
     1. Requests are classified into priority bands: `system` (Kubelet, controllers), `workload-high` (HPA, Autoscaler), and `workload-low` (developers, monitoring).
     2. Within each band, APF uses a **Fair-Queuing (shuffle-sharding)** algorithm to assign requests to discrete queues.
     3. If a rogue monitoring script spams 10,000 requests/second, APF isolates its requests to its own throttled bucket, allowing system-critical traffic and administrative `kubectl` commands to pass with zero latency.

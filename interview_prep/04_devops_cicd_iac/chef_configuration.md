@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: Chef Client-Server Architecture & Ohai System Discovery
+## Scenario 1: Chef Client-Server Architecture & Ohai System Discovery
 **Interviewer Evaluation:** Assesses understanding of pull-based agent architecture, cryptographic authentication via RSA keys, and dynamic node profiling.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Chef operates as a pull-based, client-server configuration engine:
 1. **The Three Components**:
    - **Workstation**: Developer machine where cookbooks are authored, tested via Test Kitchen, and uploaded using **Knife**.
@@ -82,8 +82,8 @@ Recipe File:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What happens if you write a pure Ruby statement like `File.read('/tmp/generated_file.txt')` inside a recipe where `/tmp/generated_file.txt` is created by a preceding Chef `template` resource?"
-*Answer:* The run crashes with `Errno::ENOENT: No such file or directory`. Pure Ruby code executes immediately during the **Compile Phase**, whereas the Chef `template` resource does not create the file until the **Converge Phase**. *Fix*: Wrap the Ruby logic inside a `ruby_block` resource or delayed execution block so it evaluates during the Converge Phase.
+* Trap:* "What happens if you write a pure Ruby statement like `File.read('/tmp/generated_file.txt')` inside a recipe where `/tmp/generated_file.txt` is created by a preceding Chef `template` resource?"
+* Answer:* The run crashes with `Errno::ENOENT: No such file or directory`. Pure Ruby code executes immediately during the **Compile Phase**, whereas the Chef `template` resource does not create the file until the **Converge Phase**. *Fix*: Wrap the Ruby logic inside a `ruby_block` resource or delayed execution block so it evaluates during the Converge Phase.
 
 ---
 
@@ -91,14 +91,14 @@ Recipe File:
 
 ---
 
-### Scenario 3: Test Kitchen & InSpec Integration Testing
+## Scenario 3: Test Kitchen & InSpec Integration Testing
 **Interviewer Evaluation:** Evaluates testing cookbooks in isolated ephemeral containers/VMs before uploading to the production Chef Server.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 - **Test Kitchen**: An automation harness that boots temporary virtual environments (Docker, Vagrant, AWS EC2), converges Chef cookbooks, runs automated verification suites, and destroys the sandbox.
 - **InSpec (Compliance as Code)**: A human-readable testing language validating real system state:
 
-```ruby
+```ruby`
 # InSpec Test (test/integration/default/nginx_test.rb):
 describe package('nginx') do
   it { should be_installed }
@@ -121,14 +121,14 @@ end
 
 ---
 
-### Essential Knife Commands & Sizing
+## Essential Knife Commands & Sizing
 
-| Command | Purpose |
-| :--- | :--- |
-| `knife cookbook upload <name>` | Uploads cookbook to Chef Server |
-| `knife node list` | Displays all nodes registered with Chef Server |
-| `knife ssh "role:web" "chef-client"` | Triggers immediate client convergence via SSH |
-| `knife data bag show <bag> <item>` | Inspects encrypted or plaintext Data Bag contents |
+| Command                              | Purpose                                           |
+| :----------------------------------- | :------------------------------------------------ |
+| `knife cookbook upload <name>`       | Uploads cookbook to Chef Server                   |
+| `knife node list`                    | Displays all nodes registered with Chef Server    |
+| `knife ssh "role:web" "chef-client"` | Triggers immediate client convergence via SSH     |
+| `knife data bag show <bag> <item>`   | Inspects encrypted or plaintext Data Bag contents |
 
 ---
 

@@ -1,4 +1,5 @@
-[🏠 Back to Home](../README.md) | [🕸️ Istio Service Mesh](istio_service_mesh_master_guide.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐘 Apache & LAMP](apache_httpd_lamp_master_guide.md) | [🐱 Apache Tomcat](apache_tomcat_master_guide.md)
+| [🏠 Back to Home](../README.md) | [🕸️ Istio Service Mesh](istio_service_mesh_master_guide.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐘 Apache & LAMP](apache_httpd_lamp_master_guide.md) | [🐱 Apache Tomcat](apache_tomcat_master_guide.md) |
+| ------------------------------- | ------------------------------------------------------------ | ---------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------- |
 
 # 🌐 Envoy Proxy Cloud-Native L4/L7 Systems & xDS Architecture: Dual-Track Engineering Master Guide
 
@@ -8,31 +9,31 @@ A battle-tested, zero-fluff, dual-track engineering master guide for architectin
 
 # MODULE 0: THE COMPLETE JARGON-BUSTING GLOSSARY
 
-| Term / Acronym | The Simple Plain-English Meaning | The Everyday Mental Model (Analogy) | Low-Level Technical Definition | What Breaks If You Get This Wrong? |
-|---|---|---|---|---|
-| **ADS (Aggregated Discovery Service)** | A unified gRPC stream that delivers all xDS configuration types in strict dependency order. | An air traffic controller who coordinates runway assignments, taxi routes, and boarding gates over a single secure radio channel. | A specialized xDS variant where LDS, RDS, CDS, and EDS are multiplexed over a single bidirectional gRPC connection. Enforces atomic ordering: CDS $\to$ EDS $\to$ LDS $\to$ RDS. | Delivering routes before clusters triggers route compilation errors and immediate HTTP 503 routing drops. |
-| **Backpressure** | Flow-control signaling that prevents upstream client traffic from overwhelming slow downstream backend servers. | A bouncer holding the nightclub entrance line when the dance floor reaches maximum capacity. | Flow-regulation mechanism where downstream buffer saturation triggers TCP receive window contraction on upstream client sockets. | Without backpressure, pending request queues overflow, exhausting Envoy process memory and triggering container `OOMKilled`. |
-| **CDS (Cluster Discovery Service)** | The dynamic API that updates the list of upstream backend clusters and their load balancing policies. | A flight board at an airport terminal that updates the list of active airlines and flight destinations. | xDS gRPC/REST discovery service delivering `Cluster` resources. Defines upstream service definitions, circuit breaker thresholds, health checks, and load balancing algorithms. | Misconfiguring CDS cluster names causes route matching failures, rejecting incoming requests with `NR` (No Route) flags. |
-| **Circuit Breaking** | An automated protection mechanism that fast-fails incoming requests when an upstream service becomes degraded. | An electrical fuse in a home circuit breaker box that trips when current surges, preventing a house fire. | Network-level concurrency throttle enforcing limits on `max_connections`, `max_pending_requests`, `max_requests`, and `max_retries` per cluster. | Missing circuit breakers allows slow backends to consume all proxy connection slots, causing cluster-wide cascading collapse. |
-| **Cluster** | A logical group of upstream network servers that provide the same business service (e.g. `payment-service`). | A fleet of identical delivery vans owned by a delivery company that can all deliver the same package. | Upstream service definition in Envoy containing load balancing configuration, connection pools, health check parameters, and endpoint lists. | Setting connect timeouts too high causes connection pool exhaustion during network partitions. |
-| **EDS (Endpoint Discovery Service)** | The dynamic API that streams real-time IP:Port pairs of backend container instances as they scale. | A GPS navigation app updating the real-time physical locations of active taxi drivers in your neighborhood. | xDS discovery service delivering `ClusterLoadAssignment` resources. Dynamically updates the healthy host pool without reloading the proxy binary or dropping connections. | Operating EDS in State-of-the-World (SotW) mode in massive Kubernetes clusters causes extreme memory churn during pod scaling. |
-| **Endpoint** | A physical network instance (IP address and port) belonging to an upstream cluster. | The exact street address and door number of an individual delivery depot. | Concrete upstream network target (`socket_address`) within a cluster. Tracked by Envoy's active health checker and passive outlier detector. | Leaving stale endpoints in routing tables routes traffic to dead pods, spiking client 503 errors. |
-| **Filter Chain** | An ordered pipeline of L4/L7 processing modules applied to incoming network bytes. | An airport security checkpoint where passengers pass through ticket verification, metal detectors, and bag scanners in sequence. | Ordered sequence of network and HTTP filters (e.g. TLS inspector, RBAC, JWT auth, Rate Limiter, Router Filter) that inspect and mutate network streams. | Incorrect filter ordering (e.g. placing the router filter before the auth filter) bypasses security inspections completely. |
-| **HCM (HTTP Connection Manager)** | The core network filter in Envoy that parses raw TCP byte streams into HTTP/1.1, HTTP/2, and HTTP/3 streams. | A universal language translator who listens to radio noise and translates it into clear English sentences. | The primary L7 network filter (`envoy.filters.network.http_connection_manager`). Manages codec negotiation, HTTP routing, access logging, and tracing propagation. | Misconfiguring HTTP/2 stream concurrency limits allows malicious clients to perform Rapid Reset DDoS attacks. |
-| **Hot Restart** | Upgrading the Envoy proxy binary or configuration with zero dropped TCP packets and zero downtime. | Changing the tires on a race car while it is cruising down the highway at 100 MPH without stopping. | Zero-downtime process swap using shared memory segments and Unix Domain Sockets. The old process passes active listening socket file descriptors to the new process via `sendmsg()`. | Corrupting the shared memory epoch ID prevents socket descriptor hand-off, forcing a hard restart that drops all in-flight connections. |
-| **LDS (Listener Discovery Service)** | The dynamic API that streams open network ports and listener configurations to Envoy. | A building superintendent dynamically unlocking new entrance doors and assigning security guards to them. | xDS discovery service delivering `Listener` resources. Controls which network ports Envoy binds to, along with their associated filter chains. | Pushing invalid LDS configurations causes Envoy to NACK the update, leaving listeners frozen on stale versions. |
-| **Listener** | A named network location (IP and port) that binds to a socket and accepts inbound client connections. | The physical front entrance doors of a bank branch where customers enter off the street. | Envoy primitive binding to network interfaces (`0.0.0.0:443`). Uses `SO_REUSEPORT` across worker threads to distribute incoming TCP handshakes evenly. | Sizing listener backlog queues too small causes TCP SYN drops during sudden traffic spikes. |
-| **Maglev** | A high-performance consistent hashing algorithm developed by Google for ultra-fast lookup with minimal disruption. | A fair lottery wheel where prize numbers are fixed across 65,537 slots, ensuring minimal shift when new contestants join. | Consistent hashing algorithm based on prime-table permutations (default $M = 65,537$). Provides faster lookup than Ring Hash and guarantees minimal key remapping during host churn. | Configuring Maglev table size to a non-prime number causes hash clustering and severe host load imbalance. |
-| **Outlier Detection** | Passive health checking that monitors real production traffic and ejects failing backend servers dynamically. | A restaurant manager who immediately sends a waiter home if 3 consecutive customers complain about their service. | In-line health checking monitoring live responses. Ejects an endpoint from the load balancing pool if it returns consecutive 5xx errors or breaches local latency bounds. | Setting `max_ejection_percent` to 100% allows a transient network blip to eject the entire backend cluster, causing a total outage. |
-| **RDS (Route Discovery Service)** | The dynamic API that streams HTTP URL path matching rules and header routing tables. | A road sign directory that dynamically changes directional arrows based on real-time traffic conditions. | xDS discovery service delivering `RouteConfiguration` resources. Maps incoming HTTP requests by URI prefix, regex, or headers to specific upstream clusters. | Route conflicts with broad wildcard prefixes (`prefix: "/"`) can swallow specialized API routes placed lower in the configuration. |
-| **Ring Hash** | Consistent hashing algorithm mapping requests to a 360-degree hash ring based on request headers. | A circular pie cut into hundreds of slices where each slice belongs to a specific cache server. | Ketama-based consistent hashing algorithm. Maps upstream endpoints to points on a circular ring using Murmur3 or MD5 hashing. Ensures request stickiness for stateful backends. | Using Ring Hash with too few virtual nodes per host ($<1024$) leads to severe load skew across cache pods. |
-| **Route** | An individual rule matching incoming request attributes (path, headers, query params) to a destination cluster. | A highway interchange ramp directing traffic heading toward "Downtown" onto Highway 101. | Routing rule inside a VirtualHost matching requests via `prefix`, `path`, or `regex` and applying timeout, retry, and prefix-rewrite policies. | Forgetting to set a per-try timeout on retries causes retries to stack up, inducing a thundering herd on recovering backends. |
-| **SDS (Secret Discovery Service)** | The dynamic API that pushes TLS certificates and private keys to Envoy without process restarts. | A security courier delivering fresh combination codes to a bank vault door every morning before opening. | xDS discovery service delivering `Secret` resources. Dynamically reloads TLS server certificates, private keys, and validation contexts without dropping active connections. | Pushing expired or mismatched TLS certificate pairs causes Envoy to reject connections with fatal TLS handshake errors. |
-| **`SO_REUSEPORT`** | Linux kernel socket option allowing multiple independent worker threads to bind to the exact same port. | Installing 8 identical revolving doors at a stadium entrance so 8 ticket collectors can admit fans simultaneously. | Linux kernel socket flag allowing multiple sockets to bind to the exact same IP and port. The Linux kernel load-balances incoming TCP SYN packets evenly across worker threads. | Omitting `SO_REUSEPORT` forces all worker threads to contend on a single socket accept lock, spiking latency under high concurrency. |
-| **Thread-per-Core** | Concurrency architecture where each worker thread is dedicated to a CPU core and runs a non-blocking event loop. | Giving each chef their own independent kitchen station with zero sharing of knives or pans. | Envoy threading model. Envoy spawns 1 worker thread per hardware CPU core. Connections are handled from start to finish on a single thread with zero cross-thread locking. | Pinning heavy compute or blocking system calls inside an Envoy filter freezes the entire CPU core's event loop. |
-| **Upstream Overflow (`UO`)** | Envoy response flag indicating an incoming request was rejected because circuit breaker limits were breached. | A bouncer telling a guest at the door: "Sorry, the VIP lounge waiting line is already 100 people long; try again later." | Response flag emitted in Envoy access logs when a request is rejected with `HTTP 503` due to `max_pending_requests` overflow. | Indicates severe downstream service degradation or severely under-provisioned circuit breaker thresholds. |
-| **VirtualHost** | Logical grouping of routes under a specific domain name or wildcards (e.g. `api.enterprise.com`). | An office building directory assigning Suite 400 to Legal and Suite 500 to Engineering. | Virtual host configuration inside an HTTP Connection Manager matching incoming `Host` / `:authority` headers. | Wildcard domain collisions can cause requests meant for private internal APIs to match public gateway routes. |
-| **xDS** | The collective suite of dynamic gRPC discovery APIs used to configure Envoy over the network. | A central dispatch radio tower continuously broadcasting flight maps and gate changes to all planes in the air. | The universal dynamic control plane protocol (LDS, RDS, CDS, EDS, SDS) standardized by the CNCF and used by Istio, Consul, and Cilium. | Bugs in custom control plane xDS servers can broadcast malformed configurations, crashing sidecars across the entire mesh. |
+| Term / Acronym                         | The Simple Plain-English Meaning                                                                                   | The Everyday Mental Model (Analogy)                                                                                               | Low-Level Technical Definition                                                                                                                                                       | What Breaks If You Get This Wrong?                                                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **ADS (Aggregated Discovery Service)** | A unified gRPC stream that delivers all xDS configuration types in strict dependency order.                        | An air traffic controller who coordinates runway assignments, taxi routes, and boarding gates over a single secure radio channel. | A specialized xDS variant where LDS, RDS, CDS, and EDS are multiplexed over a single bidirectional gRPC connection. Enforces atomic ordering: CDS $\to$ EDS $\to$ LDS $\to$ RDS.     | Delivering routes before clusters triggers route compilation errors and immediate HTTP 503 routing drops.                               |
+| **Backpressure**                       | Flow-control signaling that prevents upstream client traffic from overwhelming slow downstream backend servers.    | A bouncer holding the nightclub entrance line when the dance floor reaches maximum capacity.                                      | Flow-regulation mechanism where downstream buffer saturation triggers TCP receive window contraction on upstream client sockets.                                                     | Without backpressure, pending request queues overflow, exhausting Envoy process memory and triggering container `OOMKilled`.            |
+| **CDS (Cluster Discovery Service)**    | The dynamic API that updates the list of upstream backend clusters and their load balancing policies.              | A flight board at an airport terminal that updates the list of active airlines and flight destinations.                           | xDS gRPC/REST discovery service delivering `Cluster` resources. Defines upstream service definitions, circuit breaker thresholds, health checks, and load balancing algorithms.      | Misconfiguring CDS cluster names causes route matching failures, rejecting incoming requests with `NR` (No Route) flags.                |
+| **Circuit Breaking**                   | An automated protection mechanism that fast-fails incoming requests when an upstream service becomes degraded.     | An electrical fuse in a home circuit breaker box that trips when current surges, preventing a house fire.                         | Network-level concurrency throttle enforcing limits on `max_connections`, `max_pending_requests`, `max_requests`, and `max_retries` per cluster.                                     | Missing circuit breakers allows slow backends to consume all proxy connection slots, causing cluster-wide cascading collapse.           |
+| **Cluster**                            | A logical group of upstream network servers that provide the same business service (e.g. `payment-service`).       | A fleet of identical delivery vans owned by a delivery company that can all deliver the same package.                             | Upstream service definition in Envoy containing load balancing configuration, connection pools, health check parameters, and endpoint lists.                                         | Setting connect timeouts too high causes connection pool exhaustion during network partitions.                                          |
+| **EDS (Endpoint Discovery Service)**   | The dynamic API that streams real-time IP:Port pairs of backend container instances as they scale.                 | A GPS navigation app updating the real-time physical locations of active taxi drivers in your neighborhood.                       | xDS discovery service delivering `ClusterLoadAssignment` resources. Dynamically updates the healthy host pool without reloading the proxy binary or dropping connections.            | Operating EDS in State-of-the-World (SotW) mode in massive Kubernetes clusters causes extreme memory churn during pod scaling.          |
+| **Endpoint**                           | A physical network instance (IP address and port) belonging to an upstream cluster.                                | The exact street address and door number of an individual delivery depot.                                                         | Concrete upstream network target (`socket_address`) within a cluster. Tracked by Envoy's active health checker and passive outlier detector.                                         | Leaving stale endpoints in routing tables routes traffic to dead pods, spiking client 503 errors.                                       |
+| **Filter Chain**                       | An ordered pipeline of L4/L7 processing modules applied to incoming network bytes.                                 | An airport security checkpoint where passengers pass through ticket verification, metal detectors, and bag scanners in sequence.  | Ordered sequence of network and HTTP filters (e.g. TLS inspector, RBAC, JWT auth, Rate Limiter, Router Filter) that inspect and mutate network streams.                              | Incorrect filter ordering (e.g. placing the router filter before the auth filter) bypasses security inspections completely.             |
+| **HCM (HTTP Connection Manager)**      | The core network filter in Envoy that parses raw TCP byte streams into HTTP/1.1, HTTP/2, and HTTP/3 streams.       | A universal language translator who listens to radio noise and translates it into clear English sentences.                        | The primary L7 network filter (`envoy.filters.network.http_connection_manager`). Manages codec negotiation, HTTP routing, access logging, and tracing propagation.                   | Misconfiguring HTTP/2 stream concurrency limits allows malicious clients to perform Rapid Reset DDoS attacks.                           |
+| **Hot Restart**                        | Upgrading the Envoy proxy binary or configuration with zero dropped TCP packets and zero downtime.                 | Changing the tires on a race car while it is cruising down the highway at 100 MPH without stopping.                               | Zero-downtime process swap using shared memory segments and Unix Domain Sockets. The old process passes active listening socket file descriptors to the new process via `sendmsg()`. | Corrupting the shared memory epoch ID prevents socket descriptor hand-off, forcing a hard restart that drops all in-flight connections. |
+| **LDS (Listener Discovery Service)**   | The dynamic API that streams open network ports and listener configurations to Envoy.                              | A building superintendent dynamically unlocking new entrance doors and assigning security guards to them.                         | xDS discovery service delivering `Listener` resources. Controls which network ports Envoy binds to, along with their associated filter chains.                                       | Pushing invalid LDS configurations causes Envoy to NACK the update, leaving listeners frozen on stale versions.                         |
+| **Listener**                           | A named network location (IP and port) that binds to a socket and accepts inbound client connections.              | The physical front entrance doors of a bank branch where customers enter off the street.                                          | Envoy primitive binding to network interfaces (`0.0.0.0:443`). Uses `SO_REUSEPORT` across worker threads to distribute incoming TCP handshakes evenly.                               | Sizing listener backlog queues too small causes TCP SYN drops during sudden traffic spikes.                                             |
+| **Maglev**                             | A high-performance consistent hashing algorithm developed by Google for ultra-fast lookup with minimal disruption. | A fair lottery wheel where prize numbers are fixed across 65,537 slots, ensuring minimal shift when new contestants join.         | Consistent hashing algorithm based on prime-table permutations (default $M = 65,537$). Provides faster lookup than Ring Hash and guarantees minimal key remapping during host churn. | Configuring Maglev table size to a non-prime number causes hash clustering and severe host load imbalance.                              |
+| **Outlier Detection**                  | Passive health checking that monitors real production traffic and ejects failing backend servers dynamically.      | A restaurant manager who immediately sends a waiter home if 3 consecutive customers complain about their service.                 | In-line health checking monitoring live responses. Ejects an endpoint from the load balancing pool if it returns consecutive 5xx errors or breaches local latency bounds.            | Setting `max_ejection_percent` to 100% allows a transient network blip to eject the entire backend cluster, causing a total outage.     |
+| **RDS (Route Discovery Service)**      | The dynamic API that streams HTTP URL path matching rules and header routing tables.                               | A road sign directory that dynamically changes directional arrows based on real-time traffic conditions.                          | xDS discovery service delivering `RouteConfiguration` resources. Maps incoming HTTP requests by URI prefix, regex, or headers to specific upstream clusters.                         | Route conflicts with broad wildcard prefixes (`prefix: "/"`) can swallow specialized API routes placed lower in the configuration.      |
+| **Ring Hash**                          | Consistent hashing algorithm mapping requests to a 360-degree hash ring based on request headers.                  | A circular pie cut into hundreds of slices where each slice belongs to a specific cache server.                                   | Ketama-based consistent hashing algorithm. Maps upstream endpoints to points on a circular ring using Murmur3 or MD5 hashing. Ensures request stickiness for stateful backends.      | Using Ring Hash with too few virtual nodes per host ($<1024$) leads to severe load skew across cache pods.                              |
+| **Route**                              | An individual rule matching incoming request attributes (path, headers, query params) to a destination cluster.    | A highway interchange ramp directing traffic heading toward "Downtown" onto Highway 101.                                          | Routing rule inside a VirtualHost matching requests via `prefix`, `path`, or `regex` and applying timeout, retry, and prefix-rewrite policies.                                       | Forgetting to set a per-try timeout on retries causes retries to stack up, inducing a thundering herd on recovering backends.           |
+| **SDS (Secret Discovery Service)**     | The dynamic API that pushes TLS certificates and private keys to Envoy without process restarts.                   | A security courier delivering fresh combination codes to a bank vault door every morning before opening.                          | xDS discovery service delivering `Secret` resources. Dynamically reloads TLS server certificates, private keys, and validation contexts without dropping active connections.         | Pushing expired or mismatched TLS certificate pairs causes Envoy to reject connections with fatal TLS handshake errors.                 |
+| **`SO_REUSEPORT`**                     | Linux kernel socket option allowing multiple independent worker threads to bind to the exact same port.            | Installing 8 identical revolving doors at a stadium entrance so 8 ticket collectors can admit fans simultaneously.                | Linux kernel socket flag allowing multiple sockets to bind to the exact same IP and port. The Linux kernel load-balances incoming TCP SYN packets evenly across worker threads.      | Omitting `SO_REUSEPORT` forces all worker threads to contend on a single socket accept lock, spiking latency under high concurrency.    |
+| **Thread-per-Core**                    | Concurrency architecture where each worker thread is dedicated to a CPU core and runs a non-blocking event loop.   | Giving each chef their own independent kitchen station with zero sharing of knives or pans.                                       | Envoy threading model. Envoy spawns 1 worker thread per hardware CPU core. Connections are handled from start to finish on a single thread with zero cross-thread locking.           | Pinning heavy compute or blocking system calls inside an Envoy filter freezes the entire CPU core's event loop.                         |
+| **Upstream Overflow (`UO`)**           | Envoy response flag indicating an incoming request was rejected because circuit breaker limits were breached.      | A bouncer telling a guest at the door: "Sorry, the VIP lounge waiting line is already 100 people long; try again later."          | Response flag emitted in Envoy access logs when a request is rejected with `HTTP 503` due to `max_pending_requests` overflow.                                                        | Indicates severe downstream service degradation or severely under-provisioned circuit breaker thresholds.                               |
+| **VirtualHost**                        | Logical grouping of routes under a specific domain name or wildcards (e.g. `api.enterprise.com`).                  | An office building directory assigning Suite 400 to Legal and Suite 500 to Engineering.                                           | Virtual host configuration inside an HTTP Connection Manager matching incoming `Host` / `:authority` headers.                                                                        | Wildcard domain collisions can cause requests meant for private internal APIs to match public gateway routes.                           |
+| **xDS**                                | The collective suite of dynamic gRPC discovery APIs used to configure Envoy over the network.                      | A central dispatch radio tower continuously broadcasting flight maps and gate changes to all planes in the air.                   | The universal dynamic control plane protocol (LDS, RDS, CDS, EDS, SDS) standardized by the CNCF and used by Istio, Consul, and Cilium.                                               | Bugs in custom control plane xDS servers can broadcast malformed configurations, crashing sidecars across the entire mesh.              |
 
 ---
 
@@ -170,15 +171,15 @@ PROXY CONCURRENCY ARCHITECTURAL COMPARISON:
 
 ### Paradigms Master Matrix
 
-| Feature / Dimension | Envoy Proxy | NGINX (Open Source) | HAProxy | Traefik |
-|---|---|---|---|---|
-| **Architecture** | Single process, Thread-per-Core | Multi-process, Worker-per-Core | Single process, Event-driven | Go Goroutines, Event-driven |
-| **Dynamic Configuration** | Native gRPC Streaming (xDS) | ❌ Text file reload (`nginx -s reload`)| Runtime socket API (Limited) | File / Kubernetes Ingress / Consul |
-| **Hot Restart Downtime** | ZERO (Shared-memory socket passing)| Near-zero (Process drain, CPU spike)| Near-zero (Socket transfer) | Process restart / Go runtime drain |
-| **Observability Profile** | Best-in-class (Prometheus, OTel, W3C)| Access logs, coarse metrics | Rich stats page, statsd | Prometheus, OpenTelemetry |
-| **L7 Protocols** | HTTP/1.1, HTTP/2, HTTP/3, gRPC | HTTP/1.1, HTTP/2, gRPC (Limited)| HTTP/1.1, HTTP/2 | HTTP/1.1, HTTP/2, HTTP/3 |
-| **Outlier Detection** | Passive inline health checking | ❌ (Commercial NGINX Plus only) | Health check probes | Health check probes |
-| **Wasm Extensions** | Native WebAssembly (V8 / Wasmtime) | ❌ C Modules only | ❌ Lua only | Yaegi Go plugin interpreter |
+| Feature / Dimension       | Envoy Proxy                           | NGINX (Open Source)                    | HAProxy                      | Traefik                            |
+| ------------------------- | ------------------------------------- | -------------------------------------- | ---------------------------- | ---------------------------------- |
+| **Architecture**          | Single process, Thread-per-Core       | Multi-process, Worker-per-Core         | Single process, Event-driven | Go Goroutines, Event-driven        |
+| **Dynamic Configuration** | Native gRPC Streaming (xDS)           | ❌ Text file reload (`nginx -s reload`) | Runtime socket API (Limited) | File / Kubernetes Ingress / Consul |
+| **Hot Restart Downtime**  | ZERO (Shared-memory socket passing)   | Near-zero (Process drain, CPU spike)   | Near-zero (Socket transfer)  | Process restart / Go runtime drain |
+| **Observability Profile** | Best-in-class (Prometheus, OTel, W3C) | Access logs, coarse metrics            | Rich stats page, statsd      | Prometheus, OpenTelemetry          |
+| **L7 Protocols**          | HTTP/1.1, HTTP/2, HTTP/3, gRPC        | HTTP/1.1, HTTP/2, gRPC (Limited)       | HTTP/1.1, HTTP/2             | HTTP/1.1, HTTP/2, HTTP/3           |
+| **Outlier Detection**     | Passive inline health checking        | ❌ (Commercial NGINX Plus only)         | Health check probes          | Health check probes                |
+| **Wasm Extensions**       | Native WebAssembly (V8 / Wasmtime)    | ❌ C Modules only                       | ❌ Lua only                   | Yaegi Go plugin interpreter        |
 
 ---
 
@@ -186,7 +187,7 @@ PROXY CONCURRENCY ARCHITECTURAL COMPARISON:
 
 ### Step 1: Standalone Hardened Configuration (`envoy.yaml`)
 Create `/etc/envoy/envoy.yaml`:
-```yaml
+```yaml`
 # ==============================================================================
 # Production Standalone Envoy L4/L7 Edge Proxy with Circuit Breaking & Metrics
 # ==============================================================================
@@ -210,7 +211,7 @@ static_resources:
           "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
           stat_prefix: edge_http
           codec_type: AUTO
-          
+
           # Structured JSON Access Logging
           access_log:
           - name: envoy.access_loggers.file
@@ -288,7 +289,7 @@ static_resources:
 ```
 
 ### Step 2: Terminal Commands to Run
-```bash
+```bash`
 # 1. Create a log directory
 mkdir -p /tmp/envoy-logs
 
@@ -306,7 +307,7 @@ curl -i http://localhost:10000/api/v1/get
 
 ### Step 3: Verification Step
 Inspect the response headers:
-```text
+```text`
 HTTP/1.1 200 OK
 date: Tue, 08 Sep 2026 07:15:00 GMT
 content-type: application/json
@@ -314,11 +315,11 @@ server: envoy
 x-envoy-upstream-service-time: 42
 ```
 Query the internal Admin interface on port 9901 to inspect active connection pools and circuit breakers:
-```bash
+```bash`
 curl http://localhost:9901/clusters | grep microservice_cluster
 ```
 Output confirms endpoint health and active TCP connections:
-```text
+```text`
 microservice_cluster::httpbin.org:80::health_flags::healthy
 microservice_cluster::httpbin.org:80::cx_active::1
 microservice_cluster::httpbin.org:80::rq_total::1
@@ -347,7 +348,7 @@ ENVOY OUTLIER DETECTION & EJECTION STATE MACHINE:
 
 ### Failure State 1: Upstream Overflow (`UO`) Circuit Breaker Cascade
 - **The Trigger:** An upstream backend experiences a momentary latency spike from 50ms to 500ms.
-- **Under-the-Hood Mechanics:** New requests arrive at normal speed. Because backend processing slowed down, all 1,000 connection slots are occupied. Incoming requests accumulate in the `max_pending_requests` queue. When the queue reaches 100, Envoy immediately drops subsequent requests, returning **`HTTP 503 Service Unavailable`** with response flag **`UO` (Upstream Overflow)**.
+- **Under-the-Hood Mechanics:**New requests arrive at normal speed. Because backend processing slowed down, all 1,000 connection slots are occupied. Incoming requests accumulate in the `max_pending_requests` queue. When the queue reaches 100, Envoy immediately drops subsequent requests, returning**`HTTP 503 Service Unavailable`**with response flag**`UO` (Upstream Overflow)**.
 - **Why It Saves Production:** Without this circuit breaker, pending requests would queue infinitely in Envoy's heap memory. Envoy would exhaust RAM, crash with `OOMKilled`, and take down all other microservice routes!
 
 ### Failure State 2: Strict DNS Socket Black Hole
@@ -369,7 +370,7 @@ ENVOY OUTLIER DETECTION & EJECTION STATE MACHINE:
 
 ### Mistake 2: Exposing the Envoy Admin Interface (`9901`) to the Public Internet
 - **The Anti-Pattern:**
-  ```yaml
+  ```yaml`
   admin:
     address:
       socket_address:
@@ -460,14 +461,14 @@ PROXY & REVERSE PROXY ARCHITECTURAL ARCHETYPES:
 
 ## 3. Master Comparison Matrix
 
-| Dimension | Envoy Proxy | NGINX | HAProxy | Traefik |
-|---|---|---|---|---|
-| **Peak Throughput** | $>150,000$ RPS per core | $>160,000$ RPS per core | $>180,000$ RPS per core | $80,000 - 100,000$ RPS |
-| **Dynamic Configuration** | Complete (xDS via gRPC) | ❌ Text files only | Runtime API (Limited) | Dynamic (K8s, Consul) |
-| **Hot Restart Downtime** | ZERO (Shared-memory passing) | Near-zero (Process reload) | Near-zero (Socket transfer) | Process restart |
-| **HTTP/3 (QUIC) Support**| Native | Native (v1.25+) | Experimental | Native |
-| **Wasm Plugin Support** | Native (V8 / Wasmtime) | ❌ No | ❌ No | ❌ No (Yaegi Go only) |
-| **Observability Profile** | Prometheus, OTel, W3C Trace | Access logs, coarse metrics | Rich stats page, statsd | Prometheus, OpenTelemetry |
+| Dimension                 | Envoy Proxy                  | NGINX                       | HAProxy                     | Traefik                   |
+| ------------------------- | ---------------------------- | --------------------------- | --------------------------- | ------------------------- |
+| **Peak Throughput**       | $>150,000$ RPS per core      | $>160,000$ RPS per core     | $>180,000$ RPS per core     | $80,000 - 100,000$ RPS    |
+| **Dynamic Configuration** | Complete (xDS via gRPC)      | ❌ Text files only           | Runtime API (Limited)       | Dynamic (K8s, Consul)     |
+| **Hot Restart Downtime**  | ZERO (Shared-memory passing) | Near-zero (Process reload)  | Near-zero (Socket transfer) | Process restart           |
+| **HTTP/3 (QUIC) Support** | Native                       | Native (v1.25+)             | Experimental                | Native                    |
+| **Wasm Plugin Support**   | Native (V8 / Wasmtime)       | ❌ No                        | ❌ No                        | ❌ No (Yaegi Go only)      |
+| **Observability Profile** | Prometheus, OTel, W3C Trace  | Access logs, coarse metrics | Rich stats page, statsd     | Prometheus, OpenTelemetry |
 
 ---
 
@@ -526,7 +527,7 @@ The Aggregated Discovery Service (ADS) guarantees that resources are configured 
 
 $$\text{CDS (Define Cluster)} \longrightarrow \text{EDS (Populate Hosts)} \longrightarrow \text{LDS (Open Port)} \longrightarrow \text{RDS (Bind Route)}$$
 
-If an update is valid, Envoy sends an **ACK** (containing the version string). If validation fails (e.g. invalid regex in route), Envoy sends a **NACK** with the error details and retains the previous working configuration, preventing downtime.
+If an update is valid, Envoy sends an **ACK**(containing the version string). If validation fails (e.g. invalid regex in route), Envoy sends a**NACK** with the error details and retains the previous working configuration, preventing downtime.
 
 ---
 
@@ -547,7 +548,7 @@ MAGLEV LOAD BALANCING TOPOLOGY:
 ```
 
 ### Production Configuration
-```yaml
+```yaml`
 clusters:
 - name: stateful_cache_cluster
   connect_timeout: 0.25s
@@ -575,7 +576,7 @@ clusters:
 
 ## Blueprint 2: Zero-Downtime Secret Discovery Service (SDS) Automated TLS Rotation
 
-```yaml
+```yaml`
 # TLS Listener using dynamic Secret Discovery Service (SDS)
 filter_chains:
 - transport_socket:
@@ -604,7 +605,7 @@ filter_chains:
 - **PagerDuty Severity:** P1 (Critical Outage).
 - **Symptoms:** During a marketing push, mobile users receive instant `503 Service Unavailable`.
 - **Log Excerpt:**
-  ```text
+  ```text`
   [2026-09-08T06:12:00.123Z] "POST /api/v1/checkout HTTP/1.1" 503 UO 0 19 0 - "10.0.1.5" "App-iOS" "req-991" "-"
   ```
 - **Prometheus Metric Signals:**
@@ -616,10 +617,10 @@ A backend microservice database connection pool stalled, causing latency to rise
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Dynamically increase pending request thresholds via xDS or runtime admin override:
-   ```bash
+   ```bash`
    curl -X POST "http://localhost:9901/runtime_modify?circuit_breakers.default.max_pending_requests=20000"
    ```
-2. Trigger Kubernetes HPA to scale out backend pods.
+1. Trigger Kubernetes HPA to scale out backend pods.
 
 ### 4. Permanent Architectural Fix
 1. Configure `max_pending_requests = 10000`.
@@ -692,17 +693,20 @@ Enable **Delta xDS** in the control plane configuration, streaming only added/re
 
 ## ⚖️ Envoy Proxy Production Hardening Cheat Sheet
 
-| Parameter / Filter | Recommended Setting | Production Purpose |
-|---|---|---|
-| **`concurrency`** | Matches CPU cores allocated | Dedicated thread-per-core event loops |
-| **`max_pending_requests`**| 1,000 – 10,000 | Limits queued requests awaiting backend connection |
-| **`consecutive_5xx`** | 3 – 5 | Outlier detection threshold for backend ejection |
-| **`base_ejection_time`**| 30s | Quarantines failing backend before testing reintegration |
-| **`idle_timeout`** | 300s | Sockets idle without active streams are closed |
-| **`delayed_close_timeout`**| 1s | Prevents TCP TIME_WAIT socket buildup on client resets |
-| **`respect_dns_ttl`** | `true` | Honors DNS records rather than caching endlessly |
-| **`use_remote_address`**| `true` | Safely parses and appends client IP to `X-Forwarded-For` |
-| **`drain_time_s`** | 60s | Graceful connection draining window during hot restarts |
+| Parameter / Filter          | Recommended Setting         | Production Purpose                                       |
+| --------------------------- | --------------------------- | -------------------------------------------------------- |
+| **`concurrency`**           | Matches CPU cores allocated | Dedicated thread-per-core event loops                    |
+| **`max_pending_requests`**  | 1,000 – 10,000              | Limits queued requests awaiting backend connection       |
+| **`consecutive_5xx`**       | 3 – 5                       | Outlier detection threshold for backend ejection         |
+| **`base_ejection_time`**    | 30s                         | Quarantines failing backend before testing reintegration |
+| **`idle_timeout`**          | 300s                        | Sockets idle without active streams are closed           |
+| **`delayed_close_timeout`** | 1s                          | Prevents TCP TIME_WAIT socket buildup on client resets   |
+| **`respect_dns_ttl`**       | `true`                      | Honors DNS records rather than caching endlessly         |
+| **`use_remote_address`**    | `true`                      | Safely parses and appends client IP to `X-Forwarded-For` |
+| **`drain_time_s`**          | 60s                         | Graceful connection draining window during hot restarts  |
 
+| --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | --- |
 ---
-[🏠 Back to Home](../README.md) | [🕸️ Istio Service Mesh](istio_service_mesh_master_guide.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐘 Apache & LAMP](apache_httpd_lamp_master_guide.md) | [🐱 Apache Tomcat](apache_tomcat_master_guide.md)
+| [🏠 Back to Home](../README.md) | [🕸️ Istio Service Mesh](istio_service_mesh_master_guide.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐘 Apache & LAMP](apache_httpd_lamp_master_guide.md) | [🐱 Apache Tomcat](apache_tomcat_master_guide.md) |
+| --- | --- | --- | --- | --- |

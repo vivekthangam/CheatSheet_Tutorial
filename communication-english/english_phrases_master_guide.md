@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [💬 500 Real-World Scenarios Guide](spoken_english_500_scenarios_master_guide.md) | [🗣️ Spoken English & Grammar Guide](spoken_english_tamil_to_global_master_guide.md) | [🧬 English Root Words Guide](english_root_words_master_guide.md) | [🎭 English Idioms Guide](english_idioms_master_guide.md) | [🎓 IELTS/TOEFL Vocabulary Guide](ielts_toefl_advanced_vocabulary_master_guide.md)
-
+| [🏠 Back to Home](README.md) | [💬 500 Real-World Scenarios Guide](spoken_english_500_scenarios_master_guide.md) | [🗣️ Spoken English & Grammar Guide](spoken_english_tamil_to_global_master_guide.md) | [🧬 English Root Words Guide](english_root_words_master_guide.md) | [🎭 English Idioms Guide](english_idioms_master_guide.md) | [🎓 IELTS/TOEFL Vocabulary Guide](ielts_toefl_advanced_vocabulary_master_guide.md) |
+| ---------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+## *(Master 75+ High-Impact Phrasal Verbs & Professional Expressions with Deep Tamil Context & Multi-Sentence Examples)*
 # 💬 English Phrases, Phrasal Verbs & Expressions Master Guide
-### *(Master 75+ High-Impact Phrasal Verbs & Professional Expressions with Deep Tamil Context & Multi-Sentence Examples)*
+## *(Master 75+ High-Impact Phrasal Verbs & Professional Expressions with Deep Tamil Context & Multi-Sentence Examples)*
 
 [![Phrasal Verbs](https://img.shields.io/badge/English-Phrasal%20Verbs%20%26%20Expressions-blue.svg?style=for-the-badge)]()
 [![Collocations](https://img.shields.io/badge/Fluency-Natural%20Word%20Pairings-brightgreen.svg?style=for-the-badge)]()
@@ -49,12 +50,12 @@ When combined, the words create an entirely new, non-literal meaning:
 # 2. Separable vs. Inseparable Phrasal Verbs (The Golden Grammar Rule)
 
 Phrasal verbs follow two distinct structural patterns. Getting this wrong sounds jarring to international peers:
-
+## Pattern 1: Separable Phrasal Verbs
 ### Pattern 1: Separable Phrasal Verbs
-The object can sit **between** the verb and the particle, or **after** the particle. However, if the object is a **pronoun** (*it, him, her, them*), it **MUST** go in the middle!
+The object can sit **between**the verb and the particle, or**after**the particle. However, if the object is a**pronoun**(*it, him, her, them*), it**MUST** go in the middle!
 
 - ✅ *"Please **turn off** the monitor."*
-- ✅ *"Please **turn** the monitor **off**."*
+- ✅ *"Please **turn**the monitor**off**."*
 - ✅ *"Please **turn it off**."* (With pronoun: middle only!)
 - ❌ *"Please turn off it."* (Unnatural English!)
 
@@ -225,7 +226,7 @@ The verb and preposition can **never** be separated by an object or pronoun:
 - **Tamil Meaning**: ஒரு வேலையை செய்யாமல் பிற்காலத்திற்கு தள்ளிப்போடுதல்.
 - 💡 *Daily Life*: *"Don't put off your annual medical health checkup; prevention is always better than cure."*
 - 💻 *IT Workplace*: *"We cannot put off refactoring our authentication service any longer; technical debt is slowing feature delivery."*
-- ⚠️ *Note*: *Indian speakers often say "prepone" (which is Indian English). In global English, the opposite of "put off" is **"move up"** or **"bring forward"**.*
+- ⚠️ *Note*: *Indian speakers often say "prepone" (which is Indian English). In global English, the opposite of "put off" is **"move up"**or**"bring forward"**.*
 
 ---
 
@@ -601,16 +602,16 @@ The verb and preposition can **never** be separated by an object or pronoun:
 
 Set phrases are groups of words that native speakers naturally combine. Memorizing them elevates your professional stature in meetings:
 
-| Corporate Set Phrase | Plain English Meaning | Tamil Intuition | Real-World Workplace Sentence |
-| :--- | :--- | :--- | :--- |
-| **At the end of the day** | When all factors are considered | கடைசியில் பார்க்கப்போனால் | *"At the end of the day, delivering value to the customer matters more than our internal tool debates."* |
-| **On the same page** | In complete mutual agreement | ஒரே சிந்தனையோடு இருப்பது | *"Let's schedule a 10-minute huddle to ensure product and engineering are on the same page."* |
-| **Touch base** | Briefly connect or contact | சுருக்கமாக தொடர்பு கொள்ளுதல் | *"I'll touch base with you tomorrow afternoon to see how the staging tests went."* |
-| **From scratch** | From the very beginning without templates | ஆரம்பத்திலிருந்தே புதிதாக | *"We decided to rewrite the payment checkout module from scratch using React and TypeScript."* |
-| **Bear in mind** | Remember or consider a fact | மனதில் வைத்துக்கொள்ளுதல் | *"Bear in mind that our staging database has significantly less RAM than our production cluster."* |
-| **Behind the curve** | Slower than competitors or standards | பின்தங்கிய நிலை | *"If we don't adopt automated CI/CD testing, our engineering team will fall behind the curve."* |
-| **Across the board** | Applying equally to all departments | அனைவருக்கும் சமமாக | *"The company announced an across-the-board 10% salary revision for all engineers."* |
-| **In a nutshell** | Stated in the briefest possible way | சுருக்கமாக சொல்வதென்றால் | *"In a nutshell: the database crashed because of an unindexed query during peak flash-sale traffic."* |
+| Corporate Set Phrase      | Plain English Meaning                     | Tamil Intuition              | Real-World Workplace Sentence                                                                            |
+| :------------------------ | :---------------------------------------- | :--------------------------- | :------------------------------------------------------------------------------------------------------- |
+| **At the end of the day** | When all factors are considered           | கடைசியில் பார்க்கப்போனால்    | *"At the end of the day, delivering value to the customer matters more than our internal tool debates."* |
+| **On the same page**      | In complete mutual agreement              | ஒரே சிந்தனையோடு இருப்பது     | *"Let's schedule a 10-minute huddle to ensure product and engineering are on the same page."*            |
+| **Touch base**            | Briefly connect or contact                | சுருக்கமாக தொடர்பு கொள்ளுதல் | *"I'll touch base with you tomorrow afternoon to see how the staging tests went."*                       |
+| **From scratch**          | From the very beginning without templates | ஆரம்பத்திலிருந்தே புதிதாக    | *"We decided to rewrite the payment checkout module from scratch using React and TypeScript."*           |
+| **Bear in mind**          | Remember or consider a fact               | மனதில் வைத்துக்கொள்ளுதல்     | *"Bear in mind that our staging database has significantly less RAM than our production cluster."*       |
+| **Behind the curve**      | Slower than competitors or standards      | பின்தங்கிய நிலை              | *"If we don't adopt automated CI/CD testing, our engineering team will fall behind the curve."*          |
+| **Across the board**      | Applying equally to all departments       | அனைவருக்கும் சமமாக           | *"The company announced an across-the-board 10% salary revision for all engineers."*                     |
+| **In a nutshell**         | Stated in the briefest possible way       | சுருக்கமாக சொல்வதென்றால்     | *"In a nutshell: the database crashed because of an unindexed query during peak flash-sale traffic."*    |
 
 ---
 
@@ -618,18 +619,18 @@ Set phrases are groups of words that native speakers naturally combine. Memorizi
 
 Indian speakers frequently translate Tamil idiomatic phrasing directly into English. Study this correction chart to sound globally polished:
 
-| ❌ Common Tanglish Phrase | ✅ Polished Global English | Why the Indian Form Sounds Unnatural |
-| :--- | :--- | :--- |
-| *"I told to him"* | **"I told him"** | "Tell" takes a direct personal object without the preposition "to". |
-| *"We discussed about the bug"* | **"We discussed the bug"** | "Discuss" already means "talk about"; adding "about" is redundant. |
-| *"Today only I came"* | **"I arrived today"** | Overuse of "only" (from Tamil *-dhan* / இன்னைக்குதான்) is grammatically incorrect. |
-| *"Please revert back"* | **"Please reply / get back to me"** | In global English, "revert" means Git rollback or return to an ancestral state. |
-| *"Can we prepone the call?"* | **"Can we move up / reschedule earlier?"** | "Prepone" is Indian English; international clients use "move up". |
-| *"I am out of station"* | **"I am out of town / traveling"** | "Out of station" is British-colonial Indian railway slang; say "out of town". |
-| *"Myself Vivek"* | **"I'm Vivek / My name is Vivek"** | "Myself" is a reflexive pronoun and cannot legally serve as the subject. |
-| *"Did you had food?"* | **"Did you have lunch / Have you eaten?"** | Auxiliary "Did" takes the base verb ("have"), never past tense ("had"). |
-| *"He did a mistake"* | **"He made a mistake"** | Collocation rule: You *make* a mistake, you don't *do* one. |
-| *"I gave an exam"* | **"I took / sat for an exam"** | In English, teachers *give* exams; students *take* exams! |
+| ❌ Common Tanglish Phrase       | ✅ Polished Global English                  | Why the Indian Form Sounds Unnatural                                               |
+| :----------------------------- | :----------------------------------------- | :--------------------------------------------------------------------------------- |
+| *"I told to him"*              | **"I told him"**                           | "Tell" takes a direct personal object without the preposition "to".                |
+| *"We discussed about the bug"* | **"We discussed the bug"**                 | "Discuss" already means "talk about"; adding "about" is redundant.                 |
+| *"Today only I came"*          | **"I arrived today"**                      | Overuse of "only" (from Tamil *-dhan* / இன்னைக்குதான்) is grammatically incorrect. |
+| *"Please revert back"*         | **"Please reply / get back to me"**        | In global English, "revert" means Git rollback or return to an ancestral state.    |
+| *"Can we prepone the call?"*   | **"Can we move up / reschedule earlier?"** | "Prepone" is Indian English; international clients use "move up".                  |
+| *"I am out of station"*        | **"I am out of town / traveling"**         | "Out of station" is British-colonial Indian railway slang; say "out of town".      |
+| *"Myself Vivek"*               | **"I'm Vivek / My name is Vivek"**         | "Myself" is a reflexive pronoun and cannot legally serve as the subject.           |
+| *"Did you had food?"*          | **"Did you have lunch / Have you eaten?"** | Auxiliary "Did" takes the base verb ("have"), never past tense ("had").            |
+| *"He did a mistake"*           | **"He made a mistake"**                    | Collocation rule: You *make* a mistake, you don't *do* one.                        |
+| *"I gave an exam"*             | **"I took / sat for an exam"**             | In English, teachers *give* exams; students *take* exams!                          |
 
 ---
 

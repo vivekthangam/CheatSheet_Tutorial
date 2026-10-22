@@ -35,7 +35,7 @@
 
 ---
 
-### Scenario 1: Multi-Account Transit Gateway (TGW) Hub-and-Spoke vs VPC Peering
+## Scenario 1: Multi-Account Transit Gateway (TGW) Hub-and-Spoke vs VPC Peering
 **Question:** An enterprise has 250 AWS accounts across 4 regions with requirements for centralized inspection, non-transitive isolation between Dev and Prod, and shared access to on-premises datacenters. Why does VPC Peering fail, and how do you design this with AWS Transit Gateway route tables?
 - **Interviewer Evaluation:** Assesses network scaling limits ($O(N^2)$ peering complexity), Transit Gateway route domains, Resource Access Manager (RAM), and routing separation.
 - **Standout Technical Answer:**
@@ -48,7 +48,7 @@
        - `Inspection_TGW_RouteTable`: Directs all egress/east-west traffic through a centralized inspection VPC hosting an AWS Network Firewall or auto-scaled third-party firewall appliances.
 - **Follow-Up Trap & Winning Answer:**
   - *Trap:* "Can two VPCs with overlapping CIDR blocks communicate across a Transit Gateway?"
-  - *Answer:* No, TGW routes packets based on destination IP; overlapping CIDRs cause non-deterministic routing. To connect overlapping CIDRs without redesigning subnets, deploy **AWS PrivateLink** (endpoint service) or insert **Transit VPC with Bidirectional NAT (NAT Gateway / Private NAT Gateway)**.
+  - *Answer:* No, TGW routes packets based on destination IP; overlapping CIDRs cause non-deterministic routing. To connect overlapping CIDRs without redesigning subnets, deploy **AWS PrivateLink**(endpoint service) or insert**Transit VPC with Bidirectional NAT (NAT Gateway / Private NAT Gateway)**.
 
 ---
 
@@ -97,7 +97,7 @@
     - AWS automatically injects a prefix-list route (e.g., `pl-63a5400a (com.amazonaws.us-east-1.s3) -> vpce-xxxx`).
     - Outbound traffic matching the S3 prefix list immediately detours away from the NAT Gateway directly over the AWS internal software-defined network.
 - **Follow-Up Trap:** "Why isn't there a Gateway Endpoint for SQS or Secrets Manager?"
-  - *Answer:* Gateway endpoints were historically implemented via Route Table prefix-lists and are available strictly for **S3** and **DynamoDB**. All other AWS services use **Interface Endpoints (PrivateLink)** which allocate ENIs and incur standard hourly and data processing fees.
+  - *Answer:* Gateway endpoints were historically implemented via Route Table prefix-lists and are available strictly for **S3**and**DynamoDB**. All other AWS services use **Interface Endpoints (PrivateLink)** which allocate ENIs and incur standard hourly and data processing fees.
 
 ---
 
@@ -141,9 +141,9 @@
 ### Scenario 9: VPC Flow Logs Analysis with Athena & CloudWatch
 **Question:** How do you detect port scanning or rejected traffic across an entire AWS Organization without installing agents on EC2 instances?
 - **Standout Technical Answer:**
-  - Enable **VPC Flow Logs** at the VPC or Transit Gateway level and publish in Parquet format directly to an **Amazon S3 centralized bucket**.
+  - Enable **VPC Flow Logs**at the VPC or Transit Gateway level and publish in Parquet format directly to an**Amazon S3 centralized bucket**.
   - Query using **Amazon Athena**:
-    ```sql
+    ```sql`
     SELECT srcaddr, dstport, count(*) as rejections
     FROM vpc_flow_logs
     WHERE action = 'REJECT'
@@ -208,7 +208,7 @@
 
 ---
 
-### Scenario 16: AWS Nitro System Architecture: Security & Offloaded Hypervisor
+## Scenario 16: AWS Nitro System Architecture: Security & Offloaded Hypervisor
 **Question:** Explain how the AWS Nitro architecture eliminates the performance overhead and security vulnerability of traditional Xen/KVM software hypervisors.
 - **Standout Technical Answer:**
   - In traditional virtualization, 15–30% of host CPU and memory is consumed by the hypervisor managing disk I/O, network virtualization, and hardware security.
@@ -255,7 +255,7 @@
 ### Scenario 20: Spot Instances & Spot Fleet Allocation Strategies
 **Question:** How do you run cost-effective fault-tolerant batch processing on Spot instances without catastrophic interruptions?
 - **Standout Technical Answer:**
-  - Use an **EC2 Fleet / Spot Fleet** with the **Capacity-Optimized** allocation strategy.
+  - Use an **EC2 Fleet / Spot Fleet**with the**Capacity-Optimized** allocation strategy.
   - Deep diversifies across multiple instance types and Availability Zones (e.g., `m5.large`, `m5a.large`, `c5.large` across 3 AZs).
   - Enables **Spot Instance Interruption Notice**: Listens to the 2-minute warning via EventBridge or metadata service (`http://169.254.169.254/latest/meta-data/spot/instance-action`) to checkpoint processing state.
 
@@ -344,7 +344,7 @@
 
 ---
 
-### Scenario 29: AWS Lambda MicroVM Execution Environment & Cold Start Lifecycle
+## Scenario 29: AWS Lambda MicroVM Execution Environment & Cold Start Lifecycle
 **Question:** Walk through the exact internal execution lifecycle of an AWS Lambda function from invocation to teardown.
 - **Standout Technical Answer:**
   1. **Download Code**: Downloads code zip/container from internal S3 repository.
@@ -396,7 +396,7 @@ Lambda Cold Start Breakdown:
 - **Standout Technical Answer:**
   - For asynchronous invocations, Lambda places the event in an internal queue and returns HTTP 202 Accepted.
   - If the function fails, Lambda retries **2 additional times** with exponential backoff.
-  - If all retries fail, the event is either dropped or sent to a configured **Lambda Destination** or **Dead Letter Queue (SQS/SNS)**.
+  - If all retries fail, the event is either dropped or sent to a configured **Lambda Destination**or**Dead Letter Queue (SQS/SNS)**.
   - *Best Practice*: Use **Lambda Destinations** with SQS rather than standard DLQs because Destinations retain function execution metadata, stack traces, and invocation parameters.
 
 ---
@@ -473,7 +473,7 @@ Lambda Cold Start Breakdown:
 ### Scenario 40: API Gateway Throttling: Token Bucket Algorithm
 **Question:** How does API Gateway enforce rate limits across clients using the Token Bucket algorithm?
 - **Standout Technical Answer:**
-  - Configured via **Rate** (tokens added per second) and **Burst** (maximum bucket capacity).
+  - Configured via **Rate**(tokens added per second) and**Burst** (maximum bucket capacity).
   - If a client sends a spike of requests, tokens are consumed from the burst capacity. Once the bucket is empty, API Gateway drops requests immediately with **HTTP 429 Too Many Requests** without hitting the backend Lambda.
 
 ---
@@ -500,7 +500,7 @@ Lambda Cold Start Breakdown:
 
 ---
 
-### Scenario 43: ECS Fargate vs EKS: Architectural Selection Criteria
+## Scenario 43: ECS Fargate vs EKS: Architectural Selection Criteria
 **Question:** You are designing a greenfield microservices architecture. What criteria dictate choosing Amazon ECS Fargate vs Amazon EKS?
 - **Standout Technical Answer:**
   - **Choose ECS Fargate**:
@@ -522,7 +522,7 @@ Lambda Cold Start Breakdown:
     - Bypasses Auto Scaling Groups entirely.
     - Directly calls EC2 Fleet APIs.
     - Inspects pending Pod resource requests, tolerations, and affinities, and calculates the **exact optimal instance type** (e.g., launching a single `c6g.2xlarge` to fit 15 pods).
-    - Provisions nodes in **under 45 seconds** and automatically performs **Node Consolidation** (bin-packing and terminating underutilized nodes).
+    - Provisions nodes in **under 45 seconds**and automatically performs**Node Consolidation** (bin-packing and terminating underutilized nodes).
 
 ---
 
@@ -580,7 +580,7 @@ Lambda Cold Start Breakdown:
 ### Scenario 50: ECS Rolling Deployments vs Blue/Green with AWS CodeDeploy
 **Question:** How does CodeDeploy orchestrate a Blue/Green canary deployment for an ECS service?
 - **Standout Technical Answer:**
-  - ALB is configured with two target groups: **Production** (port 80/443) and **Test** (port 8443).
+  - ALB is configured with two target groups: **Production**(port 80/443) and**Test** (port 8443).
   - CodeDeploy provisions the new task set (Green).
   - Test traffic is routed to the Green task set via the test listener.
   - Shifts production traffic using configured routing strategies (e.g., `Linear10PercentEvery1Minute` or `Canary10Percent5Minutes`).
@@ -629,7 +629,7 @@ Lambda Cold Start Breakdown:
 
 ---
 
-### Scenario 55: Amazon S3 Strong Consistency Model Internals
+## Scenario 55: Amazon S3 Strong Consistency Model Internals
 **Question:** Describe Amazon S3's consistency model. Can a `GET` request immediately following a `PUT` ever return stale data?
 - **Standout Technical Answer:**
   - In December 2020, AWS upgraded Amazon S3 to **Strong Read-After-Write Consistency** for `PUT` and `DELETE` operations on all objects across all AWS regions globally at zero extra cost.
@@ -670,7 +670,7 @@ Lambda Cold Start Breakdown:
 **Question:** What are the performance and architectural differences between EBS gp3 and io2 Block Express?
 - **Standout Technical Answer:**
   - **gp3**: General purpose SSD. Decouples IOPS and throughput from volume size. Delivers baseline 3,000 IOPS and 125 MB/s throughput; scale up to 16,000 IOPS and 1,000 MB/s.
-  - **io2 Block Express**: Mission-critical SAN in the cloud. Sub-millisecond latency; delivers up to **256,000 IOPS and 4,000 MB/s throughput** per volume with 99.999% durability. Supports **EBS Multi-Attach**.
+  - **io2 Block Express**: Mission-critical SAN in the cloud. Sub-millisecond latency; delivers up to **256,000 IOPS and 4,000 MB/s throughput**per volume with 99.999% durability. Supports**EBS Multi-Attach**.
 
 ---
 
@@ -752,7 +752,7 @@ Lambda Cold Start Breakdown:
 
 ---
 
-### Scenario 68: Amazon Aurora Storage Engine: The Log is the Database
+## Scenario 68: Amazon Aurora Storage Engine: The Log is the Database
 **Question:** Explain how Amazon Aurora decouples compute from storage, and why it writes 6 copies of data across 3 AZs.
 - **Standout Technical Answer:**
   - Traditional databases write full dirty 8KB pages back to disk, causing heavy I/O churn.
@@ -895,7 +895,7 @@ Aurora 6-Way Storage Fleet:
 
 ---
 
-### Scenario 81: IAM Policy Evaluation Logic: The Complete Algorithm
+## Scenario 81: IAM Policy Evaluation Logic: The Complete Algorithm
 **Question:** Walk through the exact decision-tree algorithm AWS IAM uses to evaluate authorization requests.
 - **Standout Technical Answer:**
   1. Default decision is **Implicit Deny**.
@@ -903,7 +903,7 @@ Aurora 6-Way Storage Fleet:
   3. If ANY policy evaluates to an **Explicit Deny**, the evaluation immediately halts and the final decision is **DENIED**.
   4. In the presence of an SCP: SCP must allow the action.
   5. In the presence of a Permissions Boundary: Boundary must allow the action.
-  6. If an **Explicit Allow** is found and no Deny exists, the decision is **ALLOWED**.
+  6. If an **Explicit Allow**is found and no Deny exists, the decision is**ALLOWED**.
 
 ```
 IAM Evaluation Logic:
@@ -936,7 +936,7 @@ IAM Evaluation Logic:
   - Sending a 50GB file over the network to the KMS API would saturate network bandwidth, introduce massive latency, and breach KMS request payload limits (max 4KB).
   - **Envelope Encryption**:
     1. Application calls KMS `GenerateDataKey(KeyId = "alias/master")`.
-    2. KMS returns a **Plaintext DEK** and a **Ciphertext DEK** (encrypted under the KMS Master Key).
+    2. KMS returns a **Plaintext DEK**and a**Ciphertext DEK** (encrypted under the KMS Master Key).
     3. Application encrypts the 50GB file locally using AES-256 GCM with the Plaintext DEK.
     4. Application erases the Plaintext DEK from RAM.
     5. Stores the Ciphertext DEK alongside the encrypted 50GB file on disk.
@@ -986,7 +986,7 @@ KMS API ---> GenerateDataKey ---> [ Plaintext DEK ]  +  [ Ciphertext DEK ]
     - Scope down statement: `URI Path equals /login` and `HTTP Method equals POST`.
     - Evaluation window: 5 minutes.
     - Rate limit: 100 requests per IP.
-    - Action: **Block** (with HTTP 429 status code) or **CAPTCHA**.
+    - Action: **Block**(with HTTP 429 status code) or**CAPTCHA**.
 
 ---
 
@@ -1003,7 +1003,7 @@ KMS API ---> GenerateDataKey ---> [ Plaintext DEK ]  +  [ Ciphertext DEK ]
 - **Standout Technical Answer:**
   - **AWS Security Hub** continuously evaluates compliance against CIS AWS Foundations Benchmark.
   - When an S3 bucket violation is detected, Security Hub raises a finding.
-  - **EventBridge** captures the finding and triggers an **AWS Systems Manager (SSM) Automation Runbook** to invoke `PutPublicAccessBlock` on the violating bucket, enforcing instant remediation.
+  - **EventBridge**captures the finding and triggers an**AWS Systems Manager (SSM) Automation Runbook** to invoke `PutPublicAccessBlock` on the violating bucket, enforcing instant remediation.
 
 ---
 
@@ -1038,7 +1038,7 @@ KMS API ---> GenerateDataKey ---> [ Plaintext DEK ]  +  [ Ciphertext DEK ]
 
 ---
 
-### Scenario 93: CloudFront Origin Access Control (OAC) vs Legacy OAI
+## Scenario 93: CloudFront Origin Access Control (OAC) vs Legacy OAI
 **Question:** Why has AWS deprecated Origin Access Identity (OAI) in favor of Origin Access Control (OAC) for Amazon S3?
 - **Standout Technical Answer:**
   - **OAI**: Legacy mechanism that did not support AWS KMS SSE-KMS encrypted S3 objects, did not support all AWS regions, and lacked HTTP `PUT`/`DELETE` support.
@@ -1128,7 +1128,7 @@ Highest RTO / Lowest Cost                                           Near-Zero RT
 
 ---
 
-### Anti-Pattern 1: Relying on Public NAT Gateways for High-Volume S3/DynamoDB Ingestion
+## Anti-Pattern 1: Relying on Public NAT Gateways for High-Volume S3/DynamoDB Ingestion
 - ❌ **The Anti-Pattern**: Pushing terabytes of analytical data from private subnets to S3 through a NAT Gateway.
 - 💥 **Production Impact**: Massive NAT Gateway data processing charges ($0.045/GB), easily leading to five-figure monthly billing surprises.
 - ✅ **The Fix**: Deploy **VPC Gateway Endpoints** for S3 and DynamoDB (free of charge, instant prefix-list routing).
@@ -1153,7 +1153,7 @@ Highest RTO / Lowest Cost                                           Near-Zero RT
 
 ---
 
-### Incident 1: AWS US-East-1 Kinesis & CloudWatch Dependency Cascade (November 2020)
+## Incident 1: AWS US-East-1 Kinesis & CloudWatch Dependency Cascade (November 2020)
 - 🚨 **The Incident**: On November 25, 2020, Amazon Kinesis in `us-east-1` experienced severe performance degradation, cascading into outages across Cognitio, EventBridge, CloudWatch, and thousands of customer applications.
 - 🔍 **Root Cause**: An operational procedure added capacity to the Kinesis front-end fleet. As new servers joined, each existing server exceeded the maximum operating system thread limit, causing front-end servers to enter an unrecoverable crash loop.
 - 🛠️ **Remediation**: AWS moved to dedicated front-end clusters, modified the operating system thread limits, and isolated internal telemetry reporting from customer data planes.
@@ -1165,14 +1165,14 @@ Highest RTO / Lowest Cost                                           Near-Zero RT
 
 ---
 
-### Critical AWS Limits, Sizing & Formulas
+## Critical AWS Limits, Sizing & Formulas
 
-| Service / Parameter | Limit / Formula | Architectural Rule |
-| :--- | :--- | :--- |
-| **S3 Gateway Endpoint** | Prefix-list route table entry | 100% Free; mandatory for all VPCs |
-| **Aurora Quorum** | $4/6$ writes, $3/6$ reads across 3 AZs | Tolerates loss of 1 full AZ + 1 node |
-| **Lambda Concurrency** | Default 1,000 per region | Use RDS Proxy to prevent database exhaustion |
-| **DynamoDB RCU Sizing** | 1 RCU = 1 Strongly Consistent read of 4KB/s | Eventual consistency reads consume 0.5 RCU |
-| **DynamoDB WCU Sizing** | 1 WCU = 1 write of 1KB/s | Transactions consume 2x WCUs |
-| **EBS gp3 Baseline** | 3,000 IOPS & 125 MB/s | Independent of volume size |
-| **IMDSv2 Protection** | Session token via HTTP `PUT` | Prevents SSRF credential exfiltration |
+| Service / Parameter     | Limit / Formula                             | Architectural Rule                           |
+| :---------------------- | :------------------------------------------ | :------------------------------------------- |
+| **S3 Gateway Endpoint** | Prefix-list route table entry               | 100% Free; mandatory for all VPCs            |
+| **Aurora Quorum**       | $4/6$ writes, $3/6$ reads across 3 AZs      | Tolerates loss of 1 full AZ + 1 node         |
+| **Lambda Concurrency**  | Default 1,000 per region                    | Use RDS Proxy to prevent database exhaustion |
+| **DynamoDB RCU Sizing** | 1 RCU = 1 Strongly Consistent read of 4KB/s | Eventual consistency reads consume 0.5 RCU   |
+| **DynamoDB WCU Sizing** | 1 WCU = 1 write of 1KB/s                    | Transactions consume 2x WCUs                 |
+| **EBS gp3 Baseline**    | 3,000 IOPS & 125 MB/s                       | Independent of volume size                   |
+| **IMDSv2 Protection**   | Session token via HTTP `PUT`                | Prevents SSRF credential exfiltration        |

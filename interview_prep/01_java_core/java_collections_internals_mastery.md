@@ -1,10 +1,11 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🗃️ Collections & Streams](java_collections_streams.md) | [🧵 Multithreading & Concurrency](java_threads_concurrency.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🗃️ Collections & Streams](java_collections_streams.md) | [🧵 Multithreading & Concurrency](java_threads_concurrency.md) |
+| --- | --- | --- | --- |
 
 # Java Collections Framework Internals, Mechanical Sympathy & Data Structures Mastery
 
-> **Document Identity:** [`interview_prep/01_java_core/java_collections_internals_mastery.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_collections_internals_mastery.md)  
-> **Topic Domain:** Core Java Engineering & Mechanical Sympathy of Collections (`J21` / `GAP-21`)  
-> **Target Version:** Java 17, 21, 25 LTS (Modern Idioms: Sequenced Collections, Record Patterns, Virtual Threads, Panama Memory Alignments)  
+> **Document Identity:** [`interview_prep/01_java_core/java_collections_internals_mastery.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_collections_internals_mastery.md)
+> **Topic Domain:** Core Java Engineering & Mechanical Sympathy of Collections (`J21` / `GAP-21`)
+> **Target Version:** Java 17, 21, 25 LTS (Modern Idioms: Sequenced Collections, Record Patterns, Virtual Threads, Panama Memory Alignments)
 > **Scope:** Definitive, production-grade master guide covering the low-level hardware mechanics, bytecode, and algorithmic internals of Java Collections:
 > 1. High-Performance Cache-Conscious Dynamic Array Engine (`MechanicalSympathyArrayList` with 1.5x bitwise growth math).
 > 2. Lock-Free Bitwise Open-Addressing Primitive Hash Map Engine (`IntIntOpenAddressingHashMap` with Robin Hood backward-shift deletion).
@@ -20,7 +21,7 @@
 
 ## 📝 Part 1: The Notebook Primer — What, Why & How? (The "Head")
 
-*Imagine we are sitting at a whiteboard with a notebook and coffee. Here is the big picture of Java Collections in plain, conversational English before we dive into bytecode and hash collisions.*
+* Imagine we are sitting at a whiteboard with a notebook and coffee. Here is the big picture of Java Collections in plain, conversational English before we dive into bytecode and hash collisions.*
 
 ### 1.1 💡 What is the Java Collections Framework (JCF), really? (The Big Idea)
 * **In Simple Words**: The Java Collections Framework is Java's built-in toolkit for storing, organizing, searching, and managing groups of objects in memory. Instead of building your own data structures from scratch or wrestling with fixed-size arrays, Collections gives you ready-to-use lists, sets, queues, and maps with standard methods like `.add()`, `.contains()`, `.remove()`, and `.get()`.
@@ -58,50 +59,50 @@
 
 ### 1.5 ⚖️ Quick Decision Cheat Sheet (Old Way vs New Way)
 
-| What You Need | The Old / Painful Way | The Modern Idiomatic Way | Why It Matters to You |
-| :--- | :--- | :--- | :--- |
-| **Dynamic Resizing** | Raw `Object[]` with manual array copies | `ArrayList<T>` | Grows automatically by $1.5\times$ with zero manual boilerplate. |
-| **Thread-Safe Map** | `Hashtable` (locks entire table on every read/write) | `ConcurrentHashMap<K, V>` | High-concurrency reads with localized bin locks; scales across 64+ CPU cores. |
-| **Fast Queue / Stack** | `Stack<T>` (extends legacy synchronized `Vector`) | `ArrayDeque<T>` | Fast, non-synchronized circular ring buffer with zero object allocation per push. |
-| **Encounter Order** | Manual indexing or awkward iterators | Java 21 `SequencedCollection` (`getFirst()`, `reversed()`) | Clean, intuitive methods to read or reverse collections from either end. |
-| **Unique Values** | Looping through arrays with `if (contains)` | `HashSet<T>` | Instant $O(1)$ uniqueness check via hash codes without looping. |
+| What You Need          | The Old / Painful Way                                | The Modern Idiomatic Way                                   | Why It Matters to You                                                             |
+| :--------------------- | :--------------------------------------------------- | :--------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| **Dynamic Resizing**   | Raw `Object[]` with manual array copies              | `ArrayList<T>`                                             | Grows automatically by $1.5\times$ with zero manual boilerplate.                  |
+| **Thread-Safe Map**    | `Hashtable` (locks entire table on every read/write) | `ConcurrentHashMap<K, V>`                                  | High-concurrency reads with localized bin locks; scales across 64+ CPU cores.     |
+| **Fast Queue / Stack** | `Stack<T>` (extends legacy synchronized `Vector`)    | `ArrayDeque<T>`                                            | Fast, non-synchronized circular ring buffer with zero object allocation per push. |
+| **Encounter Order**    | Manual indexing or awkward iterators                 | Java 21 `SequencedCollection` (`getFirst()`, `reversed()`) | Clean, intuitive methods to read or reverse collections from either end.          |
+| **Unique Values**      | Looping through arrays with `if (contains)`          | `HashSet<T>`                                               | Instant $O(1)$ uniqueness check via hash codes without looping.                   |
 
 ---
 
 ## 📚 Part 2: Master Jargon-Buster & Conceptual Rosetta Stone
 
-| Term / Structure | Architectural Domain | Enterprise Definition | Low-Level Under-the-Hood Reality |
-| :--- | :--- | :--- | :--- |
-| **Mechanical Sympathy** | Hardware Architecture | Designing software algorithms to work in harmony with the underlying CPU architecture (cache lines, hardware prefetchers, branch predictors). | Maximizes L1/L2 data cache hits ($O(1)$ RAM cycles $\approx 1\text{ ns}$) by utilizing contiguous array memory instead of scattered pointer-chasing nodes ($\approx 100\text{ ns}$). |
-| **`ArrayList` Growth Math** | Dynamic Arrays | Capacity expansion formula when dynamic array reaches capacity: `newCapacity = oldCapacity + (oldCapacity >> 1)`. | Represents an expansion factor of $1.5\times$. Avoids exponential reallocations while balancing memory waste. Resizing triggers an unrolled `System.arraycopy` native call. |
-| **Pointer Chasing** | Memory Locality | Traversing linked nodes where each node contains an object reference to another heap address. | Catastrophic for CPU caches. `LinkedList` nodes are randomly scattered across the heap, triggering L1/L2/L3 cache misses on nearly every element traversal. |
-| **`tableSizeFor`** | Bitwise Arithmetic | HotSpot `HashMap` function that calculates the smallest power of two greater than or equal to a requested initial capacity. | Uses bitwise shift operations (`n |= n >>> 1; ... n |= n >>> 16; n + 1`) to turn on all lower bits, avoiding slow CPU division/modulo instructions. |
-| **Power-of-Two Masking** | Hash Indexing | Mapping a hash integer to a table bucket using bitwise AND: `index = (n - 1) & hash`. | Only valid when table size $n$ is a power of 2 ($2^k$). Replaces the CPU `idiv` modulo instruction ($30\text{--}40$ clock cycles) with a single-cycle bitwise `AND` ($1$ cycle). |
-| **Hash Spreading / Perturbation** | Collision Reduction | XORing higher bits into lower bits: `(h = key.hashCode()) ^ (h >>> 16)`. | In tables smaller than $65,536$, lower bits dictate bucket index. Spreading mixes the upper 16 bits into the lower 16 bits to prevent clustering from poorly distributed hash codes. |
-| **Poisson Distribution** | Probability / Hash Math | Probability formula modeling the likelihood of $k$ independent hash collisions occurring in the same bucket: $P(k) = \frac{\lambda^k e^{-\lambda}}{k!}$. | Under load factor $0.75$, $\lambda \approx 0.5$. The probability of 8 collisions in a single bucket is $P(8) \approx 0.00000006$ ($1$ in $16$ million), justifying threshold 8. |
-| **Treeification Threshold (8)** | `HashMap` Internals | The collision threshold where a singly-linked bucket chain transforms into a Red-Black Tree (`TreeNode`). | Enforces a worst-case $O(\log N)$ lookup bound instead of $O(N)$ when malicious attackers attempt HashDoS algorithmic denial-of-service attacks. |
-| **Untreeify Threshold (6)** | `HashMap` Internals | The threshold where a Red-Black tree is converted back into a singly-linked list (`Node`) during bucket split or deletion. | Hysteresis buffer of 2 ($8 \to 6$) prevents rapid "treeify-untreeify" thrashing if items are repeatedly added and removed around size 7/8. |
-| **`MIN_TREEIFY_CAPACITY` (64)** | `HashMap` Internals | The minimum table capacity required before treeification is permitted. | If table capacity is $< 64$, a bin with $\ge 8$ collisions will trigger a table **resize** (`resize()`) rather than building a tree, as doubling buckets disperses collisions faster. |
-| **Load Factor (0.75)** | Capacity Planning | Ratio of entries to table capacity triggering a resize: `threshold = capacity * loadFactor`. | Optimal trade-off between time and space: minimizes empty bucket space while keeping expected collision chain lengths near $0.5$ elements. |
-| **`ConcurrentHashMap` (CHM)** | Concurrent Persistence | Thread-safe, lock-free/striped map providing high-concurrency reads and localized writes. | Uses CAS for empty bin initialization, `synchronized` monitor locks on the single head node of non-empty bins, and lock-free volatile reads via `tabAt()`. |
-| **ForwardingNode (`MOVED`)** | CHM Resizing | Sentinel node with hash value `-1` placed at the head of a migrated bucket during concurrent resizing. | Signals concurrent threads that the bin is migrated to `nextTable`. Read operations redirect to `nextTable`; write operations join the resize effort (`helpTransfer()`). |
-| **`CounterCell` Striping** | Concurrent Counting | Striped counter array inspired by `LongAdder` used by `ConcurrentHashMap.size()`. | Multiple threads increment independent cell counters on different cache lines, eliminating single `AtomicLong` CAS cache-line bouncing under high contention. |
-| **`ConcurrentSkipListMap`** | Sorted Concurrency | Lock-free, sorted map implementation based on a multi-level probabilistic Skip List. | Delivers $O(\log N)$ concurrent operations without global locks using atomic CAS pointer updates. Ideal for concurrent range queries (`subMap`). |
-| **`CopyOnWriteArrayList`** | Snapshot Isolation | Thread-safe list where all mutating operations (`add`, `set`) clone the underlying array. | Delivers lock-free, zero-overhead reads and snapshot iterators that never throw `ConcurrentModificationException`. Severe $O(N)$ write memory penalty. |
-| **`ArrayDeque`** | Circular Buffer | Resizable double-ended queue backed by a contiguous circular array using head and tail pointers. | Vastly superior to `LinkedList`. Zero object allocation per element; elements are contiguous in L1 CPU cache lines; power-of-two head/tail pointer wrapping. |
-| **`modCount` & Fail-Fast** | Concurrency Safety | Internal version counter incremented on every structural mutation in non-concurrent collections. | If an iterator detects `expectedModCount != modCount`, it immediately throws `ConcurrentModificationException` rather than returning corrupt data. |
-| **Weakly Consistent Iterator** | Concurrent Iteration | Iterator provided by concurrent collections (`ConcurrentHashMap`, `CopyOnWriteArrayList`) that reflects collection state at creation. | Never throws `ConcurrentModificationException`. Guarantees traversing each element at most once; may or may not reflect concurrent mutations. |
-| **IdentityHashMap** | Reference Equality | Hash map using System identity hash codes and reference equality (`==`) rather than `.equals()`. | Uses linear probing open-addressing in a single array: `[k0, v0, k1, v1, ...]`. Ideal for object serialization graphs and cycle detection. |
-| **`EnumMap`** | Micro-Optimization | Extremely compact, high-speed map where keys are enum constants. | Backed by a single compact `Object[]` array indexed directly by `enum.ordinal()`. Zero hashing overhead, zero collision chains, bitset-level speed. |
-| **`EnumSet`** | Bitmask Storage | Set implementation specifically for enum types backed internally by bit flags. | For enums with $\le 64$ elements, backed by a single primitive `long` bitmask (`RegularEnumSet`). Bitwise operations (`AND`, `OR`, `NOT`) execute in 1 CPU cycle. |
-| **Robin Hood Hashing** | Open Addressing | Collision resolution strategy where new elements can "steal" slots from richer elements with shorter probe lengths. | Minimizes variance of probe sequence lengths across all keys, eliminating the severe worst-case lookup latencies of standard linear probing. |
-| **Backward-Shift Deletion** | Open Addressing | Deletion algorithm for linear probing open-addressing maps that avoids creating `TOMBSTONE` markers. | Shifts subsequent collided elements backward until reaching an empty slot or optimal home slot. Keeps table dense and fast without tombstone pollution. |
-| **Sequenced Collections** | Java 21 LTS | Standardized hierarchy defining defined-encounter-order collections (`SequencedCollection`, `SequencedSet`, `SequencedMap`). | Adds uniform first/last methods: `addFirst()`, `addLast()`, `getFirst()`, `getLast()`, `reversed()`, and `pollFirstEntry()` across List, Deque, and LinkedHashMap. |
-| **Red-Black Tree** | Self-Balancing BST | Binary search tree ensuring no path from root to leaf is more than twice as long as any other path. | Guarantees $O(\log N)$ worst-case search, insertion, and deletion through 5 color invariants, recoloring, and left/right subtree rotations. |
-| **Object Header Overhead** | JVM Memory Layout | Standard 12-byte or 16-byte metadata prefix on every Java heap object (Mark Word + Klass Word). | In a 64-bit JVM with compressed OOPs, each `LinkedList.Node` requires 24 bytes of overhead to store an 8-byte pointer, wasting $75\%$ of heap space. |
-| **Compressed OOPs** | JVM Optimization | Compressing 64-bit object pointers into 32 bits on heaps $< 32\text{ GB}$ (`-XX:+UseCompressedOops`). | Offsets 32-bit pointers by 8-byte boundaries ($2^3 = 8$), allowing 32-bit addresses to address up to $32\text{ GB}$ of RAM, saving 4 bytes per pointer in collections. |
-| **False Sharing in Collections** | Multithreading / Cache | Adjacent variables updated by independent threads residing on the same 64-byte L1 CPU cache line. | In high-throughput collections, striping counters or sequence cursors must be padded with 56 dummy bytes or `@Contended` to prevent CPU cache invalidation. |
-| **Fail-Safe Iterators** | Legacy / Concurrency | Iterators operating on cloned arrays (like `CopyOnWriteArrayList`), permitting concurrent mutation during iteration. | Never throws `ConcurrentModificationException`. Operates on an isolated point-in-time snapshot of the underlying collection. |
+| Term / Structure                  | Architectural Domain    | Enterprise Definition                                                                                                                                    | Low-Level Under-the-Hood Reality                                                                                                                                                     | -                | -                                                                                               |
+| :-------------------------------- | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------- |
+| **Mechanical Sympathy**           | Hardware Architecture   | Designing software algorithms to work in harmony with the underlying CPU architecture (cache lines, hardware prefetchers, branch predictors).            | Maximizes L1/L2 data cache hits ($O(1)$ RAM cycles $\approx 1\text{ ns}$) by utilizing contiguous array memory instead of scattered pointer-chasing nodes ($\approx 100\text{ ns}$). | -                | -                                                                                               |
+| **`ArrayList` Growth Math**       | Dynamic Arrays          | Capacity expansion formula when dynamic array reaches capacity: `newCapacity = oldCapacity + (oldCapacity >> 1)`.                                        | Represents an expansion factor of $1.5\times$. Avoids exponential reallocations while balancing memory waste. Resizing triggers an unrolled `System.arraycopy` native call.          | -                | -                                                                                               |
+| **Pointer Chasing**               | Memory Locality         | Traversing linked nodes where each node contains an object reference to another heap address.                                                            | Catastrophic for CPU caches. `LinkedList` nodes are randomly scattered across the heap, triggering L1/L2/L3 cache misses on nearly every element traversal.                          | -                | -                                                                                               |
+| **`tableSizeFor`**                | Bitwise Arithmetic      | HotSpot `HashMap` function that calculates the smallest power of two greater than or equal to a requested initial capacity.                              | Uses bitwise shift operations (`n`                                                                                                                                                   | = n >>> 1; ... n | = n >>> 16; n + 1`) to turn on all lower bits, avoiding slow CPU division/modulo instructions.` |
+| **Power-of-Two Masking**          | Hash Indexing           | Mapping a hash integer to a table bucket using bitwise AND: `index = (n - 1) & hash`.                                                                    | Only valid when table size $n$ is a power of 2 ($2^k$). Replaces the CPU `idiv` modulo instruction ($30\text{--}40$ clock cycles) with a single-cycle bitwise `AND` ($1$ cycle).     | -                | -                                                                                               |
+| **Hash Spreading / Perturbation** | Collision Reduction     | XORing higher bits into lower bits: `(h = key.hashCode()) ^ (h >>> 16)`.                                                                                 | In tables smaller than $65,536$, lower bits dictate bucket index. Spreading mixes the upper 16 bits into the lower 16 bits to prevent clustering from poorly distributed hash codes. | -                | -                                                                                               |
+| **Poisson Distribution**          | Probability / Hash Math | Probability formula modeling the likelihood of $k$ independent hash collisions occurring in the same bucket: $P(k) = \frac{\lambda^k e^{-\lambda}}{k!}$. | Under load factor $0.75$, $\lambda \approx 0.5$. The probability of 8 collisions in a single bucket is $P(8) \approx 0.00000006$ ($1$ in $16$ million), justifying threshold 8.      | -                | -                                                                                               |
+| **Treeification Threshold (8)**   | `HashMap` Internals     | The collision threshold where a singly-linked bucket chain transforms into a Red-Black Tree (`TreeNode`).                                                | Enforces a worst-case $O(\log N)$ lookup bound instead of $O(N)$ when malicious attackers attempt HashDoS algorithmic denial-of-service attacks.                                     | -                | -                                                                                               |
+| **Untreeify Threshold (6)**       | `HashMap` Internals     | The threshold where a Red-Black tree is converted back into a singly-linked list (`Node`) during bucket split or deletion.                               | Hysteresis buffer of 2 ($8 \to 6$) prevents rapid "treeify-untreeify" thrashing if items are repeatedly added and removed around size 7/8.                                           | -                | -                                                                                               |
+| **`MIN_TREEIFY_CAPACITY` (64)**   | `HashMap` Internals     | The minimum table capacity required before treeification is permitted.                                                                                   | If table capacity is $< 64$, a bin with $\ge 8$ collisions will trigger a table**resize** (`resize()`) rather than building a tree, as doubling buckets disperses collisions faster. | -                | -                                                                                               |
+| **Load Factor (0.75)**            | Capacity Planning       | Ratio of entries to table capacity triggering a resize: `threshold = capacity * loadFactor`.                                                             | Optimal trade-off between time and space: minimizes empty bucket space while keeping expected collision chain lengths near $0.5$ elements.                                           | -                | -                                                                                               |
+| **`ConcurrentHashMap` (CHM)**     | Concurrent Persistence  | Thread-safe, lock-free/striped map providing high-concurrency reads and localized writes.                                                                | Uses CAS for empty bin initialization, `synchronized` monitor locks on the single head node of non-empty bins, and lock-free volatile reads via `tabAt()`.                           | -                | -                                                                                               |
+| **ForwardingNode (`MOVED`)**      | CHM Resizing            | Sentinel node with hash value `-1` placed at the head of a migrated bucket during concurrent resizing.                                                   | Signals concurrent threads that the bin is migrated to `nextTable`. Read operations redirect to `nextTable`; write operations join the resize effort (`helpTransfer()`).             | -                | -                                                                                               |
+| **`CounterCell` Striping**        | Concurrent Counting     | Striped counter array inspired by `LongAdder` used by `ConcurrentHashMap.size()`.                                                                        | Multiple threads increment independent cell counters on different cache lines, eliminating single `AtomicLong` CAS cache-line bouncing under high contention.                        | -                | -                                                                                               |
+| **`ConcurrentSkipListMap`**       | Sorted Concurrency      | Lock-free, sorted map implementation based on a multi-level probabilistic Skip List.                                                                     | Delivers $O(\log N)$ concurrent operations without global locks using atomic CAS pointer updates. Ideal for concurrent range queries (`subMap`).                                     | -                | -                                                                                               |
+| **`CopyOnWriteArrayList`**        | Snapshot Isolation      | Thread-safe list where all mutating operations (`add`, `set`) clone the underlying array.                                                                | Delivers lock-free, zero-overhead reads and snapshot iterators that never throw `ConcurrentModificationException`. Severe $O(N)$ write memory penalty.                               | -                | -                                                                                               |
+| **`ArrayDeque`**                  | Circular Buffer         | Resizable double-ended queue backed by a contiguous circular array using head and tail pointers.                                                         | Vastly superior to `LinkedList`. Zero object allocation per element; elements are contiguous in L1 CPU cache lines; power-of-two head/tail pointer wrapping.                         | -                | -                                                                                               |
+| **`modCount` & Fail-Fast**        | Concurrency Safety      | Internal version counter incremented on every structural mutation in non-concurrent collections.                                                         | If an iterator detects `expectedModCount != modCount`, it immediately throws `ConcurrentModificationException` rather than returning corrupt data.                                   | -                | -                                                                                               |
+| **Weakly Consistent Iterator**    | Concurrent Iteration    | Iterator provided by concurrent collections (`ConcurrentHashMap`, `CopyOnWriteArrayList`) that reflects collection state at creation.                    | Never throws `ConcurrentModificationException`. Guarantees traversing each element at most once; may or may not reflect concurrent mutations.                                        | -                | -                                                                                               |
+| **IdentityHashMap**               | Reference Equality      | Hash map using System identity hash codes and reference equality (`==`) rather than `.equals()`.                                                         | Uses linear probing open-addressing in a single array: `[k0, v0, k1, v1, ...]`. Ideal for object serialization graphs and cycle detection.                                           | -                | -                                                                                               |
+| **`EnumMap`**                     | Micro-Optimization      | Extremely compact, high-speed map where keys are enum constants.                                                                                         | Backed by a single compact `Object[]` array indexed directly by `enum.ordinal()`. Zero hashing overhead, zero collision chains, bitset-level speed.                                  | -                | -                                                                                               |
+| **`EnumSet`**                     | Bitmask Storage         | Set implementation specifically for enum types backed internally by bit flags.                                                                           | For enums with $\le 64$ elements, backed by a single primitive `long` bitmask (`RegularEnumSet`). Bitwise operations (`AND`, `OR`, `NOT`) execute in 1 CPU cycle.                    | -                | -                                                                                               |
+| **Robin Hood Hashing**            | Open Addressing         | Collision resolution strategy where new elements can "steal" slots from richer elements with shorter probe lengths.                                      | Minimizes variance of probe sequence lengths across all keys, eliminating the severe worst-case lookup latencies of standard linear probing.                                         | -                | -                                                                                               |
+| **Backward-Shift Deletion**       | Open Addressing         | Deletion algorithm for linear probing open-addressing maps that avoids creating `TOMBSTONE` markers.                                                     | Shifts subsequent collided elements backward until reaching an empty slot or optimal home slot. Keeps table dense and fast without tombstone pollution.                              | -                | -                                                                                               |
+| **Sequenced Collections**         | Java 21 LTS             | Standardized hierarchy defining defined-encounter-order collections (`SequencedCollection`, `SequencedSet`, `SequencedMap`).                             | Adds uniform first/last methods: `addFirst()`, `addLast()`, `getFirst()`, `getLast()`, `reversed()`, and `pollFirstEntry()` across List, Deque, and LinkedHashMap.                   | -                | -                                                                                               |
+| **Red-Black Tree**                | Self-Balancing BST      | Binary search tree ensuring no path from root to leaf is more than twice as long as any other path.                                                      | Guarantees $O(\log N)$ worst-case search, insertion, and deletion through 5 color invariants, recoloring, and left/right subtree rotations.                                          | -                | -                                                                                               |
+| **Object Header Overhead**        | JVM Memory Layout       | Standard 12-byte or 16-byte metadata prefix on every Java heap object (Mark Word + Klass Word).                                                          | In a 64-bit JVM with compressed OOPs, each `LinkedList.Node` requires 24 bytes of overhead to store an 8-byte pointer, wasting $75\%$ of heap space.                                 | -                | -                                                                                               |
+| **Compressed OOPs**               | JVM Optimization        | Compressing 64-bit object pointers into 32 bits on heaps $< 32\text{ GB}$ (`-XX:+UseCompressedOops`).                                                    | Offsets 32-bit pointers by 8-byte boundaries ($2^3 = 8$), allowing 32-bit addresses to address up to $32\text{ GB}$ of RAM, saving 4 bytes per pointer in collections.               | -                | -                                                                                               |
+| **False Sharing in Collections**  | Multithreading / Cache  | Adjacent variables updated by independent threads residing on the same 64-byte L1 CPU cache line.                                                        | In high-throughput collections, striping counters or sequence cursors must be padded with 56 dummy bytes or `@Contended` to prevent CPU cache invalidation.                          | -                | -                                                                                               |
+| **Fail-Safe Iterators**           | Legacy / Concurrency    | Iterators operating on cloned arrays (like `CopyOnWriteArrayList`), permitting concurrent mutation during iteration.                                     | Never throws `ConcurrentModificationException`. Operates on an isolated point-in-time snapshot of the underlying collection.                                                         | -                | -                                                                                               |
 
 ---
 
@@ -161,7 +162,7 @@ The Java Collections Framework (`java.util`) is structured into four primary bra
                                                                 └─────────────┘
 ```
 
-> **Note on `Map`:** `Map` does **not** inherit from `Collection` because key-value pairs do not fit the single-element collection abstraction. However, in Java 21+, `SequencedMap` unifies order-aware maps (`LinkedHashMap`, `TreeMap`, `ConcurrentSkipListMap`).
+> **Note on `Map`:**`Map` does**not** inherit from `Collection` because key-value pairs do not fit the single-element collection abstraction. However, in Java 21+, `SequencedMap` unifies order-aware maps (`LinkedHashMap`, `TreeMap`, `ConcurrentSkipListMap`).
 
 ---
 
@@ -194,25 +195,25 @@ Developers often recommend `LinkedList` because "insertions in the middle are $O
 
 ### 2.1 `HashMap` Collision Resolution: Bucket Chaining to Red-Black Tree
 
-```mermaid
+```mermaid`
 flowchart TD
     Key["Inbound Key: key.hashCode()"] --> HashCalc["Spreading Function: (h) ^ (h >>> 16)"]
     HashCalc --> Index["Compute Bucket Index: (n - 1) & hash"]
-    
+
     Index --> BucketCheck{"Is Bucket Empty?"}
     BucketCheck -- "Yes" --> InsertHead["Allocate Node in table[index]<br/>O(1) Insertion"]
     BucketCheck -- "No" --> CollideCheck{"Does Key Match Head Node?"}
-    
+
     CollideCheck -- "Yes (equals() == true)" --> ReplaceVal["Update Value: node.value = newValue"]
     CollideCheck -- "No" --> NodeTypeCheck{"Is Head Node a TreeNode?"}
-    
+
     NodeTypeCheck -- "Yes" --> TreeInsert["Insert into Red-Black Tree<br/>O(log N) Traversal"]
     NodeTypeCheck -- "No" --> ListTraverse["Traverse Singly-Linked List<br/>Count Bin Length (binCount)"]
-    
+
     ListTraverse --> LengthCheck{"binCount >= 8 (TREEIFY_THRESHOLD)?"}
     LengthCheck -- "No" --> AppendList["Append New Node to Tail of Bin"]
     LengthCheck -- "Yes" --> CapCheck{"table.length >= 64 (MIN_TREEIFY_CAPACITY)?"}
-    
+
     CapCheck -- "No (Capacity < 64)" --> ResizeTable["Double Table Capacity: resize()<br/>Disperse Collisions without Tree Overhead"]
     CapCheck -- "Yes (Capacity >= 64)" --> ConvertTree["Execute treeifyBin()<br/>Convert LinkedList to Red-Black Tree"]
 
@@ -229,7 +230,7 @@ flowchart TD
 
 ### 2.2 `ConcurrentHashMap` Bin-Level Locking & Concurrent Transfer
 
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant ClientA as Thread A (Put Key)
@@ -255,7 +256,7 @@ sequenceDiagram
     Resizer->>NextTab: Split into lowNode and highNode bins
     Resizer->>Tab: setTabAt(table, index, new ForwardingNode(nextTable))
     Note over Tab: Bin marked with ForwardingNode (hash = -1)
-    
+
     ClientA->>Tab: Read / Write to migrated bin
     Note over ClientA: Detects ForwardingNode (MOVED)
     ClientA->>NextTab: Redirect read to nextTable OR helpTransfer()
@@ -265,7 +266,7 @@ sequenceDiagram
 
 ### 2.3 `ConcurrentSkipListMap` Index Towers & Lock-Free Traversal
 
-```mermaid
+```mermaid`
 flowchart LR
     subgraph Level3 ["Level 3 (Top Index Tower)"]
         Head3["Head"] --> N10_3["Node 10"] --> N40_3["Node 40"] --> Tail3["NIL"]
@@ -298,7 +299,7 @@ flowchart LR
 
 ### 2.4 `ArrayDeque` Power-of-Two Head/Tail Pointer Wrapping
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph BufferArray ["Underlying Array: elements (Capacity = 8, Mask = 7)"]
         E0["[0] Item E"]
@@ -329,11 +330,11 @@ flowchart TD
 
 ### 2.5 Java 21 Sequenced Collections Hierarchy Integration
 
-```mermaid
+```mermaid`
 flowchart TD
     SeqCol["<<SequencedCollection>><br/>addFirst(), addLast()<br/>getFirst(), getLast()<br/>reversed()"] --> SeqSet["<<SequencedSet>><br/>Enforces Uniqueness + Encounter Order"]
     SeqCol --> List["List<br/>(ArrayList, Vector)"]
-    
+
     SeqSet --> LinkedHashSet["LinkedHashSet"]
     SeqSet --> NavSet["NavigableSet<br/>(TreeSet, ConcurrentSkipListSet)"]
 
@@ -356,7 +357,7 @@ flowchart TD
 When an `ArrayList` overflows its capacity, it invokes `grow(minCapacity)`.
 In Java 8 through 25, the growth formula is:
 
-```java
+```java`
 int newCapacity = oldCapacity + (oldCapacity >> 1);
 ```
 
@@ -364,7 +365,7 @@ int newCapacity = oldCapacity + (oldCapacity >> 1);
 1. **The Allocator Reclaim Problem ($2.0\times$):**
    - If an array doubles ($2\times$): Sizes are $1, 2, 4, 8, 16, 32, 64 \dots$
    - Notice that the sum of all previously allocated chunks is always less than the next chunk:
-     $$\sum_{i=0}^{k-1} 2^i = 2^k - 1 < 2^k$$
+     $$\sum\_{i=0}^{k-1} 2^i = 2^k - 1 < 2^k$$
    - The memory allocator can **never reuse** previously freed array segments because the sum of all prior blocks cannot fit the new block. This leads to continuous virtual memory fragmentation.
 2. **The Golden Ratio & $1.5\times$ Reclaimability:**
    - Any growth factor less than the Golden Ratio ($\phi \approx 1.618$) guarantees that after a few resizes, the sum of previously freed memory segments exceeds the requested new capacity.
@@ -377,35 +378,36 @@ int newCapacity = oldCapacity + (oldCapacity >> 1);
 HotSpot `HashMap` requires table capacity to always be a power of two ($2^k$).
 
 #### 1. The `tableSizeFor` Bit-Twiddling Function:
-```java
+```java`
 static final int tableSizeFor(int cap) {
     int n = -1 >>> Integer.numberOfLeadingZeros(cap - 1);
     return (n < 0) ? 1 : (n >= MAXIMUM_CAPACITY) ? MAXIMUM_CAPACITY : n + 1;
 }
 ```
-*(In Java 8, implemented via bitwise shifts: `n |= n >>> 1; n |= n >>> 2; n |= n >>> 4; n |= n >>> 8; n |= n >>> 16; return n + 1;`)*
+| *(In Java 8, implemented via bitwise shifts: `n` | = n >>> 1; n | = n >>> 2; n | = n >>> 4; n | = n >>> 8; n | = n >>> 16; return n + 1;`)*` |
+| --- | --- | --- | --- | --- | --- |
 
 - **How it works:** It turns all bits below the highest set bit into `1`s.
-- For example, if `cap = 10` ($1010_2$):
-  - `cap - 1 = 9` ($1001_2$)
-  - Smearing bits yields $1111_2 = 15$
-  - Adding 1 yields $16$ ($10000_2$), the smallest power of two $\ge 10$.
+- For example, if `cap = 10` ($1010\_2$):
+  - `cap - 1 = 9` ($1001\_2$)
+  - Smearing bits yields $1111\_2 = 15$
+  - Adding 1 yields $16$ ($10000\_2$), the smallest power of two $\ge 10$.
 
 #### 2. Power-of-Two Index Masking:
 When calculating the bucket for a key:
-```java
+```java`
 index = (capacity - 1) & hash;
 ```
 Because `capacity` is $2^k$, `capacity - 1` is a continuous binary bitmask of $k$ ones.
-- Example: Capacity = 16 ($10000_2$). Mask = 15 ($01111_2$).
+- Example: Capacity = 16 ($10000\_2$). Mask = 15 ($01111\_2$).
 - `hash & 01111` preserves the lowest 4 bits, equivalent to `hash % 16`.
-- **Hardware Performance:** A CPU bitwise `AND` executes in **1 clock cycle** ($0.25\text{ ns}$ on a 4GHz processor), whereas integer division (`idiv`) requires **30–40 clock cycles** ($10\text{ ns}$).
+- **Hardware Performance:**A CPU bitwise `AND` executes in**1 clock cycle**($0.25\text{ ns}$ on a 4GHz processor), whereas integer division (`idiv`) requires**30–40 clock cycles** ($10\text{ ns}$).
 
 ---
 
 ### 3.3 The Poisson Distribution Mathematical Proof for Threshold 8
 
-Why does `HashMap` treeify bins at **8** collisions and untreeify at **6**?
+Why does `HashMap` treeify bins at **8**collisions and untreeify at**6**?
 
 The HotSpot engineers documented this directly in the source comments of `HashMap.java`:
 > Under randomly chosen hash codes, the frequency of nodes in bins follows a **Poisson distribution** with a parameter of about $\lambda = 0.5$ on average, for the default $0.75$ load factor.
@@ -415,17 +417,17 @@ $$P(k) = \frac{\lambda^k e^{-\lambda}}{k!}$$
 
 Setting $\lambda = 0.5$ (average bin occupancy under load factor 0.75):
 
-| Collisions in Bin ($k$) | Exact Probability $P(k)$ | Scientific Notation | Meaning |
-| :---: | :---: | :---: | :--- |
-| **0** | $e^{-0.5} \approx 0.6065$ | $60.65\%$ | Empty bucket |
-| **1** | $0.5 \times e^{-0.5} \approx 0.3032$ | $30.32\%$ | Single element |
-| **2** | $\frac{0.5^2}{2} e^{-0.5} \approx 0.0758$ | $7.58\%$ | 2 collisions |
-| **3** | $\frac{0.5^3}{6} e^{-0.5} \approx 0.0126$ | $1.26\%$ | 3 collisions |
-| **4** | $\frac{0.5^4}{24} e^{-0.5} \approx 0.0015$ | $0.15\%$ | 4 collisions |
-| **5** | $\frac{0.5^5}{120} e^{-0.5} \approx 0.00015$ | $0.015\%$ | 5 collisions |
-| **6** | $\frac{0.5^6}{720} e^{-0.5} \approx 0.000013$ | $1.3 \times 10^{-5}$ | Untreeify threshold |
-| **7** | $\frac{0.5^7}{5040} e^{-0.5} \approx 0.00000094$ | $9.4 \times 10^{-7}$ | 1 in 1 million |
-| **8** | $\frac{0.5^8}{40320} e^{-0.5} \approx 0.00000006$ | $\mathbf{6.0 \times 10^{-8}}$ | **1 in 16.6 million!** |
+| Collisions in Bin ($k$) | Exact Probability $P(k)$                          | Scientific Notation           | Meaning                |
+| :---------------------: | :-----------------------------------------------: | :---------------------------: | :--------------------- |
+| **0**                   | $e^{-0.5} \approx 0.6065$                         | $60.65\%$                     | Empty bucket           |
+| **1**                   | $0.5 \times e^{-0.5} \approx 0.3032$              | $30.32\%$                     | Single element         |
+| **2**                   | $\frac{0.5^2}{2} e^{-0.5} \approx 0.0758$         | $7.58\%$                      | 2 collisions           |
+| **3**                   | $\frac{0.5^3}{6} e^{-0.5} \approx 0.0126$         | $1.26\%$                      | 3 collisions           |
+| **4**                   | $\frac{0.5^4}{24} e^{-0.5} \approx 0.0015$        | $0.15\%$                      | 4 collisions           |
+| **5**                   | $\frac{0.5^5}{120} e^{-0.5} \approx 0.00015$      | $0.015\%$                     | 5 collisions           |
+| **6**                   | $\frac{0.5^6}{720} e^{-0.5} \approx 0.000013$     | $1.3 \times 10^{-5}$          | Untreeify threshold    |
+| **7**                   | $\frac{0.5^7}{5040} e^{-0.5} \approx 0.00000094$  | $9.4 \times 10^{-7}$          | 1 in 1 million         |
+| **8**| $\frac{0.5^8}{40320} e^{-0.5} \approx 0.00000006$ | $\mathbf{6.0 \times 10^{-8}}$ |**1 in 16.6 million!** |
 
 #### Architectural Significance:
 Under normal conditions with a compliant `hashCode()` implementation, the probability of reaching 8 collisions in a single bucket is **less than 1 in 16 million**.
@@ -443,7 +445,7 @@ How does `ConcurrentHashMap.size()` return an accurate count across dozens of co
 
 HotSpot employs **CounterCell Striping** (identical to `java.util.concurrent.atomic.LongAdder`):
 
-```java
+```java`
 // CounterCell representation in ConcurrentHashMap
 @jdk.internal.vm.annotation.Contended static final class CounterCell {
     volatile long value;
@@ -468,7 +470,7 @@ HotSpot employs **CounterCell Striping** (identical to `java.util.concurrent.ato
 ### Engine 1: High-Performance Cache-Conscious Dynamic Array Engine
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.collections.array;
 
 import java.util.*;
@@ -621,7 +623,7 @@ public class MechanicalSympathyArrayList<E> implements Iterable<E> {
 ### Engine 2: Lock-Free Bitwise Open-Addressing Primitive Hash Map Engine
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.collections.map;
 
 /**
@@ -783,7 +785,7 @@ public class IntIntOpenAddressingHashMap {
 ### Engine 3: Red-Black Tree Balanced Map & Treeification Engine
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.collections.tree;
 
 import java.util.Objects;
@@ -946,7 +948,7 @@ public class RedBlackTreeEngine<K extends Comparable<K>, V> {
 ### Engine 4: High-Throughput Circular Ring Buffer Deque
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.collections.deque;
 
 import java.util.*;
@@ -1072,7 +1074,7 @@ public class LockFreeRingDeque<E> {
 ### Engine 5: Concurrent Bin-Locked Hash Map
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.collections.map;
 
 import java.util.*;
@@ -1320,7 +1322,7 @@ public class ConcurrentBinLockMap<K, V> {
 ### Engine 6: Lock-Free SkipList Map Engine
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.collections.skiplist;
 
 import java.util.concurrent.ThreadLocalRandom;
@@ -1533,7 +1535,7 @@ public class LockFreeSkipListEngine<K extends Comparable<K>, V> {
 ### Engine 7: High-Throughput Snapshot CopyOnWrite Set
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.collections.set;
 
 import java.util.*;
@@ -1678,7 +1680,7 @@ public class SnapshotCopyOnWriteSet<E> implements Iterable<E> {
 ### Engine 8: Java 21 Sequenced Collections LRU Cache
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.collections.sequenced;
 
 import java.util.*;
@@ -2130,7 +2132,7 @@ The following matrix documents the mechanical internals, edge cases, subtle conc
 - **Root Cause**: An attacker submitted HTTP requests with JSON header payloads containing 50,000 keys specifically generated to produce identical polynomial hash codes (`"Aa"`, `"BB"`, etc.). The service parsed headers into a standard `HashMap<String, Object>`, causing all 50,000 entries to collapse into bucket index 0. While modern Java treeifies `String` buckets into Red-Black Trees, the sheer volume of JSON deserialization parsing passes before reaching threshold degraded gateway processing time to 18 seconds per request.
 
 #### Production Stacktrace
-```text
+```text`
 "http-nio-8080-exec-14" #42 daemon prio=5 os_prio=0 cpu=17950.21ms elapsed=18.23s tid=0x00007f9c8821a000 nid=0x1a4b runnable
    java.lang.Thread.State: RUNNABLE
         at java.lang.String.hashCode(java.base@21.0.2/String.java:1690)
@@ -2142,7 +2144,7 @@ The following matrix documents the mechanical internals, edge cases, subtle conc
 ```
 
 #### Code Remediation
-```java
+```java`
 // ❌ BUG: Vulnerable to algorithmic complexity attack with unbounded keys
 public class HeaderParser {
     public Map<String, String> parseCustomHeaders(HttpServletRequest request) {
@@ -2193,10 +2195,10 @@ public class HeaderParser {
 #### Incident Overview
 - **Service Affected**: Real-Time Inventory Aggregator (`inventory-sync`).
 - **Impact**: Background sync thread hung indefinitely; CPU pinned at 100% on worker nodes; subsequent inventory updates piled up in Kafka queues.
-- **Root Cause**: Legacy code shared a non-thread-safe `HashMap<String, InventoryItem>` across multiple worker threads. During concurrent resizing, racing threads corrupted the linked list bucket pointers, creating a cyclic reference ($Node_A \to Node_B \to Node_A$). Subsequent `get()` calls entered an infinite traversal loop.
+- **Root Cause**: Legacy code shared a non-thread-safe `HashMap<String, InventoryItem>` across multiple worker threads. During concurrent resizing, racing threads corrupted the linked list bucket pointers, creating a cyclic reference ($Node\_A \to Node\_B \to Node\_A$). Subsequent `get()` calls entered an infinite traversal loop.
 
 #### Production Stacktrace
-```text
+```text`
 "inventory-worker-3" #29 prio=5 os_prio=0 cpu=129840.11ms elapsed=130.40s tid=0x00007f31c8012000 nid=0x2b0f runnable
    java.lang.Thread.State: RUNNABLE
         at java.util.HashMap.getNode(java.base@21.0.2/HashMap.java:574)
@@ -2206,7 +2208,7 @@ public class HeaderParser {
 ```
 
 #### Code Remediation
-```java
+```java`
 // ❌ BUG: Standard HashMap used concurrently without synchronization
 public class InventoryCache {
     private final Map<String, InventoryItem> cache = new HashMap<>(); // Race conditions during resize!
@@ -2256,7 +2258,7 @@ public class InventoryCache {
 - **Root Cause**: The service parsed 100,000 document records into an `ArrayList<DocRecord>`, extracted a 2-element summary slice using `list.subList(0, 2)`, and cached the sublist in a long-lived singleton cache. The `SubList` inner class held a strong reference to the entire 100,000-element root `elementData[]`, pinning 80 MB per document indefinitely in old-gen heap memory.
 
 #### Production Stacktrace
-```text
+```text`
 java.lang.OutOfMemoryError: Java heap space
 Dumping heap to java_pid1.hprof ...
 Heap dump file created [16843545600 bytes in 14.218 secs]
@@ -2269,7 +2271,7 @@ Memory Analyzer Tool (MAT) Dominator Tree:
 ```
 
 #### Code Remediation
-```java
+```java`
 // ❌ BUG: Retains strong reference to 100,000-element backing array
 public class DocumentProcessor {
     private final Map<String, List<DocRecord>> summaryCache = new ConcurrentHashMap<>();
@@ -2288,7 +2290,7 @@ public class DocumentProcessor {
     public void cacheSummary(String docId, List<DocRecord> allRecords) {
         if (allRecords == null || allRecords.isEmpty()) return;
         int limit = Math.min(2, allRecords.size());
-        
+
         // Defensive copy isolates the elements and detaches the 100,000-element parent array
         List<DocRecord> decoupledSummary = List.copyOf(allRecords.subList(0, limit));
         summaryCache.put(docId, decoupledSummary);
@@ -2311,7 +2313,7 @@ public class DocumentProcessor {
 - **Root Cause**: An event listener registry used a standard `ArrayList<OrderEventListener>`. While iterating through listeners during an order dispatch, one of the listener callbacks registered a secondary audit listener (`listeners.add(auditListener)`). This incremented `modCount` during active iteration, triggering immediate `ConcurrentModificationException`.
 
 #### Production Stacktrace
-```text
+```text`
 java.util.ConcurrentModificationException: null
         at java.util.ArrayList$Itr.checkForComodification(ArrayList.java:1013)
         at java.util.ArrayList$Itr.next(ArrayList.java:967)
@@ -2321,7 +2323,7 @@ java.util.ConcurrentModificationException: null
 ```
 
 #### Code Remediation
-```java
+```java`
 // ❌ BUG: Modifying list during enhanced for-loop iteration throws CME
 public class OrderEventBus {
     private final List<OrderEventListener> listeners = new ArrayList<>();
@@ -2377,7 +2379,7 @@ public class OrderEventBus {
 - **Root Cause**: An `AccountRiskProfile` object was added to a `HashSet`. Downstream business logic mutated the account's `riskScore` field in-place. Because `hashCode()` depended on `riskScore`, the hash value changed. Subsequent calls to `set.contains(profile)` searched the new bucket, found nothing, and concluded the account was not present. Furthermore, calling `set.remove(profile)` failed silently, leaving the zombie object in memory forever.
 
 #### Production Stacktrace
-```text
+```text`
 // Silent logic error - no exception thrown!
 riskSet.add(profile);          // Hash = 100, placed in bucket 4
 profile.setRiskScore(99);      // Hash becomes 850
@@ -2386,7 +2388,7 @@ riskSet.remove(profile);       // Searches bucket 10 -> returns false! (Entry le
 ```
 
 #### Code Remediation
-```java
+```java`
 // ❌ BUG: Mutable fields used in hashCode and equals contracts
 public class AccountRiskProfile {
     private String accountId;
@@ -2445,7 +2447,7 @@ public record AccountRiskProfile(
 - **Root Cause**: Developers replaced a non-thread-safe list with `CopyOnWriteArrayList<AuditRecord>` to ensure thread safety under concurrent writes. At 45,000 writes/sec, every single log addition allocated a new array of size $N + 1$ and copied the entire previous array. When the list grew to 200,000 entries, a single `add()` copied 800 KB of memory, inducing catastrophic young-gen allocation storms.
 
 #### Production Stacktrace
-```text
+```text`
 "audit-worker-7" #51 prio=5 os_prio=0 cpu=45120.34ms elapsed=46.12s tid=0x00007fe98c01a000 nid=0x3104 runnable
    java.lang.Thread.State: RUNNABLE
         at java.util.Arrays.copyOf(java.base@21.0.2/Arrays.java:3537)
@@ -2455,7 +2457,7 @@ public record AccountRiskProfile(
 ```
 
 #### Code Remediation
-```java
+```java`
 // ❌ BUG: CopyOnWriteArrayList in write-heavy 45k ops/sec hot path
 public class AuditLogger {
     // Every append duplicates the ENTIRE array!
@@ -2502,7 +2504,7 @@ public class AuditLogger {
 - **Root Cause**: A custom `Comparator<Alert>` violated the mathematical transitivity property. It compared alerts based on dynamic timestamps and floating-point severity scores with non-transitive rounding logic ($A < B$, $B < C$, but $A > C$). This broke the binary heap sift-down invariant, placing critical alerts into deep child nodes where they were never surfaced by `.poll()`.
 
 #### Production Stacktrace
-```text
+```text`
 // Silent structural corruption inside PriorityQueue:
 Alert criticalAlert = new Alert(SEVERITY_P0, now);
 alertQueue.add(criticalAlert); 
@@ -2511,7 +2513,7 @@ alertQueue.add(criticalAlert);
 ```
 
 #### Code Remediation
-```java
+```java`
 // ❌ BUG: Comparator violates transitivity due to inconsistent logic
 public class InconsistentAlertComparator implements Comparator<Alert> {
     @Override
@@ -2553,7 +2555,7 @@ public class ProductionAlertComparator implements Comparator<Alert> {
 - **Root Cause**: The pricing engine calculated formula dependencies recursively. Thread 1 called `cache.computeIfAbsent(tokenA, k -> cache.computeIfAbsent(tokenB, ...))`. Both `tokenA` and `tokenB` happened to hash to the exact same bin index. The outer call acquired the synchronized monitor lock on the bin head node. The inner recursive call attempted to acquire the same monitor lock, resulting in an unrecoverable recursive deadlock.
 
 #### Production Stacktrace
-```text
+```text`
 "pricing-thread-42" #88 prio=5 os_prio=0 tid=0x00007fc028114000 nid=0x18ab waiting for monitor entry
    java.lang.Thread.State: BLOCKED (on object monitor)
         at java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1721)
@@ -2565,7 +2567,7 @@ public class ProductionAlertComparator implements Comparator<Alert> {
 ```
 
 #### Code Remediation
-```java
+```java`
 // ❌ BUG: Recursive computeIfAbsent on the same ConcurrentHashMap instance
 public class PricingEngine {
     private final ConcurrentHashMap<String, PriceResult> priceCache = new ConcurrentHashMap<>();
@@ -2622,7 +2624,7 @@ public class PricingEngine {
 - **Root Cause**: Custom `SessionToken` keys did not implement `Comparable<SessionToken>`. When a large batch of tokens collided in a `HashMap` bucket, the map treeified the bucket into a Red-Black Tree. However, lacking `Comparable`, the tree had to invoke `tieBreakOrder` on every operation, falling back to `System.identityHashCode()`. Because identity hash codes are not sorted consistently with data content, tree searches incurred substantial comparison overhead.
 
 #### Production Stacktrace
-```text
+```text`
 "session-worker-12" #38 prio=5 os_prio=0 cpu=8910.12ms elapsed=9.14s tid=0x00007f8b90012000 nid=0x2c10 runnable
    java.lang.Thread.State: RUNNABLE
         at java.util.HashMap.tieBreakOrder(java.base@21.0.2/HashMap.java:1882)
@@ -2633,7 +2635,7 @@ public class PricingEngine {
 ```
 
 #### Code Remediation
-```java
+```java`
 // ❌ BUG: Custom key lacks Comparable; triggers tieBreakOrder fallback
 public final class SessionToken {
     private final String tokenId;
@@ -2690,7 +2692,7 @@ public final class SessionToken implements Comparable<SessionToken> {
 - **Root Cause**: An LRU cache was implemented using `LinkedHashMap` with `accessOrder = true` wrapped in `Collections.synchronizedMap()`. In `LinkedHashMap`, calling `get()` modifies the internal doubly-linked list pointers (`before` and `after`) to move accessed nodes to the end. While synchronized, this turned every read operation into an exclusive write operation, eliminating concurrency. Worse, unsynchronized iterations bypassed the wrapper and corrupted the linked list pointers, causing eviction to stall silently.
 
 #### Production Stacktrace
-```text
+```text`
 "catalog-http-exec-88" #120 prio=5 os_prio=0 tid=0x00007f8b90118000 nid=0x34a1 waiting for monitor entry
    java.lang.Thread.State: BLOCKED (on object monitor)
         at java.util.Collections$SynchronizedMap.get(Collections.java:2602)
@@ -2699,7 +2701,7 @@ public final class SessionToken implements Comparable<SessionToken> {
 ```
 
 #### Code Remediation
-```java
+```java`
 // ❌ BUG: LinkedHashMap with accessOrder turns every read into an exclusive lock
 public class CatalogCache {
     private final Map<String, Product> cache = Collections.synchronizedMap(
@@ -2787,17 +2789,17 @@ public class CatalogCache {
 
 ### Collection Trade-Off Architecture Matrix
 
-| Collection Class | Get Time | Add Time | Remove Time | Memory Overhead / Element | Thread Safety | Concurrency Mechanism | Best Used For | Fatal Anti-Use-Case |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`ArrayList`** | $O(1)$ | $O(1)$ amortized | $O(N)$ shift | $4\text{--}8$ bytes pointer | No | None | Fast indexed reads, bulk operations | High-frequency middle insertions |
-| **`ArrayDeque`** | $O(1)$ | $O(1)$ amortized | $O(1)$ ends | $4\text{--}8$ bytes pointer | No | None | Stacks, FIFO queues, ring buffers | Storing null elements, indexed search |
-| **`LinkedList`** | $O(N)$ | $O(1)$ ends | $O(1)$ with iter | $24\text{--}40$ bytes node tax | No | None | Mid-list splice with existing iter | General FIFO queues, random access |
-| **`HashMap`** | $O(1)$ | $O(1)$ | $O(1)$ | $32\text{--}48$ bytes entry | No | None | General-purpose key-value lookups | Concurrent multi-threaded mutation |
-| **`LinkedHashMap`**| $O(1)$ | $O(1)$ | $O(1)$ | $48\text{--}64$ bytes node | No | None | Insertion/Access-order traversal, LRU | High-concurrency read-heavy access |
-| **`TreeMap`** | $O(\log N)$ | $O(\log N)$ | $O(\log N)$ | $40\text{--}56$ bytes tree node | No | None | Sorted key iteration, range queries | Non-Comparable keys, general lookups |
-| **`ConcurrentHashMap`** | $O(1)$ | $O(1)$ | $O(1)$ | $32\text{--}48$ bytes node | Yes | CAS + Synchronized bin head | High-throughput concurrent key-value | Storing null keys/values, recursive ops |
-| **`ConcurrentSkipListMap`** | $O(\log N)$ | $O(\log N)$ | $O(\log N)$ | $80\text{--}120$ bytes index towers | Yes | Lock-free CAS pointer towers | Concurrent sorted range lookups | Memory-constrained cache storage |
-| **`CopyOnWriteArrayList`** | $O(1)$ | $O(N)$ copy | $O(N)$ copy | $4\text{--}8$ bytes pointer | Yes | ReentrantLock write + snapshot read | Read-heavy listener lists, registries | Write-heavy pipelines, append loops |
+| Collection Class            | Get Time    | Add Time         | Remove Time      | Memory Overhead / Element           | Thread Safety | Concurrency Mechanism               | Best Used For                         | Fatal Anti-Use-Case                     |
+| :-------------------------- | :---------- | :--------------- | :--------------- | :---------------------------------- | :------------ | :---------------------------------- | :------------------------------------ | :-------------------------------------- |
+| **`ArrayList`**             | $O(1)$      | $O(1)$ amortized | $O(N)$ shift     | $4\text{--}8$ bytes pointer         | No            | None                                | Fast indexed reads, bulk operations   | High-frequency middle insertions        |
+| **`ArrayDeque`**            | $O(1)$      | $O(1)$ amortized | $O(1)$ ends      | $4\text{--}8$ bytes pointer         | No            | None                                | Stacks, FIFO queues, ring buffers     | Storing null elements, indexed search   |
+| **`LinkedList`**            | $O(N)$      | $O(1)$ ends      | $O(1)$ with iter | $24\text{--}40$ bytes node tax      | No            | None                                | Mid-list splice with existing iter    | General FIFO queues, random access      |
+| **`HashMap`**               | $O(1)$      | $O(1)$           | $O(1)$           | $32\text{--}48$ bytes entry         | No            | None                                | General-purpose key-value lookups     | Concurrent multi-threaded mutation      |
+| **`LinkedHashMap`**         | $O(1)$      | $O(1)$           | $O(1)$           | $48\text{--}64$ bytes node          | No            | None                                | Insertion/Access-order traversal, LRU | High-concurrency read-heavy access      |
+| **`TreeMap`**               | $O(\log N)$ | $O(\log N)$      | $O(\log N)$      | $40\text{--}56$ bytes tree node     | No            | None                                | Sorted key iteration, range queries   | Non-Comparable keys, general lookups    |
+| **`ConcurrentHashMap`**     | $O(1)$      | $O(1)$           | $O(1)$           | $32\text{--}48$ bytes node          | Yes           | CAS + Synchronized bin head         | High-throughput concurrent key-value  | Storing null keys/values, recursive ops |
+| **`ConcurrentSkipListMap`** | $O(\log N)$ | $O(\log N)$      | $O(\log N)$      | $80\text{--}120$ bytes index towers | Yes           | Lock-free CAS pointer towers        | Concurrent sorted range lookups       | Memory-constrained cache storage        |
+| **`CopyOnWriteArrayList`**  | $O(1)$      | $O(N)$ copy      | $O(N)$ copy      | $4\text{--}8$ bytes pointer         | Yes           | ReentrantLock write + snapshot read | Read-heavy listener lists, registries | Write-heavy pipelines, append loops     |
 
 ---
 
@@ -2904,7 +2906,7 @@ Java 21 introduced `SequencedCollection`, `SequencedSet`, and `SequencedMap`, pr
 
 ### Production-Grade Multi-Threaded JUnit 5 Test Suite
 
-```java
+```java`
 package com.enterprise.collections.test;
 
 import com.enterprise.collections.array.MechanicalSympathyArrayList;

@@ -1,21 +1,22 @@
-[🏠 Back to Home](../../README.md) | [🍃 Spring Ecosystem](spring_core_ioc_boot.md) | [☕ Core Java Internals](../01_java_core/java_interview_master_guide.md) | [🌊 Reactive WebFlux](spring_webflux_reactive.md)
+| [🏠 Back to Home](../../README.md) | [🍃 Spring Ecosystem](spring_core_ioc_boot.md) | [☕ Core Java Internals](../01_java_core/java_interview_master_guide.md) | [🌊 Reactive WebFlux](spring_webflux_reactive.md) |
+| --- | --- | --- | --- |
 
 # Spring Cloud Microservices & Distributed Resilience: Enterprise Architecture & Production Masterclass
 
-> **Document Identity:** [`interview_prep/02_spring_framework/spring_cloud_microservices_resilience.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_cloud_microservices_resilience.md)  
-> **Topic Domain:** Spring Cloud Gateway (Netty Non-Blocking Pipeline), Declarative HTTP Clients (OpenFeign), Client-Side Load Balancing (`SpringCloudLoadBalancer`), Resilience4j State Machines (CircuitBreaker, RateLimiter, Bulkhead, Retry), Distributed Tracing (Micrometer Tracing & W3C TraceContext), Dynamic Configuration Hot-Reload (`@RefreshScope` & Spring Cloud Bus), and Self-Healing Mesh Topology (`S06`)  
-> **Target Framework / Runtime:** Spring Boot 3.3+, Spring Cloud 2023.0+ (Leyton), Resilience4j 2.2+, OpenJDK HotSpot JVM 17/21 LTS  
-> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & Cloud-Native Reliability Lead  
-> **Target Depth:** 50 Technical Scenarios, 10 SEV-1 Cascading Failure Outage Post-Mortems, Netty Gateway Epoll Pipeline, and Production Resilience Runbook  
+> **Document Identity:** [`interview_prep/02_spring_framework/spring_cloud_microservices_resilience.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_cloud_microservices_resilience.md)
+> **Topic Domain:** Spring Cloud Gateway (Netty Non-Blocking Pipeline), Declarative HTTP Clients (OpenFeign), Client-Side Load Balancing (`SpringCloudLoadBalancer`), Resilience4j State Machines (CircuitBreaker, RateLimiter, Bulkhead, Retry), Distributed Tracing (Micrometer Tracing & W3C TraceContext), Dynamic Configuration Hot-Reload (`@RefreshScope` & Spring Cloud Bus), and Self-Healing Mesh Topology (`S06`)
+> **Target Framework / Runtime:** Spring Boot 3.3+, Spring Cloud 2023.0+ (Leyton), Resilience4j 2.2+, OpenJDK HotSpot JVM 17/21 LTS
+> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & Cloud-Native Reliability Lead
+> **Target Depth:** 50 Technical Scenarios, 10 SEV-1 Cascading Failure Outage Post-Mortems, Netty Gateway Epoll Pipeline, and Production Resilience Runbook
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into Resilience4j circular array sliding window bitmasks, Spring Cloud Gateway Netty route predicates, OpenFeign Apache HttpClient 5 connection pooling, and Micrometer distributed context W3C baggage propagation, here is the essential high-level context: what distributed resilience represents, why microservices fail catastrophically without circuit breakers, and where cloud governance anchors mission-critical architectures.*
+* Before diving into Resilience4j circular array sliding window bitmasks, Spring Cloud Gateway Netty route predicates, OpenFeign Apache HttpClient 5 connection pooling, and Micrometer distributed context W3C baggage propagation, here is the essential high-level context: what distributed resilience represents, why microservices fail catastrophically without circuit breakers, and where cloud governance anchors mission-critical architectures.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: **Spring Cloud Microservices & Distributed Resilience** is an integrated architectural suite that equips Java applications to operate stably inside distributed, multi-node cloud environments. Anchored by **Spring Cloud Gateway** (for unified non-blocking edge traffic routing), **OpenFeign / Spring Cloud LoadBalancer** (for resilient declarative inter-service HTTP communication), and **Resilience4j** (for fault-tolerant circuit breaking, rate limiting, and bulkhead isolation), it prevents partial network and service failures from cascading into full cluster blackouts.
+* **Plain-English Definition**: **Spring Cloud Microservices & Distributed Resilience**is an integrated architectural suite that equips Java applications to operate stably inside distributed, multi-node cloud environments. Anchored by**Spring Cloud Gateway**(for unified non-blocking edge traffic routing),**OpenFeign / Spring Cloud LoadBalancer**(for resilient declarative inter-service HTTP communication), and**Resilience4j** (for fault-tolerant circuit breaking, rate limiting, and bulkhead isolation), it prevents partial network and service failures from cascading into full cluster blackouts.
 * **Everyday Analogy**: Imagine a modern municipal electricity and water power utility grid:
   - **Fragile Microservices Without Resilience**: Every neighborhood home is connected directly to a central nuclear plant via a single copper wire. When a tree falls on one power line in a small suburb, the short circuit pulls unlimited electrical current from the main reactor. Transformers overheat across the entire city, plunging 5 million people into darkness (**Cascading Failure & Blast Radius Collapse**).
   - **Spring Cloud & Resilience4j (The Resilient City Grid)**:
@@ -49,12 +50,12 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Resilience Architecture | Implementation Layer | Operational Overhead | Memory & CPU Footprint | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **Resilience4j + Spring Cloud** | In-Process Java Application Layer | Low (No sidecar proxy required; pure Java library) | Minimal (~5MB RAM per service) | High-performance Java microservices, fine-grained method fallbacks |
-| **Service Mesh (Istio / Envoy)** | Out-of-Process Infrastructure Sidecar | High (Sidecar proxy per pod, complex control plane) | High (100MB+ RAM per pod; added network hop latency) | Polyglot microservices (mixing Go, Python, Java, Node.js) |
-| **Cloud Native ALB / API Gateway** | Managed Cloud Provider Edge (AWS API Gateway) | Minimal (Fully managed by cloud provider) | Zero local footprint; billed per million requests | Serverless architectures, public perimeter edge traffic |
-| **Netflix Hystrix (Deprecated)** | Legacy Thread-Pool Isolation | Medium | High (1 dedicated OS thread pool per dependency) | ❌ **Legacy Only** (End of Life; migrate to Resilience4j) |
+| Resilience Architecture            | Implementation Layer                          | Operational Overhead                                | Memory & CPU Footprint                               | Best Enterprise Fit                                                |
+| :--------------------------------- | :-------------------------------------------- | :-------------------------------------------------- | :--------------------------------------------------- | :----------------------------------------------------------------- |
+| **Resilience4j + Spring Cloud**    | In-Process Java Application Layer             | Low (No sidecar proxy required; pure Java library)  | Minimal (~5MB RAM per service)                       | High-performance Java microservices, fine-grained method fallbacks |
+| **Service Mesh (Istio / Envoy)**   | Out-of-Process Infrastructure Sidecar         | High (Sidecar proxy per pod, complex control plane) | High (100MB+ RAM per pod; added network hop latency) | Polyglot microservices (mixing Go, Python, Java, Node.js)          |
+| **Cloud Native ALB / API Gateway** | Managed Cloud Provider Edge (AWS API Gateway) | Minimal (Fully managed by cloud provider)           | Zero local footprint; billed per million requests    | Serverless architectures, public perimeter edge traffic            |
+| **Netflix Hystrix (Deprecated)**   | Legacy Thread-Pool Isolation                  | Medium                                              | High (1 dedicated OS thread pool per dependency)     | ❌**Legacy Only** (End of Life; migrate to Resilience4j)            |
 
 ---
 
@@ -62,28 +63,28 @@
 
 To architect, debug, and scale enterprise microservice meshes on Spring Cloud, engineers must master the low-level distributed systems terminology.
 
-| Term | Formal Engineering Definition | Layman's Analogy | Critical Production Gotcha |
-|---|---|---|---|
-| **Spring Cloud Gateway** | An asynchronous, non-blocking API Gateway built on Project Reactor, Spring WebFlux, and Netty, providing unified routing, security, rate limiting, and traffic shaping. | The international airport customs checkpoint screening, routing, and throttling incoming passengers before domestic transit. | Executing any blocking synchronous code (`Thread.sleep()`, JDBC, `restTemplate.getForObject()`) on the Netty EventLoop thread freezes the entire gateway instance! |
-| **Global Filter** | A Gateway filter interface (`GlobalFilter`) applied conditionally or unconditionally to all matched routes in the routing pipeline. | The airport security body scanner that every passenger must walk through regardless of gate destination. | Ordering is governed by the `Ordered` interface. Negative values execute early before request dispatch; positive values execute post-routing. |
-| **`GatewayFilter`** | A route-scoped interceptor instantiated by a `GatewayFilterFactory` that mutates incoming HTTP requests or outgoing HTTP responses for specific URI paths. | A specialized baggage check required only for passengers boarding international flights. | If not cached properly, dynamic route definitions can recompile filters per request, causing heap churn. |
-| **Redis RateLimiter** | A distributed token-bucket rate limiter (`RedisRateLimiter`) executing atomic Lua scripts inside a Redis cluster to enforce requests-per-second quotas. | A token-operated subway turnstile dispensing tokens at a steady refill rate. | Network latency or Redis cluster timeouts directly impact gateway P99 latency. Always configure non-blocking Redis reactive drivers (`Lettuce`). |
-| **OpenFeign** | A declarative REST client binder creating runtime dynamic proxies for annotated Java interfaces, integrating client-side load balancing and resilience. | A telephone speed-dial button: press one button and the switchboard looks up numbers, dials, and handles busy signals. | By default, OpenFeign uses `java.net.HttpURLConnection` which lacks connection pooling! Always replace with Apache HttpClient 5 or OkHttp. |
-| **`ErrorDecoder`** | An OpenFeign extension SPI that maps non-2xx HTTP responses from downstream microservices into typed Java domain or resilience exceptions. | A foreign language translator converting a foreign error notice into a specific domestic legal citation. | Must distinguish between retryable errors (HTTP 503, 504, 429) and non-retryable fatal errors (HTTP 400, 401, 403, 404) to avoid retry storms. |
-| **CircuitBreaker** | A state machine (Resilience4j) that halts cascading microservice failures by temporarily cutting off traffic to failing downstream dependencies. | An electrical fuse that trips during a short circuit to prevent the entire house wiring from catching fire. | If fallback methods throw unexpected exceptions or have mismatched signatures, the entire request crashes with `NoSuchMethodException`. |
-| **Sliding Window (Count-Based)** | A circular array of $N$ execution outcomes measuring failure rate over the most recent fixed number of calls (e.g., last 100 requests). | Judging a baseball player's batting average exclusively over their last 100 at-bats. | Requires a minimum number of calls (`minimumNumberOfCalls`) before calculating failure percentages to prevent premature tripping on cold boots. |
-| **Sliding Window (Time-Based)** | An aggregation buffer measuring failure percentages within a sliding epoch time window (e.g., last 60 seconds partitioned into 1-second buckets). | Monitoring seismic tremor frequency over the last 15 minutes to detect earthquake onset. | Higher memory footprint than count-based windows; requires epoch synchronization across worker threads. |
-| **RateLimiter (Resilience4j)** | An in-process token-bucket algorithm that queues or rejects calls exceeding a defined permissions limit within a specified refresh period. | A nightclub bouncer admitting only 20 patrons per minute to prevent overcrowding on the dance floor. | Setting `timeoutDuration` to a high value causes calling threads to block waiting for permissions, exhausting servlet worker thread pools. |
-| **Bulkhead (Semaphore)** | Concurrency limiter restricting the number of concurrent executions to an isolated dependency using Java atomic counters. | Limiting maximum occupancy in the VIP lounge to 30 guests at any single moment. | Does not isolate threads; the caller thread still executes the call. Ideal for non-blocking reactive pipelines. |
-| **Bulkhead (ThreadPool)** | Isolation pattern that dispatches calls to a dedicated, bounded thread pool with an independent execution queue. | Waterproof compartment bulkheads on a cargo ship preventing a hull breach in one hold from sinking the vessel. | Context propagation (`SecurityContext`, `MDC`, `ThreadLocal`) is lost when switching threads unless explicit decorators are attached! |
-| **Retry with Exponential Backoff** | Resilient invocation policy that retries failed transient operations with increasing delays multiplied by an exponent with added jitter. | Knocking on a closed door, waiting 1 second, then 2 seconds, then 4 seconds before walking away. | Retrying non-idempotent operations (`POST /payments`) can double-charge customers! Only retry idempotent calls or use distributed idempotency keys. |
-| **`@RefreshScope`** | A Spring Cloud custom bean scope that wraps target beans in CGLIB dynamic proxies, permitting hot-reloading of `@ConfigurationProperties` at runtime. | A picture frame that allows the photo inside to be swapped without taking the frame off the wall. | Target beans must be stateless! If a bean caches active TCP connections or database sessions, swapping targets can leak sockets or drop transactions. |
-| **Spring Cloud Bus** | An event-driven communication backbone linking microservice instances via a message broker (Kafka/RabbitMQ) to broadcast state changes. | The ship's public address system broadcasting an emergency course alteration to all crew compartments. | Unsecured actuator `/actuator/busrefresh` endpoints can be weaponized by attackers to force cluster-wide configuration reloads and denial of service. |
-| **Spring Cloud LoadBalancer** | A client-side reactive load balancing engine replacing legacy Ribbon, providing round-robin, random, and health-check-aware service instance selection. | A dispatcher assigning incoming taxi passengers evenly across available fleet cabs waiting at the curb. | In high-traffic systems, cache instance lists locally (`spring.cloud.loadbalancer.cache.ttl`) to avoid bombarding Eureka/Consul with lookup requests. |
-| **FallbackFactory** | An OpenFeign resilience interface providing access to the underlying `Throwable` that caused the remote invocation failure. | An emergency hotline operator who knows the exact reason why the ambulance was delayed before offering a substitute route. | Essential for logging the underlying root-cause exception before returning degraded fallback data. |
-| **Eureka Service Discovery** | A peer-to-peer registry server where microservice instances register heartbeats and discover network locations of collaborating services. | The company employee directory updated every 30 seconds with internal desk phone extensions. | In Kubernetes environments, native K8s DNS and headless services are often superior to running redundant Eureka clusters. |
-| **Micrometer Tracing** | Spring Cloud 3.x observability engine replacing Spring Cloud Sleuth, generating W3C standard trace and span IDs across distributed network boundaries. | Stamping every international cargo container with a unique RFID tracking number tracked across all ports and vessels. | Failure to propagate headers in custom WebClient or RestTemplate instances breaks distributed trace graphs in Datadog, Zipkin, and Jaeger. |
-| **Half-Open State** | An intermediate trial state where a tripped CircuitBreaker permits a small sample of probe calls to verify downstream health before closing. | Opening the floodgate slightly after a flood to test if the downstream canal can safely absorb water. | Probe calls that fail immediately push the circuit breaker back to `OPEN` for the full wait duration. |
+| Term                               | Formal Engineering Definition                                                                                                                                           | Layman's Analogy                                                                                                             | Critical Production Gotcha                                                                                                                                         |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Spring Cloud Gateway**           | An asynchronous, non-blocking API Gateway built on Project Reactor, Spring WebFlux, and Netty, providing unified routing, security, rate limiting, and traffic shaping. | The international airport customs checkpoint screening, routing, and throttling incoming passengers before domestic transit. | Executing any blocking synchronous code (`Thread.sleep()`, JDBC, `restTemplate.getForObject()`) on the Netty EventLoop thread freezes the entire gateway instance! |
+| **Global Filter**                  | A Gateway filter interface (`GlobalFilter`) applied conditionally or unconditionally to all matched routes in the routing pipeline.                                     | The airport security body scanner that every passenger must walk through regardless of gate destination.                     | Ordering is governed by the `Ordered` interface. Negative values execute early before request dispatch; positive values execute post-routing.                      |
+| **`GatewayFilter`**                | A route-scoped interceptor instantiated by a `GatewayFilterFactory` that mutates incoming HTTP requests or outgoing HTTP responses for specific URI paths.              | A specialized baggage check required only for passengers boarding international flights.                                     | If not cached properly, dynamic route definitions can recompile filters per request, causing heap churn.                                                           |
+| **Redis RateLimiter**              | A distributed token-bucket rate limiter (`RedisRateLimiter`) executing atomic Lua scripts inside a Redis cluster to enforce requests-per-second quotas.                 | A token-operated subway turnstile dispensing tokens at a steady refill rate.                                                 | Network latency or Redis cluster timeouts directly impact gateway P99 latency. Always configure non-blocking Redis reactive drivers (`Lettuce`).                   |
+| **OpenFeign**                      | A declarative REST client binder creating runtime dynamic proxies for annotated Java interfaces, integrating client-side load balancing and resilience.                 | A telephone speed-dial button: press one button and the switchboard looks up numbers, dials, and handles busy signals.       | By default, OpenFeign uses `java.net.HttpURLConnection` which lacks connection pooling! Always replace with Apache HttpClient 5 or OkHttp.                         |
+| **`ErrorDecoder`**                 | An OpenFeign extension SPI that maps non-2xx HTTP responses from downstream microservices into typed Java domain or resilience exceptions.                              | A foreign language translator converting a foreign error notice into a specific domestic legal citation.                     | Must distinguish between retryable errors (HTTP 503, 504, 429) and non-retryable fatal errors (HTTP 400, 401, 403, 404) to avoid retry storms.                     |
+| **CircuitBreaker**                 | A state machine (Resilience4j) that halts cascading microservice failures by temporarily cutting off traffic to failing downstream dependencies.                        | An electrical fuse that trips during a short circuit to prevent the entire house wiring from catching fire.                  | If fallback methods throw unexpected exceptions or have mismatched signatures, the entire request crashes with `NoSuchMethodException`.                            |
+| **Sliding Window (Count-Based)**   | A circular array of $N$ execution outcomes measuring failure rate over the most recent fixed number of calls (e.g., last 100 requests).                                 | Judging a baseball player's batting average exclusively over their last 100 at-bats.                                         | Requires a minimum number of calls (`minimumNumberOfCalls`) before calculating failure percentages to prevent premature tripping on cold boots.                    |
+| **Sliding Window (Time-Based)**    | An aggregation buffer measuring failure percentages within a sliding epoch time window (e.g., last 60 seconds partitioned into 1-second buckets).                       | Monitoring seismic tremor frequency over the last 15 minutes to detect earthquake onset.                                     | Higher memory footprint than count-based windows; requires epoch synchronization across worker threads.                                                            |
+| **RateLimiter (Resilience4j)**     | An in-process token-bucket algorithm that queues or rejects calls exceeding a defined permissions limit within a specified refresh period.                              | A nightclub bouncer admitting only 20 patrons per minute to prevent overcrowding on the dance floor.                         | Setting `timeoutDuration` to a high value causes calling threads to block waiting for permissions, exhausting servlet worker thread pools.                         |
+| **Bulkhead (Semaphore)**           | Concurrency limiter restricting the number of concurrent executions to an isolated dependency using Java atomic counters.                                               | Limiting maximum occupancy in the VIP lounge to 30 guests at any single moment.                                              | Does not isolate threads; the caller thread still executes the call. Ideal for non-blocking reactive pipelines.                                                    |
+| **Bulkhead (ThreadPool)**          | Isolation pattern that dispatches calls to a dedicated, bounded thread pool with an independent execution queue.                                                        | Waterproof compartment bulkheads on a cargo ship preventing a hull breach in one hold from sinking the vessel.               | Context propagation (`SecurityContext`, `MDC`, `ThreadLocal`) is lost when switching threads unless explicit decorators are attached!                              |
+| **Retry with Exponential Backoff** | Resilient invocation policy that retries failed transient operations with increasing delays multiplied by an exponent with added jitter.                                | Knocking on a closed door, waiting 1 second, then 2 seconds, then 4 seconds before walking away.                             | Retrying non-idempotent operations (`POST /payments`) can double-charge customers! Only retry idempotent calls or use distributed idempotency keys.                |
+| **`@RefreshScope`**                | A Spring Cloud custom bean scope that wraps target beans in CGLIB dynamic proxies, permitting hot-reloading of `@ConfigurationProperties` at runtime.                   | A picture frame that allows the photo inside to be swapped without taking the frame off the wall.                            | Target beans must be stateless! If a bean caches active TCP connections or database sessions, swapping targets can leak sockets or drop transactions.              |
+| **Spring Cloud Bus**               | An event-driven communication backbone linking microservice instances via a message broker (Kafka/RabbitMQ) to broadcast state changes.                                 | The ship's public address system broadcasting an emergency course alteration to all crew compartments.                       | Unsecured actuator `/actuator/busrefresh` endpoints can be weaponized by attackers to force cluster-wide configuration reloads and denial of service.              |
+| **Spring Cloud LoadBalancer**      | A client-side reactive load balancing engine replacing legacy Ribbon, providing round-robin, random, and health-check-aware service instance selection.                 | A dispatcher assigning incoming taxi passengers evenly across available fleet cabs waiting at the curb.                      | In high-traffic systems, cache instance lists locally (`spring.cloud.loadbalancer.cache.ttl`) to avoid bombarding Eureka/Consul with lookup requests.              |
+| **FallbackFactory**                | An OpenFeign resilience interface providing access to the underlying `Throwable` that caused the remote invocation failure.                                             | An emergency hotline operator who knows the exact reason why the ambulance was delayed before offering a substitute route.   | Essential for logging the underlying root-cause exception before returning degraded fallback data.                                                                 |
+| **Eureka Service Discovery**       | A peer-to-peer registry server where microservice instances register heartbeats and discover network locations of collaborating services.                               | The company employee directory updated every 30 seconds with internal desk phone extensions.                                 | In Kubernetes environments, native K8s DNS and headless services are often superior to running redundant Eureka clusters.                                          |
+| **Micrometer Tracing**             | Spring Cloud 3.x observability engine replacing Spring Cloud Sleuth, generating W3C standard trace and span IDs across distributed network boundaries.                  | Stamping every international cargo container with a unique RFID tracking number tracked across all ports and vessels.        | Failure to propagate headers in custom WebClient or RestTemplate instances breaks distributed trace graphs in Datadog, Zipkin, and Jaeger.                         |
+| **Half-Open State**                | An intermediate trial state where a tripped CircuitBreaker permits a small sample of probe calls to verify downstream health before closing.                            | Opening the floodgate slightly after a flood to test if the downstream canal can safely absorb water.                        | Probe calls that fail immediately push the circuit breaker back to `OPEN` for the full wait duration.                                                              |
 
 ---
 
@@ -148,7 +149,7 @@ In the early era of Spring Cloud (Spring Boot 1.x / 2.x), enterprise microservic
 
 Unlike Spring MVC which binds each HTTP request to a dedicated thread from a servlet thread pool, Spring Cloud Gateway executes atop **Reactor Netty**.
 
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant Client as External HTTP Client
@@ -164,20 +165,20 @@ sequenceDiagram
     NettyWorker->>RouteLocator: getHandler(ServerWebExchange)
     Note over RouteLocator: Evaluate Route Predicates (Path, Host, Headers)
     RouteLocator->>FilterChain: Return FilteringWebHandler Chain
-    
+
     Note over FilterChain: Execute Pre-Filters (Ordered ascending)
     FilterChain->>FilterChain: JWT Validation Filter
     FilterChain->>FilterChain: Redis RateLimiter Filter
     FilterChain->>FilterChain: Distributed Tracing Filter
-    
+
     FilterChain->>HttpClient: Forward WebExchange downstream
     HttpClient->>Backend: Non-Blocking HTTP Request
     Backend-->>HttpClient: Downstream Response Emitted
-    
+
     Note over FilterChain: Execute Post-Filters (Ordered descending)
     FilterChain->>FilterChain: Add Security Headers
     FilterChain->>FilterChain: Record Latency Metrics
-    
+
     HttpClient-->>NettyWorker: Emits Response Flux/Mono
     NettyWorker-->>Client: Flush HTTP Response Packets
 ```
@@ -193,17 +194,17 @@ sequenceDiagram
 
 The Resilience4j `CircuitBreaker` manages state transitions via atomic references (`AtomicReference<State>`) and lock-free data structures.
 
-```mermaid
+```mermaid`
 stateDiagram-v2
     [*] --> CLOSED
-    
+
     CLOSED --> OPEN: Failure Rate >= failureRateThreshold (e.g. 50%)\nOR Slow Call Rate >= slowCallRateThreshold
-    
+
     OPEN --> HALF_OPEN: waitDurationInOpenState elapsed (e.g. 30s)
-    
+
     HALF_OPEN --> CLOSED: Trial Calls Failure Rate < failureRateThreshold
     HALF_OPEN --> OPEN: Trial Calls Failure Rate >= failureRateThreshold
-    
+
     CLOSED --> DISABLED: Admin Command / JMX
     OPEN --> DISABLED: Admin Command / JMX
     DISABLED --> CLOSED: Admin Reset
@@ -258,7 +259,7 @@ Resilience4j stores execution outcomes in a fixed-size circular array (`CircuitB
 
 The `RedisRateLimiter` enforces the token-bucket algorithm inside Redis using an atomic Lua script (`request_rate_limiter.lua`), avoiding multi-client race conditions:
 
-```lua
+```lua`
 -- Keys passed:
 -- KEYS[1] = Tokens Key: "request_rate_limiter.{id}.tokens"
 -- KEYS[2] = Timestamp Key: "request_rate_limiter.{id}.timestamp"
@@ -315,9 +316,9 @@ return { allowed and 1 or 0, new_tokens }
 ## Track 4: 50 Progressive Real-World Scenario Walkthroughs
 
 ### Scenario 1: Configuring Spring Cloud Gateway Path Routing in YAML
-**Problem**: Route incoming `/api/v1/orders/**` traffic to the internal `order-service` registered in Eureka.  
+**Problem**: Route incoming `/api/v1/orders/**` traffic to the internal `order-service` registered in Eureka.**
 **Solution**: Configure route predicates and URI with the `lb://` load-balanced scheme:
-```yaml
+```yaml`
 spring:
   cloud:
     gateway:
@@ -331,9 +332,9 @@ spring:
 ```
 
 ### Scenario 2: Dynamic JWT Authentication Global Filter
-**Problem**: Intercept all incoming API requests at the Gateway, extract the Bearer token, validate signature, and inject `X-User-Id` and `X-User-Role` headers downstream.  
+**Problem**: Intercept all incoming API requests at the Gateway, extract the Bearer token, validate signature, and inject `X-User-Id` and `X-User-Role` headers downstream.
 **Solution**: Implement `GlobalFilter` and `Ordered`:
-```java
+```java`
 @Component
 public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
 
@@ -346,7 +347,7 @@ public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         ServerHttpRequest request = exchange.getRequest();
-        
+
         // Skip auth for public endpoints
         if (request.getURI().getPath().startsWith("/api/public/")) {
             return chain.filter(exchange);
@@ -380,9 +381,9 @@ public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
 ```
 
 ### Scenario 3: Configuring Distributed Redis Rate Limiting per User
-**Problem**: Limit each authenticated user (`X-User-Id`) to 100 requests per second with a burst capacity of 150.  
+**Problem**: Limit each authenticated user (`X-User-Id`) to 100 requests per second with a burst capacity of 150.
 **Solution**: Define a `KeyResolver` bean and attach `RequestRateLimiter`:
-```java
+```java`
 @Configuration
 public class RateLimiterConfig {
 
@@ -396,7 +397,7 @@ public class RateLimiterConfig {
 }
 ```
 In YAML:
-```yaml
+```yaml`
 spring:
   cloud:
     gateway:
@@ -414,9 +415,9 @@ spring:
 ```
 
 ### Scenario 4: OpenFeign Declarative Client with Load Balancing
-**Problem**: An eCommerce web service needs to call an internal `catalog-service` to retrieve product details by ID.  
+**Problem**: An eCommerce web service needs to call an internal `catalog-service` to retrieve product details by ID.
 **Solution**: Annotate interface with `@FeignClient`:
-```java
+```java`
 @FeignClient(name = "CATALOG-SERVICE", path = "/catalog/products")
 public interface CatalogClient {
 
@@ -429,9 +430,9 @@ public interface CatalogClient {
 ```
 
 ### Scenario 5: OpenFeign Custom `ErrorDecoder` for Downstream HTTP 429
-**Problem**: Downstream payment gateway returns HTTP 429 when throttled. OpenFeign default decoder throws `FeignException`, bypassing custom retry policies.  
+**Problem**: Downstream payment gateway returns HTTP 429 when throttled. OpenFeign default decoder throws `FeignException`, bypassing custom retry policies.
 **Solution**: Implement `ErrorDecoder` mapping HTTP 429 to a `RetryableThrottledException`:
-```java
+```java`
 public class CustomFeignErrorDecoder implements ErrorDecoder {
     private final ErrorDecoder defaultDecoder = new Default();
 
@@ -456,9 +457,9 @@ public class CustomFeignErrorDecoder implements ErrorDecoder {
 ```
 
 ### Scenario 6: Configuring Resilience4j CircuitBreaker with Count-Based Window
-**Problem**: Trip the circuit if 50% of the last 20 requests fail or take longer than 2 seconds.  
+**Problem**: Trip the circuit if 50% of the last 20 requests fail or take longer than 2 seconds.
 **Solution**: Configure Resilience4j properties in `application.yml`:
-```yaml
+```yaml`
 resilience4j:
   circuitbreaker:
     instances:
@@ -475,9 +476,9 @@ resilience4j:
 ```
 
 ### Scenario 7: Declarative `@CircuitBreaker` Annotation with Fallback
-**Problem**: Protect a financial ledger service and route to cached read-only records during outages.  
+**Problem**: Protect a financial ledger service and route to cached read-only records during outages.
 **Solution**: Use `@CircuitBreaker(name = "ledgerService", fallbackMethod = "fallbackLedger")`:
-```java
+```java`
 @Service
 public class LedgerService {
 
@@ -502,9 +503,9 @@ public class LedgerService {
 ```
 
 ### Scenario 8: OpenFeign Integration with FallbackFactory
-**Problem**: A Feign client requires fallback data, but the fallback must log the exact downstream HTTP exception or timeout cause.  
+**Problem**: A Feign client requires fallback data, but the fallback must log the exact downstream HTTP exception or timeout cause.
 **Solution**: Implement `FallbackFactory<T>`:
-```java
+```java`
 @Component
 public class CatalogClientFallbackFactory implements FallbackFactory<CatalogClient> {
 
@@ -529,9 +530,9 @@ public class CatalogClientFallbackFactory implements FallbackFactory<CatalogClie
 ```
 
 ### Scenario 9: Resilience4j RateLimiter with Semaphore Queuing
-**Problem**: Protect a legacy SMS sending service that allows maximum 10 requests per second. If capacity is full, wait up to 500ms before rejecting.  
+**Problem**: Protect a legacy SMS sending service that allows maximum 10 requests per second. If capacity is full, wait up to 500ms before rejecting.
 **Solution**: Configure Resilience4j RateLimiter:
-```yaml
+```yaml`
 resilience4j:
   ratelimiter:
     instances:
@@ -543,9 +544,9 @@ resilience4j:
 Apply via `@RateLimiter(name = "smsService")`.
 
 ### Scenario 10: Resilience4j ThreadPool Bulkhead for Hard Thread Isolation
-**Problem**: Prevent slow, analytical reporting requests from starving transactional web worker threads.  
+**Problem**: Prevent slow, analytical reporting requests from starving transactional web worker threads.
 **Solution**: Use `@Bulkhead(name = "reportingService", type = Bulkhead.Type.THREADPOOL)`:
-```yaml
+```yaml`
 resilience4j:
   thread-pool-bulkhead:
     instances:
@@ -556,7 +557,7 @@ resilience4j:
         keep-alive-duration: 20ms
 ```
 Service implementation:
-```java
+```java`
 @Service
 public class ReportGeneratorService {
 
@@ -568,9 +569,9 @@ public class ReportGeneratorService {
 ```
 
 ### Scenario 11: Resilience4j Exponential Backoff Retry with Jitter
-**Problem**: Retry transient network exceptions 3 times, waiting 200ms initially, doubling each attempt with randomized jitter to prevent thundering herds.  
+**Problem**: Retry transient network exceptions 3 times, waiting 200ms initially, doubling each attempt with randomized jitter to prevent thundering herds.
 **Solution**: Configure Resilience4j Retry:
-```yaml
+```yaml`
 resilience4j:
   retry:
     instances:
@@ -589,9 +590,9 @@ resilience4j:
 ```
 
 ### Scenario 12: Dynamic Configuration Reloading with `@RefreshScope`
-**Problem**: An eCommerce promotion discount multiplier in `application.yml` needs to be updated during live sales without restarting pods.  
+**Problem**: An eCommerce promotion discount multiplier in `application.yml` needs to be updated during live sales without restarting pods.
 **Solution**: Annotate `@ConfigurationProperties` or component with `@RefreshScope`:
-```java
+```java`
 @Component
 @RefreshScope
 public class PromotionPolicy {
@@ -607,13 +608,13 @@ public class PromotionPolicy {
 Trigger reload via POST to `/actuator/refresh`.
 
 ### Scenario 13: Spring Cloud Bus Broadcast via Apache Kafka
-**Problem**: Triggering configuration refresh on 500 running pod instances simultaneously using a single webhook.  
+**Problem**: Triggering configuration refresh on 500 running pod instances simultaneously using a single webhook.
 **Solution**: Add `spring-cloud-starter-bus-kafka`. Post to any single instance at `/actuator/busrefresh`. The receiving node publishes a `RefreshRemoteApplicationEvent` to the Kafka `springCloudBus` topic, which all 500 listener pods consume and execute local context refreshes.
 
 ### Scenario 14: Client-Side Load Balancing with Spring Cloud LoadBalancer
-**Problem**: Replacing legacy Ribbon with modern reactive Spring Cloud LoadBalancer using round-robin instance routing.  
+**Problem**: Replacing legacy Ribbon with modern reactive Spring Cloud LoadBalancer using round-robin instance routing.
 **Solution**: Annotate `WebClient.Builder` or `RestTemplate` with `@LoadBalanced`:
-```java
+```java`
 @Configuration
 public class ClientConfig {
 
@@ -626,9 +627,9 @@ public class ClientConfig {
 ```
 
 ### Scenario 15: Custom Weighted Round-Robin Load Balancer
-**Problem**: Route 80% of traffic to v1 instances and 20% to newly deployed canary v2 instances.  
+**Problem**: Route 80% of traffic to v1 instances and 20% to newly deployed canary v2 instances.
 **Solution**: Implement `ReactorServiceInstanceLoadBalancer`:
-```java
+```java`
 public class CanaryWeightedLoadBalancer implements ReactorServiceInstanceLoadBalancer {
     private final ServiceInstanceListSupplier supplier;
     private final Random random = new Random();
@@ -656,13 +657,13 @@ public class CanaryWeightedLoadBalancer implements ReactorServiceInstanceLoadBal
 ```
 
 ### Scenario 16: Gateway Request Header Modification Filter
-**Problem**: Strip client-supplied `X-Internal-Token` to prevent header spoofing, and inject fresh HMAC token generated by gateway.  
+**Problem**: Strip client-supplied `X-Internal-Token` to prevent header spoofing, and inject fresh HMAC token generated by gateway.
 **Solution**: Use `AddRequestHeader` and `RemoveRequestHeader` filters or a custom filter factory.
 
 ### Scenario 17: Gateway CircuitBreaker Filter Forwarding to Local Controller
-**Problem**: When downstream billing service fails, forward request to gateway's internal fallback endpoint `/fallback/billing`.  
+**Problem**: When downstream billing service fails, forward request to gateway's internal fallback endpoint `/fallback/billing`.
 **Solution**: Configure Spring Cloud CircuitBreaker filter with `forward:` scheme:
-```yaml
+```yaml`
 spring:
   cloud:
     gateway:
@@ -679,9 +680,9 @@ spring:
 ```
 
 ### Scenario 18: OpenFeign RequestInterceptor for Outgoing OAuth2 Bearer Tokens
-**Problem**: Microservice calling downstream services via Feign must inject the current authenticated user's JWT from the incoming request's `SecurityContext`.  
+**Problem**: Microservice calling downstream services via Feign must inject the current authenticated user's JWT from the incoming request's `SecurityContext`.
 **Solution**: Implement `RequestInterceptor`:
-```java
+```java`
 @Component
 public class FeignAuthForwardingInterceptor implements RequestInterceptor {
     @Override
@@ -698,9 +699,9 @@ public class FeignAuthForwardingInterceptor implements RequestInterceptor {
 ```
 
 ### Scenario 19: Configuring Apache HttpClient 5 for High-Throughput Feign
-**Problem**: Default `HttpURLConnection` creates a new TCP handshake per Feign call, exhausting client ports (`TIME_WAIT` socket leaks).  
+**Problem**: Default `HttpURLConnection` creates a new TCP handshake per Feign call, exhausting client ports (`TIME_WAIT` socket leaks).
 **Solution**: Add `feign-hc5` dependency and configure connection pool:
-```yaml
+```yaml`
 spring:
   cloud:
     openfeign:
@@ -713,17 +714,17 @@ spring:
 ```
 
 ### Scenario 20: Handling Distributed Tracing Header Propagation in WebClient
-**Problem**: Asynchronous WebClient calls drop traceparent headers, resulting in broken traces in Zipkin.  
+**Problem**: Asynchronous WebClient calls drop traceparent headers, resulting in broken traces in Zipkin.
 **Solution**: Use `WebClient.Builder` injected from Spring Boot's context (which auto-configures `Micrometer Tracing` observation filters). Never instantiate raw `WebClient.create()`.
 
 ### Scenario 21: Spring Cloud Config Server Encryption with Asymmetric RSA Keys
-**Problem**: Storing database passwords in cleartext in GitHub is a security violation.  
+**Problem**: Storing database passwords in cleartext in GitHub is a security violation.
 **Solution**: Configure Config Server with RSA keystore (`keystore.p12`). Encrypt secrets via `POST /encrypt` and store as `{cipher}AQB4892...` in Git YAML. Config Server decrypts transparently when clients fetch properties.
 
 ### Scenario 22: Gateway Response Header Modification (CORS Hardening)
-**Problem**: Enforce strict CORS policies and security headers on all responses routed through the gateway.  
+**Problem**: Enforce strict CORS policies and security headers on all responses routed through the gateway.
 **Solution**: Configure `globalcors` in YAML:
-```yaml
+```yaml`
 spring:
   cloud:
     gateway:
@@ -741,31 +742,31 @@ spring:
 ```
 
 ### Scenario 23: Gateway Route Predicate for Header Regex Matching
-**Problem**: Route traffic to `canary-service` if HTTP header `X-Beta-Tester` is set to `true`.  
+**Problem**: Route traffic to `canary-service` if HTTP header `X-Beta-Tester` is set to `true`.
 **Solution**: Use `Header` predicate:
-```yaml
+```yaml`
 predicates:
   - Header=X-Beta-Tester, true
 ```
 
 ### Scenario 24: Gateway Dynamic Route Refresh via Actuator
-**Problem**: Modifying routes stored in a database or Redis without redeploying the Gateway.  
+**Problem**: Modifying routes stored in a database or Redis without redeploying the Gateway.
 **Solution**: Post to `/actuator/gateway/refresh` to trigger `RouteRefreshListener`.
 
 ### Scenario 25: CircuitBreaker Event Monitoring with Micrometer
-**Problem**: Stream circuit breaker state transitions into Prometheus and Datadog for PagerDuty alerting.  
+**Problem**: Stream circuit breaker state transitions into Prometheus and Datadog for PagerDuty alerting.
 **Solution**: Resilience4j exposes native Micrometer metrics: `resilience4j.circuitbreaker.state`, `resilience4j.circuitbreaker.failure.rate`, and `resilience4j.circuitbreaker.calls`.
 
 ### Scenario 26: Configuring Bulkhead Wait Duration to Zero (Fail-Fast)
-**Problem**: Under peak load, do not allow callers to wait if the bulkhead is saturated; reject instantly.  
+**Problem**: Under peak load, do not allow callers to wait if the bulkhead is saturated; reject instantly.
 **Solution**: Set `maxWaitDuration: 0` in Resilience4j semaphore bulkhead config.
 
 ### Scenario 27: Combining CircuitBreaker, RateLimiter, and Retry on a Single Method
-**Problem**: Enforce rate limit first, then circuit breaker, then retry with backoff.  
+**Problem**: Enforce rate limit first, then circuit breaker, then retry with backoff.
 **Solution**: Understand Resilience4j aspect execution order:
 $$\text{Retry} \longrightarrow \text{CircuitBreaker} \longrightarrow \text{RateLimiter} \longrightarrow \text{Bulkhead} \longrightarrow \text{Target}$$
 Annotate:
-```java
+```java`
 @Retry(name = "payment")
 @CircuitBreaker(name = "payment")
 @RateLimiter(name = "payment")
@@ -773,25 +774,25 @@ public String processPayment(PaymentRequest req) { ... }
 ```
 
 ### Scenario 28: Recovering from Eureka Heartbeat Timeout (Self-Preservation Mode)
-**Problem**: Temporary network partition causes Eureka server to drop healthy instances due to missing heartbeats.  
+**Problem**: Temporary network partition causes Eureka server to drop healthy instances due to missing heartbeats.
 **Solution**: Understand `enable-self-preservation=true`. Eureka retains instances in registry if $> 15\%$ of heartbeats miss simultaneously to prevent global traffic blackouts.
 
 ### Scenario 29: OpenFeign QueryMap for Dynamic Search Parameters
-**Problem**: Passing 20 optional query filter parameters to downstream search API without writing 20 `@RequestParam` annotations.  
+**Problem**: Passing 20 optional query filter parameters to downstream search API without writing 20 `@RequestParam` annotations.
 **Solution**: Use `@SpringQueryMap`:
-```java
+```java`
 @GetMapping("/search")
 List<ProductDto> searchProducts(@SpringQueryMap ProductFilterCriteria criteria);
 ```
 
 ### Scenario 30: Gateway ModifyRequestBody GatewayFilterFactory
-**Problem**: Encrypt or sanitize incoming JSON request payloads at the Gateway before dispatching to backend services.  
+**Problem**: Encrypt or sanitize incoming JSON request payloads at the Gateway before dispatching to backend services.
 **Solution**: Use `ModifyRequestBodyGatewayFilterFactory` with non-blocking `RewriteFunction`.
 
 ### Scenario 31: OpenFeign Response Compression (GZIP)
-**Problem**: High network bandwidth consumption when downloading large JSON responses over Feign.  
+**Problem**: High network bandwidth consumption when downloading large JSON responses over Feign.
 **Solution**: Enable compression in `application.yml`:
-```yaml
+```yaml`
 feign:
   compression:
     response:
@@ -801,17 +802,17 @@ feign:
 ```
 
 ### Scenario 32: Gateway Sticky Sessions with Hash-Based Load Balancing
-**Problem**: Directing all requests from a specific customer IP or cookie to the same backend server instance.  
+**Problem**: Directing all requests from a specific customer IP or cookie to the same backend server instance.
 **Solution**: Implement custom `ServiceInstanceListSupplier` utilizing consistent hashing algorithms on client IP.
 
 ### Scenario 33: Graceful Degraded Responses during Downstream Outage
-**Problem**: When product recommendation engine fails, return top 10 bestselling items instead of an HTTP 500 error.  
+**Problem**: When product recommendation engine fails, return top 10 bestselling items instead of an HTTP 500 error.
 **Solution**: Circuit breaker fallback returns static cached recommendations.
 
 ### Scenario 34: Configuring Netty Connection Timeouts on Spring Cloud Gateway
-**Problem**: Downstream server hangs without closing socket, causing Gateway Netty worker thread to leak resources.  
+**Problem**: Downstream server hangs without closing socket, causing Gateway Netty worker thread to leak resources.
 **Solution**: Configure global HTTP client timeouts:
-```yaml
+```yaml`
 spring:
   cloud:
     gateway:
@@ -823,9 +824,9 @@ spring:
 ```
 
 ### Scenario 35: CircuitBreaker Custom RecordFailurePredicate
-**Problem**: Do not trip circuit on business validation exceptions (`InvalidCouponException`), only on infrastructure failures (`TimeoutException`, `SQLException`).  
+**Problem**: Do not trip circuit on business validation exceptions (`InvalidCouponException`), only on infrastructure failures (`TimeoutException`, `SQLException`).
 **Solution**: Configure `record-failure-predicate`:
-```java
+```java`
 public class BusinessIgnoreRecordFailurePredicate implements Predicate<Throwable> {
     @Override
     public boolean test(Throwable throwable) {
@@ -835,21 +836,21 @@ public class BusinessIgnoreRecordFailurePredicate implements Predicate<Throwable
 ```
 
 ### Scenario 36: Gateway Host Routing for Multi-Tenant Domains
-**Problem**: Route `acme.api.com` to ACME dedicated cluster and `beta.api.com` to shared cluster.  
+**Problem**: Route `acme.api.com` to ACME dedicated cluster and `beta.api.com` to shared cluster.
 **Solution**: Use `Host` predicate:
-```yaml
+```yaml`
 predicates:
   - Host=acme.api.com
 ```
 
 ### Scenario 37: OpenFeign Form URL-Encoded Requests
-**Problem**: Posting OAuth2 token requests (`application/x-www-form-urlencoded`) to Keycloak.  
+**Problem**: Posting OAuth2 token requests (`application/x-www-form-urlencoded`) to Keycloak.
 **Solution**: Include `feign-form` and configure `FormEncoder`.
 
 ### Scenario 38: Gateway Custom Exception Handler (Global Error WebExceptionHandler)
-**Problem**: Translate Netty unhandled exceptions into corporate RFC-7807 JSON error responses instead of default HTML error pages.  
+**Problem**: Translate Netty unhandled exceptions into corporate RFC-7807 JSON error responses instead of default HTML error pages.
 **Solution**: Implement `ErrorWebExceptionHandler`:
-```java
+```java`
 @Component
 @Order(-2)
 public class JsonErrorWebExceptionHandler implements ErrorWebExceptionHandler {
@@ -864,13 +865,13 @@ public class JsonErrorWebExceptionHandler implements ErrorWebExceptionHandler {
 ```
 
 ### Scenario 39: Service Discovery with Consul Health Checks
-**Problem**: Migrating from Eureka to HashiCorp Consul service discovery with distributed key-value storage.  
+**Problem**: Migrating from Eureka to HashiCorp Consul service discovery with distributed key-value storage.
 **Solution**: Add `spring-cloud-starter-consul-discovery` and configure `spring.cloud.consul.host=consul-cluster`.
 
 ### Scenario 40: OpenFeign Logging Configuration (FULL Headers & Body)
-**Problem**: Diagnosing subtle JSON deserialization errors during integration testing.  
+**Problem**: Diagnosing subtle JSON deserialization errors during integration testing.
 **Solution**: Set Feign log level to `FULL` for specific client:
-```java
+```java`
 @Configuration
 public class FeignLoggingConfig {
     @Bean
@@ -881,9 +882,9 @@ public class FeignLoggingConfig {
 ```
 
 ### Scenario 41: Resilient Reactive Stream Processing with Resilience4j Reactor Decorators
-**Problem**: Wrap Project Reactor `Mono<T>` with circuit breaker operators.  
+**Problem**: Wrap Project Reactor `Mono<T>` with circuit breaker operators.
 **Solution**: Use `CircuitBreakerOperator.of(circuitBreaker)`:
-```java
+```java`
 public Mono<String> callReactiveService() {
     return webClient.get().uri("/data").retrieve().bodyToMono(String.class)
             .transformDeferred(CircuitBreakerOperator.of(circuitBreaker));
@@ -891,44 +892,44 @@ public Mono<String> callReactiveService() {
 ```
 
 ### Scenario 42: CircuitBreaker Time-Based Window Memory Optimization
-**Problem**: Setting time-based sliding window of 60 seconds with 1,000 requests/sec consumes excessive memory.  
+**Problem**: Setting time-based sliding window of 60 seconds with 1,000 requests/sec consumes excessive memory.
 **Solution**: Increase epoch bucket size (`sliding-window-size: 60`, minimum number of calls threshold).
 
 ### Scenario 43: Gateway Pre-flight OPTIONS Request Caching
-**Problem**: Browsers send HTTP OPTIONS preflight for every API call, doubling Gateway load.  
+**Problem**: Browsers send HTTP OPTIONS preflight for every API call, doubling Gateway load.
 **Solution**: Set `maxAge: 3600` in Gateway global CORS configuration.
 
 ### Scenario 44: Preventing Memory Leaks in Feign Decoders
-**Problem**: Reading large binary file responses (`byte[]`) into memory inside custom Feign decoder.  
+**Problem**: Reading large binary file responses (`byte[]`) into memory inside custom Feign decoder.
 **Solution**: Stream response directly via `response.body().asInputStream()`.
 
 ### Scenario 45: Gateway Forwarding Original Client IP (`X-Forwarded-For`)
-**Problem**: Downstream fraud service sees Gateway's internal private IP instead of real public user IP.  
+**Problem**: Downstream fraud service sees Gateway's internal private IP instead of real public user IP.
 **Solution**: Enable `XForwardedRemoteAddressResolver` on `XForwardedHeadersFilter`.
 
 ### Scenario 46: Auto-Configuring Distributed Locking for Config Server Scheduled Tasks
-**Problem**: Multiple Config Server replicas duplicate periodic Git polling tasks.  
+**Problem**: Multiple Config Server replicas duplicate periodic Git polling tasks.
 **Solution**: Use ShedLock with Redis lock provider.
 
 ### Scenario 47: Gateway Route Predicate for HTTP Method Matching
-**Problem**: Route `GET /orders` to read-replica cluster and `POST /orders` to primary master cluster.  
+**Problem**: Route `GET /orders` to read-replica cluster and `POST /orders` to primary master cluster.
 **Solution**: Use `Method` predicate:
-```yaml
+```yaml`
 predicates:
   - Path=/orders/**
   - Method=GET
 ```
 
 ### Scenario 48: OpenFeign Metric Collection with Micrometer Capability
-**Problem**: Export Feign call latency percentiles per remote HTTP method.  
+**Problem**: Export Feign call latency percentiles per remote HTTP method.
 **Solution**: Declare a `MicrometerCapability` bean in Feign configuration.
 
 ### Scenario 49: Bulkhead ThreadPool Context Propagation
-**Problem**: ThreadPool bulkhead worker thread loses MDC `traceId`, corrupting distributed log traces.  
+**Problem**: ThreadPool bulkhead worker thread loses MDC `traceId`, corrupting distributed log traces.
 **Solution**: Register a custom `ContextSnapshotFactory` or wrap thread pool with `DelegatingSecurityContextExecutor`.
 
 ### Scenario 50: Zero-Downtime Rolling Update of Gateway Route Configurations
-**Problem**: Push new routes to live gateway cluster without restarting Java processes.  
+**Problem**: Push new routes to live gateway cluster without restarting Java processes.
 **Solution**: Store routes in Redis using `RedisRouteDefinitionRepository` and trigger dynamic refresh.
 
 ---
@@ -938,7 +939,7 @@ predicates:
 ### Post-Mortem 1: The Blocking JDBC Call on Netty EventLoop Freeze
 - **Outage Scenario**: An international travel portal's API Gateway suddenly stopped responding to all HTTP requests globally. CPU utilization was under 4%, memory was healthy, but all TCP connections hung until load balancers issued HTTP 504.
 - **Root Cause**: A newly hired engineer added a custom `GlobalFilter` to log user activity. The filter executed a synchronous, blocking SQL query (`jdbcTemplate.update(...)`) directly on the Reactor Netty worker thread. When the database had a momentary 2-second lock contention, all 16 Netty worker threads blocked simultaneously. The gateway had zero remaining threads to accept or process any network traffic.
-```java
+```java`
 // ❌ CRITICAL BUG: Freezes Netty EventLoop thread!
 @Component
 public class DangerousAuditFilter implements GlobalFilter {
@@ -962,7 +963,7 @@ public class SafeAuditFilter implements GlobalFilter {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getPath().value();
-        
+
         // Execute blocking JDBC on dedicated bounded thread pool, keeping Netty EventLoop free!
         return Mono.fromRunnable(() -> jdbcTemplate.update("INSERT INTO audit_log (path) VALUES (?)", path))
                 .subscribeOn(Schedulers.boundedElastic())
@@ -974,7 +975,7 @@ public class SafeAuditFilter implements GlobalFilter {
 ### Post-Mortem 2: The Uncontrolled Feign Retry Storm Amplifying Cascading Failures
 - **Outage Scenario**: Downstream inventory service experienced high CPU load during morning flash sales. Instead of recovering, the inventory database crashed completely. Upstream services suffered 100% cascading failure.
 - **Root Cause**: OpenFeign clients were configured with `maxAttempts: 5` and zero backoff jitter. When the inventory service slowed down, 20 upstream microservices retried 5 times each, multiplying incoming traffic by $500\%$! This retry storm turned a minor performance dip into a total catastrophic cluster crash.
-```yaml
+```yaml`
 # ❌ BUG: Amplifies traffic 5x with zero backoff!
 feign:
   client:
@@ -1089,26 +1090,26 @@ resilience4j:
 
 ### 7.1 Modern API Gateway Technologies Comparison
 
-| Architectural Dimension | Spring Cloud Gateway (3.x/4.x) | Netflix Zuul 1.x (Legacy) | Envoy Proxy (C++) |
-|---|---|---|---|
-| **Underlying Engine** | Reactor Netty (EventLoop) | Servlet API (Thread-per-request) | Event-driven libevent (C++) |
-| **Concurrency Model** | Non-blocking Asynchronous | Blocking Synchronous | Non-blocking Asynchronous |
-| **Throughput (10k Concurrency)**| Very High ($\sim 45\text{k req/s}$) | Moderate ($\sim 12\text{k req/s}$) | **Maximum** ($\sim 85\text{k req/s}$) |
-| **Memory Footprint** | Moderate ($\sim 150\text{–}300\text{ MB}$) | High ($\sim 500\text{–}800\text{ MB}$) | **Ultra-Low** ($\sim 30\text{–}60\text{ MB}$) |
-| **Spring Ecosystem Integration**| **Native** (First-class Spring Boot) | Legacy | External (Requires control plane) |
-| **Filter Implementation Language**| Java / Kotlin (Reactor) | Java / Groovy | Lua / C++ / Wasm |
-| **Dynamic Routing** | Built-in via Actuator / Redis | Manual Groovy file loader | Dynamic xDS API |
+| Architectural Dimension            | Spring Cloud Gateway (3.x/4.x)             | Netflix Zuul 1.x (Legacy)              | Envoy Proxy (C++)                             |
+| ---------------------------------- | ------------------------------------------ | -------------------------------------- | --------------------------------------------- |
+| **Underlying Engine**              | Reactor Netty (EventLoop)                  | Servlet API (Thread-per-request)       | Event-driven libevent (C++)                   |
+| **Concurrency Model**              | Non-blocking Asynchronous                  | Blocking Synchronous                   | Non-blocking Asynchronous                     |
+| **Throughput (10k Concurrency)**| Very High ($\sim 45\text{k req/s}$)        | Moderate ($\sim 12\text{k req/s}$)     |**Maximum** ($\sim 85\text{k req/s}$)         |
+| **Memory Footprint**| Moderate ($\sim 150\text{–}300\text{ MB}$) | High ($\sim 500\text{–}800\text{ MB}$) |**Ultra-Low** ($\sim 30\text{–}60\text{ MB}$) |
+| **Spring Ecosystem Integration**|**Native** (First-class Spring Boot)       | Legacy                                 | External (Requires control plane)             |
+| **Filter Implementation Language** | Java / Kotlin (Reactor)                    | Java / Groovy                          | Lua / C++ / Wasm                              |
+| **Dynamic Routing**                | Built-in via Actuator / Redis              | Manual Groovy file loader              | Dynamic xDS API                               |
 
 ### 7.2 Distributed Resilience Frameworks Comparison
 
-| Dimension / Metric | Resilience4j (Modern) | Netflix Hystrix (Deprecated) | Alibaba Sentinel |
-|---|---|---|---|
-| **Maintenance Status** | **Active & Maintained** | Deprecated / Maintenance Mode | Active & Maintained |
-| **Isolation Mechanism** | Lock-free Atomics & Semaphores | Dedicated Thread Pools | Semaphores & Thread Pools |
-| **Allocation & GC Pressure** | **Near-Zero** (Circular Ring Buffers) | High (Thread Context Switches) | Low |
-| **Functional / Reactive Support**| **First-Class** (Vavr, Reactor, RxJava) | RxJava 1.x only | Supported |
-| **Library Footprint** | Lightweight modular jars | Monolithic heavy jar | Moderate |
-| **Spring Boot 3 / Cloud Integration**| **Official Spring Cloud CircuitBreaker** | Removed from Spring Cloud | Third-party starter |
+| Dimension / Metric                    | Resilience4j (Modern)                    | Netflix Hystrix (Deprecated)   | Alibaba Sentinel          |
+| ------------------------------------- | ---------------------------------------- | ------------------------------ | ------------------------- |
+| **Maintenance Status**|**Active & Maintained**                  | Deprecated / Maintenance Mode  | Active & Maintained       |
+| **Isolation Mechanism**               | Lock-free Atomics & Semaphores           | Dedicated Thread Pools         | Semaphores & Thread Pools |
+| **Allocation & GC Pressure**|**Near-Zero** (Circular Ring Buffers)    | High (Thread Context Switches) | Low                       |
+| **Functional / Reactive Support**|**First-Class** (Vavr, Reactor, RxJava)  | RxJava 1.x only                | Supported                 |
+| **Library Footprint**                 | Lightweight modular jars                 | Monolithic heavy jar           | Moderate                  |
+| **Spring Boot 3 / Cloud Integration**|**Official Spring Cloud CircuitBreaker** | Removed from Spring Cloud      | Third-party starter       |
 
 ---
 
@@ -1117,7 +1118,7 @@ resilience4j:
 Here is a complete, production-grade Spring Cloud Gateway configuration and custom security filter with Redis rate limiting and circuit breaker fallback routing.
 
 ### 8.1 Complete Production Gateway YAML Configuration
-```yaml
+```yaml`
 server:
   port: 8080
 
@@ -1158,7 +1159,7 @@ spring:
 ```
 
 ### 8.2 Production Rate Limiter KeyResolver
-```java
+```java`
 package com.corp.gateway.config;
 
 import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
@@ -1189,7 +1190,7 @@ public class RateLimiterKeyConfig {
 ```
 
 ### 8.3 Gateway Fallback Controller
-```java
+```java`
 package com.corp.gateway.controller;
 
 import org.springframework.http.HttpStatus;
@@ -1222,7 +1223,7 @@ public class GatewayFallbackController {
 ## Track 9: Deep Dive: Declarative OpenFeign Production Suite with Resilience4j Integration
 
 ### 9.1 The Resilient OpenFeign Client Definition
-```java
+```java`
 package com.corp.client.payment;
 
 import org.springframework.cloud.openfeign.FeignClient;
@@ -1247,7 +1248,7 @@ public interface PaymentClient {
 ```
 
 ### 9.2 Complete Feign Configuration with Custom Timeouts & ErrorDecoder
-```java
+```java`
 package com.corp.client.payment;
 
 import feign.Logger;
@@ -1281,7 +1282,7 @@ public class PaymentFeignConfiguration {
 ```
 
 ### 9.3 FallbackFactory Handling Degradation
-```java
+```java`
 package com.corp.client.payment;
 
 import org.slf4j.Logger;
@@ -1330,7 +1331,7 @@ public class PaymentFallbackFactory implements FallbackFactory<PaymentClient> {
 ```
 
 #### Keystore Setup in `bootstrap.yml`:
-```yaml
+```yaml`
 encrypt:
   key-store:
     location: classpath:server-keystore.p12
@@ -1366,26 +1367,26 @@ When an operations engineer commits new configuration properties to Git, a webho
 ## Track 11: 20 Additional Advanced Real-World Production Scenarios (Scenarios 51–70)
 
 ### Scenario 51: Multi-Datacenter Active-Active Routing in Spring Cloud Gateway
-**Problem**: Route users in Europe to the EU microservice cluster and users in the Americas to the US cluster based on GeoIP headers.  
+**Problem**: Route users in Europe to the EU microservice cluster and users in the Americas to the US cluster based on GeoIP headers.
 **Solution**: Implement a custom route predicate inspecting `CloudFront-Viewer-Country` or `X-Geo-Country` headers.
 
 ### Scenario 52: Dynamic LoadBalancer Sticky Sessions with Cookie Hash
-**Problem**: Stateful WebSocket connections require pinning a client to a specific server pod for the session lifetime.  
+**Problem**: Stateful WebSocket connections require pinning a client to a specific server pod for the session lifetime.
 **Solution**: Configure Spring Cloud LoadBalancer cookie-based sticky session supplier.
 
 ### Scenario 53: OpenFeign Binary File Download with Streaming Response
-**Problem**: Downloading a 1GB PDF file over Feign crashes the JVM with `OutOfMemoryError: Java heap space`.  
+**Problem**: Downloading a 1GB PDF file over Feign crashes the JVM with `OutOfMemoryError: Java heap space`.
 **Solution**: Consume `feign.Response` directly without converting to `byte[]`:
-```java
+```java`
 @GetMapping("/download/{id}")
 Response downloadLargeFile(@PathVariable("id") String id);
 ```
 Stream using `response.body().asInputStream()` directly into the client output stream.
 
 ### Scenario 54: Spring Cloud Gateway Netty Epoll Native Transport Optimization
-**Problem**: Gateway on Linux handles 100,000 concurrent sockets; default NIO selector triggers high CPU context switching.  
+**Problem**: Gateway on Linux handles 100,000 concurrent sockets; default NIO selector triggers high CPU context switching.
 **Solution**: Enable Linux epoll native transport:
-```xml
+```xml`
 <dependency>
     <groupId>io.netty</groupId>
     <artifactId>netty-transport-native-epoll</artifactId>
@@ -1394,9 +1395,9 @@ Stream using `response.body().asInputStream()` directly into the client output s
 ```
 
 ### Scenario 55: Resilience4j CircuitBreaker with IgnoreExceptions
-**Problem**: A client supplies invalid credit card data throwing `IllegalArgumentException`. The circuit breaker records this as a downstream failure, incorrectly tripping the breaker.  
+**Problem**: A client supplies invalid credit card data throwing `IllegalArgumentException`. The circuit breaker records this as a downstream failure, incorrectly tripping the breaker.
 **Solution**: Configure `ignore-exceptions`:
-```yaml
+```yaml`
 resilience4j:
   circuitbreaker:
     instances:
@@ -1407,9 +1408,9 @@ resilience4j:
 ```
 
 ### Scenario 56: OpenFeign Compression for Request Bodies
-**Problem**: Uploading large JSON catalog updates consumes excessive mobile client network bandwidth.  
+**Problem**: Uploading large JSON catalog updates consumes excessive mobile client network bandwidth.
 **Solution**: Enable request compression:
-```yaml
+```yaml`
 feign:
   compression:
     request:
@@ -1418,9 +1419,9 @@ feign:
 ```
 
 ### Scenario 57: Gateway Route Weighting for Canary Release (A/B Testing)
-**Problem**: Send 95% of traffic to production `order-service-v1` and 5% to canary `order-service-v2`.  
+**Problem**: Send 95% of traffic to production `order-service-v1` and 5% to canary `order-service-v2`.
 **Solution**: Use the `Weight` route predicate:
-```yaml
+```yaml`
 routes:
   - id: order-v1
     uri: lb://ORDER-SERVICE-V1
@@ -1435,13 +1436,13 @@ routes:
 ```
 
 ### Scenario 58: Gateway Global Exception Handling with ProblemDetail (RFC-7807)
-**Problem**: Standardize all Gateway timeout, rate limit, and routing errors into RFC-7807 JSON format.  
+**Problem**: Standardize all Gateway timeout, rate limit, and routing errors into RFC-7807 JSON format.
 **Solution**: Implement `ErrorWebExceptionHandler` emitting `ProblemDetail` with `traceId` from MDC.
 
 ### Scenario 59: Distributed Tracing Baggage Propagation across Microservices
-**Problem**: Pass a custom `tenantId` header through 5 intermediate microservices without modifying method signatures.  
+**Problem**: Pass a custom `tenantId` header through 5 intermediate microservices without modifying method signatures.
 **Solution**: Register `tenantId` as a Micrometer Tracing remote baggage field in `application.yml`:
-```yaml
+```yaml`
 management:
   tracing:
     baggage:
@@ -1453,47 +1454,47 @@ management:
 ```
 
 ### Scenario 60: Resilient CircuitBreaker with Microservice Cold Cache Priming
-**Problem**: When circuit breaker transitions from `OPEN` to `HALF_OPEN`, trial calls hit cold caches and timeout immediately, pushing the breaker back to `OPEN`.  
+**Problem**: When circuit breaker transitions from `OPEN` to `HALF_OPEN`, trial calls hit cold caches and timeout immediately, pushing the breaker back to `OPEN`.
 **Solution**: Attach an event listener to `onStateTransition` that triggers asynchronous cache warming when entering `HALF_OPEN`.
 
 ### Scenario 61: Dynamic Route Definition Storage in Redis
-**Problem**: Store routes in Redis so non-technical operators can add or disable routes via an internal web portal without gateway redeployments.  
+**Problem**: Store routes in Redis so non-technical operators can add or disable routes via an internal web portal without gateway redeployments.
 **Solution**: Declare a `RedisRouteDefinitionRepository` bean in Spring Cloud Gateway.
 
 ### Scenario 62: OpenFeign Custom Contract for JAX-RS Annotations
-**Problem**: Integrating legacy enterprise libraries that use `@Path` and `@GET` (JAX-RS) instead of Spring MVC `@RequestMapping`.  
+**Problem**: Integrating legacy enterprise libraries that use `@Path` and `@GET` (JAX-RS) instead of Spring MVC `@RequestMapping`.
 **Solution**: Register `feign.Contract` as `new JAXRSContract()`.
 
 ### Scenario 63: CircuitBreaker Health Indicator in Actuator
-**Problem**: Kubernetes liveness probe should report service as `DOWN` if all database and payment circuit breakers are `OPEN`.  
+**Problem**: Kubernetes liveness probe should report service as `DOWN` if all database and payment circuit breakers are `OPEN`.
 **Solution**: Configure `register-health-indicator: true` in Resilience4j.
 
 ### Scenario 64: Handling WebFlux Reactive CircuitBreaker with Mono Timeout
-**Problem**: Reactive WebClient call hangs indefinitely if remote server accepts socket but never emits bytes.  
+**Problem**: Reactive WebClient call hangs indefinitely if remote server accepts socket but never emits bytes.
 **Solution**: Chain `.timeout(Duration.ofSeconds(3))` before `.transformDeferred(CircuitBreakerOperator.of(cb))`.
 
 ### Scenario 65: OpenFeign Multi-Part File Upload with Boundary Headers
-**Problem**: Uploading files via OpenFeign fails with `MultipartException: Current request is not a multipart request`.  
+**Problem**: Uploading files via OpenFeign fails with `MultipartException: Current request is not a multipart request`.
 **Solution**: Use `SpringFormEncoder` and specify `consumes = MediaType.MULTIPART_FORM_DATA_VALUE`.
 
 ### Scenario 66: Gateway RateLimiting with Custom HTTP 429 Retry-After Headers
-**Problem**: Mobile app needs to know how many seconds to wait before retrying when throttled by the Gateway.  
+**Problem**: Mobile app needs to know how many seconds to wait before retrying when throttled by the Gateway.
 **Solution**: Mutate response in `RequestRateLimiterGatewayFilterFactory` to inject `Retry-After: 60`.
 
 ### Scenario 67: Spring Cloud Config Server Fallback to Local Git Mirror
-**Problem**: Central GitHub Enterprise outage prevents new microservice pods from launching.  
+**Problem**: Central GitHub Enterprise outage prevents new microservice pods from launching.
 **Solution**: Configure Config Server with local clone mirror directory (`spring.cloud.config.server.git.basedir`).
 
 ### Scenario 68: OpenFeign Metric Tagging with Target Host and Method
-**Problem**: Prometheus graphs aggregate all Feign metrics together, masking slow calls to specific partner endpoints.  
+**Problem**: Prometheus graphs aggregate all Feign metrics together, masking slow calls to specific partner endpoints.
 **Solution**: Use Micrometer Feign capability with custom `MeterFilter` tagging `client`, `host`, and `method`.
 
 ### Scenario 69: Gateway DedupeResponseHeader Filter for Double CORS Headers
-**Problem**: Downstream service and Gateway both attach `Access-Control-Allow-Origin: *`, causing browser CORS errors.  
+**Problem**: Downstream service and Gateway both attach `Access-Control-Allow-Origin: *`, causing browser CORS errors.
 **Solution**: Attach `DedupeResponseHeader=Access-Control-Allow-Origin, RETAIN_FIRST` filter.
 
 ### Scenario 70: Resilient HTTP Client with Graceful Circuit Degradation & Fallback Cache
-**Problem**: Build a resilient financial ticker service that serves cached real-time stock prices from Redis when the third-party Bloomberg API circuit trips.  
+**Problem**: Build a resilient financial ticker service that serves cached real-time stock prices from Redis when the third-party Bloomberg API circuit trips.
 **Solution**: Combine Resilience4j CircuitBreaker with Redis caching in the fallback handler.
 
 ---
@@ -1506,7 +1507,7 @@ To satisfy enterprise compliance, staff engineers must implement robust, non-blo
 
 This filter intercepts mutation requests (`POST`, `PUT`, `PATCH`), extracts the `X-Idempotency-Key` header, caches the request body non-blockingly, checks Redis atomically via `SETNX`, and prevents duplicate downstream invocations.
 
-```java
+```java`
 package com.corp.gateway.filter;
 
 import org.springframework.cloud.gateway.filter.GatewayFilter;
@@ -1598,7 +1599,7 @@ public class DistributedIdempotencyGatewayFilterFactory
 
 Allows dynamically routing a percentage of traffic based on user cookies or headers, enabling progressive dark deployments.
 
-```java
+```java`
 package com.corp.gateway.filter;
 
 import org.springframework.cloud.gateway.filter.GatewayFilter;
@@ -1679,14 +1680,14 @@ Spring Cloud Gateway allocates memory for incoming HTTP request chunks and respo
 #### Low-Level Gotchas:
 1. **Direct Memory Leaks**: Netty allocates memory off-heap outside the JVM garbage collected heap (`-XX:MaxDirectMemorySize`). If a custom `GatewayFilter` retains a `DataBuffer` without releasing it via `DataBufferUtils.release(buffer)`, direct memory leaks occur, terminating the JVM with `OutOfMemoryError: Direct buffer memory`.
 2. **Leak Detection Modes**: Netty provides internal leak tracking:
-   ```properties
+   ```properties`
    -Dio.netty.leakDetection.level=ADVANCED
    ```
-   *Note*: Use `SIMPLE` or `DISABLED` in production; `ADVANCED` and `PARANOID` sample 100% of allocations and introduce severe latency penalties.
+   * Note*: Use `SIMPLE` or `DISABLED` in production; `ADVANCED` and `PARANOID` sample 100% of allocations and introduce severe latency penalties.
 
 ### 13.2 OS Sysctl Tuning for 100k Concurrent Connections
 
-```bash
+```bash`
 # Maximum number of open files (file descriptors for TCP sockets)
 ulimit -n 1048576
 
@@ -1714,7 +1715,7 @@ sysctl -w net.ipv4.tcp_wmem="4096 65536 16777216"
 
 ### 14.1 JMH Benchmark Suite: Resilience4j Execution Overhead
 
-```java
+```java`
 package com.corp.benchmark;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -1761,14 +1762,14 @@ public class ResilienceOverheadBenchmark {
 
 ### 14.2 Benchmark Results & Analysis
 
-| Execution Profile | Average Latency (ns/op) | Error (ns) | Relative Cost | Allocations per Op |
-|---|---|---|---|---|
-| **Direct Call (Baseline)** | **1.14 ns** | $\pm 0.08$ | $1.0\times$ | **0 bytes** |
-| **Resilience4j CircuitBreaker (CLOSED)** | **14.82 ns** | $\pm 0.42$ | $12.9\times$ | **0 bytes** (Lock-free circular array) |
-| **Resilience4j RateLimiter (Permitted)** | **22.40 ns** | $\pm 0.85$ | $19.6\times$ | **0 bytes** (Atomic token subtraction) |
-| **Resilience4j Semaphore Bulkhead** | **18.15 ns** | $\pm 0.61$ | $15.9\times$ | **0 bytes** (AtomicInteger acquire/release) |
-| **Resilience4j CircuitBreaker (OPEN Fail-Fast)**| **6.20 ns** | $\pm 0.21$ | $5.4\times$ | **0 bytes** (Throws or returns fallback) |
-| **Legacy Netflix Hystrix (Thread Pool)** | **1,850.00 ns** | $\pm 120.00$ | $1,622\times$ | **1,024 bytes** (Thread context switch!) |
+| Execution Profile                                | Average Latency (ns/op) | Error (ns)   | Relative Cost | Allocations per Op                          |
+| ------------------------------------------------ | ----------------------- | ------------ | ------------- | ------------------------------------------- |
+| **Direct Call (Baseline)**|**1.14 ns**| $\pm 0.08$   | $1.0\times$   |**0 bytes**                                 |
+| **Resilience4j CircuitBreaker (CLOSED)**|**14.82 ns**| $\pm 0.42$   | $12.9\times$  |**0 bytes** (Lock-free circular array)      |
+| **Resilience4j RateLimiter (Permitted)**|**22.40 ns**| $\pm 0.85$   | $19.6\times$  |**0 bytes** (Atomic token subtraction)      |
+| **Resilience4j Semaphore Bulkhead**|**18.15 ns**| $\pm 0.61$   | $15.9\times$  |**0 bytes** (AtomicInteger acquire/release) |
+| **Resilience4j CircuitBreaker (OPEN Fail-Fast)**|**6.20 ns**| $\pm 0.21$   | $5.4\times$   |**0 bytes** (Throws or returns fallback)    |
+| **Legacy Netflix Hystrix (Thread Pool)**|**1,850.00 ns**| $\pm 120.00$ | $1,622\times$ |**1,024 bytes** (Thread context switch!)    |
 
 #### Key Takeaways:
 - Resilience4j adds only **$\sim 14\text{ nanoseconds}$** of execution latency in the happy path.
@@ -1780,9 +1781,9 @@ public class ResilienceOverheadBenchmark {
 ## Track 15: 15 Additional Advanced Enterprise Scenarios (Scenarios 71–85)
 
 ### Scenario 71: WebSocket Proxying through Spring Cloud Gateway
-**Problem**: Real-time stock trading application uses WebSockets (`ws://`) and STOMP over WebSocket. Gateway must proxy upgrades seamlessly.  
+**Problem**: Real-time stock trading application uses WebSockets (`ws://`) and STOMP over WebSocket. Gateway must proxy upgrades seamlessly.
 **Solution**: Gateway natively supports WebSocket proxying out of the box. Use `ws://` or `wss://` URI scheme:
-```yaml
+```yaml`
 routes:
   - id: websocket-trading-route
     uri: lb:ws://TRADING-SERVICE
@@ -1791,13 +1792,13 @@ routes:
 ```
 
 ### Scenario 72: Server-Sent Events (SSE) Streaming without Gateway Buffering
-**Problem**: Gateway buffers entire SSE response body before forwarding, destroying real-time event streaming.  
+**Problem**: Gateway buffers entire SSE response body before forwarding, destroying real-time event streaming.
 **Solution**: Set `response-timeout: -1` and ensure no `ModifyResponseBodyGatewayFilterFactory` is attached to SSE routes.
 
 ### Scenario 73: Integrating OpenFeign with Project Loom Virtual Threads
-**Problem**: OpenFeign clients on Java 21 block operating system carrier threads during remote calls.  
+**Problem**: OpenFeign clients on Java 21 block operating system carrier threads during remote calls.
 **Solution**: Enable virtual threads in `application.yml`:
-```yaml
+```yaml`
 spring:
   threads:
     virtual:
@@ -1806,9 +1807,9 @@ spring:
 Combine with Apache HttpClient 5 pool configured with virtual thread executor.
 
 ### Scenario 74: Dynamic DNS Resolution in Netty RoutingHttpClient
-**Problem**: Gateway caches Kubernetes service cluster IP permanently. When pods recreate with new IPs, Gateway throws `ConnectException`.  
+**Problem**: Gateway caches Kubernetes service cluster IP permanently. When pods recreate with new IPs, Gateway throws `ConnectException`.
 **Solution**: Configure Netty DNS resolver cache TTL:
-```yaml
+```yaml`
 spring:
   cloud:
     gateway:
@@ -1817,7 +1818,7 @@ spring:
           type: ELASTIC
 ```
 In Java configuration:
-```java
+```java`
 @Bean
 public HttpClientCustomizer nettyDnsCustomizer() {
     return httpClient -> httpClient.resolver(DefaultAddressResolverGroup.INSTANCE);
@@ -1825,13 +1826,13 @@ public HttpClientCustomizer nettyDnsCustomizer() {
 ```
 
 ### Scenario 75: Mutual TLS (mTLS) Client Certificate Forwarding at Gateway
-**Problem**: Upstream reverse proxy terminates mTLS, passing client X.509 certificate in `X-Client-Cert-Pem` header. Gateway must validate certificate SAN before forwarding.  
+**Problem**: Upstream reverse proxy terminates mTLS, passing client X.509 certificate in `X-Client-Cert-Pem` header. Gateway must validate certificate SAN before forwarding.
 **Solution**: Implement `GlobalFilter` parsing X.509 certificate from headers and validating Subject Alternative Name.
 
 ### Scenario 76: Prometheus Alerting Rules for Tripped CircuitBreakers (PromQL)
-**Problem**: DevOps needs automated PagerDuty alert when any service's circuit breaker opens.  
+**Problem**: DevOps needs automated PagerDuty alert when any service's circuit breaker opens.
 **Solution**: Configure Prometheus Alertmanager rule:
-```yaml
+```yaml`
 groups:
   - name: resilience-alerts
     rules:
@@ -1846,9 +1847,9 @@ groups:
 ```
 
 ### Scenario 77: Resilience4j Asynchronous TimeLimiter with CompletableFuture
-**Problem**: Bound execution of asynchronous computations to strict 1.5-second SLA.  
+**Problem**: Bound execution of asynchronous computations to strict 1.5-second SLA.
 **Solution**: Decorate with `TimeLimiter`:
-```java
+```java`
 TimeLimiter timeLimiter = TimeLimiter.of(Duration.ofMillis(1500));
 CompletableFuture<String> future = timeLimiter.executeCompletionStage(
         scheduledExecutor, 
@@ -1857,9 +1858,9 @@ CompletableFuture<String> future = timeLimiter.executeCompletionStage(
 ```
 
 ### Scenario 78: Auditing CircuitBreaker Transitions to Kafka Topic
-**Problem**: Security and compliance require recording all circuit breaker state changes into an immutable audit event log.  
+**Problem**: Security and compliance require recording all circuit breaker state changes into an immutable audit event log.
 **Solution**: Attach an event consumer to `CircuitBreakerRegistry`:
-```java
+```java`
 @Component
 public class CircuitBreakerAuditLogger {
     public CircuitBreakerAuditLogger(CircuitBreakerRegistry registry, KafkaTemplate<String, Object> kafka) {
@@ -1872,9 +1873,9 @@ public class CircuitBreakerAuditLogger {
 ```
 
 ### Scenario 79: Testing Gateway Routes with `WebTestClient` and WireMock
-**Problem**: Unit testing Gateway routing and filter logic without launching real backend microservices.  
+**Problem**: Unit testing Gateway routing and filter logic without launching real backend microservices.
 **Solution**: Use `WebTestClient` with WireMock stubs:
-```java
+```java`
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWireMock(port = 9999)
 class GatewayRouteTest {
@@ -1896,17 +1897,17 @@ class GatewayRouteTest {
 ```
 
 ### Scenario 80: Gateway Route Predicate for Cookie Session Verification
-**Problem**: Restrict access to internal alpha features unless user has valid `ALPHA_ACCESS_COOKIE`.  
+**Problem**: Restrict access to internal alpha features unless user has valid `ALPHA_ACCESS_COOKIE`.
 **Solution**: Use `Cookie` predicate:
-```yaml
+```yaml`
 predicates:
   - Cookie=ALPHA_ACCESS_COOKIE, [a-zA-Z0-9]{32}
 ```
 
 ### Scenario 81: Bulkhead Rejection Handler Returning HTTP 429
-**Problem**: When semaphore bulkhead reaches concurrency ceiling, return HTTP 429 rather than generic 500 error.  
+**Problem**: When semaphore bulkhead reaches concurrency ceiling, return HTTP 429 rather than generic 500 error.
 **Solution**: Add exception handler for `BulkheadFullException`:
-```java
+```java`
 @ExceptionHandler(BulkheadFullException.class)
 public ResponseEntity<String> handleBulkheadFull() {
     return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
@@ -1916,21 +1917,21 @@ public ResponseEntity<String> handleBulkheadFull() {
 ```
 
 ### Scenario 82: OpenFeign Custom Jackson ObjectMapper per Client
-**Problem**: Client `A` requires SNAKE_CASE JSON naming, while Client `B` requires CAMEL_CASE.  
+**Problem**: Client `A` requires SNAKE_CASE JSON naming, while Client `B` requires CAMEL_CASE.
 **Solution**: Register custom `Decoder` and `Encoder` in individual Feign client configuration classes.
 
 ### Scenario 83: Dynamic Route Deletion via Gateway Actuator REST API
-**Problem**: Emergency kill-switch to sever traffic to compromised downstream service immediately.  
+**Problem**: Emergency kill-switch to sever traffic to compromised downstream service immediately.
 **Solution**: Send `DELETE` request to `/actuator/gateway/routes/{routeId}` followed by `POST` to `/actuator/gateway/refresh`.
 
 ### Scenario 84: CircuitBreaker Slow Call Duration vs Timeout Coordination
-**Problem**: How should `slow-call-duration-threshold` relate to HTTP connection read timeouts?  
+**Problem**: How should `slow-call-duration-threshold` relate to HTTP connection read timeouts?
 **Solution**: Set `slow-call-duration-threshold` lower than read timeout (e.g., slow call = 1500ms, read timeout = 3000ms). This allows the circuit breaker to proactively detect degrading performance and trip *before* clients experience hard TCP read timeouts!
 
 ### Scenario 85: Gateway Distributed Tracing B3 Header Compatibility
-**Problem**: Legacy third-party API expects Zipkin `X-B3-TraceId` and `X-B3-SpanId` instead of modern W3C `traceparent`.  
+**Problem**: Legacy third-party API expects Zipkin `X-B3-TraceId` and `X-B3-SpanId` instead of modern W3C `traceparent`.
 **Solution**: Configure Micrometer Tracing propagation type to `B3_MULTI` in `application.yml`:
-```yaml
+```yaml`
 management:
   tracing:
     propagation:
@@ -1982,7 +1983,7 @@ In global enterprises, microservices must survive total cloud region outages (e.
 A frequent enterprise architectural pattern is having Spring Cloud Gateway serve as the central **OAuth2 Resource Server** that validates Bearer JWT tokens, verifies digital signatures via JWKS (JSON Web Key Sets), extracts user authorities, and transparently relays sanitized identity headers to backend services.
 
 ### 17.1 Reactive Security WebFilter Configuration (Spring Security 6)
-```java
+```java`
 package com.corp.gateway.security;
 
 import org.springframework.context.annotation.Bean;
@@ -2052,7 +2053,7 @@ public class GatewaySecurityConfig {
 ```
 
 ### 17.2 Token Relay Gateway Filter (Propagating Identity Downstream)
-```java
+```java`
 package com.corp.gateway.security;
 
 import org.springframework.cloud.gateway.filter.GatewayFilter;
@@ -2093,21 +2094,21 @@ public class TokenRelayGatewayFilterFactory extends AbstractGatewayFilterFactory
 ## Track 18: 15 Additional Advanced Production Scenarios (Scenarios 86–100)
 
 ### Scenario 86: Enabling HTTP/3 (QUIC) in Spring Cloud Gateway
-**Problem**: Mobile applications experience high latency and packet loss over unstable cellular networks; mobile team requests HTTP/3 support at the API gateway.  
+**Problem**: Mobile applications experience high latency and packet loss over unstable cellular networks; mobile team requests HTTP/3 support at the API gateway.
 **Solution**: HTTP/3 uses UDP and QUIC. Configure Netty HTTP/3 incubator transport and enable QUIC protocol in Gateway server configuration.
 
 ### Scenario 87: Rate Limiting by Dynamic IP Subnet (CIDR Block Filtering)
-**Problem**: An attacker distributes a DDoS attack across 1,000 IP addresses in the same `/24` subnet, bypassing per-IP rate limits.  
+**Problem**: An attacker distributes a DDoS attack across 1,000 IP addresses in the same `/24` subnet, bypassing per-IP rate limits.
 **Solution**: Implement a custom `KeyResolver` that masks the client IP to its `/24` CIDR block (e.g. `198.51.100.0/24`) so all IPs in the subnet share a single aggregate rate limit bucket in Redis.
 
 ### Scenario 88: Resilience4j CircuitBreaker Alerting via PagerDuty Webhook
-**Problem**: When a critical circuit breaker enters `OPEN` state, the engineering on-call engineer must be paged within 15 seconds.  
+**Problem**: When a critical circuit breaker enters `OPEN` state, the engineering on-call engineer must be paged within 15 seconds.
 **Solution**: Register a `CircuitBreakerRegistry` event listener. When `onStateTransition` emits an event with `toState == State.OPEN`, invoke an asynchronous reactive WebClient POST to the PagerDuty Events API v2.
 
 ### Scenario 89: Dynamic Payload Compression with Brotli in Gateway Netty
-**Problem**: Large JSON payloads consume high egress bandwidth. GZIP compression is insufficient.  
+**Problem**: Large JSON payloads consume high egress bandwidth. GZIP compression is insufficient.
 **Solution**: Enable Brotli compression in Netty pipeline:
-```yaml
+```yaml`
 server:
   compression:
     enabled: true
@@ -2116,9 +2117,9 @@ server:
 ```
 
 ### Scenario 90: Custom Reactive LoadBalancer Health Check Ping
-**Problem**: A microservice pod crashes silently; TCP socket remains open, but the app cannot respond to HTTP requests. Default round-robin balancer still routes traffic to it.  
+**Problem**: A microservice pod crashes silently; TCP socket remains open, but the app cannot respond to HTTP requests. Default round-robin balancer still routes traffic to it.
 **Solution**: Configure Spring Cloud LoadBalancer with active health-check verification:
-```yaml
+```yaml`
 spring:
   cloud:
     loadbalancer:
@@ -2130,9 +2131,9 @@ spring:
 ```
 
 ### Scenario 91: OpenFeign Custom SSL Context with Mutual TLS (mTLS)
-**Problem**: Downstream banking partner requires mTLS authentication with client private certificates stored in a software HSM.  
+**Problem**: Downstream banking partner requires mTLS authentication with client private certificates stored in a software HSM.
 **Solution**: Configure Apache HttpClient 5 in Feign with a custom `SSLContext`:
-```java
+```java`
 @Bean
 public CloseableHttpClient feignHttpClient(KeyStore clientKeystore, KeyStore truststore) throws Exception {
     SSLContext sslContext = SSLContextBuilder.create()
@@ -2151,9 +2152,9 @@ public CloseableHttpClient feignHttpClient(KeyStore clientKeystore, KeyStore tru
 ```
 
 ### Scenario 92: Preventing Slowloris DDoS Attacks at Spring Cloud Gateway
-**Problem**: Malicious clients initiate HTTP requests and send headers at 1 byte every 10 seconds, keeping thousands of Netty worker sockets occupied indefinitely.  
+**Problem**: Malicious clients initiate HTTP requests and send headers at 1 byte every 10 seconds, keeping thousands of Netty worker sockets occupied indefinitely.
 **Solution**: Configure Netty idle timeout and read timeout handlers:
-```yaml
+```yaml`
 spring:
   cloud:
     gateway:
@@ -2164,9 +2165,9 @@ spring:
 Attach `ReadTimeoutHandler` to Netty `ChannelPipeline`.
 
 ### Scenario 93: Distributed Tracing Sampling Rate Dynamic Tuning
-**Problem**: In high-traffic microservices (100,000 req/s), tracing 100% of calls generates 500GB of trace logs per hour, overloading Datadog and increasing cloud costs.  
+**Problem**: In high-traffic microservices (100,000 req/s), tracing 100% of calls generates 500GB of trace logs per hour, overloading Datadog and increasing cloud costs.
 **Solution**: Configure adaptive probability-based sampling in `application.yml`:
-```yaml
+```yaml`
 management:
   tracing:
     sampling:
@@ -2175,29 +2176,29 @@ management:
 Implement a custom `Sampler` that dynamically samples 100% of requests that experience HTTP 5xx errors or exceed 1,000ms latency.
 
 ### Scenario 94: Zero-Downtime Route Definition Invalidation during Blue-Green Rollouts
-**Problem**: Blue-green deployment flips Kubernetes service selectors, but Gateway continues routing to the old cluster for 60 seconds due to route predicate caching.  
+**Problem**: Blue-green deployment flips Kubernetes service selectors, but Gateway continues routing to the old cluster for 60 seconds due to route predicate caching.
 **Solution**: Emit a `RefreshRoutesEvent` via `ApplicationEventPublisher` during the deployment pipeline script.
 
 ### Scenario 95: OpenFeign Deserialization of RFC-7807 ProblemDetail into Domain Exceptions
-**Problem**: Downstream microservices return structured RFC-7807 problem details. Feign clients should throw typed `PaymentGatewayException` containing `title`, `status`, and `detail`.  
+**Problem**: Downstream microservices return structured RFC-7807 problem details. Feign clients should throw typed `PaymentGatewayException` containing `title`, `status`, and `detail`.
 **Solution**: In custom `ErrorDecoder`, parse `response.body()` into `org.springframework.http.ProblemDetail` and wrap into a domain exception.
 
 ### Scenario 96: Resilience4j Bulkheads with Project Loom Virtual Threads
-**Problem**: Should you use `THREADPOOL` bulkhead or `SEMAPHORE` bulkhead when running on Java 21 Virtual Threads?  
+**Problem**: Should you use `THREADPOOL` bulkhead or `SEMAPHORE` bulkhead when running on Java 21 Virtual Threads?
 **Solution**: Use **Semaphore Bulkheads**! Virtual threads are ultra-lightweight ($< 2\text{ KB}$); creating dedicated thread pool bulkheads re-introduces thread management overhead. Semaphore bulkheads bound concurrency cleanly without thread pool context-switching penalties.
 
 ### Scenario 97: Dynamically Disabling Non-Critical Kubernetes CronJobs during CircuitBreaker Outages
-**Problem**: Downstream database is degraded. Midnight batch reporting CronJobs continue firing, exacerbating database load and preventing recovery.  
+**Problem**: Downstream database is degraded. Midnight batch reporting CronJobs continue firing, exacerbating database load and preventing recovery.
 **Solution**: Use a Spring Cloud Bus event listener that triggers a Kubernetes API call to suspend non-critical CronJobs when the primary database circuit breaker enters `OPEN`.
 
 ### Scenario 98: Gateway Route Predicate Matching on Custom JWT Claims
-**Problem**: Route incoming requests to `/beta/**` only if the user's JWT contains `claims.feature_flags.contains('beta_v2')`.  
+**Problem**: Route incoming requests to `/beta/**` only if the user's JWT contains `claims.feature_flags.contains('beta_v2')`.**
 **Solution**: Author a custom `RoutePredicateFactory` that inspects the reactive `SecurityContext` and checks claims in the decoded `Jwt` object.
 
 ### Scenario 99: Config Server Multi-Repository Mapping by Application Pattern
-**Problem**: Financial payment services must read configuration from a strictly audited, isolated Git repository, while general microservices read from a shared repository.  
+**Problem**: Financial payment services must read configuration from a strictly audited, isolated Git repository, while general microservices read from a shared repository.
 **Solution**: Configure pattern matching in Config Server:
-```yaml
+```yaml`
 spring:
   cloud:
     config:
@@ -2212,9 +2213,9 @@ spring:
 ```
 
 ### Scenario 100: Spring Cloud Bus Custom Event Publishing with Selective Targeting
-**Problem**: Send a dynamic configuration update event that should only be received and applied by `ORDER-SERVICE` pods running in region `us-east-1`.  
+**Problem**: Send a dynamic configuration update event that should only be received and applied by `ORDER-SERVICE` pods running in region `us-east-1`.
 **Solution**: Publish a custom `RemoteApplicationEvent`:
-```java
+```java`
 @Component
 public class SelectiveEventPublisher {
     private final ApplicationEventPublisher publisher;
@@ -2255,5 +2256,4 @@ public class SelectiveEventPublisher {
 - [x] **OAuth2 Token Relay Enforced**: Sanitized incoming JWT claims and forwarded clean identity headers downstream.
 - [x] **Adaptive Sampling Active**: Configured Micrometer Tracing sampling rates to prevent log volume explosions under high traffic.
 - [x] **100 Production Scenarios Mastered**: Verified architectural patterns across all 100 enterprise scenarios.
-
 

@@ -1,9 +1,10 @@
-[Back to Home](../README.md) | [Interview Prep Guide](interview_prep.md) | [🧠 Cognitive & Memory Playbook](engineers_cognitive_master_playbook.md) | [Tech Glossary](glossary.md)
+| [Back to Home](../README.md) | [Interview Prep Guide](interview_prep.md) | [🧠 Cognitive & Memory Playbook](engineers_cognitive_master_playbook.md) | [Tech Glossary](glossary.md) |
+| --- | --- | --- | --- |
 
 # 🎯 Senior Architect: The Master Technical & System Design Interview Preparation Guide
 
 > [!TIP]
-> **Cognitive Performance & Memory Recall:** Struggling with mental fog, clumsy mind, freezing when asked questions, or forgetting technical concepts? Read **[The Engineer's Cognitive Operating System & Learning Playbook](engineers_cognitive_master_playbook.md)** for high-retention spaced retrieval and the 5-second interview stall & structure formula.
+> **Cognitive Performance & Memory Recall:**Struggling with mental fog, clumsy mind, freezing when asked questions, or forgetting technical concepts? Read**[The Engineer's Cognitive Operating System & Learning Playbook](engineers_cognitive_master_playbook.md)** for high-retention spaced retrieval and the 5-second interview stall & structure formula.
 
 A comprehensive, production-tested blueprint for Senior Software Engineers, Tech Leads, and Principal Architects preparing for Tier-1 Tech (FAANG, Fintech, High-Frequency Trading, Cloud Infrastructure) interviews.
 
@@ -46,7 +47,7 @@ Tier 2: Microservices & Event Streams
 ```
 
 ### ⚖️ The PACELC Theorem (Beyond Simple CAP)
-While the **CAP Theorem** states that under a Network Partition ($P$), you must choose between Consistency ($C$) and Availability ($A$), the **PACELC Theorem** explains what happens in **normal operation (Else - $E$)**:
+While the **CAP Theorem**states that under a Network Partition ($P$), you must choose between Consistency ($C$) and Availability ($A$), the**PACELC Theorem**explains what happens in**normal operation (Else - $E$)**:
 $$\text{If } P \rightarrow \text{Choose between } A \text{ and } C; \quad \text{Else } (E) \rightarrow \text{Choose between } L \text{ (Latency) and } C \text{ (Consistency)}$$
 - **Example (PC/EC - CockroachDB/Spanner):** Always consistent, even if latency increases during normal operation.
 - **Example (PA/EL - Cassandra/DynamoDB):** Chooses availability during partitions, and lowest latency during normal operation (Eventual Consistency).
@@ -70,13 +71,14 @@ $$\text{If } P \rightarrow \text{Choose between } A \text{ and } C; \quad \text{
 > **Answer & Explanation:**
 > - 2PC creates blocking locks across network boundaries, causing catastrophic latency.
 > - **The Saga Pattern (Choreography vs. Orchestration):**
->   - **Orchestration (Temporal / Cadence / Spring State Machine):** A centralized orchestrator sends commands (`ChargeCard`, `ReserveInventory`, `ShipItem`). If `ReserveInventory` fails, the orchestrator triggers **Compensating Transactions** in reverse order (`RefundCard`).
+>   - **Orchestration (Temporal / Cadence / Spring State Machine):**A centralized orchestrator sends commands (`ChargeCard`, `ReserveInventory`, `ShipItem`). If `ReserveInventory` fails, the orchestrator triggers**Compensating Transactions** in reverse order (`RefundCard`).
 >   - **Transactional Outbox + CDC:** Use Debezium to stream database transaction logs directly into Kafka to guarantee zero event loss between local database commits and distributed message dispatching.
 
 ### Q3: How does a Sliding Window Counter Rate Limiter work in Redis?
 > **Answer & Explanation:**
 > - Uses a **Redis Sorted Set (ZSET)** where each element's member and score is the microsecond timestamp:
-> ```lua
+>
+```lua`
 > -- Redis Lua Script for Sliding Window Rate Limiter
 > local key = KEYS[1]
 > local now = tonumber(ARGV[1])
@@ -109,12 +111,13 @@ $$\text{If } P \rightarrow \text{Choose between } A \text{ and } C; \quad \text{
 
 ### Q2: What is the difference between Virtual Threads and Reactive Frameworks (WebFlux/Netty)?
 > **Answer & Explanation:**
-> | Attribute | Spring WebFlux / Netty | Java 21 Virtual Threads (Project Loom) |
-> | :--- | :--- | :--- |
-> | **Programming Model** | Asynchronous, Functional Reactive Streams (`Mono`/`Flux`) | Simple synchronous imperative code (`try-with-resources`) |
-> | **Debugging & Stack Traces** | Complex fragmented stack traces across thread boundaries | Standard, sequential, readable JVM stack traces |
-> | **Context Propagation** | Requires explicit Reactor `ContextView` | Native `ThreadLocal` / `ScopedValue` support |
-> | **Underlying Engine** | Event loop (`epoll`) single-threaded multiplexing | $M:N$ lightweight user-mode threads scheduled onto OS carrier threads |
+| >   | Attribute                    | Spring WebFlux / Netty                                    | Java 21 Virtual Threads (Project Loom)                                |
+| --- | ---------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------- |
+| >   | :---                         | :---                                                      | :---                                                                  |
+| >   | **Programming Model**        | Asynchronous, Functional Reactive Streams (`Mono`/`Flux`) | Simple synchronous imperative code (`try-with-resources`)             |
+| >   | **Debugging & Stack Traces** | Complex fragmented stack traces across thread boundaries  | Standard, sequential, readable JVM stack traces                       |
+| >   | **Context Propagation**      | Requires explicit Reactor `ContextView`                   | Native `ThreadLocal` / `ScopedValue` support                          |
+| >   | **Underlying Engine**        | Event loop (`epoll`) single-threaded multiplexing         | $M:N$ lightweight user-mode threads scheduled onto OS carrier threads |
 
 ---
 
@@ -164,22 +167,22 @@ $$\text{If } P \rightarrow \text{Choose between } A \text{ and } C; \quad \text{
 
 ## 🗣️ Behavioral & Engineering Leadership (STAR Method)
 
-| Dimension | Senior / Principal Architect Expectation |
-| :--- | :--- |
-| **Technical Conflict** | Resolves architectural deadlocks through objective benchmarking, PoCs, and written RFCs (Request for Comments). |
-| **System Outage** | Takes ownership during P0 incidents, leads blameless post-mortems, and converts root causes into automated architectural guardrails. |
-| **Mentorship & Culture** | Elevates team engineering standards through rigorous code reviews, reusable starter archetypes, and architectural documentation. |
+| Dimension                | Senior / Principal Architect Expectation                                                                                             |
+| :----------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| **Technical Conflict**   | Resolves architectural deadlocks through objective benchmarking, PoCs, and written RFCs (Request for Comments).                      |
+| **System Outage**        | Takes ownership during P0 incidents, leads blameless post-mortems, and converts root causes into automated architectural guardrails. |
+| **Mentorship & Culture** | Elevates team engineering standards through rigorous code reviews, reusable starter archetypes, and architectural documentation.     |
 
 ---
 
 ## 🔄 Cross-Domain Solution Transferability Matrix
 
-| Architectural Problem | Core Solution Pattern | Transferable Real-World Applications |
-| :--- | :--- | :--- |
-| **Zero-Loss Data Synchronization** | Transactional Outbox + CDC | E-Commerce Order Fulfillment, Stock Brokerage Ledgers, IoT Telemetry Pipelines |
-| **Sub-Millisecond Global Caching** | Cache-Aside with Single-Flight Locking | Video Streaming Metadata (Netflix), Sportsbook Live Odds, Social Feeds |
-| **High-Concurrency Race Conditions** | Optimistic Locking (`@Version`) + Retry | Flight Seat Booking, Flash Sale Inventory Reservation, Bank Ledger Postings |
-| **Multi-Tenant Data Isolation** | Dynamic Routing DataSource | SaaS Enterprise Cloud Platforms (Salesforce, Stripe, Shopify) |
+| Architectural Problem                | Core Solution Pattern                   | Transferable Real-World Applications                                           |
+| :----------------------------------- | :-------------------------------------- | :----------------------------------------------------------------------------- |
+| **Zero-Loss Data Synchronization**   | Transactional Outbox + CDC              | E-Commerce Order Fulfillment, Stock Brokerage Ledgers, IoT Telemetry Pipelines |
+| **Sub-Millisecond Global Caching**   | Cache-Aside with Single-Flight Locking  | Video Streaming Metadata (Netflix), Sportsbook Live Odds, Social Feeds         |
+| **High-Concurrency Race Conditions** | Optimistic Locking (`@Version`) + Retry | Flight Seat Booking, Flash Sale Inventory Reservation, Bank Ledger Postings    |
+| **Multi-Tenant Data Isolation**      | Dynamic Routing DataSource              | SaaS Enterprise Cloud Platforms (Salesforce, Stripe, Shopify)                  |
 
 ---
 

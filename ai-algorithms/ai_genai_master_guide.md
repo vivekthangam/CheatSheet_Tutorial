@@ -40,7 +40,7 @@
 
 ---
 
-### 1.1 The "Russian Doll" Mental Model of AI
+## 1.1 The "Russian Doll" Mental Model of AI
 To understand AI from scratch, visualize four concentric Russian nesting dolls. Each layer is a specialized subset of the one containing it:
 
 ```
@@ -95,17 +95,17 @@ To understand AI from scratch, visualize four concentric Russian nesting dolls. 
 
 ### 1.3 The 4 Primary Learning Paradigms in AI
 
-| Paradigm | How It Learns | Analogy | Real-World Example |
-|---|---|---|---|
-| **Supervised Learning** | Learns from labeled $(X, Y)$ input-output pairs | A student studying with flashcards containing questions on the front and answers on the back | House price prediction ($X = \text{sqft}, Y = \text{price}$), Spam classification |
-| **Unsupervised Learning** | Discovers hidden patterns in unlabeled $X$ data without target answers | An archeologist sorting ancient pottery shards into clusters based on shape and texture | Customer segmentation, Anomaly/Fraud detection, PCA |
-| **Self-Supervised Learning** | Automatically generates labels from raw data (e.g. masking words: *"The cat sat on the [MASK]"*) | Reading a book and guessing the next word on the page | **Pre-training Large Language Models (LLMs)** like GPT-4, LLaMA, Claude |
-| **Reinforcement Learning (RL)** | An **Agent** interacts with an **Environment**, taking actions to maximize cumulative **Rewards** | Training a dog with treats for good behavior and penalties for bad behavior | Self-driving cars, AlphaGo, Robot locomotion, LLM RLHF Alignment |
+| Paradigm                        | How It Learns                                                                                    | Analogy                                                                                      | Real-World Example                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **Supervised Learning**         | Learns from labeled $(X, Y)$ input-output pairs                                                  | A student studying with flashcards containing questions on the front and answers on the back | House price prediction ($X = \text{sqft}, Y = \text{price}$), Spam classification |
+| **Unsupervised Learning**       | Discovers hidden patterns in unlabeled $X$ data without target answers                           | An archeologist sorting ancient pottery shards into clusters based on shape and texture      | Customer segmentation, Anomaly/Fraud detection, PCA                               |
+| **Self-Supervised Learning**| Automatically generates labels from raw data (e.g. masking words: *"The cat sat on the [MASK]"*) | Reading a book and guessing the next word on the page                                        |**Pre-training Large Language Models (LLMs)** like GPT-4, LLaMA, Claude           |
+| **Reinforcement Learning (RL)** | An**Agent**interacts with an**Environment**, taking actions to maximize cumulative**Rewards**    | Training a dog with treats for good behavior and penalties for bad behavior                  | Self-driving cars, AlphaGo, Robot locomotion, LLM RLHF Alignment                  |
 
 ---
 
 ### 1.4 What is a "Model" in AI?
-* A **Model** is NOT a physical entity or magic box. It is a **massive mathematical function**:
+* A **Model**is NOT a physical entity or magic box. It is a**massive mathematical function**:
   $$y = f(x; \mathbf{W}, \mathbf{b})$$
 * **Components of a Model**:
   * **Input ($x$)**: Your text prompt, an image, or a database record converted into numbers (vectors).
@@ -120,7 +120,7 @@ To understand AI from scratch, visualize four concentric Russian nesting dolls. 
 
 ---
 
-### Core Fundamental Terms
+## Core Fundamental Terms
 * **Parameters / Weights**: The internal numerical dials of a neural network adjusted during training. A 7B model has 7 billion parameters; a 70B model has 70 billion.
 * **Loss Function (Cost Function)**: A mathematical formula measuring how wrong the model's predictions are compared to reality (e.g., Mean Squared Error for regression, Cross-Entropy Loss for text prediction). The goal of training is to minimize this loss to zero.
 * **Gradient Descent**: The foundational optimization algorithm used to train neural networks. Calculates the mathematical derivative (gradient) of the loss with respect to every weight, taking tiny downhill steps to find the lowest error.
@@ -151,9 +151,9 @@ To understand AI from scratch, visualize four concentric Russian nesting dolls. 
 
 ---
 
-### 3.1 What is Data Modeling in AI? Tabular vs Vector Representations
+## 3.1 What is Data Modeling in AI? Tabular vs Vector Representations
 * **Traditional Relational Data Modeling**: Data is stored in strict schema tables (Rows, Columns, Foreign Keys, SQL). Requires exact keyword matching (`WHERE name = 'John'`).
-* **AI Vector Data Modeling**: Data (words, entire PDF paragraphs, audio clips, facial photos) is transformed into **Vectors** (lists of floating-point numbers) in a high-dimensional mathematical space called **Latent Space**.
+* **AI Vector Data Modeling**: Data (words, entire PDF paragraphs, audio clips, facial photos) is transformed into **Vectors**(lists of floating-point numbers) in a high-dimensional mathematical space called**Latent Space**.
 * In Latent Space, **geometric proximity equals semantic meaning**!
 
 ```
@@ -181,11 +181,11 @@ To understand AI from scratch, visualize four concentric Russian nesting dolls. 
 
 ### 3.3 Mathematical Similarity Metrics
 
-| Metric | Formula | What It Measures | When to Use |
-|---|---|---|---|
-| **Cosine Similarity** | $\cos(\theta) = \frac{\mathbf{A} \cdot \mathbf{B}}{\|\mathbf{A}\| \|\mathbf{B}\|}$ | The cosine of the angle between two vectors (range: $-1$ to $+1$). Ignores vector magnitude. | **Default for NLP & Text Search** (documents of different lengths) |
-| **Dot Product** | $\mathbf{A} \cdot \mathbf{B} = \sum_{i=1}^n A_i B_i$ | Angle + magnitude combined. | Fast similarity when vectors are already unit-normalized |
-| **Euclidean Distance (L2)** | $d(\mathbf{A}, \mathbf{B}) = \sqrt{\sum (A_i - B_i)^2}$ | The straight-line physical distance between two points in $N$-dimensional space. | Computer Vision, Image facial recognition, Clustering (K-Means) |
+| Metric                      | Formula                                                   | What It Measures                                                                 | When to Use                                                     | -           | -   | -                                                                                            | -                                                                  |
+| --------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------- | ----------- | --- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| **Cosine Similarity**| $\cos(\theta) = \frac{\mathbf{A} \cdot \mathbf{B}}{\      | \mathbf{A}\                                                                      | \                                                               | \mathbf{B}\ | }$  | The cosine of the angle between two vectors (range: $-1$ to $+1$). Ignores vector magnitude. |**Default for NLP & Text Search** (documents of different lengths) |
+| **Dot Product**             | $\mathbf{A} \cdot \mathbf{B} = \sum\_{i=1}^n A\_i B\_i$   | Angle + magnitude combined.                                                      | Fast similarity when vectors are already unit-normalized        | -           | -   | -                                                                                            | -                                                                  |
+| **Euclidean Distance (L2)** | $d(\mathbf{A}, \mathbf{B}) = \sqrt{\sum (A\_i - B\_i)^2}$ | The straight-line physical distance between two points in $N$-dimensional space. | Computer Vision, Image facial recognition, Clustering (K-Means) | -           | -   | -                                                                                            | -                                                                  |
 
 ---
 
@@ -206,11 +206,11 @@ To understand AI from scratch, visualize four concentric Russian nesting dolls. 
 
 ---
 
-### 4.1 From Biological Neurons to Artificial Neurons (Perceptrons)
+## 4.1 From Biological Neurons to Artificial Neurons (Perceptrons)
 * An **Artificial Neuron** mimics a biological brain cell:
-  1. Takes multiple numerical inputs ($x_1, x_2, \dots, x_n$).
-  2. Multiplies each input by a learnable weight ($w_1, w_2, \dots, w_n$).
-  3. Sums them up and adds a bias: $z = \sum (w_i x_i) + b$.
+  1. Takes multiple numerical inputs ($x\_1, x\_2, \dots, x\_n$).
+  2. Multiplies each input by a learnable weight ($w\_1, w\_2, \dots, w\_n$).
+  3. Sums them up and adds a bias: $z = \sum (w\_i x\_i) + b$.
   4. Passes $z$ through a non-linear **Activation Function**: $y = \sigma(z)$.
 
 ```
@@ -232,8 +232,8 @@ To understand AI from scratch, visualize four concentric Russian nesting dolls. 
 ---
 
 ### 4.2 The Transformer Architecture (Vaswani et al., 2017)
-Before 2017, AI processed text sequentially using **RNNs (Recurrent Neural Networks)** and **LSTMs**.
-* *Fatal RNN Flaw*: Processed word-by-word sequentially ($w_1 \to w_2 \to w_3$). They could NOT be parallelized on GPUs and forgot context after 50 words (**Vanishing Gradient Problem**).
+Before 2017, AI processed text sequentially using **RNNs (Recurrent Neural Networks)**and**LSTMs**.
+* *Fatal RNN Flaw*: Processed word-by-word sequentially ($w\_1 \to w\_2 \to w\_3$). They could NOT be parallelized on GPUs and forgot context after 50 words (**Vanishing Gradient Problem**).
 * **The Transformer Breakthrough**: Completely abandoned sequential processing in favor of **Self-Attention**, allowing all words in a document to attend to all other words **simultaneously in parallel on thousands of GPU cores**!
 
 ```
@@ -270,16 +270,16 @@ Before 2017, AI processed text sequentially using **RNNs (Recurrent Neural Netwo
 ### 4.3 The Self-Attention Engine: Step-by-Step Mathematical Walkthrough
 How does the word `"bank"` know whether it means a financial institution or a river bank? Through **Self-Attention**!
 
-For every token, the model creates 3 vectors by multiplying with learned weight matrices ($W_Q, W_K, W_V$):
+For every token, the model creates 3 vectors by multiplying with learned weight matrices ($W\_Q, W\_K, W\_V$):
 1. **Query ($Q$)**: *"What am I looking for?"* (e.g., `"bank"` is looking for nearby context words).
 2. **Key ($K$)**: *"What content do I contain?"* (e.g., `"river"` says: *"I am a body of water"*).
 3. **Value ($V$)**: *"What information do I pass downstream if matched?"*
 
-$$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{Q K^T}{\sqrt{d_k}}\right) V$$
+$$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{Q K^T}{\sqrt{d\_k}}\right) V$$
 
 * **Step-by-Step**:
   1. Compute Dot Product $Q \cdot K^T$ between the Query of `"bank"` and Keys of all other words.
-  2. Scale by $\sqrt{d_k}$ to prevent gradients from vanishing during Softmax.
+  2. Scale by $\sqrt{d\_k}$ to prevent gradients from vanishing during Softmax.
   3. Apply `Softmax` to get attention weights (e.g., `"river"` gets an attention weight of $0.85$, while `"table"` gets $0.01$).
   4. Multiply the attention weights by the **Value ($V$)** vectors to compute the final context-enriched vector for `"bank"`.
 
@@ -296,11 +296,11 @@ $$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{Q K^T}{\sqrt{d_k}}\right
 
 ### 4.5 The 3 Transformer Model Families
 
-| Architecture | Model Family | How It Works | Best Used For |
-|---|---|---|---|
-| **Encoder-Only** | BERT, RoBERTa | Reads all text bidirectionally (left-to-right and right-to-left simultaneously) | Text classification, Sentiment analysis, Search embeddings |
-| **Decoder-Only** | GPT-4, Claude 3.5, LLaMA 3, Gemini, Mistral, DeepSeek | Auto-regressive (causal masking: can only look at past tokens to predict the next token) | **Chat, Code generation, Reasoning, Text Generation** |
-| **Encoder-Decoder** | T5, BART | Encodes full source text, decodes target text | Translation (English $\to$ Spanish), Text Summarization |
+| Architecture        | Model Family                                          | How It Works                                                                             | Best Used For                                              |
+| ------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **Encoder-Only**    | BERT, RoBERTa                                         | Reads all text bidirectionally (left-to-right and right-to-left simultaneously)          | Text classification, Sentiment analysis, Search embeddings |
+| **Decoder-Only**| GPT-4, Claude 3.5, LLaMA 3, Gemini, Mistral, DeepSeek | Auto-regressive (causal masking: can only look at past tokens to predict the next token) |**Chat, Code generation, Reasoning, Text Generation**      |
+| **Encoder-Decoder** | T5, BART                                              | Encodes full source text, decodes target text                                            | Translation (English $\to$ Spanish), Text Summarization    |
 
 ---
 
@@ -308,7 +308,7 @@ $$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{Q K^T}{\sqrt{d_k}}\right
 
 ---
 
-### 5.1 The Complete Journey of a Prompt (From Keystroke to Output)
+## 5.1 The Complete Journey of a Prompt (From Keystroke to Output)
 When you type a prompt like `"Explain quantum computing in one sentence"`, here is the exact chronological journey through the AI model:
 
 ```
@@ -364,13 +364,13 @@ High Temperature (1.2)   ──> Flattens probability curve  ──> Creative, D
 Low Temperature (0.1)    ──> Sharpens probability curve ──> Deterministic, Precise, Focused
 ```
 
-| Hyperparameter | Range | Mathematical Effect | When to Use |
-|---|---|---|---|
-| **Temperature** | $0.0\text{--}2.0$ | Divides raw logits by $T$ before Softmax: $P_i = \frac{e^{z_i / T}}{\sum e^{z_j / T}}$. $T < 1.0$ amplifies peak probabilities; $T > 1.0$ flattens them. | **$0.0\text{--}0.2$** for Code, Math, SQL, JSON. **$0.7\text{--}1.0$** for Creative Writing, Brainstorming. |
-| **Top-P (Nucleus Sampling)** | $0.0\text{--}1.0$ | Sorts tokens by probability and discards the long tail, retaining only the top tokens whose cumulative sum $\le P$. | **$0.9$** is the industry standard default. Cuts out bizarre, low-probability tokens. |
-| **Top-K** | $1\text{--}\infty$ | Strictly limits selection to the top $K$ most likely tokens (e.g., $K=40$). | Prevents off-topic words while maintaining diversity. |
-| **Frequency Penalty** | $-2.0\text{--}2.0$ | Penalizes tokens based on how many times they have already appeared in the output. | Set to $0.5\text{--}1.0$ to prevent looping and repetitive phrasing. |
-| **Presence Penalty** | $-2.0\text{--}2.0$ | Flat penalty applied to any token that has appeared at least once, encouraging the model to introduce new topics. | Useful for generating diverse brainstorming lists. |
+| Hyperparameter               | Range              | Mathematical Effect                                                                                                                                         | When to Use                                                                                               |
+| ---------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Temperature**| $0.0\text{--}2.0$  | Divides raw logits by $T$ before Softmax: $P\_i = \frac{e^{z\_i / T}}{\sum e^{z\_j / T}}$. $T < 1.0$ amplifies peak probabilities; $T > 1.0$ flattens them. |**$0.0\text{--}0.2$**for Code, Math, SQL, JSON.**$0.7\text{--}1.0$** for Creative Writing, Brainstorming. |
+| **Top-P (Nucleus Sampling)**| $0.0\text{--}1.0$  | Sorts tokens by probability and discards the long tail, retaining only the top tokens whose cumulative sum $\le P$.                                         |**$0.9$** is the industry standard default. Cuts out bizarre, low-probability tokens.                     |
+| **Top-K**                    | $1\text{--}\infty$ | Strictly limits selection to the top $K$ most likely tokens (e.g., $K=40$).                                                                                 | Prevents off-topic words while maintaining diversity.                                                     |
+| **Frequency Penalty**        | $-2.0\text{--}2.0$ | Penalizes tokens based on how many times they have already appeared in the output.                                                                          | Set to $0.5\text{--}1.0$ to prevent looping and repetitive phrasing.                                      |
+| **Presence Penalty**         | $-2.0\text{--}2.0$ | Flat penalty applied to any token that has appeared at least once, encouraging the model to introduce new topics.                                           | Useful for generating diverse brainstorming lists.                                                        |
 
 ---
 
@@ -378,7 +378,7 @@ Low Temperature (0.1)    ──> Sharpens probability curve ──> Deterministi
 
 ---
 
-### 6.1 The 4-Stage LLM Lifecycle
+## 6.1 The 4-Stage LLM Lifecycle
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
@@ -434,10 +434,10 @@ Low Temperature (0.1)    ──> Sharpens probability curve ──> Deterministi
 
 ---
 
-### 7.1 Anatomy of a Production-Grade Prompt
+## 7.1 Anatomy of a Production-Grade Prompt
 Amateur prompting produces mediocre, inconsistent results. Production-grade prompt engineering follows a structured, modular schema:
 
-```markdown
+```markdown`
 ### 1. ROLE / PERSONA
 You are a Principal Staff Distributed Systems Engineer at Netflix specializing in high-throughput Java concurrency.
 
@@ -448,7 +448,7 @@ Refactor the provided Java order processing method to be 100% thread-safe under 
 The current system suffers from race conditions and thread pool starvation under flash-sale traffic spikes.
 
 ### 4. INPUT DATA
-```java
+```java`
 // [User code provided here]
 ```
 
@@ -538,7 +538,7 @@ Output the response strictly as valid GitHub Markdown with:
      {{user_input}}
      </untrusted_user_input>
      ```
-  2. **Dual-Model Verification**: Pass output through a secondary, smaller guardrail model (e.g. Meta `Llama-Guard-3`) to verify safety before returning to the user.
+  1. **Dual-Model Verification**: Pass output through a secondary, smaller guardrail model (e.g. Meta `Llama-Guard-3`) to verify safety before returning to the user.
 
 ---
 
@@ -546,7 +546,7 @@ Output the response strictly as valid GitHub Markdown with:
 
 ---
 
-### 8.1 What is an AI Agent? (The Autonomous Loop)
+## 8.1 What is an AI Agent? (The Autonomous Loop)
 A standard LLM is a passive text generator (*"Stateless Text-In, Text-Out"*).
 An **AI Agent** is an autonomous system that uses an LLM as its central reasoning brain to interact with the real world:
 
@@ -588,7 +588,7 @@ An **AI Agent** is an autonomous system that uses an LLM as its central reasonin
 ### 8.2 Tool Use & Function Calling Under the Hood
 How does an AI call a real Java compiler, query a database, or search the web?
 1. The developer passes a list of available tools defined as **JSON Schemas** to the LLM:
-   ```json
+   ```json`
    {
      "name": "get_stock_price",
      "description": "Fetches current stock ticker price",
@@ -601,12 +601,12 @@ How does an AI call a real Java compiler, query a database, or search the web?
      }
    }
    ```
-2. When the user asks: *"What is Apple's stock price?"*, the LLM does NOT guess. It stops generating text and outputs a structured **Tool Call JSON**:
-   ```json
+1. When the user asks: *"What is Apple's stock price?"*, the LLM does NOT guess. It stops generating text and outputs a structured **Tool Call JSON**:
+   ```json`
    {"tool_call": "get_stock_price", "args": {"symbol": "AAPL"}}
    ```
-3. Your application executes the real Python/Java API call, gets `{"price": 224.50}`, and feeds it back to the LLM.
-4. The LLM reads the result and outputs: *"Apple is currently trading at \$224.50."*
+1. Your application executes the real Python/Java API call, gets `{"price": 224.50}`, and feeds it back to the LLM.
+2. The LLM reads the result and outputs: *"Apple is currently trading at \$224.50."*
 
 ---
 
@@ -695,7 +695,7 @@ In 2024–2025, AI entered the **Reasoning Model Era**:
 
 ---
 
-### Q1: What is the fundamental difference between Machine Learning, Deep Learning, and Generative AI?
+## Q1: What is the fundamental difference between Machine Learning, Deep Learning, and Generative AI?
 * **Answer**:
   * **Machine Learning (ML)** is the overarching field where algorithms learn statistical patterns from data rather than relying on hand-coded `if-else` rules. It includes linear regression, decision trees, and random forests, but traditionally requires human engineers to manually craft input features (feature engineering).
   * **Deep Learning (DL)** is a specialized subset of ML based on Artificial Neural Networks with multiple hidden layers (deep architectures). DL eliminates manual feature engineering by learning hierarchical, abstract representations directly from raw unstructured data (pixels, audio waveforms, text).
@@ -707,15 +707,15 @@ In 2024–2025, AI entered the **Reasoning Model Era**:
 * **Answer**:
   * Self-Attention allows every token in an input sequence to dynamically weigh and attend to every other token simultaneously. For each token, the model projects its embedding into three learned vectors: **Query ($Q$)**, **Key ($K$)**, and **Value ($V$)**.
   * The mathematical formula is:
-    $$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$
-  * It computes the dot product between $Q$ and $K^T$ to measure token correlation, scales by $\sqrt{d_k}$ to prevent gradient saturation in Softmax, applies Softmax to yield attention probability weights, and multiplies by $V$.
+    $$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d\_k}}\right)V$$
+  * It computes the dot product between $Q$ and $K^T$ to measure token correlation, scales by $\sqrt{d\_k}$ to prevent gradient saturation in Softmax, applies Softmax to yield attention probability weights, and multiplies by $V$.
   * **Why it replaced RNNs**: RNNs processed text sequentially token-by-token ($O(N)$ sequential operations), creating a computational bottleneck that prevented GPU parallelization and suffered from vanishing gradients across long contexts. Transformers compute all pairwise token interactions in parallel on GPU tensor cores in $O(1)$ sequential operations.
 
 ---
 
 ### Q3: What is Type Erasure vs Tokenization in LLMs, and how do Byte-Pair Encoding (BPE) tokenizers work?
 * **Answer**:
-  * **Tokenization** is the process of converting raw character strings into discrete numerical IDs that a neural network can process. LLMs do not operate on whole words or raw characters; they use **Subword Tokenization** (such as Byte-Pair Encoding or WordPiece).
+  * **Tokenization**is the process of converting raw character strings into discrete numerical IDs that a neural network can process. LLMs do not operate on whole words or raw characters; they use**Subword Tokenization** (such as Byte-Pair Encoding or WordPiece).
   * **How BPE Works**:
     1. It begins with a base vocabulary of individual characters and bytes.
     2. It iteratively scans the entire training corpus, identifies the most frequently occurring pair of adjacent tokens (e.g., `'t'` and `'h'`), and merges them into a new single token (`'th'`).
@@ -738,8 +738,8 @@ In 2024–2025, AI entered the **Reasoning Model Era**:
 * **Answer**:
   * During autoregressive text generation, predicting token $N+1$ requires computing the Self-Attention Query, Key, and Value vectors for all preceding tokens $1 \dots N$.
   * Without optimization, generating each new token would require re-running the entire prompt through all Transformer attention layers, leading to $O(N^2)$ redundant matrix multiplications and massive latency.
-  * **KV Cache** stores the already-calculated **Key ($K$)** and **Value ($V$)** tensor matrices of all past tokens in GPU VRAM. When generating the next token, the GPU only computes the single $Q, K, V$ vector for the newly emitted token and concatenates its $K$ and $V$ to the cache ($O(1)$ compute per token).
-  * *Tradeoff*: KV Cache consumes significant GPU memory (e.g., several gigabytes per concurrent user stream). Modern inference engines like **vLLM** solve this using **PagedAttention** (allocating KV cache memory in virtual memory pages to eliminate fragmentation).
+  * **KV Cache**stores the already-calculated**Key ($K$)**and**Value ($V$)** tensor matrices of all past tokens in GPU VRAM. When generating the next token, the GPU only computes the single $Q, K, V$ vector for the newly emitted token and concatenates its $K$ and $V$ to the cache ($O(1)$ compute per token).
+  * *Tradeoff*: KV Cache consumes significant GPU memory (e.g., several gigabytes per concurrent user stream). Modern inference engines like **vLLM**solve this using**PagedAttention** (allocating KV cache memory in virtual memory pages to eliminate fragmentation).
 
 ---
 
@@ -768,7 +768,7 @@ In 2024–2025, AI entered the **Reasoning Model Era**:
 ### Q8: What are Reasoning Models (e.g. DeepSeek-R1, OpenAI o1), and how does "Test-Time Compute" differ from Pre-Training compute?
 * **Answer**:
   * Traditional LLMs use a fixed amount of computation per output token: every token passes through the same number of Transformer layers regardless of whether the question is simple (*"What is 2+2?"*) or a complex mathematical proof.
-  * **Reasoning Models** introduce **Test-Time Compute Scaling**: the model spends computational time during inference generating hundreds or thousands of internal, hidden "thinking tokens" before producing the final visible output.
+  * **Reasoning Models**introduce**Test-Time Compute Scaling**: the model spends computational time during inference generating hundreds or thousands of internal, hidden "thinking tokens" before producing the final visible output.
   * During this thinking phase, the model explores multiple hypotheses, tests edge cases, detects flaws in its own reasoning, backtracks, and self-corrects.
   * They are trained via **Large-Scale Reinforcement Learning (RL)** without human supervised traces, where the model is rewarded purely on verifying final correctness (unit test pass rates, mathematical theorem truth), discovering optimal reasoning strategies autonomously.
 
@@ -777,10 +777,10 @@ In 2024–2025, AI entered the **Reasoning Model Era**:
 ### Q9: What is LoRA (Low-Rank Adaptation) and QLoRA, and why are they critical for open-source AI?
 * **Answer**:
   * Full fine-tuning of a 70-Billion parameter model requires updating all 70B weights, which requires storing optimizer states (Adam), gradients, and weights across hundreds of gigabytes of GPU VRAM (costing thousands of dollars in cluster compute).
-  * **LoRA (Low-Rank Adaptation)** freezes the original pre-trained weight matrix $W_0 \in \mathbb{R}^{d \times k}$ and injects two tiny, trainable low-rank decomposition matrices $A \in \mathbb{R}^{d \times r}$ and $B \in \mathbb{R}^{r \times k}$ where rank $r \ll d$ (e.g. $r = 8$ or $16$):
-    $$W = W_0 + \Delta W = W_0 + \frac{\alpha}{r}(B \times A)$$
+  * **LoRA (Low-Rank Adaptation)** freezes the original pre-trained weight matrix $W\_0 \in \mathbb{R}^{d \times k}$ and injects two tiny, trainable low-rank decomposition matrices $A \in \mathbb{R}^{d \times r}$ and $B \in \mathbb{R}^{r \times k}$ where rank $r \ll d$ (e.g. $r = 8$ or $16$):
+    $$W = W\_0 + \Delta W = W\_0 + \frac{\alpha}{r}(B \times A)$$
   * This reduces the number of trainable parameters by $>99\%$, allowing fine-tuning on a single GPU.
-  * **QLoRA (Quantized LoRA)** takes this further by quantizing the base model weights to **4-bit NormalFloat (NF4)** while maintaining 16-bit LoRA adapter gradients, enabling fine-tuning of a 70B model on a single consumer \$1,500 GPU (e.g. RTX 4090).
+  * **QLoRA (Quantized LoRA)**takes this further by quantizing the base model weights to**4-bit NormalFloat (NF4)** while maintaining 16-bit LoRA adapter gradients, enabling fine-tuning of a 70B model on a single consumer \$1,500 GPU (e.g. RTX 4090).
 
 ---
 
@@ -797,16 +797,17 @@ In 2024–2025, AI entered the **Reasoning Model Era**:
 
 ### Q11: What is the difference between Cosine Similarity, Dot Product, and Euclidean Distance in Vector Search?
 * **Answer**:
-  * **Cosine Similarity**: Measures the cosine of the angle between two vectors ($\cos(\theta) = \frac{\mathbf{A} \cdot \mathbf{B}}{\|\mathbf{A}\| \|\mathbf{B}\|}$), yielding a normalized score between $-1.0$ and $+1.0$. It measures semantic orientation while completely ignoring vector length/magnitude, making it ideal for text embeddings where document lengths vary.
-  * **Dot Product**: Computes $\sum A_i B_i$. It accounts for both angle and vector magnitude. If all embedding vectors are pre-normalized to unit length ($\|\mathbf{A}\| = 1$), Dot Product is mathematically identical to Cosine Similarity but significantly faster to compute on SIMD/GPU hardware.
-  * **Euclidean Distance (L2 Norm)**: Computes the straight-line physical distance between two coordinate points $\sqrt{\sum (A_i - B_i)^2}$. It is sensitive to magnitude and is widely used in image recognition, computer vision, and spatial clustering algorithms like K-Means.
+| * **Cosine Similarity**: Measures the cosine of the angle between two vectors ($\cos(\theta) = \frac{\mathbf{A} \cdot \mathbf{B}}{\                           | \mathbf{A}\ | \                                                                                                                             | \mathbf{B}\ | }$), yielding a normalized score between $-1.0$ and $+1.0$. It measures semantic orientation while completely ignoring vector length/magnitude, making it ideal for text embeddings where document lengths vary. |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| * **Dot Product**: Computes $\sum A\_i B\_i$. It accounts for both angle and vector magnitude. If all embedding vectors are pre-normalized to unit length ($\ | \mathbf{A}\ | = 1$), Dot Product is mathematically identical to Cosine Similarity but significantly faster to compute on SIMD/GPU hardware. | -           | -                                                                                                                                                                                                                |
+  * **Euclidean Distance (L2 Norm)**: Computes the straight-line physical distance between two coordinate points $\sqrt{\sum (A\_i - B\_i)^2}$. It is sensitive to magnitude and is widely used in image recognition, computer vision, and spatial clustering algorithms like K-Means.
 
 ---
 
 ### Q12: What is Temperature, Top-P, and Top-K sampling, and how do they impact code vs creative generation?
 * **Answer**:
   * When an LLM generates text, the output layer produces raw numerical scores (logits) for all tokens in its vocabulary.
-  * **Temperature ($T$)**: Scales logits before Softmax ($z_i / T$). Lower temperature ($0.0\text{--}0.2$) makes the probability distribution steep and sharp, forcing the model to pick the highest-probability, deterministic tokens. Higher temperature ($0.8\text{--}1.2$) flattens the distribution, increasing randomness and creativity.
+  * **Temperature ($T$)**: Scales logits before Softmax ($z\_i / T$). Lower temperature ($0.0\text{--}0.2$) makes the probability distribution steep and sharp, forcing the model to pick the highest-probability, deterministic tokens. Higher temperature ($0.8\text{--}1.2$) flattens the distribution, increasing randomness and creativity.
   * **Top-K**: Restricts candidate selection to strictly the $K$ most probable tokens (e.g., $K=40$), filtering out low-probability nonsense.
   * **Top-P (Nucleus Sampling)**: Dynamically selects the smallest pool of top tokens whose cumulative probability reaches threshold $P$ (e.g., $P=0.90$). Unlike Top-K, Top-P dynamically expands when the model is uncertain and shrinks when the model is confident.
   * *Application*: For **Code Generation, SQL, Math, and JSON**, use `Temperature = 0.0` and `Top-P = 0.1` for precision and syntax validity. For **Creative Writing & Brainstorming**, use `Temperature = 0.8` and `Top-P = 0.9`.
@@ -937,8 +938,8 @@ In 2024–2025, AI entered the **Reasoning Model Era**:
   * Self-Attention is permutation-invariant: without positional information, `"dog bites man"` and `"man bites dog"` appear identical to the model.
   * Early Transformers added fixed absolute sinusoidal coordinate vectors to input embeddings.
   * **RoPE (Rotary Position Embedding)**: Instead of adding positional vectors, RoPE rotates the 2D slices of the Query and Key vectors in the complex number plane by an angle proportional to their position index $m$:
-    $$R_{\Theta, m} \mathbf{x}$$
-  * *Advantage*: The inner product between Query $Q_m$ and Key $K_n$ naturally depends strictly on the **relative distance $(m - n)$** rather than absolute coordinates. This enables models to generalize effectively to much longer context windows during inference than seen during training (via RoPE interpolation / YaRN).
+    $$R\_{\Theta, m} \mathbf{x}$$
+  * *Advantage*: The inner product between Query $Q\_m$ and Key $K\_n$ naturally depends strictly on the **relative distance $(m - n)$** rather than absolute coordinates. This enables models to generalize effectively to much longer context windows during inference than seen during training (via RoPE interpolation / YaRN).
 
 ---
 
@@ -991,7 +992,7 @@ In 2024–2025, AI entered the **Reasoning Model Era**:
   * Hierarchical Navigable Small World — a graph-based multi-layer indexing structure for Approximate Nearest Neighbor (ANN) search that provides logarithmic $O(\log N)$ search time across multi-million vector datasets.
 * **Q47: What is Reciprocal Rank Fusion (RRF)?**
   * A score-independent algorithm used in Hybrid Search to combine ranked search results from multiple retrieval systems (e.g., BM25 and Dense Vector Search):
-    $$\text{RRF\_Score}(d) = \sum_{m} \frac{1}{k + r_m(d)}$$
+    $$\text{RRF\_Score}(d) = \sum\_{m} \frac{1}{k + r\_m(d)}$$
 * **Q48: What is Function Calling vs Plain JSON Generation?**
   * Plain JSON generation relies on prompt instructions and can suffer from syntax errors or hallucinations. Native Function Calling is constrained at the model's logits level via grammar-constrained decoding (e.g. Outlines, JSON Schema masks), guaranteeing 100% syntactically valid JSON matching the exact schema.
 * **Q49: What is Context Window Contraction vs Needle-in-a-Haystack (NIAH)?**

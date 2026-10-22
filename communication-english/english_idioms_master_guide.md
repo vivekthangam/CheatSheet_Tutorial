@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [💼 Business English Guide](business_english_corporate_words_master_guide.md) | [📖 IELTS 500 Lexicon](ielts_500_words_master_guide.md) | [💬 500 Scenarios](spoken_english_500_scenarios_master_guide.md) | [🗣️ Spoken English](spoken_english_tamil_to_global_master_guide.md) | [🧬 Root Words](english_root_words_master_guide.md) | [💬 Phrases](english_phrases_master_guide.md) | [🎓 IELTS/TOEFL](ielts_toefl_advanced_vocabulary_master_guide.md)
-
+| [🏠 Back to Home](README.md) | [💼 Business English Guide](business_english_corporate_words_master_guide.md) | [📖 IELTS 500 Lexicon](ielts_500_words_master_guide.md) | [💬 500 Scenarios](spoken_english_500_scenarios_master_guide.md) | [🗣️ Spoken English](spoken_english_tamil_to_global_master_guide.md) | [🧬 Root Words](english_root_words_master_guide.md) | [💬 Phrases](english_phrases_master_guide.md) | [🎓 IELTS/TOEFL](ielts_toefl_advanced_vocabulary_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------- |
+## *(Master 70+ High-Impact Workplace & Conversational Idioms with Deep Historical Origins, Tamil Intuition & Multi-Sentence Examples)*
 # 🎭 English Idioms, Origins & Corporate Metaphors Master Guide
-### *(Master 70+ High-Impact Workplace & Conversational Idioms with Deep Historical Origins, Tamil Intuition & Multi-Sentence Examples)*
+## *(Master 70+ High-Impact Workplace & Conversational Idioms with Deep Historical Origins, Tamil Intuition & Multi-Sentence Examples)*
 
 [![Idioms](https://img.shields.io/badge/Language-English%20Idioms%20%26%20Metaphors-blue.svg?style=for-the-badge)]()
 [![Origins](https://img.shields.io/badge/Etymology-Historical%20%26%20Nautical%20Origins-brightgreen.svg?style=for-the-badge)]()
@@ -29,9 +30,9 @@
 An **Idiom** is a figurative expression whose meaning cannot be understood from the literal definitions of its individual words.
 
 If you translate word-for-word, idioms sound completely absurd:
-- *"Bite the bullet"* does **not** mean putting ammunition in your mouth. It means **facing an agonizing ordeal bravely without complaining**.
-- *"Break a leg"* does **not** mean wishing bone fractures on an actor. It means **wishing someone good luck** before a stage performance.
-- *"Hit the nail on the head"* does **not** involve a hammer. It means **stating the exact truth or diagnosing a root cause perfectly**.
+- *"Bite the bullet"* does **not**mean putting ammunition in your mouth. It means**facing an agonizing ordeal bravely without complaining**.
+- *"Break a leg"* does **not**mean wishing bone fractures on an actor. It means**wishing someone good luck** before a stage performance.
+- *"Hit the nail on the head"* does **not**involve a hammer. It means**stating the exact truth or diagnosing a root cause perfectly**.
 
 ```
 ┌────────────────────────┐      ┌────────────────────────┐      ┌────────────────────────┐

@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🅰️ Angular Scenarios](angular_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [▲ Next.js Scenarios](nextjs_scenarios_master_guide.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md)
+| [🏠 Back to Home](README.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🅰️ Angular Scenarios](angular_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [▲ Next.js Scenarios](nextjs_scenarios_master_guide.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 
 # 🌐 Frontend Polyglot: 50+ Real-World Production Interview Scenarios Master Guide (React, Angular, TypeScript & JavaScript)
 
@@ -31,7 +32,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: React Fiber, Concurrent Mode & Memory Leaks
-
+## Q1: Why does updating state inside a rapid keyboard event cause typing lag in React 17, and how does React 18's Fiber `useTransition` achieve 60fps responsiveness?
 ### Q1: Why does updating state inside a rapid keyboard event cause typing lag in React 17, and how does React 18's Fiber `useTransition` achieve 60fps responsiveness?
 - **Scenario Context:** In a large financial dashboard with a data table containing 5,000 rows, a user types into a filter input field. In React 17, as the user types quickly, keypresses stutter and keystrokes lag by 300ms, causing dropped characters and degraded UX (**Input Jank**).
 - **What the Interviewer Evaluates:** Stack Reconciler vs Fiber Reconciler, cooperative scheduling via `MessageChannel` / `requestIdleCallback`, urgent vs non-urgent lane priorities in React 18.
@@ -50,7 +51,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"Why can't you pass an asynchronous `async/await` function inside `startTransition`?"*
   - *Winning Answer:* "The callback passed to `startTransition` must be **strictly synchronous**! React needs to immediately identify which state setters are part of the transition. If you wrap an `await`, React loses the execution context and marks subsequent state updates as urgent, defeating the transition!"
 - **Production Sample Code & Walkthrough:**
-```tsx
+```tsx`
 import React, { useState, useTransition, useDeferredValue } from 'react';
 
 export function HighFrequencyFilterTable({ allRecords }: { allRecords: RecordItem[] }) {
@@ -60,7 +61,7 @@ export function HighFrequencyFilterTable({ allRecords }: { allRecords: RecordIte
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    
+
     // 1. URGENT: Updates text input immediately with ZERO lag!
     setQuery(value);
 
@@ -87,7 +88,7 @@ export function HighFrequencyFilterTable({ allRecords }: { allRecords: RecordIte
 ---
 
 # Category 2: TypeScript Advanced Type-Level Engineering
-
+## Q2: How do you build an end-to-end, strictly type-safe Event Emitter using TypeScript Generics, Mapped Types, and Discriminated Unions?
 ### Q2: How do you build an end-to-end, strictly type-safe Event Emitter using TypeScript Generics, Mapped Types, and Discriminated Unions?
 - **Scenario Context:** In a complex enterprise frontend, different modules publish and subscribe to domain events over a global bus. Using `emitter.on(eventName: string, callback: Function)` causes runtime bugs because events are misspelled or callbacks receive wrong payload types.
 - **What the Interviewer Evaluates:** Advanced TypeScript type-level constraints, keyof lookups, generic mapped events, and enforcing strict payload contracts.
@@ -101,7 +102,7 @@ export function HighFrequencyFilterTable({ allRecords }: { allRecords: RecordIte
 - **Follow-Up Trap:** *"What is the difference between `interface` and `type` when defining an EventMap that third-party plugins can extend?"*
   - *Winning Answer:* "An `interface` supports **Declaration Merging** in TypeScript! If third-party plugins import your library, they can declare `interface EventMap { 'plugin:event': PluginPayload }` and TypeScript will merge it automatically into the core map. A `type` alias cannot be merged and will throw a duplicate identifier error!"
 - **Production Sample Code & Walkthrough:**
-```typescript
+```typescript`
 // 1. Central Event Registry (Open for extension via Declaration Merging)
 export interface DomainEventMap {
   'user:login': { userId: string; timestamp: number; ipAddress: string };
@@ -147,7 +148,7 @@ const unsubscribe = bus.on('order:checkout', (payload) => {
 ---
 
 # Category 3: Angular Zoneless Signals & OnPush Performance
-
+## Q3: Why does Angular's legacy Zone.js degrade performance in large applications, and how do Angular 18+ Signals achieve Zoneless Change Detection?
 ### Q3: Why does Angular's legacy Zone.js degrade performance in large applications, and how do Angular 18+ Signals achieve Zoneless Change Detection?
 - **Scenario Context:** An Angular trading terminal receives 500 WebSocket price updates per second. CPU utilization on the browser tab stays pinned at 98%, and UI scrolling stutters. Profiling reveals that 85% of CPU time is spent executing Zone.js change detection passes across 3,000 components.
 - **What the Interviewer Evaluates:** Zone.js monkey-patching mechanics, microtask queue scheduling, `ApplicationRef.tick()`, fine-grained signal reactivity, and Angular 18 zoneless architecture (`provideExperimentalZonelessChangeDetection`).
@@ -165,7 +166,7 @@ const unsubscribe = bus.on('order:checkout', (payload) => {
 - **Follow-Up Trap:** *"What happens if you mutate an object inside a Signal directly without calling `.update()` or `.set()`?"*
   - *Winning Answer:* "If you write `mySignal().price = 200`, the Signal will **NOT emit an update notification**! Signals rely on setter invocations to notify their consumer dependency graph. The UI will fail to update until another signal or event triggers change detection. Always use immutable updates: `mySignal.update(state => ({ ...state, price: 200 }))`!"
 - **Production Sample Code & Walkthrough:**
-```typescript
+```typescript`
 import { Component, signal, computed, effect, ChangeDetectionStrategy } from '@angular/core';
 
 interface PriceQuote {
@@ -187,8 +188,8 @@ interface PriceQuote {
 })
 export class TickerCardComponent {
   // Fine-grained reactive Signal
-  quote = signal<PriceQuote>({ symbol: 'AAPL', price: 180.00 });
-  lastUpdated = signal<Date>(new Date());
+  quote = `signal<PriceQuote>`({ symbol: 'AAPL', price: 180.00 });
+  lastUpdated = `signal<Date>`(new Date());
 
   // Derived computed signal: Re-computes ONLY when quote() price changes!
   isBullish = computed(() => this.quote().price >= 180.00);
@@ -222,7 +223,7 @@ export class TickerCardComponent {
 - **Follow-Up Trap:** *"Why is `requestAnimationFrame` preferred over `setTimeout(..., 0)` for UI animation chunking?"*
   - *Winning Answer:* "`setTimeout` runs on arbitrary timer ticks (often throttled to 4ms by the browser) without aligning with the monitor's refresh rate. `requestAnimationFrame` executes **immediately before the browser's next physical screen repaint (typically 60Hz or 120Hz)**, preventing frame tearing and dropped frames!"
 - **Production Sample Code & Walkthrough:**
-```javascript
+```javascript`
 // SAFE LONG-RUNNING BACKGROUND WORK CHUNKING
 export async function processLargeDatasetSafely(items, chunkSize = 1000) {
   for (let i = 0; i < items.length; i += chunkSize) {
@@ -261,7 +262,7 @@ export async function processLargeDatasetSafely(items, chunkSize = 1000) {
        - In React 18+, React logs a severe hydration mismatch error, discards the server-rendered DOM nodes, and re-renders the component on the client, causing layout shift and dropped state!
   - **How to Prevent Hydration Errors:**
     1. **Defer Client-Specific Code to `useEffect`:** Code that reads `localStorage`, `window.innerWidth`, or live system clocks must only run *after* initial mount:
-       ```tsx
+       ```tsx`
        const [isClient, setIsClient] = useState(false);
        useEffect(() => setIsClient(true), []);
        if (!isClient) return <SkeletonLoader />;
@@ -272,13 +273,16 @@ export async function processLargeDatasetSafely(items, chunkSize = 1000) {
 - **Follow-Up Trap:** *"Can you use browser-specific `window` or `document` inside a React Server Component?"*
   - *Winning Answer:* "No! RSCs execute in a Node.js or Edge runtime environment where `window` and `document` do not exist. Accessing them will throw `ReferenceError: window is not defined` during build/render!"
 - **Production Sample Code & Walkthrough:**
-```tsx
+```tsx`
 'use client'; // Client Component boundary
 
 import { useState, useEffect } from 'react';
 
+| --- | --- |
+| --- | --- |
 export function SafeClientTimeDisplay() {
-  const [formattedTime, setFormattedTime] = useState<string | null>(null);
+| const [formattedTime, setFormattedTime] = useState<string | null>(null); |
+| --- | --- |
 
   useEffect(() => {
     // Runs ONLY on the client after successful initial hydration!
@@ -310,7 +314,7 @@ export function SafeClientTimeDisplay() {
 - **Symptoms:** Immediately upon logging in, users experienced complete browser tab lockups. Memory utilization of the Chrome tab spiked to 2.4 GB before crashing with `Aw, Snap! Out of Memory`.
 - **Root Cause Forensics:**
   A developer wrote an authentication refresh hook:
-  ```jsx
+  ```jsx`
   useEffect(() => {
     const config = { token: authState.token, deviceId: getDeviceId() };
     setFilterConfig(config); // Mutates filterConfig state
@@ -324,7 +328,7 @@ export function SafeClientTimeDisplay() {
 - **The Permanent Fix:**
   1. Break the circular dependency: remove `filterConfig` from its own dependency array.
   2. Use functional state updates or primitive dependency comparisons:
-  ```jsx
+  ```jsx`
   useEffect(() => {
     // Only update if token actually changes!
     setFilterConfig(prev => (prev.token === authState.token ? prev : { ...prev, token: authState.token }));

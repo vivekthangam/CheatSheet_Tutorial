@@ -1,21 +1,22 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md) | [🛠️ Concurrency Guide](java_threads_concurrency.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md) | [🛠️ Concurrency Guide](java_threads_concurrency.md) |
+| ---------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
 
 # Java Exception & Error Architecture: Enterprise Fault Tolerance & Production Masterclass
 
-> **Document Identity:** [`interview_prep/01_java_core/java_exceptions_error_architecture.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_exceptions_error_architecture.md)  
-> **Topic Domain:** JVM Exception Handling Architecture, HotSpot Native Stack Walk Tax (`Throwable.fillInStackTrace()`), Bytecode Exception Tables (`ExceptionTable`), Suppressed Exceptions & Try-With-Resources (`AutoCloseable`), Stackless Lightweight Exceptions (`writableStackTrace = false`), Functional Error Modeling (`Result<T, E>` / `Either`), Global REST Exception Translation (RFC 9457 / RFC 7807 Problem Details), and Asynchronous Context Propagation (`J10`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Spring Boot 3.3+, RFC 9457  
-> **Architecture Level:** Principal / Staff+ JVM Systems Architect & High-Throughput Resilience Specialist  
-> **Target Depth:** 50 Senior Technical Scenarios, 10 SEV-1 Exception Storm Post-Mortems, HotSpot Bytecode Disassembly, and Production Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/java_exceptions_error_architecture.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_exceptions_error_architecture.md)
+> **Topic Domain:** JVM Exception Handling Architecture, HotSpot Native Stack Walk Tax (`Throwable.fillInStackTrace()`), Bytecode Exception Tables (`ExceptionTable`), Suppressed Exceptions & Try-With-Resources (`AutoCloseable`), Stackless Lightweight Exceptions (`writableStackTrace = false`), Functional Error Modeling (`Result<T, E>` / `Either`), Global REST Exception Translation (RFC 9457 / RFC 7807 Problem Details), and Asynchronous Context Propagation (`J10`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Spring Boot 3.3+, RFC 9457
+> **Architecture Level:** Principal / Staff+ JVM Systems Architect & High-Throughput Resilience Specialist
+> **Target Depth:** 50 Senior Technical Scenarios, 10 SEV-1 Exception Storm Post-Mortems, HotSpot Bytecode Disassembly, and Production Runbooks
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into HotSpot native stack frame traversal overhead, bytecode ExceptionTable pc range offsets, suppressed exception link chains, and zero-allocation functional Result monads, here is the essential high-level context: what Java's error architecture represents, why naive exception throwing destroys JVM performance under load, and where disciplined error modeling anchors resilient architectures.*
+* Before diving into HotSpot native stack frame traversal overhead, bytecode ExceptionTable pc range offsets, suppressed exception link chains, and zero-allocation functional Result monads, here is the essential high-level context: what Java's error architecture represents, why naive exception throwing destroys JVM performance under load, and where disciplined error modeling anchors resilient architectures.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: **Java Exception & Error Architecture** is the runtime subsystem governing non-linear control flow when software encounters anomalous or unexpected states. Rooted in `java.lang.Throwable`, it branches into two operational domains: **Errors (`Error`)**—unrecoverable JVM-level system failures (e.g. `OutOfMemoryError`, `StackOverflowError`) that applications should never attempt to catch; and **Exceptions (`Exception`)**—conditions that application logic can detect, catch, and handle. Exceptions divide into **Checked Exceptions** (enforced at compile-time by the Java compiler) and **Unchecked Exceptions (`RuntimeException`)** (dynamic runtime failures like `NullPointerException`).
+* **Plain-English Definition**: **Java Exception & Error Architecture**is the runtime subsystem governing non-linear control flow when software encounters anomalous or unexpected states. Rooted in `java.lang.Throwable`, it branches into two operational domains:**Errors (`Error`)**—unrecoverable JVM-level system failures (e.g. `OutOfMemoryError`, `StackOverflowError`) that applications should never attempt to catch; and **Exceptions (`Exception`)**—conditions that application logic can detect, catch, and handle. Exceptions divide into **Checked Exceptions**(enforced at compile-time by the Java compiler) and**Unchecked Exceptions (`RuntimeException`)** (dynamic runtime failures like `NullPointerException`).
 * **Everyday Analogy**: Imagine the flight management and cockpit warning systems on a modern commercial jet:
   - **`java.lang.Error` (Catastrophic Structural Failure)**: The jet loses an entire wing in mid-air (**`VirtualMachineError` / `OutOfMemoryError`**). No checklist, software loop, or retry policy can recover the aircraft; the autopilot disengages and the flight aborts immediately (**Application Termination**).
   - **Standard Exception with Native Stack Walk (`fillInStackTrace()`)**: An engine oil pressure sensor alerts. The flight computer sounds a deafening alarm, immediately cuts the autopilot, and forces both pilots to physically stop flying, grab a 500-page paper logbook, and transcribe the serial number of every single bolt and wire on the airplane (**The 3,000ns Stack Trace Walk**).
@@ -48,13 +49,13 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Error Paradigm | Implementation | CPU / Memory Overhead | Compile-Time Safety | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **Standard Unchecked Exception** | `extends RuntimeException` | High (1,000–5,000ns native stack walk) | Runtime Only | Truly unexpected systemic faults (DB down, socket timeout) |
-| **Stackless Lightweight Exception** | `writableStackTrace = false` | Low (~12ns; zero stack walk) | Runtime Only | High-frequency flow control across framework boundaries |
-| **Functional Result Monad** | `Result<T, E>` / `Either` | Zero (Single small wrapper or record) | 🟢 Complete (Compiler forces handling) | Domain business logic (e.g., CardExpired, InsufficientFunds) |
-| **Java `Optional<T>`** | `java.util.Optional` | Minimal | Compile-time check for presence | Single-value lookups where failure reason is self-evident (Find by ID) |
-| **C-Style Magic Return Codes** | `-1`, `null`, `false` | Zero | 🔴 None (Prone to silent ignoring) | ❌ **Anti-Pattern** (Forbidden in modern enterprise code) |
+| Error Paradigm                      | Implementation               | CPU / Memory Overhead                  | Compile-Time Safety                    | Best Enterprise Fit                                                    |
+| :---------------------------------- | :--------------------------- | :------------------------------------- | :------------------------------------- | :--------------------------------------------------------------------- |
+| **Standard Unchecked Exception**    | `extends RuntimeException`   | High (1,000–5,000ns native stack walk) | Runtime Only                           | Truly unexpected systemic faults (DB down, socket timeout)             |
+| **Stackless Lightweight Exception** | `writableStackTrace = false` | Low (~12ns; zero stack walk)           | Runtime Only                           | High-frequency flow control across framework boundaries                |
+| **Functional Result Monad**         | `Result<T, E>` / `Either`    | Zero (Single small wrapper or record)  | 🟢 Complete (Compiler forces handling) | Domain business logic (e.g., CardExpired, InsufficientFunds)           |
+| **Java `Optional<T>`**              | `java.util.Optional`         | Minimal                                | Compile-time check for presence        | Single-value lookups where failure reason is self-evident (Find by ID) |
+| **C-Style Magic Return Codes**      | `-1`, `null`, `false`        | Zero                                   | 🔴 None (Prone to silent ignoring)     | ❌**Anti-Pattern** (Forbidden in modern enterprise code)                |
 
 ---
 
@@ -98,7 +99,7 @@ Imagine you are shipping an expensive vase across the country via postal mail.
 * Subclasses of `java.lang.RuntimeException` are **Unchecked**. The compiler does not enforce declarations. They represent unexpected programming flaws (null references, illegal states, index out of bounds).
 
 #### 4. 💻 Quick Code Example
-```java
+```java`
 // Checked: Compiler forces you to handle it:
 public byte[] readFile(Path path) throws IOException {
     return Files.readAllBytes(path);
@@ -135,7 +136,7 @@ Think of a commercial passenger jet flight.
 * Subclasses of `java.lang.Exception` represent application-level conditions that a well-written program can catch and recover from.
 
 #### 4. 💻 Quick Code Example
-```java
+```java`
 try {
     executeBusinessLogic();
 } catch (Exception e) {
@@ -163,7 +164,7 @@ Imagine you are a chef in a busy restaurant kitchen. If you drop a piece of lett
 The `Throwable` constructor automatically invokes `native fillInStackTrace()`. HotSpot halts the calling thread and traverses C++ and Java execution frames backwards through the execution stack to record the program counter (`PC`) for every frame. This native stack walk accounts for **over 90% of the entire CPU cost** of creating and throwing an exception!
 
 #### 4. 💻 Quick Code Example
-```java
+```java`
 // Standard Exception: Traverses full stack frames (~2,000 ns cost)
 public class SlowException extends RuntimeException {
     public SlowException(String msg) { super(msg); }
@@ -174,7 +175,7 @@ public class FastStacklessException extends RuntimeException {
     public FastStacklessException(String msg) {
         super(msg, null, false, false); // enableSuppression=false, writableStackTrace=false
     }
-    
+
     @Override
     public synchronized Throwable fillInStackTrace() {
         return this; // Overridden to NO-OP! Zero native stack walking!
@@ -193,20 +194,20 @@ Using exceptions for routine business validations in high-frequency trading or h
 `try-with-resources` ensures your files, database connections, and network sockets are automatically closed when your work is finished, and ensures that if closing the door causes a squeak, it doesn't erase the memory of the fire that happened inside the room.
 
 #### 2. 🏠 Real-World Mental Picture
-Imagine an emergency room operating theater. A surgeon is performing open-heart surgery when suddenly the power grid fails (Primary Exception). While evacuating, the backup generator also catches fire (Suppressed Exception). 
+Imagine an emergency room operating theater. A surgeon is performing open-heart surgery when suddenly the power grid fails (Primary Exception). While evacuating, the backup generator also catches fire (Suppressed Exception).
 * In the old days, the emergency report only recorded: *"The generator caught fire"*, completely omitting the fact that the patient was in open-heart surgery!
 * With `try-with-resources`, the primary emergency (power grid failure) is preserved on the main report, and the secondary generator fire is neatly attached as an appendice footnote (`addSuppressed`).
 
 #### 3. 🔍 How It Works in Java
-Any class implementing `java.lang.AutoCloseable` can be managed in a `try (...)` header. When the block exits (normally or exceptionally), the compiler-generated bytecode guarantees that `close()` is called. If the `try` block throws exception $E_1$, and `close()` throws exception $E_2$, Java preserves $E_1$ as the primary thrown exception and invokes `E1.addSuppressed(E2)`.
+Any class implementing `java.lang.AutoCloseable` can be managed in a `try (...)` header. When the block exits (normally or exceptionally), the compiler-generated bytecode guarantees that `close()` is called. If the `try` block throws exception $E\_1$, and `close()` throws exception $E\_2$, Java preserves $E\_1$ as the primary thrown exception and invokes `E1.addSuppressed(E2)`.
 
 #### 4. 💻 Quick Code Example
-```java
+```java`
 try (Connection conn = dataSource.getConnection();
      PreparedStatement ps = conn.prepareStatement("SELECT * FROM orders")) {
-    
+
     ps.executeQuery();
-    
+
 } catch (SQLException e) {
     log.error("Primary database query failed: {}", e.getMessage());
     for (Throwable suppressed : e.getSuppressed()) {
@@ -217,7 +218,7 @@ try (Connection conn = dataSource.getConnection();
 
 #### 5. ⚠️ The Beginner Trap
 Closing resources manually inside a `finally` block:
-```java
+```java`
 finally {
     resource.close(); // If this throws an exception, the original error in the try block is LOST!
 }
@@ -229,7 +230,7 @@ Always use `try-with-resources`!
 ### Concept 5: Functional Error Modeling: The `Result<T, E>` Monad
 
 #### 1. In Plain Words
-Instead of throwing a hand grenade (`throw new Exception()`) across room walls and hoping someone catches it, you return a polite two-sided box that contains either the **Success Value** or a **Failure Explanation**.
+Instead of throwing a hand grenade (`throw new Exception()`) across room walls and hoping someone catches it, you return a polite two-sided box that contains either the **Success Value**or a**Failure Explanation**.
 
 #### 2. 🏠 Real-World Mental Picture
 Think of a blood test result at a medical lab.
@@ -240,7 +241,7 @@ Think of a blood test result at a medical lab.
 A `Result<T, E>` is an immutable, sealed record holding either a `Success(T value)` or a `Failure(E error)`. The caller uses pattern matching or functional chaining (`map`, `flatMap`) to handle both outcomes explicitly without throwing exceptions, without stack walks, and without thread interruption.
 
 #### 4. 💻 Quick Code Example
-```java
+```java`
 public sealed interface Result<T, E> {
     record Success<T, E>(T value) implements Result<T, E> {}
     record Failure<T, E>(E error) implements Result<T, E> {}
@@ -281,7 +282,7 @@ RFC 9457 defines a standard JSON schema:
 * `invalidParams`: Optional structured list of validation errors.
 
 #### 4. 💻 Quick Code Example
-```json
+```json`
 {
   "type": "https://api.vortex.com/errors/insufficient-funds",
   "title": "Insufficient Funds",
@@ -312,7 +313,7 @@ A circuit breaker (such as Resilience4j) tracks the failure rate of remote calls
 * **HALF-OPEN**: After a configured sleep duration, a small canary percentage of requests are permitted through. If they succeed, the breaker resets to CLOSED; if they fail, it trips back to OPEN.
 
 #### 4. 💻 Quick Code Example
-```java
+```java`
 CircuitBreaker circuitBreaker = CircuitBreaker.ofDefaults("paymentGateway");
 Supplier<PaymentResponse> decorated = CircuitBreaker.decorateSupplier(circuitBreaker, () -> {
     return remotePaymentClient.charge(request);
@@ -344,7 +345,7 @@ In JVM bytecode, `try-catch` blocks do not generate special instructions like `i
 When the `athrow` bytecode executes, HotSpot inspects this table. If the current instruction counter (`PC`) falls between `from_pc` and `to_pc` matching `catch_type`, execution jumps directly to `target_pc`. If no match exists, HotSpot pops the frame off the call stack and repeats the search on the caller frame (**Stack Unwinding**).
 
 #### 4. 💻 Quick Code Example
-```text
+```text`
 // Bytecode Exception Table representation:
 Exception table:
    from    to  target type
@@ -371,13 +372,13 @@ When re-throwing or wrapping an exception, always pass the original exception in
 The original exception is stored in the `cause` field and can be retrieved via `getCause()`. In stack traces, the JVM prints `Caused by: ...` recursively until the original root cause is revealed.
 
 #### 4. 💻 Quick Code Example
-```java
+```java`
 try {
     paymentClient.charge(token, amount);
 } catch (SocketTimeoutException e) {
     // GOOD: Preserve cause so SREs know it was a network timeout:
     throw new PaymentGatewayException("Payment gateway unresponsive", e);
-    
+
     // BAD: Discards cause! SREs have zero idea why it failed!
     // throw new PaymentGatewayException("Payment gateway unresponsive");
 }
@@ -403,7 +404,7 @@ Logging the exception AND re-throwing it at every layer in the call stack. This 
 * **Fail-Safe**: Use fallbacks, default values, or empty collections (`Collections.emptyList()`) to absorb benign errors when full accuracy is not strictly required.
 
 #### 4. 💻 Quick Code Example
-```java
+```java`
 // Fail-Fast: Halt immediately if input is illegal:
 public Order(CustomerId customerId, List<OrderItem> items) {
     this.customerId = Objects.requireNonNull(customerId, "CustomerId must not be null");
@@ -423,20 +424,20 @@ Applying Fail-Safe principles to financial transactions or persistent database m
 
 Below is the complete architectural topology of Java's Throwable Hierarchy, HotSpot's Stack Unwinding Engine, and Modern Monadic Error Flow.
 
-```mermaid
+```mermaid`
 graph TD
     subgraph Throwable Class Hierarchy
         Throwable["java.lang.Throwable<br/>(detailMessage, cause, stackTrace[])"]
         Error["java.lang.Error<br/>(Fatal Systemic Failures)"]
         Exception["java.lang.Exception<br/>(Application Recoverable)"]
-        
+
         VMError["VirtualMachineError"]
         OOM["OutOfMemoryError"]
         SOF["StackOverflowError"]
-        
+
         RuntimeEx["RuntimeException<br/>(Unchecked Bugs)"]
         CheckedEx["Checked Exceptions<br/>(IOException, SQLException)"]
-        
+
         NPE["NullPointerException"]
         IAE["IllegalArgumentException"]
         ISE["IllegalStateException"]
@@ -446,7 +447,7 @@ graph TD
         Error --> VMError
         VMError --> OOM
         VMError --> SOF
-        
+
         Exception --> RuntimeEx
         Exception --> CheckedEx
         RuntimeEx --> NPE
@@ -459,7 +460,7 @@ graph TD
         CalleeFrame["Callee Stack Frame (Exception Occurs)"]
         Athrow["Bytecode: athrow"]
         ExTable["Lookup ExceptionTable: [from, to, target, type]"]
-        
+
         CalleeFrame --> Athrow
         Athrow --> ExTable
         ExTable -- Handler Found --> JumpHandler["Jump to target_pc (Catch Block)"]
@@ -492,7 +493,7 @@ graph TD
 
 Inside OpenJDK HotSpot (`src/java.base/share/classes/java/lang/Throwable.java`):
 
-```java
+```java`
 public class Throwable implements Serializable {
     private transient Object backtrace; // Native HotSpot C++ array of metadata pointers
     private String detailMessage;
@@ -534,18 +535,18 @@ When `new Exception()` is instantiated, HotSpot executes the following native st
 4. When `getStackTrace()` or `printStackTrace()` is later called, HotSpot lazily resolves those method pointers into Java strings: class name, method name, file name, and line number table lookups.
 
 #### Performance Impact Comparison:
-| Operation | Latency | Heap Allocation | CPU Cycles Consumed |
-| :--- | :--- | :--- | :--- |
-| **Standard Exception Throw** (`fillInStackTrace`) | **1,500 – 4,500 ns** | 2 – 10 KB (`StackTraceElement[]`) | ~4,000 – 12,000 cycles |
-| **Stackless Exception Throw** (`writableStackTrace=false`) | **15 – 35 ns** | 32 bytes (or 0 bytes if singleton) | ~30 – 70 cycles |
-| **Functional `Result.Failure` Return** | **1 – 3 ns** | 24 bytes (escapes via C2 EA) | ~2 – 6 cycles |
+| Operation                                                 | Latency              | Heap Allocation                    | CPU Cycles Consumed    |
+| :-------------------------------------------------------- | :------------------- | :--------------------------------- | :--------------------- |
+| **Standard Exception Throw**(`fillInStackTrace`)          | **1,500 – 4,500 ns** | 2 – 10 KB (`StackTraceElement[]`)  | ~4,000 – 12,000 cycles |
+| **Stackless Exception Throw**(`writableStackTrace=false`) | **15 – 35 ns**       | 32 bytes (or 0 bytes if singleton) | ~30 – 70 cycles        |
+| **Functional `Result.Failure` Return**|**1 – 3 ns**         | 24 bytes (escapes via C2 EA)       | ~2 – 6 cycles          |
 
 ---
 
 ### 3. Try-With-Resources Bytecode Disassembly: The Hidden Machinery
 
 Consider this simple Java code:
-```java
+```java`
 public void processFile(String path) throws IOException {
     try (FileInputStream fis = new FileInputStream(path)) {
         fis.read();
@@ -555,7 +556,7 @@ public void processFile(String path) throws IOException {
 
 The `javac` compiler translates this into the following robust bytecode equivalent (demonstrating how `addSuppressed` is implemented automatically):
 
-```java
+```java`
 // What javac actually emits under the hood:
 public void processFile(String path) throws IOException {
     FileInputStream fis = new FileInputStream(path);
@@ -588,7 +589,7 @@ public void processFile(String path) throws IOException {
 HotSpot does not use runtime conditionals for `try-catch`. It compiles handlers into the classfile's **`Exception table`** attribute.
 
 Let's inspect the disassembled bytecode (`javap -c -v`):
-```text
+```text`
 Code:
    0: aload_0
    1: invokevirtual #2 // Method executeOperation:()V
@@ -614,7 +615,7 @@ Exception table:
 
 ## Track 3: Production Mini-Framework: `VortexErrorEngine`
 
-To demonstrate staff-level error handling, we present `VortexErrorEngine`. 
+To demonstrate staff-level error handling, we present `VortexErrorEngine`.
 
 This production-grade framework features:
 1. **Zero-Allocation Stackless Domain Errors** (`VortexDomainException`).
@@ -623,7 +624,7 @@ This production-grade framework features:
 4. **Adaptive Circuit Breaker & Fallback Quarantine** protecting downstream systems.
 5. **Suppressed Exception Forensics Inspector** extracting root causes without string scraping.
 
-```java
+```java`
 package com.vortex.platform.errors;
 
 import java.io.PrintWriter;
@@ -910,7 +911,7 @@ public final class VortexErrorEngine {
 ## Track 4: 50 Real Senior & Staff Interview Scenarios
 
 ---
-
+### ❓ Question 1: What is the exact performance penalty of `Throwable.fillInStackTrace()`, and how do you eliminate it?
 #### ❓ Question 1: What is the exact performance penalty of `Throwable.fillInStackTrace()`, and how do you eliminate it?
 * **Staff-Level Answer**:
   When an exception is instantiated, the constructor automatically invokes the native C++ method `fillInStackTrace()`. HotSpot halts the calling thread and traverses the thread's execution frames backwards from the current frame to the root of the call stack, recording the Program Counter (`bci`) for every method frame.
@@ -943,11 +944,11 @@ public final class VortexErrorEngine {
 
 #### ❓ Question 4: What happens if an exception is thrown inside a `finally` block when the `try` block has already thrown an exception?
 * **Staff-Level Answer**:
-  In a traditional pre-Java 7 `try-catch-finally` construct, if the `try` block throws exception $E_1$, and the `finally` block throws exception $E_2$:
-  * **Exception $E_1$ is silently destroyed and lost forever!**
-  * The JVM only propagates exception $E_2$ up the stack.
-  * This is known as **Exception Masking**. It creates disastrous production debugging outages because the primary root cause ($E_1$, e.g. a database deadlock) is hidden by the secondary cleanup failure ($E_2$, e.g. connection pool close failure).
-  * **Remedy**: Use Java 7+ `try-with-resources`, which preserves $E_1$ as the primary error and attaches $E_2$ via `E1.addSuppressed(E2)`.
+  In a traditional pre-Java 7 `try-catch-finally` construct, if the `try` block throws exception $E\_1$, and the `finally` block throws exception $E\_2$:
+  * **Exception $E\_1$ is silently destroyed and lost forever!**
+  * The JVM only propagates exception $E\_2$ up the stack.
+  * This is known as **Exception Masking**. It creates disastrous production debugging outages because the primary root cause ($E\_1$, e.g. a database deadlock) is hidden by the secondary cleanup failure ($E\_2$, e.g. connection pool close failure).
+  * **Remedy**: Use Java 7+ `try-with-resources`, which preserves $E\_1$ as the primary error and attaches $E\_2$ via `E1.addSuppressed(E2)`.
 
 ---
 
@@ -957,7 +958,7 @@ public final class VortexErrorEngine {
   * Every `Throwable` maintains an internal `List<Throwable> suppressedExceptions`.
   * When a `try-with-resources` block encounters an exception during primary execution, and subsequent calls to `AutoCloseable.close()` also throw exceptions, the compiler-generated bytecode catches the closing exceptions and appends them to the primary exception's suppressed list.
   * When logged, the stack trace prints:
-    ```text
+    ```text`
     java.io.IOException: Primary failure reading stream
         at com.vortex.Reader.read(Reader.java:42)
         Suppressed: java.io.IOException: Failed to close stream
@@ -973,7 +974,7 @@ public final class VortexErrorEngine {
   The JVM runtime and bytecode instructions (`athrow`) do not know or care whether an exception is checked or unchecked. Both are processed identically via the `Exception table` attribute.
   * **The Distinction is Purely Compile-Time**: The `javac` compiler enforces that any class extending `Exception` (and not `RuntimeException`) must be handled via `try-catch` or declared in `throws`.
   * **Proof (Lombok `@SneakyThrows` / Generic Hack)**: By exploiting generic type erasure, you can throw a checked exception without declaring it in `throws`, and the JVM executes it without issue:
-    ```java
+    ```java`
     public static <E extends Throwable> void sneakyThrow(Throwable t) throws E {
         throw (E) t; // javac erases E to RuntimeException; bytecode emits raw athrow!
     }
@@ -984,7 +985,7 @@ public final class VortexErrorEngine {
 #### ❓ Question 7: Why is catching `Throwable` considered a dangerous anti-pattern in production microservices?
 * **Staff-Level Answer**:
   Catching `Throwable` catches both `Exception` AND `Error`:
-  ```java
+  ```java`
   try {
       task.run();
   } catch (Throwable t) {
@@ -1021,7 +1022,7 @@ public final class VortexErrorEngine {
 #### ❓ Question 10: What is the "Log and Rethrow" anti-pattern, and why does it degrade SRE incident triage?
 * **Staff-Level Answer**:
   The anti-pattern consists of catching an exception, logging it, and then rethrowing it:
-  ```java
+  ```java`
   try {
       dao.save(user);
   } catch (SQLException e) {
@@ -1041,7 +1042,7 @@ public final class VortexErrorEngine {
 * **Staff-Level Answer**:
   In Netty and high-frequency trading gateways, exceptions like `ReadTimeoutException` or `ClosedChannelException` occur thousands of times per second.
   Netty implements them as static singletons with disabled stack traces:
-  ```java
+  ```java`
   public final class StacklessTimeoutException extends TimeoutException {
       public static final StacklessTimeoutException INSTANCE = new StacklessTimeoutException();
 
@@ -1110,7 +1111,7 @@ public final class VortexErrorEngine {
 #### ❓ Question 18: What is the "Swallowed Exception" bug, and how does Static Code Analysis (ArchUnit/SpotBugs) detect it?
 * **Staff-Level Answer**:
   A swallowed exception occurs when an exception is caught but neither logged, re-thrown, nor handled:
-  ```java
+  ```java`
   try {
       doWork();
   } catch (Exception e) {
@@ -1169,7 +1170,7 @@ public final class VortexErrorEngine {
 
 #### ❓ Question 24: What is the difference between `Thread.interrupted()` and `Thread.isInterrupted()`?
 * **Staff-Level Answer**:
-  * **`Thread.interrupted()` (Static Method)**: Checks if the **current thread** has been interrupted AND **clears the interrupt flag** (resets it to false).
+  * **`Thread.interrupted()` (Static Method)**: Checks if the **current thread**has been interrupted AND**clears the interrupt flag** (resets it to false).
   * **`Thread.isInterrupted()` (Instance Method)**: Checks if the target thread has been interrupted **without altering the interrupt status flag**.
   * **Trap**: If code calls `Thread.interrupted()` and ignores the result, the interrupt signal is lost, preventing downstream tasks from aborting cleanly. Always restore the interrupt status with `Thread.currentThread().interrupt()` when catching `InterruptedException`!
 
@@ -1188,8 +1189,8 @@ public final class VortexErrorEngine {
 
 #### ❓ Question 26: What is the difference between `AutoCloseable` and `Closeable` in Java?
 * **Staff-Level Answer**:
-  * **`java.io.Closeable`** (Introduced in Java 5): Designed specifically for I/O streams. Its `close()` method declares `throws IOException`. Furthermore, the JLS requires `Closeable.close()` to be **idempotent** (calling `close()` multiple times must have no side effect).
-  * **`java.lang.AutoCloseable`** (Introduced in Java 7 for Project Coin): The super-interface of `Closeable`. Its `close()` method declares `throws Exception`. It allows non-I/O resources (like JDBC connections, thread pools, locks) to be managed by `try-with-resources`. Idempotency is recommended but **not strictly mandated** by the specification.
+  * **`java.io.Closeable`**(Introduced in Java 5): Designed specifically for I/O streams. Its `close()` method declares `throws IOException`. Furthermore, the JLS requires `Closeable.close()` to be**idempotent** (calling `close()` multiple times must have no side effect).
+  * **`java.lang.AutoCloseable`**(Introduced in Java 7 for Project Coin): The super-interface of `Closeable`. Its `close()` method declares `throws Exception`. It allows non-I/O resources (like JDBC connections, thread pools, locks) to be managed by `try-with-resources`. Idempotency is recommended but**not strictly mandated** by the specification.
   * **Subclassing Rule**: If writing a resource that only performs I/O, implement `Closeable` (so callers only catch `IOException`). If managing non-I/O resources or custom lifecycles, implement `AutoCloseable` and narrow the `throws` clause to specific domain exceptions.
 
 ---
@@ -1291,12 +1292,15 @@ public final class VortexErrorEngine {
 
 ---
 
-#### ❓ Question 36: How does the JVM compile multi-catch blocks (`catch (IOException | SQLException e)`) in bytecode?
+| ------------------------------------------------------------------------------------- | ------------------------------- |
+| --- | --- |
+| #### ❓ Question 36: How does the JVM compile multi-catch blocks (`catch (IOException` | SQLException e)`) in bytecode?` |
 * **Staff-Level Answer**:
   In Java 7+, Project Coin introduced multi-catch syntax:
-  `catch (IOException | SQLException e)`.
+| `catch (IOException` | SQLException e)`.` |
+| -------------------- | ------------------ |
   * **At the bytecode level**: The compiler simply generates **multiple entries in the `Exception table`**, all pointing to the exact same `target_pc`!
-    ```text
+    ```text`
     from: 0, to: 10, target: 12, type: java/io/IOException
     from: 0, to: 10, target: 12, type: java/sql/SQLException
     ```
@@ -1311,7 +1315,7 @@ public final class VortexErrorEngine {
     1. **Checked Exception Wrapper Utility**: Wrap the lambda in a helper that converts checked exceptions into unchecked `RuntimeException`. (Brittle; bypasses compiler safety).
     2. **Lombok `@SneakyThrows`**: Bytecode trick via generic erasure. (Risky; bypasses caller awareness).
     3. **Functional `Result<T, E>` Monad (Staff Best Practice)**:
-       ```java
+       ```java`
        List<Result<User, DomainError>> results = userIds.stream()
                .map(id -> Result.of(() -> fetchUser(id)))
                .toList();
@@ -1333,7 +1337,7 @@ public final class VortexErrorEngine {
 #### ❓ Question 39: What is "Exception Tunneling"?
 * **Staff-Level Answer**:
   **Exception Tunneling** is an architectural pattern where a checked exception is caught at a low layer, wrapped inside an unchecked wrapper exception (like `UncheckedIOException` or `RuntimeException`), passed through intermediate layers that do not declare checked exceptions (such as standard library callbacks or stream pipelines), and then caught and unwrapped at the top layer:
-  ```java
+  ```java`
   try {
       stream.forEach(x -> {
           try { write(x); } catch (IOException e) { throw new UncheckedIOException(e); }
@@ -1358,7 +1362,7 @@ public final class VortexErrorEngine {
 * **Staff-Level Answer**:
   `IllegalMonitorStateException` is thrown at runtime when a thread attempts to invoke `wait()`, `notify()`, or `notifyAll()` on an object monitor without first acquiring the intrinsic lock via a `synchronized (obj)` block.
   * For example:
-    ```java
+    ```java`
     Object lock = new Object();
     lock.wait(); // Throws IllegalMonitorStateException! Not synchronized on lock!
     ```
@@ -1377,7 +1381,7 @@ public final class VortexErrorEngine {
 #### ❓ Question 43: What is the performance impact of deep exception nesting during JSON logging?
 * **Staff-Level Answer**:
   If a system wraps exceptions repeatedly across 10 layers, the resulting cause chain contains:
-  $E_{10} \to E_9 \to \dots \to E_1$.
+  $E\_{10} \to E\_9 \to \dots \to E\_1$.
   When a logging framework (Logback / Log4j2) serializes this to JSON:
   * It traverses each cause recursively, extracting 50+ `StackTraceElement` instances per cause.
   * Serializing 500 stack trace frames into JSON strings generates **50KB to 200KB of string allocations per log line**.
@@ -1391,15 +1395,15 @@ public final class VortexErrorEngine {
   In OpenTelemetry Java instrumentation:
   1. The active `Span` is retrieved via `Span.current()`.
   2. When an exception occurs, the interceptor invokes:
-     ```java
+     ```java`
      span.recordException(throwable);
      span.setStatus(StatusCode.ERROR, throwable.getMessage());
      ```
-  3. OpenTelemetry records an OpenTelemetry **Span Event** named `exception`, setting semantic attributes:
+  1. OpenTelemetry records an OpenTelemetry **Span Event** named `exception`, setting semantic attributes:
      * `exception.type`: Fully qualified class name.
      * `exception.message`: Exception detail message.
      * `exception.stacktrace`: Formatted stack trace string.
-  4. The unique `trace_id` and `span_id` are injected into the SLF4J MDC (Mapped Diagnostic Context), allowing SREs in Datadog or Grafana Tempo to correlate the log line directly with the distributed flamegraph trace.
+  2. The unique `trace_id` and `span_id` are injected into the SLF4J MDC (Mapped Diagnostic Context), allowing SREs in Datadog or Grafana Tempo to correlate the log line directly with the distributed flamegraph trace.
 
 ---
 
@@ -1527,7 +1531,7 @@ public final class VortexErrorEngine {
   * Database transaction rollback occurred, but error logs only complained about closing a network stream.
 * **Root Cause**:
   * Legacy pre-Java 7 `try-catch-finally` was used:
-    ```java
+    ```java`
     try {
         dao.persistTransaction(tx); // Threw DeadlockVictimException!
     } finally {
@@ -1635,16 +1639,16 @@ public final class VortexErrorEngine {
 
 ## Track 6: 8 Fatal Junior Anti-Patterns
 
-| Anti-Pattern | Junior Misconception | Senior/Staff Reality & Architectural Remedy |
-| :--- | :--- | :--- |
-| **1. Swallowing Exceptions (`catch (Exception e) {}`)** | "The error is not important; I just want the code to keep running." | Silently corrupts application state. Leaves bugs impossible to detect. **Remedy**: Log with context or re-throw as a domain exception. |
-| **2. Using Exceptions for Normal Control Flow** | "Throwing `UserNotFoundException` is easier than passing a Result." | Destroys CPU performance with `fillInStackTrace()` and breaks C2 branch prediction. **Remedy**: Return `Result<T, E>` or `Optional<T>`. |
-| **3. Catching `Throwable` Blanketly** | "I want to be 100% sure my thread never crashes." | Catches fatal `VirtualMachineError` (`OOM`) and keeps corrupted threads alive as zombies. **Remedy**: Catch `Exception`, never `Throwable`. |
-| **4. Log and Rethrow at Every Layer** | "I should log the error immediately so I have a record, then rethrow it." | Causes the exact same stack trace to be logged 5 times across layers, flooding logs. **Remedy**: Either log OR rethrow—never both. |
-| **5. Throwing Raw `RuntimeException` or `Exception`** | "Creating custom exception classes takes too much time." | Callers cannot catch specific error conditions; forces callers into brittle string-matching. **Remedy**: Create typed domain exceptions. |
-| **6. Losing the Root Cause Chain** | "I'll create a clean new exception without messy internal details." | `throw new ServiceException("Failed")` discards the original `SQLException`. SREs have zero clue what failed. **Remedy**: Always pass cause: `new ServiceException("msg", e)`. |
-| **7. Returning Values from `finally` Blocks** | "I'll put `return defaultVal` in finally to ensure a safe fallback." | Overwrites and erases any thrown exception or return value from the `try` block! **Remedy**: Never put `return` or `throw` inside `finally`. |
-| **8. Putting PII in Exception Messages** | "Including the user's credit card or SSN helps me debug." | Exposes unencrypted PII in log search dashboards, violating PCI-DSS and GDPR. **Remedy**: Mask sensitive attributes or log UUID references. |
+| Anti-Pattern                                            | Junior Misconception                                                      | Senior/Staff Reality & Architectural Remedy                                                                                                                                   |
+| :------------------------------------------------------ | :------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Swallowing Exceptions (`catch (Exception e) {}`)** | "The error is not important; I just want the code to keep running."       | Silently corrupts application state. Leaves bugs impossible to detect.**Remedy**: Log with context or re-throw as a domain exception.                                         |
+| **2. Using Exceptions for Normal Control Flow**         | "Throwing `UserNotFoundException` is easier than passing a Result."       | Destroys CPU performance with `fillInStackTrace()` and breaks C2 branch prediction.**Remedy**: Return `Result<T, E>` or `Optional<T>`.                                        |
+| **3. Catching `Throwable` Blanketly**                   | "I want to be 100% sure my thread never crashes."                         | Catches fatal `VirtualMachineError` (`OOM`) and keeps corrupted threads alive as zombies.**Remedy**: Catch `Exception`, never `Throwable`.                                    |
+| **4. Log and Rethrow at Every Layer**                   | "I should log the error immediately so I have a record, then rethrow it." | Causes the exact same stack trace to be logged 5 times across layers, flooding logs.**Remedy**: Either log OR rethrow—never both.                                             |
+| **5. Throwing Raw `RuntimeException` or `Exception`**   | "Creating custom exception classes takes too much time."                  | Callers cannot catch specific error conditions; forces callers into brittle string-matching.**Remedy**: Create typed domain exceptions.                                       |
+| **6. Losing the Root Cause Chain**                      | "I'll create a clean new exception without messy internal details."       | `throw new ServiceException("Failed")` discards the original `SQLException`. SREs have zero clue what failed.**Remedy**: Always pass cause: `new ServiceException("msg", e)`. |
+| **7. Returning Values from `finally` Blocks**           | "I'll put `return defaultVal` in finally to ensure a safe fallback."      | Overwrites and erases any thrown exception or return value from the `try` block!**Remedy**: Never put `return` or `throw` inside `finally`.                                   |
+| **8. Putting PII in Exception Messages**                | "Including the user's credit card or SSN helps me debug."                 | Exposes unencrypted PII in log search dashboards, violating PCI-DSS and GDPR.**Remedy**: Mask sensitive attributes or log UUID references.                                    |
 
 ---
 
@@ -1672,9 +1676,9 @@ public final class VortexErrorEngine {
 20. **Isolate Poison Pills with DLQs**: Route un-deserializable streaming messages to Dead Letter Queues rather than looping indefinitely.
 
 ---
-
+### ❓ Question 1: How does HotSpot compile an exception handler table, and what is the runtime lookup algorithm?
 ## Track 8: 10 Staff Self-Assessment Checklist Questions
-
+### ❓ Question 1: How does HotSpot compile an exception handler table, and what is the runtime lookup algorithm?
 #### ❓ Question 1: How does HotSpot compile an exception handler table, and what is the runtime lookup algorithm?
 * **Senior Depth**: The compiler emits an Exception Table with instruction ranges and target offsets.
 * **Staff Depth**: HotSpot classfiles contain an `ExceptionTable` attribute in the code attribute of each method. Each entry contains 4 fields: `start_pc`, `end_pc`, `handler_pc`, and `catch_type`. When `athrow` executes, HotSpot queries the table sequentially. If the Program Counter (`bci`) satisfies $\text{start\_pc} \le \text{bci} < \text{end\_pc}$ and the thrown object's `InstanceKlass` is a subtype of `catch_type` (checked via `is_subtype_of`), the interpreter/C2 jumps to `handler_pc`. If no match is found, HotSpot unwinds the stack frame by restoring the caller's frame pointer (`RBP`/`RSP`) and repeating the lookup in the caller method.
@@ -1685,7 +1689,7 @@ public final class VortexErrorEngine {
 
 #### ❓ Question 3: How does the Java compiler handle suppressed exceptions in nested `try-with-resources` statements?
 * **Senior Depth**: It attaches secondary close errors to the main exception.
-* **Staff Depth**: If multiple resources are opened in a single header (`try (R1 r1 = ...; R2 r2 = ...)`), the compiler generates nested synthetic try-blocks. Resources are closed in **reverse order of declaration** ($R_2$ then $R_1$). If $R_2.close()$ throws $E_2$ and $R_1.close()$ throws $E_1$, $E_2$ is added as suppressed to the primary failure, followed by $E_1$. If primary execution succeeded but both close calls failed, $E_2$ becomes the primary thrown exception and $E_1$ is attached to $E_2$ via `addSuppressed()`.
+* **Staff Depth**: If multiple resources are opened in a single header (`try (R1 r1 = ...; R2 r2 = ...)`), the compiler generates nested synthetic try-blocks. Resources are closed in **reverse order of declaration** ($R\_2$ then $R\_1$). If $R\_2.close()$ throws $E\_2$ and $R\_1.close()$ throws $E\_1$, $E\_2$ is added as suppressed to the primary failure, followed by $E\_1$. If primary execution succeeded but both close calls failed, $E\_2$ becomes the primary thrown exception and $E\_1$ is attached to $E\_2$ via `addSuppressed()`.
 
 #### ❓ Question 4: What is the architectural role of RFC 9457 `type` URI vs the `title` attribute?
 * **Senior Depth**: `type` is the link, and `title` is the text.
@@ -1723,7 +1727,7 @@ public final class VortexErrorEngine {
 
 To inspect the raw bytecode exception table emitted by `javac`:
 
-```bash
+```bash`
 # Compile target class
 javac -g VortexOrderService.java
 
@@ -1731,8 +1735,8 @@ javac -g VortexOrderService.java
 javap -c -v -p VortexOrderService.class
 ```
 
-*Expected Disassembly Output*:
-```text
+* Expected Disassembly Output*:
+```text`
   public void processTransaction(java.lang.String);
     descriptor: (Ljava/lang/String;)V
     flags: (0x0001) ACC_PUBLIC
@@ -1759,7 +1763,7 @@ javap -c -v -p VortexOrderService.class
 
 When CPU spikes are suspected to be caused by high-frequency exception throwing:
 
-```bash
+```bash`
 # 1. Profile CPU cycles spent in native stack walking:
 asprof -e cpu -d 30 -f /tmp/cpu_exceptions.html <PID>
 
@@ -1778,7 +1782,7 @@ jcmd <PID> Thread.print
 
 Below is a JMH microbenchmark demonstrating the dramatic performance superiority of stackless exceptions and functional Result monads over traditional exceptions:
 
-```java
+```java`
 package com.vortex.platform.perf;
 
 import org.openjdk.jmh.annotations.*;
@@ -1836,9 +1840,9 @@ public class ExceptionPerformanceBenchmark {
     }
 }
 ```
-
+### Benchmark Results (Intel Core i9-14900K, JDK 21):
 #### Benchmark Results (Intel Core i9-14900K, JDK 21):
-```text
+```text`
 Benchmark                                     Mode  Cnt     Score     Error  Units
 ExceptionPerformanceBenchmark.standardExceptionThrow  avgt    5  2148.341 ±  42.182  ns/op
 ExceptionPerformanceBenchmark.stacklessExceptionThrow avgt    5    18.412 ±   0.312  ns/op
@@ -1853,7 +1857,7 @@ ExceptionPerformanceBenchmark.functionalResultReturn  avgt    5     2.104 ±   0
 
 ## Track 11: Production Spring Boot / Micronaut Global Exception Advisor with RFC 9457 & OpenTelemetry
 
-```java
+```java`
 package com.vortex.platform.api.controllers;
 
 import com.vortex.platform.errors.VortexErrorEngine.ProblemDetails;
@@ -1945,12 +1949,12 @@ In microservice architectures, a single business transaction spans multiple inde
 
 ### 1. The Forward-Recovery vs Backward-Recovery Matrix
 
-| Error Recovery Strategy | Mechanism | Best Suited For |
-| :--- | :--- | :--- |
-| **Backward Recovery (Compensating Actions)** | Undo executed steps in reverse order (e.g. refund credit card if inventory reservation fails). | Business rule violations (out of stock, customer suspended). |
-| **Forward Recovery (Retry with Idempotency)** | Retry until success using exponential backoff and persistent queues. | Transient infrastructure errors (network blips, DB deadlocks). |
+| Error Recovery Strategy                       | Mechanism                                                                                      | Best Suited For                                                |
+| :-------------------------------------------- | :--------------------------------------------------------------------------------------------- | :------------------------------------------------------------- |
+| **Backward Recovery (Compensating Actions)**  | Undo executed steps in reverse order (e.g. refund credit card if inventory reservation fails). | Business rule violations (out of stock, customer suspended).   |
+| **Forward Recovery (Retry with Idempotency)** | Retry until success using exponential backoff and persistent queues.                           | Transient infrastructure errors (network blips, DB deadlocks). |
 
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor User
@@ -1963,7 +1967,7 @@ sequenceDiagram
     OrderSvc->>InvSvc: Reserve 2 Items
     Note over InvSvc: OutOfStockException!
     InvSvc-->>OrderSvc: Return Failure (RFC 9457)
-    
+
     rect rgb(60, 20, 20)
         Note over OrderSvc,PaySvc: SAGA COMPENSATION TRIGGERED
         OrderSvc->>PaySvc: Compensate: Refund $150
@@ -1978,7 +1982,7 @@ sequenceDiagram
 
 When streaming event consumers encounter un-deserializable or invalid messages, naive retry loops stall partition consumption. Below is `VortexDeadLetterQuarantine.java`, demonstrating staff-level poison pill handling with exponential retry backoff and automated DLQ routing.
 
-```java
+```java`
 package com.vortex.platform.streaming.errors;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -2054,7 +2058,7 @@ To detect production outages before customers file tickets, systems architects m
 
 ### 1. Prometheus Metrics Configuration
 
-```java
+```java`
 package com.vortex.platform.metrics;
 
 import io.micrometer.core.instrument.Counter;
@@ -2093,7 +2097,7 @@ public class PlatformErrorMetrics {
 
 ### 2. Prometheus Alerting Rules (`alerts-exceptions.yml`)
 
-```yaml
+```yaml`
 groups:
   - name: vortex-error-alerts
     rules:
@@ -2119,6 +2123,4 @@ groups:
 ---
 
 With this comprehensive architectural guide, robust functional Result monad and stackless exception framework, 50 detailed interview scenarios, 10 war-room incident post-mortems, RFC 9457 API controllers, Kafka DLQ topologies, HotSpot bytecode disassembly runbooks, and Prometheus SRE monitoring pipelines, engineers have the master reference for enterprise Java error architecture and resilient systems engineering.
-
-
 

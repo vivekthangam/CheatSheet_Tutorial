@@ -73,7 +73,7 @@ If you are completely new to WebRTC, do not get intimidated by the networking ja
 
 ## 1.1 Physical Analogy: The Walkie-Talkie vs Central Phone Switchboard
 
-Imagine two people, **Alice** and **Bob**, who want to talk to each other.
+Imagine two people, **Alice**and**Bob**, who want to talk to each other.
 
 ### The Old Way: Central Phone Switchboard (Traditional WebSockets / HTTP)
 ```
@@ -106,28 +106,28 @@ Imagine two people, **Alice** and **Bob**, who want to talk to each other.
 
 Why can't we just stream video over standard WebSockets?
 
-| Limitation | WebSockets (over TCP) | WebRTC (over UDP) |
-| :--- | :--- | :--- |
-| **Transport Layer** | **TCP**: Guarantees lossless in-order delivery. | **UDP**: Fast, connectionless datagrams. |
-| **Head-of-Line (HoL) Blocking** | **Fatal Flaw**: If packet #4 is dropped by Wi-Fi noise, TCP pauses packets #5, #6, and #7 until #4 is retransmitted. In live video, this causes severe freeze, stutter, and buffering! | **Zero Stutter**: If packet #4 is dropped, WebRTC skips it and renders packet #5 immediately. Human eyes don't notice 1 dropped video frame; they HATE a 500ms freeze! |
-| **Congestion Control** | Generic OS TCP window scaling (slow ramp-up). | **GCC (Google Congestion Control)** & BWE (Bandwidth Estimation): Dynamically scales video resolution (1080p $\to$ 720p $\to$ 360p) in real time based on packet loss and jitter. |
-| **Media Codec Pipeline** | None: Developer must manually decode raw bytes into canvas images. | **Native Browser Engine**: Built-in hardware decoding for Opus, VP8, VP9, H.264, and AV1. |
-| **Encryption** | Optional TLS. | **Mandatory Encryption**: Spec mandates DTLS for keys and SRTP for media. Raw unencrypted WebRTC is physically prohibited by web browsers! |
+| Limitation                      | WebSockets (over TCP)                                                                                                                                                                  | WebRTC (over UDP)                                                                                                                                                                 |
+| :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Transport Layer**|**TCP**: Guarantees lossless in-order delivery.                                                                                                                                        | **UDP**: Fast, connectionless datagrams.                                                                                                                                          |
+| **Head-of-Line (HoL) Blocking**|**Fatal Flaw**: If packet #4 is dropped by Wi-Fi noise, TCP pauses packets #5, #6, and #7 until #4 is retransmitted. In live video, this causes severe freeze, stutter, and buffering! | **Zero Stutter**: If packet #4 is dropped, WebRTC skips it and renders packet #5 immediately. Human eyes don't notice 1 dropped video frame; they HATE a 500ms freeze!            |
+| **Congestion Control**| Generic OS TCP window scaling (slow ramp-up).                                                                                                                                          |**GCC (Google Congestion Control)** & BWE (Bandwidth Estimation): Dynamically scales video resolution (1080p $\to$ 720p $\to$ 360p) in real time based on packet loss and jitter. |
+| **Media Codec Pipeline**| None: Developer must manually decode raw bytes into canvas images.                                                                                                                     |**Native Browser Engine**: Built-in hardware decoding for Opus, VP8, VP9, H.264, and AV1.                                                                                         |
+| **Encryption**| Optional TLS.                                                                                                                                                                          |**Mandatory Encryption**: Spec mandates DTLS for keys and SRTP for media. Raw unencrypted WebRTC is physically prohibited by web browsers!                                        |
 
 ---
 
 ## 1.3 The Grand Architectural Trade-Off Matrix (Pros, Cons & When NOT to Use)
 
-| Dimension | 🟢 Pros of WebRTC | 🔴 Cons & Challenges |
-| :--- | :--- | :--- |
-| **Latency** | **Sub-100ms**: The lowest possible wire latency on the modern web. Enables natural human conversation without awkward speaking collisions. | **Setup Complexity**: Requires SDP handshakes, ICE gathering, STUN reflection, and TURN relay fallbacks. |
-| **Server Cost** | **Zero Media Bandwidth**: In 1-on-1 calls, 100% of video bytes flow directly between user laptops. Servers only carry tiny signaling JSON messages. | **Bandwidth Scaling in Groups**: P2P Mesh breaks beyond 4 participants because client upload bandwidth is overwhelmed ($O(N^2)$). |
-| **Hardware Acceleration** | Integrated into browser engines (Chrome, Firefox, Safari, Edge) using GPU video decoders. | **NAT Traversal Failure**: 8% to 15% of enterprise/mobile connections fail direct P2P connection due to Symmetric NATs, requiring expensive TURN relays. |
-| **Data Versatility** | `RTCDataChannel` allows unreliable, unordered UDP transfers for high-speed multiplayer gaming and file sharing. | **No Native Signaling**: WebRTC defines how peers talk, but leaves out-of-band discovery up to you (must build your own WebSocket/REST signaling). |
+| Dimension                 | 🟢 Pros of WebRTC                                                                                                                                   | 🔴 Cons & Challenges                                                                                                                                     |
+| :------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Latency**|**Sub-100ms**: The lowest possible wire latency on the modern web. Enables natural human conversation without awkward speaking collisions.          | **Setup Complexity**: Requires SDP handshakes, ICE gathering, STUN reflection, and TURN relay fallbacks.                                                 |
+| **Server Cost**|**Zero Media Bandwidth**: In 1-on-1 calls, 100% of video bytes flow directly between user laptops. Servers only carry tiny signaling JSON messages. | **Bandwidth Scaling in Groups**: P2P Mesh breaks beyond 4 participants because client upload bandwidth is overwhelmed ($O(N^2)$).                        |
+| **Hardware Acceleration**| Integrated into browser engines (Chrome, Firefox, Safari, Edge) using GPU video decoders.                                                           |**NAT Traversal Failure**: 8% to 15% of enterprise/mobile connections fail direct P2P connection due to Symmetric NATs, requiring expensive TURN relays. |
+| **Data Versatility**| `RTCDataChannel` allows unreliable, unordered UDP transfers for high-speed multiplayer gaming and file sharing.                                     |**No Native Signaling**: WebRTC defines how peers talk, but leaves out-of-band discovery up to you (must build your own WebSocket/REST signaling).       |
 
 ### When NOT to Use WebRTC:
 1. **One-to-Many Mass Broadcasts (10,000+ Viewers)**:
-   Do not use WebRTC for passive webinar audiences watching a keynote. Use **HLS (HTTP Live Streaming)** or **DASH** over standard CDNs, which costs 95% less and caches effortlessly.
+   Do not use WebRTC for passive webinar audiences watching a keynote. Use **HLS (HTTP Live Streaming)**or**DASH** over standard CDNs, which costs 95% less and caches effortlessly.
 2. **Simple REST / CRUD Operations**:
    Do not replace database fetch requests with WebRTC. Standard HTTPS with HTTP/2 or HTTP/3 multiplexing is simpler, stateless, and easier to cache.
 3. **Strict Client-to-Server Relational Writes**:
@@ -159,7 +159,7 @@ Every WebRTC connection is negotiated between two roles:
 
 For a beginner, the exact order of operations is often the hardest part to visualize. Here is the chronological sequence of events from initial button click to live video streaming:
 
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Alice as 👩 Alice (Caller)
@@ -316,7 +316,7 @@ In WebSockets, all traffic travels over TCP. If 1 packet is dropped, the entire 
 
 Around 10% to 15% of real-world consumer connections sit behind Symmetric NATs (e.g. mobile 4G/5G carriers like T-Mobile, AT&T, Vodafone, or corporate VPNs). If your application only has STUN, **1 out of every 8 video calls will fail to connect**, displaying a permanent black screen!
 * **The Production Standard**: Always configure at least one TURN server with valid short-term credentials:
-```typescript
+```typescript`
 const configuration: RTCConfiguration = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -335,9 +335,9 @@ const configuration: RTCConfiguration = {
 When two peers both try to initiate or renegotiate a call at the exact same millisecond (e.g. both clicking "Unmute Video" simultaneously), their SDP Offers collide in transit. This condition is called **SDP Glare**. Both peers receive an Offer while expecting an Answer, throwing an unrecoverable exception:
 `InvalidStateError: Failed to set remote offer in state have-local-offer`.
 
-* **The Production Solution**: The **Perfect Negotiation Pattern** (endorsed by W3C). Designate one peer as **Polite** (yields on collision) and the other as **Impolite** (insists on its offer):
+* **The Production Solution**: The **Perfect Negotiation Pattern**(endorsed by W3C). Designate one peer as**Polite**(yields on collision) and the other as**Impolite** (insists on its offer):
 
-```typescript
+```typescript`
 let makingOffer = false;
 let ignoreOffer = false;
 const isPolite = myUserId > remoteUserId; // Deterministic tie-breaker
@@ -380,7 +380,7 @@ signaling.onmessage = async ({ description, candidate }) => {
 
 ## 3.3 Rule 3: Tune RTCDataChannel Delivery (Unordered & Unreliable for Gaming)
 By default, `RTCDataChannel` behaves like TCP (`ordered: true`, reliable). For high-frequency telemetry, sensor feeds, and multiplayer gaming, configure:
-```typescript
+```typescript`
 const telemetryChannel = peerConnection.createDataChannel('telemetry', {
   ordered: false,          // Out-of-order delivery allowed (zero HoL blocking)
   maxRetransmits: 0        // Zero retries on packet loss
@@ -392,7 +392,7 @@ const telemetryChannel = peerConnection.createDataChannel('telemetry', {
 ## 3.4 Rule 4: Handle Dynamic ICE Restarts on Network Handoff (Wi-Fi to Cellular)
 When a user walks out of their house, their phone drops home Wi-Fi and switches to cellular 5G. Their IP address changes instantaneously from `192.168.1.55` to `100.82.14.90`. The existing UDP socket dies immediately.
 * **The Production Solution**: Detect the disconnection and trigger an **ICE Restart**:
-```typescript
+```typescript`
 peerConnection.oniceconnectionstatechange = () => {
   if (peerConnection.iceConnectionState === 'disconnected') {
     console.warn('⚠️ Network handoff detected. Initiating ICE Restart...');
@@ -417,7 +417,7 @@ Follow this step-by-step recipe to get two real browser tabs streaming live vide
 
 Create a folder structure and install the dependencies:
 
-```bash
+```bash`
 mkdir webrtc-demo
 cd webrtc-demo
 npm init -y
@@ -431,7 +431,7 @@ npm install --save-dev typescript @types/ws tsx http-server
 
 ### Directory Structure
 
-```text
+```text`
 webrtc-demo/
 ├── package.json
 ├── public/
@@ -447,7 +447,7 @@ webrtc-demo/
 
 In your first terminal window, start the WebSocket signaling relay:
 
-```bash
+```bash`
 npx tsx src/webrtc/signalingServer.ts
 # Output: 🚀 WebRTC Signaling Server listening on ws://localhost:8080
 ```
@@ -456,14 +456,14 @@ npx tsx src/webrtc/signalingServer.ts
 
 In a second terminal window, serve the `public/` directory over HTTP:
 
-```bash
+```bash`
 npx http-server public -p 3000
 # Output: Available on http://localhost:3000
 ```
 
 > [!CAUTION]
 > **Why You CANNOT Double-Click `index.html` (`file:///` Trap)**:
-> Web browsers enforce strict security isolation on hardware access. Modern browsers **permanently disable camera and microphone (`navigator.mediaDevices.getUserMedia`)** on `file:///` URLs! You **must** serve the files over `http://localhost` or a secure `https://` domain.
+> Web browsers enforce strict security isolation on hardware access. Modern browsers **permanently disable camera and microphone (`navigator.mediaDevices.getUserMedia`)**on `file:///` URLs! You**must** serve the files over `http://localhost` or a secure `https://` domain.
 
 ### Step 4: Test in Two Browser Tabs
 
@@ -481,7 +481,7 @@ npx http-server public -p 3000
 ## 4.1 Component 1: Lightweight WebSocket Signaling Server
 
 Save as `src/webrtc/signalingServer.ts`:
-```typescript
+```typescript`
 import { WebSocketServer, WebSocket } from 'ws';
 
 interface SignalingMessage {
@@ -543,7 +543,7 @@ Below is the complete, production-grade browser client implementing **live webca
 
 ### The HTML5 User Interface (`public/index.html`)
 
-```html
+```html`
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -604,7 +604,7 @@ Below is the complete, production-grade browser client implementing **live webca
 
 ### The Browser Client Logic (`public/webrtcClient.js`)
 
-```typescript
+```typescript`
 // Production WebRTC Browser Client
 const SIGNALING_URL = 'ws://localhost:8080';
 const MY_ID = new URLSearchParams(window.location.search).get('user') || (Math.random() > 0.5 ? 'alice' : 'bob');
@@ -834,7 +834,7 @@ Transferring a 500 MB file over `RTCDataChannel` cannot be done in a single `dat
 
 If you push data faster than the network can send it, the browser runs out of memory or drops the connection. This requires **Chunking and Backpressure Monitoring**:
 
-```typescript
+```typescript`
 // src/webrtc/fileTransfer.ts
 const CHUNK_SIZE = 16384; // 16 KB per SCTP packet (RFC 8831 safe limit)
 
@@ -925,7 +925,7 @@ export function setupFileReceiver(dataChannel: RTCDataChannel) {
 
 When `pc.createOffer()` executes, it generates a text document formatted in **SDP (Session Description Protocol - RFC 4566)**:
 
-```text
+```text`
 v=0
 o=- 48291048201 2 IN IP4 127.0.0.1
 s=-
@@ -960,7 +960,7 @@ a=sctpmap:5000 webrtc-datachannel 1024
 
 Each prospective network route discovered by the browser produces an ICE Candidate JSON payload:
 
-```json
+```json`
 {
   "candidate": "candidate:84210481 1 udp 2122260223 203.0.113.8 42110 typ srflx raddr 192.168.1.15 rport 5000",
   "sdpMid": "0",
@@ -987,7 +987,7 @@ Each prospective network route discovered by the browser produces an ICE Candida
 When running the signaling server and both peers, this is the exact console output sequence:
 
 ### Signaling Server Log:
-```text
+```text`
 🚀 WebRTC Signaling Server listening on ws://localhost:8080
 👤 Client registered: [alice]
 👤 Client registered: [bob]
@@ -998,7 +998,7 @@ When running the signaling server and both peers, this is the exact console outp
 ```
 
 ### Peer A (Alice / Caller) Complete Browser Console Log:
-```text
+```text`
 🔗 [01:15:01] Connected to Signaling Server (ws://localhost:8080)
 👤 [01:15:01] Registered as user: [alice]
 📷 [01:15:02] Local Media Captured: 1280x720 video (VP8), 48kHz audio (Opus)
@@ -1026,7 +1026,7 @@ When running the signaling server and both peers, this is the exact console outp
 ```
 
 ### Peer B (Bob / Callee) Complete Browser Console Log:
-```text
+```text`
 🔗 [01:15:01] Connected to Signaling Server (ws://localhost:8080)
 👤 [01:15:01] Registered as user: [bob]
 📷 [01:15:02] Local Media Captured: 1280x720 video (VP8), 48kHz audio (Opus)
@@ -1055,7 +1055,7 @@ When running the signaling server and both peers, this is the exact console outp
 
 WebRTC provides access to low-level network telemetry directly in JavaScript via `pc.getStats()`:
 
-```typescript
+```typescript`
 async function pollNetworkQuality(pc: RTCPeerConnection) {
   const stats = await pc.getStats();
 
@@ -1088,7 +1088,7 @@ setInterval(() => pollNetworkQuality(pc), 3000);
 ```
 
 ### Sample Metrics Console Output:
-```text
+```text`
 🌐 [P2P Network] RTT: 18.4ms | Upload: 14.80 Mbps | Sent: 3.12MB | Recv: 3.08MB
 📊 [Video Inbound] Packets Lost: 0 | Jitter: 2.1ms | Decoded: 180 | Dropped: 0
 🌐 [P2P Network] RTT: 19.1ms | Upload: 14.75 Mbps | Sent: 6.24MB | Recv: 6.19MB
@@ -1101,14 +1101,14 @@ setInterval(() => pollNetworkQuality(pc), 3000);
 
 ## 6.1 Topology Comparative Trade-Off Matrix
 
-| Dimension | Mesh (Full P2P) | SFU (Selective Forwarding Unit) | MCU (Multipoint Conferencing Unit) |
-| :--- | :--- | :--- | :--- |
-| **Server Bandwidth Cost** | **$0** (Zero media touches server) | **Moderate** (Relays individual streams) | **High** (Massive decoding & re-encoding) |
-| **Server CPU Utilization** | **Zero** (Server only does signaling) | **Low** (Packet routing without transcoding) | **Extreme** (GPU/CPU transcode 60 FPS video grids) |
-| **Client Upload Bandwidth** | $O(N-1)$ (Uploads separate stream per user) | **$O(1)$** (Uploads ONE stream to SFU) | **$O(1)$** (Uploads ONE stream to MCU) |
-| **Client Download Bandwidth**| $O(N-1)$ (Downloads stream per user) | $O(N-1)$ (Downloads individual participant streams)| **$O(1)$** (Downloads ONE pre-mixed grid stream) |
-| **Max Practical Participants**| **3 to 4 users max** | **50 to 500 users** | **1,000+ users** (or legacy hardware units) |
-| **Industry Standard In** | 1-on-1 calls (WhatsApp, Duo) | **Zoom, Google Meet, Discord, LiveKit** | Legacy Cisco/Polycom telepresence |
+| Dimension                      | Mesh (Full P2P)                             | SFU (Selective Forwarding Unit)                     | MCU (Multipoint Conferencing Unit)                 |
+| :----------------------------- | :------------------------------------------ | :-------------------------------------------------- | :------------------------------------------------- |
+| **Server Bandwidth Cost**|**$0**(Zero media touches server)           | **Moderate**(Relays individual streams)             | **High** (Massive decoding & re-encoding)          |
+| **Server CPU Utilization**|**Zero**(Server only does signaling)        | **Low**(Packet routing without transcoding)         | **Extreme** (GPU/CPU transcode 60 FPS video grids) |
+| **Client Upload Bandwidth**| $O(N-1)$ (Uploads separate stream per user) |**$O(1)$**(Uploads ONE stream to SFU)               | **$O(1)$** (Uploads ONE stream to MCU)             |
+| **Client Download Bandwidth**| $O(N-1)$ (Downloads stream per user)        | $O(N-1)$ (Downloads individual participant streams) |**$O(1)$** (Downloads ONE pre-mixed grid stream)   |
+| **Max Practical Participants**|**3 to 4 users max**|**50 to 500 users**|**1,000+ users** (or legacy hardware units)        |
+| **Industry Standard In**| 1-on-1 calls (WhatsApp, Duo)                |**Zoom, Google Meet, Discord, LiveKit**             | Legacy Cisco/Polycom telepresence                  |
 
 ---
 
@@ -1226,7 +1226,7 @@ When graduating from simple 1-on-1 P2P calls to multi-party platforms, use these
 
 # Track 9: Top 10 Beginner Mistakes vs Top 10 Advanced Anti-Patterns
 
-### Top 10 Beginner Mistakes
+## Top 10 Beginner Mistakes
 1. **Assuming WebSockets and WebRTC are competitors**: WebSockets are used for signaling; WebRTC is used for media/data streaming. They work together.
 2. **Forgetting to send ICE candidates incrementally (Trickle ICE)**: Waiting for all ICE candidates to gather before sending the offer adds 2 to 5 seconds of unnecessary call setup delay.
 3. **Hardcoding localhost in signaling messages**: Signaling messages containing `127.0.0.1` fail immediately when tested between two different physical machines.
@@ -1254,7 +1254,7 @@ When graduating from simple 1-on-1 P2P calls to multi-party platforms, use these
 
 # Track 10: Real-World Production Outage War Stories (Post-Mortems)
 
-### Incident 1: The Video Call Blackout on Mobile Carriers
+## Incident 1: The Video Call Blackout on Mobile Carriers
 - **Severity**: Sev-1 Outage (35% of all mobile video calls failed to connect).
 - **Root Cause**: The engineering team deployed a telehealth application with only Google's public STUN server (`stun.l.google.com:19302`) and no TURN server. When mobile carriers rolled out IPv6-to-IPv4 Symmetric NAT gateways on cellular towers, direct P2P hole punching failed completely.
 - **Immediate Mitigation**: Spun up an emergency Coturn cluster on AWS EC2 and injected TURN credentials into client configuration.
@@ -1272,11 +1272,11 @@ When graduating from simple 1-on-1 P2P calls to multi-party platforms, use these
 
 When debugging WebRTC in Google Chrome, navigate to the hidden internal diagnostic suite:
 
-```text
+```text`
 chrome://webrtc-internals
 ```
 
-### What You Can Inspect in Real Time:
+## What You Can Inspect in Real Time:
 1. **Signaling Timeline**: The exact order of `createOffer`, `setLocalDescription`, `setRemoteDescription`, and `addIceCandidate` calls.
 2. **SDP Diffs**: Full text of local and remote session descriptions.
 3. **ICE Candidate Pairs**: View all candidate pairs, which pair was chosen (`selected: true`), and candidate types (`srflx`, `relay`, `host`).

@@ -27,17 +27,17 @@
 
 ---
 
-### Scenario 1: W3C WebDriver Protocol vs Legacy JSON Wire Protocol
+## Scenario 1: W3C WebDriver Protocol vs Legacy JSON Wire Protocol
 **Interviewer Evaluation:** Assesses understanding of the WebDriver architecture evolution, client-server protocol standardization, and direct browser engine communication.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 - **Legacy JSON Wire Protocol (Selenium 3)**:
   Commands from language bindings (Java/Python) were encoded as HTTP JSON payloads, requiring an intermediate translation layer inside browser drivers. Mismatches in browser implementations caused inconsistent element behavior.
 - **W3C WebDriver Protocol (Selenium 4 Standard)**:
   Standardized by W3C, making WebDriver an official browser automation standard implemented natively by browser vendors (Google, Mozilla, Apple, Microsoft):
   1. Direct, standardized JSON over HTTP communication with zero translation overhead.
   2. Actions API upgraded to support multi-pointer touch and complex gestures natively.
-  3. Integrated **Chrome DevTools Protocol (CDP)** and **WebDriver BiDi (Bidirectional API)** over WebSockets.
+  3. Integrated **Chrome DevTools Protocol (CDP)**and**WebDriver BiDi (Bidirectional API)** over WebSockets.
 
 ```
 W3C WebDriver Architecture:
@@ -53,8 +53,8 @@ W3C WebDriver Architecture:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What is WebDriver BiDi and how does it replace CDP in cross-browser automation?"
-*Answer:* CDP is proprietary to Chromium-based browsers (Chrome, Edge) and does not work on Firefox or Safari. WebDriver BiDi is a standardized, bidirectional WebSocket protocol developed by the W3C browser working group, providing real-time event listening (network requests, console logs, DOM mutations) across all major browsers (Chrome, Firefox, Safari).
+* Trap:* "What is WebDriver BiDi and how does it replace CDP in cross-browser automation?"
+* Answer:* CDP is proprietary to Chromium-based browsers (Chrome, Edge) and does not work on Firefox or Safari. WebDriver BiDi is a standardized, bidirectional WebSocket protocol developed by the W3C browser working group, providing real-time event listening (network requests, console logs, DOM mutations) across all major browsers (Chrome, Firefox, Safari).
 
 ---
 
@@ -65,7 +65,7 @@ W3C WebDriver Architecture:
 - **CSS Selectors**: Fast, native browser engine execution, cleaner syntax, but cannot traverse up the DOM tree (no parent selector in CSS3) or select by inner text.
 - **XPath**: Supports bidirectional DOM traversal using XPath Axes, mathematical functions, and text evaluation.
 
-```xpath
+```xpath`
 -- Locate input field based on its preceding sibling label text:
 //label[normalize-space()='Email Address']/following-sibling::div//input
 
@@ -76,15 +76,15 @@ W3C WebDriver Architecture:
 //span[text()='Premium Plan']/ancestor::div[contains(@class, 'pricing-card')]//button
 ```
 
-| Strategy | Speed | Parent Traversal | Text Matching | Resiliency to UI Redesign |
-| :--- | :--- | :--- | :--- | :--- |
-| **ID / TestID** | Fastest ($O(1)$) | No | No | Highest (`data-testid="submit-btn"`) |
-| **CSS Selector**| Fast (Native) | No (CSS3) / Yes (`:has()`) | Limited | High |
-| **XPath** | Moderate | Full (`ancestor::`, `parent::`) | Full (`contains(text())`) | Moderate to Low (if brittle) |
+| Strategy         | Speed            | Parent Traversal                | Text Matching             | Resiliency to UI Redesign            |
+| :--------------- | :--------------- | :------------------------------ | :------------------------ | :----------------------------------- |
+| **ID / TestID**  | Fastest ($O(1)$) | No                              | No                        | Highest (`data-testid="submit-btn"`) |
+| **CSS Selector** | Fast (Native)    | No (CSS3) / Yes (`:has()`)      | Limited                   | High                                 |
+| **XPath**        | Moderate         | Full (`ancestor::`, `parent::`) | Full (`contains(text())`) | Moderate to Low (if brittle)         |
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why should automation engineers strictly avoid automatically generated XPaths like `/html/body/div[2]/div[1]/form/div[3]/input`?"
-*Answer:* Absolute XPaths create tight coupling to exact DOM hierarchies. The moment a designer wraps a form in an extra `<div>` or inserts a banner, the absolute path breaks immediately, causing test flakiness.
+* Trap:* "Why should automation engineers strictly avoid automatically generated XPaths like `/html/body/div[2]/div[1]/form/div[3]/input`?"
+* Answer:* Absolute XPaths create tight coupling to exact DOM hierarchies. The moment a designer wraps a form in an extra `<div>` or inserts a banner, the absolute path breaks immediately, causing test flakiness.
 
 ---
 
@@ -101,7 +101,7 @@ W3C WebDriver Architecture:
 3. **Fluent Wait**:
    - Extends Explicit Wait, allowing configuration of: custom polling intervals, ignoring specific exceptions (e.g., `StaleElementReferenceException`), and custom timeout messages.
 
-```java
+```java`
 // Fluent Wait Configuration in Java:
 Wait<WebDriver> wait = new FluentWait<>(driver)
     .withTimeout(Duration.ofSeconds(15))
@@ -117,8 +117,8 @@ WebElement modal = wait.until(d -> {
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What happens if you mix Implicit Wait and Explicit Wait in the same test framework?"
-*Answer:* The official Selenium documentation explicitly warns against mixing them. Doing so causes unpredictable wait times because the client-side Explicit Wait polling collides with the remote driver-side Implicit Wait sleep cycles, multiplying timeout durations (e.g., a 10s explicit wait can take up to 20-30s before timing out).
+* Trap:* "What happens if you mix Implicit Wait and Explicit Wait in the same test framework?"
+* Answer:* The official Selenium documentation explicitly warns against mixing them. Doing so causes unpredictable wait times because the client-side Explicit Wait polling collides with the remote driver-side Implicit Wait sleep cycles, multiplying timeout durations (e.g., a 10s explicit wait can take up to 20-30s before timing out).
 
 ---
 
@@ -131,7 +131,7 @@ In parallel test execution (e.g., 8 threads running test methods concurrently):
 - **ThreadLocal Pattern**:
   Enforces that each executing thread possesses an isolated, independent `WebDriver` instance.
 
-```java
+```java`
 public class DriverFactory {
     private static final ThreadLocal<WebDriver> driverThreadLocal = new ThreadLocal<>();
 
@@ -153,8 +153,8 @@ public class DriverFactory {
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why is calling `driverThreadLocal.remove()` mandatory inside `quitDriver()`?"
-*Answer:* TestNG and JUnit use worker thread pools. Threads are reused across test classes. If `ThreadLocal.remove()` is not called, the thread retains strong references to previous `WebDriver` instances, preventing garbage collection and causing massive memory leaks (often exhausting the JVM heap with `OutOfMemoryError: Metaspace / Heap`).
+* Trap:* "Why is calling `driverThreadLocal.remove()` mandatory inside `quitDriver()`?"
+* Answer:* TestNG and JUnit use worker thread pools. Threads are reused across test classes. If `ThreadLocal.remove()` is not called, the thread retains strong references to previous `WebDriver` instances, preventing garbage collection and causing massive memory leaks (often exhausting the JVM heap with `OutOfMemoryError: Metaspace / Heap`).
 
 ---
 
@@ -167,7 +167,7 @@ public class DriverFactory {
 - **Page Component Pattern**:
   Encapsulate reusable UI sections into component objects that are instantiated within page classes.
 
-```java
+```java`
 // Reusable Component:
 public class SearchTableComponent {
     private final WebElement rootElement;
@@ -200,8 +200,8 @@ public class AdminDashboardPage {
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What is the danger of using `@FindBy` with `@CacheLookup` in PageFactory on dynamic Single Page Applications (SPAs)?"
-*Answer:* `@CacheLookup` instructs PageFactory to find the element once and cache the memory reference. In SPAs (React/Vue/Angular), UI components re-render dynamically, detaching and replacing DOM nodes. Subsequent interactions on cached elements immediately throw `StaleElementReferenceException`.
+* Trap:* "What is the danger of using `@FindBy` with `@CacheLookup` in PageFactory on dynamic Single Page Applications (SPAs)?"
+* Answer:* `@CacheLookup` instructs PageFactory to find the element once and cache the memory reference. In SPAs (React/Vue/Angular), UI components re-render dynamically, detaching and replacing DOM nodes. Subsequent interactions on cached elements immediately throw `StaleElementReferenceException`.
 
 ---
 
@@ -211,7 +211,7 @@ public class AdminDashboardPage {
 #### Technical Deep Dive
 Selenium 4 exposes native CDP access via the `DevTools` interface:
 
-```java
+```java`
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.devtools.DevTools;
 import org.openqa.selenium.devtools.v122.network.Network;
@@ -232,8 +232,8 @@ public class NetworkMockingTest {
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Can CDP simulate mobile network throttling (e.g., Slow 3G) in Selenium?"
-*Answer:* Yes. Using `Network.emulateNetworkConditions`, you can throttle upload/download throughput and inject latency (e.g., 500ms latency, 50kbps throughput) to validate application behavior under degraded cellular connections.
+* Trap:* "Can CDP simulate mobile network throttling (e.g., Slow 3G) in Selenium?"
+* Answer:* Yes. Using `Network.emulateNetworkConditions`, you can throttle upload/download throughput and inject latency (e.g., 500ms latency, 50kbps throughput) to validate application behavior under degraded cellular connections.
 
 ---
 
@@ -241,16 +241,16 @@ public class NetworkMockingTest {
 **Interviewer Evaluation:** Assesses architectural understanding of modern headless browser frameworks, connection multiplexing, auto-waiting, and isolation.
 
 #### Technical Deep Dive
-| Feature | Selenium WebDriver | Playwright |
-| :--- | :--- | :--- |
-| **Communication Protocol** | HTTP REST over W3C WebDriver | Single persistent WebSocket connection |
-| **Browser Execution** | Out-of-process driver per session | Direct browser process control via DevTools/CDP/BiDi |
-| **Wait Strategy** | Manual Explicit Waits required | **Built-in Auto-Waiting** (checks actionability) |
-| **Session Isolation** | Spawns separate browser instance | **BrowserContexts** (isolated incognito contexts in ms) |
-| **Multi-Tab / Origin** | Complex window handle switching | First-class multi-page, multi-origin routing |
-| **Network Mocking** | Requires CDP integration (Selenium 4) | Native `page.route()` API with glob matching |
+| Feature                    | Selenium WebDriver                    | Playwright                                              |
+| :------------------------- | :------------------------------------ | :------------------------------------------------------ |
+| **Communication Protocol** | HTTP REST over W3C WebDriver          | Single persistent WebSocket connection                  |
+| **Browser Execution**      | Out-of-process driver per session     | Direct browser process control via DevTools/CDP/BiDi    |
+| **Wait Strategy**| Manual Explicit Waits required        |**Built-in Auto-Waiting** (checks actionability)        |
+| **Session Isolation**| Spawns separate browser instance      |**BrowserContexts** (isolated incognito contexts in ms) |
+| **Multi-Tab / Origin**     | Complex window handle switching       | First-class multi-page, multi-origin routing            |
+| **Network Mocking**        | Requires CDP integration (Selenium 4) | Native `page.route()` API with glob matching            |
 
-```javascript
+```javascript`
 // Playwright Native Auto-Waiting and Network Mocking:
 test('mock checkout API', async ({ page }) => {
   // Intercept and mock API call:
@@ -268,8 +268,8 @@ test('mock checkout API', async ({ page }) => {
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why is Playwright's `BrowserContext` significantly faster to instantiate than a new Selenium `WebDriver`?"
-*Answer:* A Selenium test creates a brand new OS browser process (requiring hundreds of milliseconds and hundreds of megabytes of RAM). Playwright launches a single browser process and creates lightweight, isolated `BrowserContext` primitives (analogous to incognito sessions) in under 10 milliseconds with zero disk state bleed.
+* Trap:* "Why is Playwright's `BrowserContext` significantly faster to instantiate than a new Selenium `WebDriver`?"
+* Answer:* A Selenium test creates a brand new OS browser process (requiring hundreds of milliseconds and hundreds of megabytes of RAM). Playwright launches a single browser process and creates lightweight, isolated `BrowserContext` primitives (analogous to incognito sessions) in under 10 milliseconds with zero disk state bleed.
 
 ---
 
@@ -287,7 +287,7 @@ test('mock checkout API', async ({ page }) => {
   - Uses `@BeforeAll`, `@BeforeEach`, `@ParameterizedTest` with `@MethodSource`.
   - Highly extensible via `@ExtendWith(MyExtension.class)`.
 
-```xml
+```xml`
 <!-- TestNG Parallel Execution Configuration -->
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd" >
 <suite name="E2E Regression Suite" parallel="methods" thread-count="4">
@@ -304,8 +304,8 @@ test('mock checkout API', async ({ page }) => {
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "How does TestNG's `@BeforeTest` differ from `@BeforeClass`?"
-*Answer:* `@BeforeClass` executes once before the first test method in the current *Java class*. `@BeforeTest` executes before any test method belonging to the `<test>` tag defined in the `testng.xml` file, which may encompass dozens of different test classes grouped under that suite test target.
+* Trap:* "How does TestNG's `@BeforeTest` differ from `@BeforeClass`?"
+* Answer:* `@BeforeClass` executes once before the first test method in the current *Java class*. `@BeforeTest` executes before any test method belonging to the `<test>` tag defined in the `testng.xml` file, which may encompass dozens of different test classes grouped under that suite test target.
 
 ---
 
@@ -315,7 +315,7 @@ test('mock checkout API', async ({ page }) => {
 #### Technical Deep Dive
 Standard `driver.findElement()` cannot search inside a Shadow DOM:
 - **Open Shadow Root**: Accessible via JavaScript `element.shadowRoot` or Selenium 4 native `getShadowRoot()`:
-  ```java
+  ```java`
   WebElement shadowHost = driver.findElement(By.cssSelector("custom-video-player"));
   SearchContext shadowRoot = shadowHost.getShadowRoot();
   WebElement playButton = shadowRoot.findElement(By.cssSelector("button.play-btn"));
@@ -325,8 +325,8 @@ Standard `driver.findElement()` cannot search inside a Shadow DOM:
   - *Workaround*: Must inject proxy hooks before component initialization via Chrome DevTools Protocol or work with developers to expose test accessibility hooks (`::part` CSS attribute).
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Can you use XPath to search inside a Shadow Root in Selenium?"
-*Answer:* **No.** The W3C specification explicitly restricts Shadow Root querying to CSS Selectors only. Calling `shadowRoot.findElement(By.xpath(...))` immediately throws an `InvalidArgumentException`.
+* Trap:* "Can you use XPath to search inside a Shadow Root in Selenium?"
+* Answer:* **No.** The W3C specification explicitly restricts Shadow Root querying to CSS Selectors only. Calling `shadowRoot.findElement(By.xpath(...))` immediately throws an `InvalidArgumentException`.
 
 ---
 
@@ -342,7 +342,7 @@ Common root causes of headless execution failures:
 3. **GPU Rasterization & Animation Glitches**: Headless mode lacks hardware GPU acceleration, causing subtle CSS animation timing delays.
    - *Fix*: Pass `--disable-gpu` and `--no-sandbox`.
 
-```java
+```java`
 ChromeOptions options = new ChromeOptions();
 options.addArguments("--headless=new"); // Use modern headless mode
 options.addArguments("--window-size=1920,1080");
@@ -353,8 +353,8 @@ options.addArguments("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) Apple
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What does `--disable-dev-shm-usage` do in containerized Docker test runs?"
-*Answer:* Linux Docker containers allocate only 64MB to the `/dev/shm` shared memory partition by default. Chrome uses shared memory for internal page rendering; complex web pages easily exceed 64MB, causing Chrome to crash abruptly with `SessionNotCreatedException` or tab crashes. `--disable-dev-shm-usage` forces Chrome to use `/tmp` instead.
+* Trap:* "What does `--disable-dev-shm-usage` do in containerized Docker test runs?"
+* Answer:* Linux Docker containers allocate only 64MB to the `/dev/shm` shared memory partition by default. Chrome uses shared memory for internal page rendering; complex web pages easily exceed 64MB, causing Chrome to crash abruptly with `SessionNotCreatedException` or tab crashes. `--disable-dev-shm-usage` forces Chrome to use `/tmp` instead.
 
 ---
 
@@ -362,12 +362,12 @@ options.addArguments("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) Apple
 
 ---
 
-### Scenario 11: Cucumber BDD Architecture: Declarative vs Imperative Gherkin
+## Scenario 11: Cucumber BDD Architecture: Declarative vs Imperative Gherkin
 **Interviewer Evaluation:** Evaluates writing readable, business-aligned Gherkin scenarios versus fragile script-like imperative tests.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 - **Imperative Gherkin (Anti-Pattern)**:
-  ```gherkin
+  ```gherkin`
   Scenario: Add product to cart
     Given I click on the search input box
     And I type "iPhone 15" into search input
@@ -377,7 +377,7 @@ options.addArguments("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) Apple
     And I click on the button with id "#add-to-cart-btn"
   ```
 - **Declarative Gherkin (Best Practice)**:
-  ```gherkin
+  ```gherkin`
   Scenario: Verified user adds item to cart
     Given I am logged in as a "Verified Customer"
     When I search for and add "iPhone 15" to my shopping cart
@@ -385,8 +385,8 @@ options.addArguments("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) Apple
   ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What is the primary role of a BDD scenario in enterprise software engineering?"
-*Answer:* BDD scenarios serve as living documentation and automated acceptance criteria collaboratively defined by the "Three Amigos" (Product Owner, Developer, QA). They must express business intent and domain rules, not UI click sequences.
+* Trap:* "What is the primary role of a BDD scenario in enterprise software engineering?"
+* Answer:* BDD scenarios serve as living documentation and automated acceptance criteria collaboratively defined by the "Three Amigos" (Product Owner, Developer, QA). They must express business intent and domain rules, not UI click sequences.
 
 ---
 
@@ -399,7 +399,7 @@ In Cucumber, step definitions are divided across multiple classes: `LoginSteps`,
 - **PicoContainer**:
   Cucumber's default, zero-configuration Dependency Injection framework. It creates a new instance of shared context per scenario and injects it into step definition constructors:
 
-```java
+```java`
 // Shared Test Context:
 public class TestContext {
     private String orderId;
@@ -425,8 +425,8 @@ public class CheckoutSteps {
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What is the lifecycle scope of an object injected by PicoContainer?"
-*Answer:* **Scenario Scope**. PicoContainer instantiates a fresh instance of the shared context at the beginning of each scenario and discards it when the scenario completes. Objects never bleed across scenarios or threads.
+* Trap:* "What is the lifecycle scope of an object injected by PicoContainer?"
+* Answer:* **Scenario Scope**. PicoContainer instantiates a fresh instance of the shared context at the beginning of each scenario and discards it when the scenario completes. Objects never bleed across scenarios or threads.
 
 ---
 
@@ -436,7 +436,7 @@ public class CheckoutSteps {
 #### Technical Deep Dive
 REST Assured provides domain-specific language (DSL) for testing HTTP services:
 
-```java
+```java`
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.specification.RequestSpecification;
 import static io.restassured.RestAssured.given;
@@ -468,8 +468,8 @@ public class UserApiTests {
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why should API automation test suites validate JSON schemas in addition to checking specific fields?"
-*Answer:* Asserting specific fields (`body("id", notNullValue())`) only checks targeted attributes. JSON Schema validation guarantees that the entire API contract is preserved: ensuring required fields exist, data types haven't changed, and unexpected breaking schema mutations are flagged immediately.
+* Trap:* "Why should API automation test suites validate JSON schemas in addition to checking specific fields?"
+* Answer:* Asserting specific fields (`body("id", notNullValue())`) only checks targeted attributes. JSON Schema validation guarantees that the entire API contract is preserved: ensuring required fields exist, data types haven't changed, and unexpected breaking schema mutations are flagged immediately.
 
 ---
 
@@ -493,8 +493,8 @@ Pact Workflow:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What is `can-i-deploy` in the Pact CLI ecosystem?"
-*Answer:* A CLI deployment gate query. Before deploying Service A to production, `can-i-deploy` checks the Pact Broker matrix to verify that Service A's contract version has been verified against the exact version of Service B currently running in production.
+* Trap:* "What is `can-i-deploy` in the Pact CLI ecosystem?"
+* Answer:* A CLI deployment gate query. Before deploying Service A to production, `can-i-deploy` checks the Pact Broker matrix to verify that Service A's contract version has been verified against the exact version of Service B currently running in production.
 
 ---
 
@@ -504,7 +504,7 @@ Pact Workflow:
 #### Technical Deep Dive
 WireMock spins up an in-process HTTP mock server:
 
-```java
+```java`
 import com.github.tomakehurst.wiremock.WireMockServer;
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 
@@ -535,8 +535,8 @@ public class PaymentMockService {
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "How do you test network connection drops or socket closes in WireMock?"
-*Answer:* WireMock provides Fault Injection APIs: `.willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER))` or `Fault.EMPTY_RESPONSE`, allowing tests to verify client circuit breaker and retry resilience under physical network failures.
+* Trap:* "How do you test network connection drops or socket closes in WireMock?"
+* Answer:* WireMock provides Fault Injection APIs: `.willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER))` or `Fault.EMPTY_RESPONSE`, allowing tests to verify client circuit breaker and retry resilience under physical network failures.
 
 ---
 
@@ -544,10 +544,10 @@ public class PaymentMockService {
 
 ---
 
-### Scenario 16: Selenium Grid 4 Distributed Architecture
+## Scenario 16: Selenium Grid 4 Distributed Architecture
 **Interviewer Evaluation:** Assesses understanding of Grid 4 components (Router, Distributor, Session Queue, Node, Event Bus), dynamic autoscaling, and session routing.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Unlike Selenium Grid 3's monolithic Hub, Selenium Grid 4 is built as an event-driven microservices architecture:
 1. **Router**: Public endpoint accepting incoming client requests; routes commands to appropriate components.
 2. **Distributor**: Tracks registered Nodes and their capabilities; matches new session requests with available nodes.
@@ -570,8 +570,8 @@ Client ---> [ Router ] <---> [ Session Map ]
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What happens in Selenium Grid 4 if the Session Queue reaches its timeout limit?"
-*Answer:* If all Nodes are busy and a session request waits in the Session Queue longer than `session-request-timeout` (default 300s), the Router drops the request and throws a `SessionNotCreatedException: Timeout waiting for available node`.
+* Trap:* "What happens in Selenium Grid 4 if the Session Queue reaches its timeout limit?"
+* Answer:* If all Nodes are busy and a session request waits in the Session Queue longer than `session-request-timeout` (default 300s), the Router drops the request and throws a `SessionNotCreatedException: Timeout waiting for available node`.
 
 ---
 
@@ -587,8 +587,8 @@ Client ---> [ Router ] <---> [ Session Map ]
   4. Automatically terminates and discards the container when `driver.quit()` is invoked, guaranteeing 100% clean browser state.
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why does Selenoid consume significantly less RAM than Java-based Selenium Grid?"
-*Answer:* Selenoid is written in Go and compiles to a single static binary consuming ~15MB RAM, compared to Java Selenium Grid hubs requiring 512MB-2GB JVM heaps. Furthermore, Selenoid does not run idle browser instances; containers are created strictly on-demand.
+* Trap:* "Why does Selenoid consume significantly less RAM than Java-based Selenium Grid?"
+* Answer:* Selenoid is written in Go and compiles to a single static binary consuming ~15MB RAM, compared to Java Selenium Grid hubs requiring 512MB-2GB JVM heaps. Furthermore, Selenoid does not run idle browser instances; containers are created strictly on-demand.
 
 ---
 
@@ -614,8 +614,8 @@ CI Pipeline Test Gate:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why is relying on automated test retries (`IRetryAnalyzer` running failed tests 3 times) dangerous as a long-term solution?"
-*Answer:* Masking flakiness with retries conceals genuine concurrency race conditions, memory leaks, and backend timing bugs. It also multiplies test execution time across the entire engineering organization. Retries should only be temporary triage tools while underlying root causes are investigated.
+* Trap:* "Why is relying on automated test retries (`IRetryAnalyzer` running failed tests 3 times) dangerous as a long-term solution?"
+* Answer:* Masking flakiness with retries conceals genuine concurrency race conditions, memory leaks, and backend timing bugs. It also multiplies test execution time across the entire engineering organization. Retries should only be temporary triage tools while underlying root causes are investigated.
 
 ---
 
@@ -623,15 +623,15 @@ CI Pipeline Test Gate:
 
 ---
 
-### Scenario 19: Troubleshooting `StaleElementReferenceException`
+## Scenario 19: Troubleshooting `StaleElementReferenceException`
 **Interviewer Evaluation:** Assesses diagnosing DOM detachment in modern reactive frameworks (React, Angular) and implementing resilient element wrappers.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 `StaleElementReferenceException` occurs when an element reference is no longer attached to the DOM:
 - **Cause 1**: The page re-rendered (e.g., React virtual DOM reconciliation replaced the node).
 - **Cause 2**: The page navigated away or refreshed.
 
-```java
+```java`
 // Resilient Stale-Element Safe Wrapper:
 public static void clickWithRetry(WebDriver driver, By locator, int maxAttempts) {
     int attempts = 0;
@@ -658,13 +658,13 @@ public static void clickWithRetry(WebDriver driver, By locator, int maxAttempts)
 1. **File Upload**:
    - Never click the upload button (which opens native OS file dialogues that Selenium cannot control).
    - Send the absolute file path directly to the hidden `<input type="file">` element:
-     ```java
+     ```java`
      WebElement fileInput = driver.findElement(By.cssSelector("input[type='file']"));
      fileInput.sendKeys(new File("src/test/resources/payload.pdf").getAbsolutePath());
      ```
-2. **File Download in Headless Chrome**:
+1. **File Download in Headless Chrome**:
    - Headless Chrome disables file downloads by default. Enable via CDP:
-     ```java
+     ```java`
      Map<String, Object> params = new HashMap<>();
      params.put("behavior", "allow");
      params.put("downloadPath", "/tmp/downloads");
@@ -682,7 +682,7 @@ public static void clickWithRetry(WebDriver driver, By locator, int maxAttempts)
   1. **Disable Captcha in Staging**: Configure staging application flags to bypass Captchas for requests carrying an internal HMAC cryptographic header: `X-Internal-Test-Secret`.
   2. **Automated TOTP Generation (Google Authenticator)**:
      If MFA is mandatory, store the shared TOTP secret in secure CI secrets and compute the 6-digit one-time password dynamically in code using the Time-Based One-Time Password algorithm:
-     ```java
+     ```java`
      import org.jboss.aerogear.security.otp.Totp;
 
      Totp totp = new Totp("MZXW633PN5XW6MZX"); // Secret from CI Vault
@@ -696,33 +696,35 @@ public static void clickWithRetry(WebDriver driver, By locator, int maxAttempts)
 
 ---
 
-### Scenario 22: War Room: The Orphaned Chromedriver Fork Bomb Server Crash
+## Scenario 22: War Room: The Orphaned Chromedriver Fork Bomb Server Crash
 **Interviewer Evaluation:** Tests diagnosing server resource exhaustion caused by improper test teardown logic.
 
-#### Incident Scenario
+### Incident Scenario
 A shared Jenkins CI server with 64GB RAM crashed daily with `kernel: Out of memory: Kill process` and `fork: retry: Resource temporarily unavailable`. All CI pipelines across the company ground to a halt.
 
 #### Root Cause Analysis
-1. Inspection with `ps -ef | grep chromedriver` revealed over **3,400 orphaned `chromedriver` and `chrome` processes** running simultaneously.
-2. The automation framework teardown used:
-   ```java
+| 1. Inspection with `ps -ef` | grep chromedriver` revealed over **3,400 orphaned `chromedriver` and `chrome` processes** running simultaneously.` |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+1. The automation framework teardown used:
+   ```java`
    @AfterMethod
    public void tearDown() {
        driver.close(); // BUG: Closes window, does NOT terminate driver process!
    }
    ```
-3. `driver.close()` only closes the active browser tab. If assertions fail before teardown or tests crash unexpectedly, the background `chromedriver` binary continues running indefinitely.
-4. Each zombie process retained 40MB-150MB of RAM, eventually exhausting the Linux Process ID (`pid_max`) limit and RAM.
+1. `driver.close()` only closes the active browser tab. If assertions fail before teardown or tests crash unexpectedly, the background `chromedriver` binary continues running indefinitely.
+2. Each zombie process retained 40MB-150MB of RAM, eventually exhausting the Linux Process ID (`pid_max`) limit and RAM.
 
 #### Remediation & Prevention
 - Replaced `driver.close()` with `driver.quit()` wrapped in an unskippable `try-finally` block:
-  ```java
+  ```java`
   @AfterMethod(alwaysRun = true)
   public void tearDown() {
       DriverFactory.quitDriver(); // Calls driver.quit() and threadLocal.remove()
   }
   ```
-- Added automated Jenkins pre-build and post-build cleanup shell scripts: `killall -9 chromedriver chrome || true`.
+| - Added automated Jenkins pre-build and post-build cleanup shell scripts: `killall -9 chromedriver chrome` |     | true`.` |
+| ---------------------------------------------------------------------------------------------------------- | --- | ------- |
 
 ---
 
@@ -752,12 +754,12 @@ A fintech engineering organization was blocked from deploying releases for 3 day
 #### Root Cause Analysis
 1. The frontend team had migrated to a Micro-Frontend architecture with dynamic lazy-loaded JavaScript chunks.
 2. The automation framework used arbitrary `Thread.sleep(2000)` pauses before clicking buttons:
-   ```java
+   ```java`
    Thread.sleep(2000);
    driver.findElement(By.id("submit-order")).click();
    ```
-3. Under heavy CI load, network latency to download dynamic JS bundles took between 2.1s and 4.5s.
-4. The button appeared in the DOM, but its JavaScript event listener was not yet bound when the click occurred. The click fired into a void, causing the subsequent page transition to fail.
+1. Under heavy CI load, network latency to download dynamic JS bundles took between 2.1s and 4.5s.
+2. The button appeared in the DOM, but its JavaScript event listener was not yet bound when the click occurred. The click fired into a void, causing the subsequent page transition to fail.
 
 #### Remediation & Prevention
 - Banned `Thread.sleep()` completely using Checkstyle / SonarQube rules.
@@ -778,7 +780,7 @@ A comprehensive 4-hour regression test suite failed consistently at the 60-minut
 
 #### Remediation & Prevention
 - Implemented an automated **Token Interceptor** in REST Assured:
-  ```java
+  ```java`
   public class TokenManager {
       private static String token;
       private static Instant expiryTime;
@@ -795,7 +797,7 @@ A comprehensive 4-hour regression test suite failed consistently at the 60-minut
 ---
 
 # Layer 6: Beginner Mistakes & Anti-Patterns
-
+## Anti-Pattern 1: Hardcoded `Thread.sleep()` Synchronization
 ---
 
 ### Anti-Pattern 1: Hardcoded `Thread.sleep()` Synchronization
@@ -839,7 +841,7 @@ A comprehensive 4-hour regression test suite failed consistently at the 60-minut
 ---
 
 # Layer 7: Globally Reported Production Incidents & Post-Mortems
-
+## Incident 1: The Healthcare.gov Launch Day Collapse (2013)
 ---
 
 ### Incident 1: The Healthcare.gov Launch Day Collapse (2013)
@@ -859,18 +861,18 @@ A comprehensive 4-hour regression test suite failed consistently at the 60-minut
 ---
 
 # Layer 8: Rapid-Fire Cheat Sheet & Interview Summary Matrix
-
+## Core Automation Framework Comparison Matrix
 ---
 
 ### Core Automation Framework Comparison Matrix
 
-| Framework | Architecture | Best Suited For | Auto-Wait | Speed |
-| :--- | :--- | :--- | :--- | :--- |
-| **Selenium 4** | W3C Standard HTTP/CDP | Multi-language enterprise cross-browser suites | No (Explicit Wait) | Moderate |
-| **Playwright** | Persistent WebSocket BiDi | Modern SPAs, fast parallel execution, multi-tab | **Yes** | Ultra-Fast |
-| **Cypress** | In-browser DOM Execution | Frontend developer unit/component testing | **Yes** | Fast |
-| **REST Assured** | JVM-based HTTP client DSL | Microservices backend API automation | N/A | Ultra-Fast |
-| **Pact** | Consumer-Driven Contracts | Distributed microservice schema stability | N/A | Instant |
+| Framework        | Architecture              | Best Suited For                                 | Auto-Wait          | Speed      |
+| :--------------- | :------------------------ | :---------------------------------------------- | :----------------- | :--------- |
+| **Selenium 4**   | W3C Standard HTTP/CDP     | Multi-language enterprise cross-browser suites  | No (Explicit Wait) | Moderate   |
+| **Playwright**| Persistent WebSocket BiDi | Modern SPAs, fast parallel execution, multi-tab |**Yes**            | Ultra-Fast |
+| **Cypress**| In-browser DOM Execution  | Frontend developer unit/component testing       |**Yes**            | Fast       |
+| **REST Assured** | JVM-based HTTP client DSL | Microservices backend API automation            | N/A                | Ultra-Fast |
+| **Pact**         | Consumer-Driven Contracts | Distributed microservice schema stability       | N/A                | Instant    |
 
 ---
 

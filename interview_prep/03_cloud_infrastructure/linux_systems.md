@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: Linux Virtual Memory Architecture: Page Tables, Page Faults & OOM Killer
+## Scenario 1: Linux Virtual Memory Architecture: Page Tables, Page Faults & OOM Killer
 **Interviewer Evaluation:** Assesses hardware-software interaction, memory paging, Minor vs Major page faults, overcommit memory modes, and Out-Of-Memory (OOM) score calculation.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **Virtual Address Space & Page Tables**:
    - Each process operates in an isolated virtual address space.
    - The Memory Management Unit (MMU) translates virtual addresses to physical RAM addresses using multi-level **Page Tables**, cached in the hardware **Translation Lookaside Buffer (TLB)**.
@@ -72,7 +72,7 @@ Linux utilizes all unused physical RAM as **Page Cache** to buffer disk reads an
   - `vm.dirty_ratio` (default ~20%): When dirty pages hit this threshold, **the kernel forces writing processes to block** until dirty pages are flushed to disk.
   - **The I/O Stall Trap**: On servers with 256GB RAM, a 20% `dirty_ratio` means 50GB of dirty data can accumulate in RAM! Flushing 50GB to disk can saturate storage controllers, causing multi-second system-wide freezes.
   - *Fix for High-Throughput Databases*:
-    ```ini
+    ```ini`
     # Set explicit byte limits rather than percentages:
     vm.dirty_background_bytes = 268435456 # 256 MB
     vm.dirty_bytes = 536870912            # 512 MB
@@ -84,18 +84,20 @@ Linux utilizes all unused physical RAM as **Page Cache** to buffer disk reads an
 
 ---
 
-### Scenario 3: Process Creation: `fork()`, `vfork()`, `clone()` and Copy-On-Write (COW)
+## Scenario 3: Process Creation: `fork()`, `vfork()`, `clone()` and Copy-On-Write (COW)
 **Interviewer Evaluation:** Assesses mechanical knowledge of process creation, Linux threads (LWP), and memory efficiency via Copy-On-Write.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **`fork()` and Copy-On-Write**:
    - Spawns a child process. Rather than duplicating the parent's entire physical memory (which would take hundreds of milliseconds for a 10GB process), `fork()` copies only the **page table pointers** and marks all pages as read-only.
    - When parent or child attempts to write to a page, the CPU triggers a page fault; the kernel allocates a new physical page, copies only that specific 4KB page, and updates the pointer (**Copy-On-Write**).
 2. **`clone()` (Underlying Engine for Threads & Containers)**:
    - Linux implements POSIX threads as standard processes (Lightweight Processes - LWPs) that share virtual memory, file descriptor tables, and signal handlers via `clone()` flags:
-     `clone(..., CLONE_VM | CLONE_FS | CLONE_FILES | CLONE_SIGHAND)`.
+| `clone(..., CLONE_VM` | CLONE_FS | CLONE_FILES | CLONE_SIGHAND)`.` |
+| --------------------- | -------- | ----------- | ----------------- |
    - Docker and Kubernetes containers use `clone()` with namespace flags:
-     `CLONE_NEWPID | CLONE_NEWNET | CLONE_NEWNS | CLONE_NEWUTS | CLONE_NEWIPC`.
+| `CLONE_NEWPID` | CLONE_NEWNET | CLONE_NEWNS | CLONE_NEWUTS | CLONE_NEWIPC`.` |
+| -------------- | ------------ | ----------- | ------------ | --------------- |
 
 ---
 
@@ -113,7 +115,7 @@ Processes exist in distinct kernel states:
   - Terminated process whose parent has not yet called `wait()` / `waitpid()` to read its exit status.
   - Consumes zero RAM or CPU, but occupies an entry in the OS **Process ID table** (`/proc/sys/kernel/pid_max`).
 
-```bash
+```bash`
 # Diagnosing D-State processes:
 ps -eo pid,stat,wchan:20,cmd | grep "^ *[0-9]* *D"
 # Inspect kernel stack trace of the frozen process:
@@ -123,7 +125,7 @@ cat /proc/<PID>/stack
 ---
 
 # Layer 3: File Systems & I/O Multiplexing
-
+## Scenario 5: I/O Multiplexing: `select()` vs `poll()` vs `epoll()`
 ---
 
 ### Scenario 5: I/O Multiplexing: `select()` vs `poll()` vs `epoll()`
@@ -156,7 +158,7 @@ epoll Kernel Data Structures:
 ---
 
 # Layer 4: Kernel Network Stack & TCP/IP Tuning
-
+## Scenario 6: TCP Connection Lifecycle & TIME_WAIT Exhaustion
 ---
 
 ### Scenario 6: TCP Connection Lifecycle & TIME_WAIT Exhaustion
@@ -171,7 +173,7 @@ When a client or reverse proxy (NGINX) initiates an active close of a TCP connec
 - **The Problem at 10,000 QPS**:
   A proxy closing connections actively will accumulate 600,000 sockets in `TIME_WAIT`, completely exhausting the Linux ephemeral port range (`32768 - 60999`), causing subsequent `connect()` calls to fail with `EADDRNOTAVAIL`.
 - **Production Kernel Remediation**:
-  ```ini
+  ```ini`
   # /etc/sysctl.conf
   net.ipv4.tcp_tw_reuse = 1          # Safely reuses TIME_WAIT sockets for outgoing connections
   net.ipv4.ip_local_port_range = 1024 65535 # Expands ephemeral port range
@@ -182,7 +184,7 @@ When a client or reverse proxy (NGINX) initiates an active close of a TCP connec
 ---
 
 # Layer 5: Ultra-Deep Real-World War-Room Incidents
-
+## Scenario 7: War Room: The "No Space Left on Device" Inode Exhaustion Outage
 ---
 
 ### Scenario 7: War Room: The "No Space Left on Device" Inode Exhaustion Outage
@@ -205,18 +207,18 @@ A production logging server threw fatal `No space left on device` errors across 
 ---
 
 # Layer 6: Rapid-Fire Cheat Sheet & Interview Summary Matrix
-
+## Essential Linux Kernel Performance Parameters (`sysctl`)
 ---
 
 ### Essential Linux Kernel Performance Parameters (`sysctl`)
 
-| Parameter | Function | Production Target |
-| :--- | :--- | :--- |
-| `net.core.somaxconn` | Maximum TCP listen queue backlog | `65535` |
-| `net.ipv4.tcp_tw_reuse` | Reuses sockets in TIME_WAIT state | `1` |
-| `vm.swappiness` | Tendency to swap anonymous memory to disk | `1` to `10` (Low for databases) |
-| `vm.overcommit_memory` | Memory overcommit policy | `0` (Heuristic) or `2` (Strict) |
-| `fs.file-max` | System-wide maximum open file descriptors | `2097152` |
+| Parameter               | Function                                  | Production Target               |
+| :---------------------- | :---------------------------------------- | :------------------------------ |
+| `net.core.somaxconn`    | Maximum TCP listen queue backlog          | `65535`                         |
+| `net.ipv4.tcp_tw_reuse` | Reuses sockets in TIME_WAIT state         | `1`                             |
+| `vm.swappiness`         | Tendency to swap anonymous memory to disk | `1` to `10` (Low for databases) |
+| `vm.overcommit_memory`  | Memory overcommit policy                  | `0` (Heuristic) or `2` (Strict) |
+| `fs.file-max`           | System-wide maximum open file descriptors | `2097152`                       |
 
 ---
 

@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [🛡️ Spring Security Guide](spring_security.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [🛡️ Spring Security Guide](spring_security.md) |
+| ---------------------------- | ----------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
 
 # 🐪 Apache Camel 4 & Spring Boot 3 Enterprise Integration Master Guide
 
@@ -62,31 +63,31 @@ Imagine you manage an international airport logistics warehouse:
 
 ### Apache Camel Context & Exchange Architecture
 
-| Pipeline Phase | Architectural Component | Entity / Data Structure | Technical Responsibility |
-| :--- | :--- | :--- | :--- |
-| **1. Ingestion Endpoint** | `Consumer` / `Endpoint` | `from("kafka:raw-shipments")` / `from("file:inbox")` | Ingests raw byte streams or socket packets from messaging systems or network protocols |
-| **2. Message Carrier** | `Exchange` Envelope | `org.apache.camel.Exchange` | Encapsulates In-Message (Body + Headers), Out-Message, Exchange Pattern (InOnly/InOut), and Exception |
-| **3. Routing Pipeline** | `RouteDefinition` | `from().filter().process().to()` | Chains routing logic, Enterprise Integration Patterns (EIPs), and error handling policies |
-| **4. Inspection & Mutate**| `Processor` / `Bean` | `org.apache.camel.Processor` | Executes business logic, header manipulation, type conversions, and payload enrichment |
-| **5. Egress Dispatch** | `Producer` / `Endpoint` | `to("jdbc:dataSource")` / `to("http:upstream")` | Serializes outbound payload and dispatches to terminal destination systems or queues |
+| Pipeline Phase             | Architectural Component | Entity / Data Structure                              | Technical Responsibility                                                                              |
+| :------------------------- | :---------------------- | :--------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| **1. Ingestion Endpoint**  | `Consumer` / `Endpoint` | `from("kafka:raw-shipments")` / `from("file:inbox")` | Ingests raw byte streams or socket packets from messaging systems or network protocols                |
+| **2. Message Carrier**     | `Exchange` Envelope     | `org.apache.camel.Exchange`                          | Encapsulates In-Message (Body + Headers), Out-Message, Exchange Pattern (InOnly/InOut), and Exception |
+| **3. Routing Pipeline**    | `RouteDefinition`       | `from().filter().process().to()`                     | Chains routing logic, Enterprise Integration Patterns (EIPs), and error handling policies             |
+| **4. Inspection & Mutate** | `Processor` / `Bean`    | `org.apache.camel.Processor`                         | Executes business logic, header manipulation, type conversions, and payload enrichment                |
+| **5. Egress Dispatch**     | `Producer` / `Endpoint` | `to("jdbc:dataSource")` / `to("http:upstream")`      | Serializes outbound payload and dispatches to terminal destination systems or queues                  |
 
 ---
 
 ## 2. The 5 Core Building Blocks
 
-| Term | What It Means | Real-World Analogy |
-| :--- | :--- | :--- |
-| **`CamelContext`** | The runtime container managing all routes, endpoints, components, and type converters. | The physical warehouse building and its central computer. |
-| **`Route`** | A step-by-step pipeline connecting an input source to one or more output destinations. | A physical conveyor belt connecting unloading bay A to loading bay B. |
-| **`Endpoint`** | An external connection URL (e.g., `kafka:orders`, `file:inbox`, `direct:process`). | A loading dock or shipping door. |
-| **`Exchange`** | The data envelope containing the `Message` (Headers + Body) and error states. | The postal envelope carrying a letter. |
-| **`Processor`** | A Java function that intercepts and modifies the `Exchange` in transit. | The worker inspecting and stamping a package. |
+| Term               | What It Means                                                                          | Real-World Analogy                                                    |
+| :----------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| **`CamelContext`** | The runtime container managing all routes, endpoints, components, and type converters. | The physical warehouse building and its central computer.             |
+| **`Route`**        | A step-by-step pipeline connecting an input source to one or more output destinations. | A physical conveyor belt connecting unloading bay A to loading bay B. |
+| **`Endpoint`**     | An external connection URL (e.g., `kafka:orders`, `file:inbox`, `direct:process`).     | A loading dock or shipping door.                                      |
+| **`Exchange`**     | The data envelope containing the `Message` (Headers + Body) and error states.          | The postal envelope carrying a letter.                                |
+| **`Processor`**    | A Java function that intercepts and modifies the `Exchange` in transit.                | The worker inspecting and stamping a package.                         |
 
 ---
 
 ## 3. Beginner Code Walkthrough: Your First Route
 
-```java
+```java`
 package com.example.camel.routes;
 
 import org.apache.camel.builder.RouteBuilder;
@@ -158,20 +159,20 @@ public class FileToKafkaRoute extends RouteBuilder {
 
 ## Master Integration Component Decision Matrix
 
-| Component | Protocol / Archetype | Exchange Pattern | Concurrency Model | Best Used For | Anti-Pattern For |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **`direct:`** | In-JVM Direct Method Call | In-Only or In-Out | Same Thread (Zero latency) | Breaking routes into reusable sub-pipelines | High-throughput background buffering |
-| **`seda:`** | In-JVM Asynchronous Queue | In-Only | Multi-threaded Worker Pool | Decoupling slow downstream consumers | Cluster-wide distribution (single JVM only) |
-| **`kafka:`** | Distributed Commit Log | In-Only | Event-driven partition consumer | High-scale event streaming, pub/sub | Synchronous request-reply RPC |
-| **`jms:` / `activemq:`**| Traditional Message Queue | In-Only or In-Out | Thread pool / MessageListener | Point-to-point guaranteed enterprise queues | Petabyte-scale event replay |
-| **`http:` / `netty-http:`**| HTTP/1.1 & HTTP/2 | In-Out | Worker pool / Netty EventLoop | Invoking external REST microservices | Fire-and-forget background ingest |
-| **`file:` / `sftp:`** | File System Polling | In-Only | Scheduled Polling Consumer | Batch CSV/XML ingestion from partners | Sub-millisecond latency messaging |
+| Component                   | Protocol / Archetype      | Exchange Pattern  | Concurrency Model               | Best Used For                               | Anti-Pattern For                            |
+| :-------------------------- | :------------------------ | :---------------- | :------------------------------ | :------------------------------------------ | :------------------------------------------ |
+| **`direct:`**               | In-JVM Direct Method Call | In-Only or In-Out | Same Thread (Zero latency)      | Breaking routes into reusable sub-pipelines | High-throughput background buffering        |
+| **`seda:`**                 | In-JVM Asynchronous Queue | In-Only           | Multi-threaded Worker Pool      | Decoupling slow downstream consumers        | Cluster-wide distribution (single JVM only) |
+| **`kafka:`**                | Distributed Commit Log    | In-Only           | Event-driven partition consumer | High-scale event streaming, pub/sub         | Synchronous request-reply RPC               |
+| **`jms:` / `activemq:`**    | Traditional Message Queue | In-Only or In-Out | Thread pool / MessageListener   | Point-to-point guaranteed enterprise queues | Petabyte-scale event replay                 |
+| **`http:` / `netty-http:`** | HTTP/1.1 & HTTP/2         | In-Out            | Worker pool / Netty EventLoop   | Invoking external REST microservices        | Fire-and-forget background ingest           |
+| **`file:` / `sftp:`**       | File System Polling       | In-Only           | Scheduled Polling Consumer      | Batch CSV/XML ingestion from partners       | Sub-millisecond latency messaging           |
 
 ---
 
 ## 2.1 Core Routing: Java Fluent DSL & Content-Based Router
 
-```java
+```java`
 package com.example.camel.routes;
 
 import org.apache.camel.builder.RouteBuilder;
@@ -203,7 +204,7 @@ public class PaymentRoutingHub extends RouteBuilder {
 
 When processing large datasets (e.g. 500MB CSV files), never read the entire file into memory at once! Use **tokenized streaming**:
 
-```java
+```java`
 package com.example.camel.routes;
 
 import org.apache.camel.AggregationStrategy;
@@ -257,7 +258,7 @@ class ListAggregationStrategy implements AggregationStrategy {
 
 ## 2.3 Error Handling, Retries & Dead Letter Channels (DLC)
 
-```java
+```java`
 package com.example.camel.routes;
 
 import org.apache.camel.builder.RouteBuilder;
@@ -298,7 +299,7 @@ public class ResilientOrderRoute extends RouteBuilder {
 
 Prevent duplicate processing during network retry storms:
 
-```java
+```java`
 package com.example.camel.config;
 
 import org.apache.camel.component.redis.processor.idempotent.RedisIdempotentRepository;
@@ -316,7 +317,7 @@ public class CamelRedisConfig {
 }
 ```
 
-```java
+```java`
 // Route Usage
 from("kafka:payment-events")
     .idempotentConsumer(header("orderId"), orderIdempotentRepo)
@@ -328,7 +329,7 @@ from("kafka:payment-events")
 
 ## 2.5 Circuit Breakers & Resilience4j EIP
 
-```java
+```java`
 from("direct:invokeExternalPartner")
     .circuitBreaker()
         .resilience4jConfiguration()
@@ -357,13 +358,13 @@ In Apache Camel, a route is compiled into a tree of **`AsyncProcessor`** nodes. 
 
 ### Camel Asynchronous Processor Pipeline Mechanics
 
-| Stage | Pipeline Primitive | Thread Model / Callback | Runtime Operation |
-| :--- | :--- | :--- | :--- |
-| **1. Channel Ingress** | `CamelInternalProcessor` | Inbound Worker Thread | Applies tracing interceptors, route policy checks, and OpenTelemetry span propagation |
-| **2. Filter Evaluation** | `FilterProcessor` | Synchronous / Reactive Thread | Evaluates predicate against Exchange body/header; halts pipeline if condition fails |
-| **3. Transformation** | `TransformProcessor` | Non-blocking Pipeline Worker | Converts payload format (e.g., XML to JSON, Protobuf to POJO) via `TypeConverterRegistry` |
-| **4. Producer Dispatch** | `AsyncProcessor` (Kafka/SEDA) | Worker / Netty EventLoop | Hands off Exchange to outbound transport buffer; releases caller thread if asynchronous |
-| **5. Callback Signaling**| `AsyncCallback.done(boolean)` | Completion Signal | `done(false)` indicates asynchronous background completion; triggers downstream continuations |
+| Stage                     | Pipeline Primitive            | Thread Model / Callback       | Runtime Operation                                                                             |
+| :------------------------ | :---------------------------- | :---------------------------- | :-------------------------------------------------------------------------------------------- |
+| **1. Channel Ingress**    | `CamelInternalProcessor`      | Inbound Worker Thread         | Applies tracing interceptors, route policy checks, and OpenTelemetry span propagation         |
+| **2. Filter Evaluation**  | `FilterProcessor`             | Synchronous / Reactive Thread | Evaluates predicate against Exchange body/header; halts pipeline if condition fails           |
+| **3. Transformation**     | `TransformProcessor`          | Non-blocking Pipeline Worker  | Converts payload format (e.g., XML to JSON, Protobuf to POJO) via `TypeConverterRegistry`     |
+| **4. Producer Dispatch**  | `AsyncProcessor` (Kafka/SEDA) | Worker / Netty EventLoop      | Hands off Exchange to outbound transport buffer; releases caller thread if asynchronous       |
+| **5. Callback Signaling** | `AsyncCallback.done(boolean)` | Completion Signal             | `done(false)` indicates asynchronous background completion; triggers downstream continuations |
 
 ---
 
@@ -381,7 +382,7 @@ Subsequent conversions bypass reflection and execute directly as compiled method
 
 Prevent thread exhaustion by tuning Camel thread pools in `application.yml`:
 
-```yaml
+```yaml`
 camel:
   threadpool:
     pool-size: 20
@@ -402,10 +403,10 @@ camel:
 - **Root Cause:** A developer wrote `from("kafka:orders").to("seda:orderProcessing")`. The `seda:` queue defaults to an unbounded queue (`size=1000` or infinite). The producer ingested 15,000 orders/sec while downstream payment processing could only handle 500/sec, accumulating millions of `Exchange` objects in heap memory until the JVM crashed.
 - **The Permanent Fix:**
   1. Enforce bounded queue sizes with `blockWhenFull=true`:
-  ```java
+  ```java`
   from("kafka:orders").to("seda:orderProcessing?size=2000&blockWhenFull=true");
   ```
-  2. Scale consumers horizontally using Kafka partition consumer groups.
+  1. Scale consumers horizontally using Kafka partition consumer groups.
 
 ---
 
@@ -416,14 +417,14 @@ camel:
 - **Root Cause:** The route used `.split(body())` without enabling `.streaming()`. Camel converted the entire 800MB file into an in-memory Java `ArrayList` of objects before starting processing.
 - **The Permanent Fix:**
   Add `.streaming()` and use line-tokenized streams:
-  ```java
+  ```java`
   .split(body().tokenize("\n")).streaming()
   ```
 
 ---
 
 # TRACK 6: CRACK-THE-INTERVIEW QUESTION BANK (SENIOR & STAFF+ LEVEL)
-
+## 1. How does Apache Camel 4 differ from Apache Camel 3?
 ### 1. How does Apache Camel 4 differ from Apache Camel 3?
 Camel 4 bumped the minimum Java baseline to Java 17 and migrated from `javax.*` to `jakarta.*` packages for Spring Boot 3 compatibility. It eliminated obsolete components, removed legacy `getOut()` message methods in favor of streamlined `getMessage()`, and introduced enhanced native compilation support via GraalVM and Camel Quarkus.
 
@@ -434,15 +435,18 @@ When `.transacted()` is configured, the route binds to Spring's `PlatformTransac
 
 ## ⚖️ Apache Camel 4 Master Cheat Sheet
 
-| Requirement / Pattern | High-Performance Production Syntax |
-| :--- | :--- |
-| **Direct Route** | `from("direct:start").to("kafka:out")` |
-| **Buffered Async Queue** | `to("seda:asyncWorker?size=1000&blockWhenFull=true")` |
-| **Stream Large Files** | `.split(body().tokenize("\n")).streaming()` |
-| **Dead Letter Channel** | `errorHandler(deadLetterChannel("kafka:dlq").maximumRedeliveries(3))` |
-| **Idempotent Defense** | `.idempotentConsumer(header("id"), redisIdempotentRepo)` |
-| **Circuit Breaker** | `.circuitBreaker().resilience4jConfiguration().end()` |
-| **Asynchronous Copy** | `.wireTap("direct:auditLog")` |
+| Requirement / Pattern    | High-Performance Production Syntax                                    |
+| :----------------------- | :-------------------------------------------------------------------- |
+| **Direct Route**         | `from("direct:start").to("kafka:out")`                                |
+| **Buffered Async Queue** | `to("seda:asyncWorker?size=1000&blockWhenFull=true")`                 |
+| **Stream Large Files**   | `.split(body().tokenize("\n")).streaming()`                           |
+| **Dead Letter Channel**  | `errorHandler(deadLetterChannel("kafka:dlq").maximumRedeliveries(3))` |
+| **Idempotent Defense**   | `.idempotentConsumer(header("id"), redisIdempotentRepo)`              |
+| **Circuit Breaker**      | `.circuitBreaker().resilience4jConfiguration().end()`                 |
+| **Asynchronous Copy**    | `.wireTap("direct:auditLog")`                                         |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) |
+| --- | --- | --- |

@@ -1,7 +1,8 @@
-[🏠 Back to Home](../README.md) | [⚡ Java Master Guide](java_master_guide.md) | [🧵 Concurrency Masterclass](java_thread.md) | [⚡ JIT Compiler Guide](jvm_jit_compiler_master_guide.md) | [🍃 Spring AOP Architecture](../spring-framework/spring_aop_master_guide.md)
+| [🏠 Back to Home](../README.md) | [⚡ Java Master Guide](java_master_guide.md) | [🧵 Concurrency Masterclass](java_thread.md) | [⚡ JIT Compiler Guide](jvm_jit_compiler_master_guide.md) | [🍃 Spring AOP Architecture](../spring-framework/spring_aop_master_guide.md) |
+| --- | --- | --- | --- | --- |
 
 # 🔮 Java Reflection, MethodHandles, Dynamic Proxies & Annotation Processing Master Guide
-
+## *(The Definitive 360° Systems Engineering Handbook: From Zero-Jargon Beginner Foundations to Staff-Level Runtime Metaprogramming: Reflection API, MethodHandles & VarHandle, Dynamic Proxies ($Proxy0), CGLIB & Byte Buddy, JSR-269 Compile-Time Processors, `--add-opens` Modular Encapsulation, and Production Java Agents)*
 ### *(The Definitive 360° Systems Engineering Handbook: From Zero-Jargon Beginner Foundations to Staff-Level Runtime Metaprogramming: Reflection API, MethodHandles & VarHandle, Dynamic Proxies ($Proxy0), CGLIB & Byte Buddy, JSR-269 Compile-Time Processors, `--add-opens` Modular Encapsulation, and Production Java Agents)*
 
 [![Java Standard](https://img.shields.io/badge/Java-17%20%7C%2021%20%7C%2025%20LTS-ED8B00.svg?style=for-the-badge&logo=openjdk&logoColor=white)]()
@@ -152,43 +153,43 @@
 > [!TIP]
 > **How to use this glossary**: Whenever you encounter intimidating runtime terms, look here first. Every term is paired with a plain-English definition, an intuitive real-world mental model, low-level technical specifications, and what fails in production if misunderstood.
 
-| Term / Acronym | Plain-English Meaning | Everyday Analogy | Low-Level Technical Definition | What Breaks If You Get This Wrong? |
-| :--- | :--- | :--- | :--- | :--- |
-| **Reflection** | Inspecting, invoking, and modifying classes, methods, and fields at runtime without compile-time knowledge. | An X-ray scanner examining inside a locked shipping container without opening the latch. | JVM runtime API in `java.lang.reflect` querying `Class<?>` metadata structures in Metaspace and invoking methods via native/generated accessor stubs. | Loses compile-time type safety; throws runtime exceptions (`NoSuchMethodException`, `IllegalAccessException`) and prevents JIT inlining. |
-| **`setAccessible(true)`** | Instructs the JVM access controller to suppress Java language access checks (private/protected). | A master skeleton key opening private office doors regardless of key locks. | Suppresses member access control checks via `AccessibleObject.setAccessible(true)` by modifying internal `override` boolean flags. | Throws fatal `InaccessibleObjectException` in Java 17+ if the target class is inside an encapsulated JDK module not opened via `--add-opens`. |
-| **`MethodHandles`** | A modern, high-speed, type-safe pointer to an executable method, constructor, or field. | A pre-verified VIP backstage security wristband allowing direct stage entry. | A typed reference (`java.lang.invoke.MethodHandle`) validated at creation time (`Lookup`). The HotSpot JIT compiler treats it like a direct bytecode invocation. | Passing mismatched parameter types to `invokeExact()` (even `Integer` instead of `int`) immediately throws `WrongMethodTypeException`. |
-| **`MethodHandles.Lookup`** | The security context and permission snapshot of the class requesting a `MethodHandle`. | An ID badge displaying the security clearance level of the person requesting a master key. | Context object created via `MethodHandles.lookup()` capturing caller access rights (`PRIVATE`, `PROTECTED`, `PACKAGE`, `PUBLIC`, `MODULE`). | Attempting to look up private members of another class without appropriate lookup privileges throws `IllegalAccessException`. |
-| **`VarHandle`** | Strongly-typed variable handle providing fine-grained memory fences and atomic operations. | A precision torque wrench allowing exact adjustments (Plain, Opaque, Release/Acquire, Volatile). | Modern Java 9+ replacement for `sun.misc.Unsafe` providing atomic compare-and-set and memory ordering primitives for fields and array elements. | Selecting incorrect memory ordering modes (e.g., using `Plain` instead of `Acquire/Release`) introduces severe concurrency bugs on ARM/weak memory CPUs. |
-| **`invokedynamic` (indy)** | Bytecode instruction delegating method linkage to dynamic user-defined bootstrap methods at runtime. | A phone call routing switchboard that connects your call to the best operator dynamically based on caller volume. | JVM opcode ($0xba$) introduced in Java 7 (JSR 292) linking call sites dynamically via a bootstrap method (`BSM`) returning a `CallSite` object. | Broken bootstrap methods fail class verification or throw `BootstrapMethodError` during first-time execution. |
-| **JDK Dynamic Proxy** | A runtime-generated class in memory that implements one or more interfaces and routes calls to an `InvocationHandler`. | A stunt double standing in for an actor, intercepting scene instructions and performing stunts. | A synthesized class generated in memory by `java.lang.reflect.Proxy` extending `Proxy` and implementing specified interfaces with calls dispatched to `InvocationHandler.invoke()`. | **Cannot proxy concrete classes**—only interfaces. Attempting to cast to a concrete implementation throws fatal `ClassCastException`. |
-| **CGLIB** | Bytecode library generating concrete subclasses of target classes at runtime to intercept method invocations. | A 3D printer manufacturing a modified clone of a mechanical tool directly on the factory floor. | Library using ASM to dynamically synthesize new subclasses extending target classes and routing method calls through `MethodInterceptor` callbacks. | Cannot proxy `final` classes or `final` methods. Spawning uncached proxies causes catastrophic Metaspace memory leaks (`OutOfMemoryError`). |
-| **Byte Buddy** | Modern, declarative, type-safe bytecode generation library used by Spring Boot and Hibernate. | An advanced robotic manufacturing arm precision-crafting customized machinery in real-time. | Modern bytecode manipulation library generating clean, efficient JVM bytecode without exposing low-level opcode mechanics; natively modular and JDK 21+ compliant. | Misconfiguring interceptor binding annotations (`@RuntimeType`, `@SuperCall`) causes runtime binding mismatch errors. |
-| **Self-Invocation** | A method inside a class calling another method on the same instance via `this.method()`. | A doctor trying to perform surgery on their own back instead of letting an outside surgeon operate. | Direct invocation within a target instance bypassing the outer dynamic proxy wrapper, executing target code directly without interceptors. | Bypasses proxy-based cross-cutting concerns: `@Transactional`, `@Async`, `@Cacheable`, and `@PreAuthorize` silently fail to trigger. |
-| **Annotation Processing (APT)** | Compiler plugins executing during `javac` compilation to inspect annotations and generate new `.java` source files. | An architectural drafting machine reading building blueprints and automatically generating electrical schematics. | JSR-269 plug-in framework executing during `javac` rounds. Inspects code syntax trees and writes new source files with zero runtime overhead. | Processors attempting to mutate existing class ASTs (outside of unofficial compiler hacks like Lombok) are forbidden by the JSR-269 specification. |
-| **`--add-opens`** | JVM startup flag forcing an encapsulated module package to allow deep reflection access to private members. | A special legal warrant granting building inspectors entry into a bank vault. | Command-line option (`--add-opens <module>/<package>=<target-module>`) opening package internals for deep reflection in modular JDK runtimes. | Missing flag causes third-party frameworks to crash on startup under Java 17+ with `InaccessibleObjectException`. |
-| **Java Agent** | A specialized JAR executing alongside the JVM that can intercept and rewrite class bytecode before execution. | An airport security checkpoint scanning and stamping every piece of luggage before it boards the aircraft. | A tool packaged with `Premain-Class` or `Agent-Class` utilizing `java.lang.instrument.Instrumentation` to inspect and transform class bytecode. | Malformed bytecode emitted by agent transformers causes fatal JVM crashes with `VerifyError` or `ClassFormatError`. |
-| **Inflation Threshold** | The HotSpot threshold count after which reflection switches from native C++ JNI calls to generated bytecode. | An athlete who walks for 15 warmup steps before sprinting at full speed. | JVM configuration (`-Dsun.reflect.inflationThreshold=15`) dictating when `NativeMethodAccessorImpl` generates a synthetic Java class accessor in Metaspace. | Disabling inflation or setting the threshold too high burns CPU cycles in native JNI dispatch; setting it to 0 inflates bytecode immediately, consuming Metaspace. |
-| **CallSite** | The stateful JVM object holding a MethodHandle target linked to an `invokedynamic` instruction. | A programmable physical patch cable connecting an audio instrument to a specific amplifier. | Class in `java.lang.invoke` (`ConstantCallSite`, `MutableCallSite`, `VolatileCallSite`) anchoring a method pointer to an execution call site in bytecode. | Failing to stabilize call sites forces the JIT compiler to deoptimize repeatedly, degrading throughput to interpreter speeds. |
-| **`TypeReference`** | Anonymous subclass pattern capturing generic type parameters despite runtime type erasure. | A notarized photocopy of a birth certificate kept inside a safe deposit box. | Neal Gafter's idiom exploiting `Class.getGenericSuperclass()` on an anonymous inner class to extract parameterized type arguments at runtime. | Passing raw `TypeReference` without `<T>` causes `ClassCastException` during type parameter extraction. |
-| **`ParameterizedType`** | Reflection type representing an instantiated generic type such as `List<String>`. | A shipping crate stamped with both the container model and the exact registered cargo category. | Subinterface of `java.lang.reflect.Type` exposing `getActualTypeArguments()`, `getRawType()`, and `getOwnerType()`. | Casting raw `Class` directly to `ParameterizedType` without checking `instanceof` throws runtime `ClassCastException`. |
-| **`Method.invoke`** | Reflection method dynamically invoking the underlying method on a target instance with arguments. | Using a universal remote control to punch in a channel number on any television brand. | Dispatches method execution via `MethodAccessor.invoke()`. Automatically converts primitive parameters to wrappers and unboxes returns. | Passing null as the instance argument for a non-static method throws `NullPointerException`; passing incorrect argument counts throws `IllegalArgumentException`. |
-| **`InvocationTargetException`** | A wrapper exception thrown by reflection when the invoked constructor or method throws an exception. | A protective blast container encasing a package that detonated inside the inspection room. | Checked exception wrapping the actual underlying runtime or checked exception thrown by the target code. Accessible via `getCause()`. | Forgetting to unwrap `getCause()` logs misleading reflection errors instead of the actual root-cause business exception. |
-| **`ClassCastException`** | Runtime exception thrown when code attempts to cast an object to a class of which it is not an instance. | Trying to force a square shipping crate into a circular pneumatic mail tube. | Thrown by JVM `checkcast` bytecode instruction when the runtime Klass pointer of the heap object is incompatible with the target type. | Common when casting dynamic proxies to concrete implementation classes instead of their implemented interfaces. |
-| **`ASM`** | Low-level Java bytecode manipulation and analysis framework. | A microscopic soldering iron used to rewire electronic circuit chips trace by trace. | High-performance bytecode visitor and tree library operating directly on raw compiled JVM bytecode streams ($0xCAFEBABE$). | Very steep learning curve; emitting invalid bytecode instructions crashes the JVM with unrecoverable `VerifyError`. |
-| **`Javassist`** | High-level bytecode editor allowing developers to manipulate class bytecode using Java source syntax. | A scriptable automated machine tool that accepts high-level commands to modify metal parts. | Library that compiles Java source strings into bytecode at runtime and injects them into existing `.class` structures. | Slower than ASM/Byte Buddy; limited support for modern Java 17/21 language features like records, pattern matching, and sealed types. |
-| **`Instrumentation`** | JVM service providing services needed to instrument Java code, such as registering bytecode transformers. | The master engineering console of a power station allowing engineers to inspect and modify turbine code on the fly. | Interface in `java.lang.instrument` providing `addTransformer()`, `retransformClasses()`, and `redefineClasses()`. | Memory leaks if classes transformed repeatedly retain strong references in custom agent classloaders. |
-| **`retransformClasses`** | Re-running all registered `ClassFileTransformer` filters over already loaded classes without modifying schema. | Sending an existing document back through the proofreading department for a fresh markup. | JVMTI capability that triggers the transformation chain again on loaded classes without replacing the original class bytes directly. | Cannot add, remove, or rename fields or method signatures; attempting schema changes throws `UnsupportedOperationException`. |
-| **`redefineClasses`** | Replacing the definition of already loaded classes with arbitrary new bytecode bytes. | Tearing out a page from an encyclopedia and gluing a completely new page in its place. | JVMTI mechanism that swaps the bytecode of an active class with an array of new class definitions. | Breaking binary compatibility (e.g. altering field layouts or superclasses) causes catastrophic JVM crashes. |
-| **`ClassFileTransformer`** | An agent plugin that transforms class bytecode during the loading or retransformation phase. | A customs officer who reads incoming shipping manifests and stamps modifications onto them before entry. | Functional interface `byte[] transform(ClassLoader, String, Class, ProtectionDomain, byte[])` returning mutated bytecode. | Throwing an uncaught exception inside the transformer cancels transformation; returning null leaves class untouched. |
-| **`Attach API`** | JDK management utility allowing a Java process to connect to another running JVM process on the same OS host. | A mobile mechanics van pulling up alongside a moving train and plugging in diagnostic cables. | API in `com.sun.tools.attach.VirtualMachine` communicating over local Unix Domain Sockets or Windows Named Pipes. | Blocked if security restrictions or container cgroup namespaces prevent inter-process signaling (e.g. missing `SYS_PTRACE`). |
-| **`RoundEnvironment`** | The compile-time contextual state passed to an annotation processor during each round of compilation. | The daily inspection report presented to a manufacturing supervisor listing all new products made today. | JSR-269 interface providing `getElementsAnnotatedWith()` to discover elements marked with specific annotations in the current round. | Failing to handle multi-round generation triggers infinite loops or missing dependencies in downstream compiler rounds. |
-| **`Filer`** | JSR-269 compiler service supporting the creation of new source, class, or auxiliary resource files. | The official printing press of the compiler that only accepts cleanly drafted documents. | Interface used by annotation processors to write new `.java` or `.class` files via `createSourceFile()` or `createClassFile()`. | Attempting to overwrite an existing file directly throws `FilerException`. |
-| **`Messager`** | JSR-269 compiler service for reporting error, warning, and informational messages during compilation. | A loudspeaker system in a warehouse that alerts workers when a packaging spec is violated. | Interface enabling annotation processors to emit compiler diagnostic errors (`Diagnostic.Kind.ERROR`) tied to source code line numbers. | Emitting an ERROR kind immediately causes `javac` to fail the overall build, stopping compilation. |
-| **`Element`** | Compile-time structural representation of a program element (package, class, method, field, parameter). | A modular architectural Lego brick in a building blueprint. | JSR-269 interface modeling the static AST of Java code: `PackageElement`, `TypeElement`, `ExecutableElement`, `VariableElement`. | Confusing compile-time `Element` with runtime `Class<?>` or `Method` leads to incorrect APT implementations. |
-| **`TypeMirror`** | Compile-time representation of a Java type (including primitives, declared types, arrays, wildcards). | The architectural color and material spec assigned to an element in a blueprint. | JSR-269 interface modeling types in the compiler's type system: `DeclaredType`, `ArrayType`, `PrimitiveType`, `ExecutableType`. | `TypeMirror` instances cannot be compared using `equals()`; they must be compared using `Types.isSameType()`. |
-| **`Unsafe` (`sun.misc.Unsafe`)** | Low-level, non-standard JDK internal class providing direct memory allocation, raw pointer math, and hardware CAS. | A direct high-voltage electrical cable stripped of insulation; extreme power, but fatal if mishandled. | Internal HotSpot class providing raw off-heap access and hardware CAS instructions. Encapsulated in Java 9+ and deprecated for removal. | Writing to an unmapped memory address instantly triggers a segmentation fault (`SIGSEGV`), immediately terminating the JVM process. |
-| **`Hidden Classes`** | Dynamically generated classes that cannot be directly linked by name or discovered by other classes. | An unmarked undercover vehicle operating in traffic without a registered license plate. | Feature introduced in Java 15 (`MethodHandles.Lookup.defineHiddenClass`) allowing frameworks to generate unnameable, unloadable classes. | Cannot be referenced by name in source code; can only be invoked through `MethodHandle` instances. |
-| **`MethodHandle.invokeWithArguments`** | A generic convenience invocation method accepting an `Object...` or `List<Object>` argument list. | A universal adapter cable that automatically attempts to convert any plug type to fit the socket. | High-level invocation that performs full argument unboxing, spreading, and return type conversions before dispatching. | $5\times - 10\times$ slower than `invokeExact()`, matching classic reflection speeds due to boxing and argument array allocation. |
+| Term / Acronym                         | Plain-English Meaning                                                                                                  | Everyday Analogy                                                                                                    | Low-Level Technical Definition                                                                                                                                                      | What Breaks If You Get This Wrong?                                                                                                                                 |
+| :------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Reflection**                         | Inspecting, invoking, and modifying classes, methods, and fields at runtime without compile-time knowledge.            | An X-ray scanner examining inside a locked shipping container without opening the latch.                            | JVM runtime API in `java.lang.reflect` querying `Class<?>` metadata structures in Metaspace and invoking methods via native/generated accessor stubs.                               | Loses compile-time type safety; throws runtime exceptions (`NoSuchMethodException`, `IllegalAccessException`) and prevents JIT inlining.                           |
+| **`setAccessible(true)`**              | Instructs the JVM access controller to suppress Java language access checks (private/protected).                       | A master skeleton key opening private office doors regardless of key locks.                                         | Suppresses member access control checks via `AccessibleObject.setAccessible(true)` by modifying internal `override` boolean flags.                                                  | Throws fatal `InaccessibleObjectException` in Java 17+ if the target class is inside an encapsulated JDK module not opened via `--add-opens`.                      |
+| **`MethodHandles`**                    | A modern, high-speed, type-safe pointer to an executable method, constructor, or field.                                | A pre-verified VIP backstage security wristband allowing direct stage entry.                                        | A typed reference (`java.lang.invoke.MethodHandle`) validated at creation time (`Lookup`). The HotSpot JIT compiler treats it like a direct bytecode invocation.                    | Passing mismatched parameter types to `invokeExact()` (even `Integer` instead of `int`) immediately throws `WrongMethodTypeException`.                             |
+| **`MethodHandles.Lookup`**             | The security context and permission snapshot of the class requesting a `MethodHandle`.                                 | An ID badge displaying the security clearance level of the person requesting a master key.                          | Context object created via `MethodHandles.lookup()` capturing caller access rights (`PRIVATE`, `PROTECTED`, `PACKAGE`, `PUBLIC`, `MODULE`).                                         | Attempting to look up private members of another class without appropriate lookup privileges throws `IllegalAccessException`.                                      |
+| **`VarHandle`**                        | Strongly-typed variable handle providing fine-grained memory fences and atomic operations.                             | A precision torque wrench allowing exact adjustments (Plain, Opaque, Release/Acquire, Volatile).                    | Modern Java 9+ replacement for `sun.misc.Unsafe` providing atomic compare-and-set and memory ordering primitives for fields and array elements.                                     | Selecting incorrect memory ordering modes (e.g., using `Plain` instead of `Acquire/Release`) introduces severe concurrency bugs on ARM/weak memory CPUs.           |
+| **`invokedynamic` (indy)**             | Bytecode instruction delegating method linkage to dynamic user-defined bootstrap methods at runtime.                   | A phone call routing switchboard that connects your call to the best operator dynamically based on caller volume.   | JVM opcode ($0xba$) introduced in Java 7 (JSR 292) linking call sites dynamically via a bootstrap method (`BSM`) returning a `CallSite` object.                                     | Broken bootstrap methods fail class verification or throw `BootstrapMethodError` during first-time execution.                                                      |
+| **JDK Dynamic Proxy**| A runtime-generated class in memory that implements one or more interfaces and routes calls to an `InvocationHandler`. | A stunt double standing in for an actor, intercepting scene instructions and performing stunts.                     | A synthesized class generated in memory by `java.lang.reflect.Proxy` extending `Proxy` and implementing specified interfaces with calls dispatched to `InvocationHandler.invoke()`. |**Cannot proxy concrete classes**—only interfaces. Attempting to cast to a concrete implementation throws fatal `ClassCastException`.                              |
+| **CGLIB**                              | Bytecode library generating concrete subclasses of target classes at runtime to intercept method invocations.          | A 3D printer manufacturing a modified clone of a mechanical tool directly on the factory floor.                     | Library using ASM to dynamically synthesize new subclasses extending target classes and routing method calls through `MethodInterceptor` callbacks.                                 | Cannot proxy `final` classes or `final` methods. Spawning uncached proxies causes catastrophic Metaspace memory leaks (`OutOfMemoryError`).                        |
+| **Byte Buddy**                         | Modern, declarative, type-safe bytecode generation library used by Spring Boot and Hibernate.                          | An advanced robotic manufacturing arm precision-crafting customized machinery in real-time.                         | Modern bytecode manipulation library generating clean, efficient JVM bytecode without exposing low-level opcode mechanics; natively modular and JDK 21+ compliant.                  | Misconfiguring interceptor binding annotations (`@RuntimeType`, `@SuperCall`) causes runtime binding mismatch errors.                                              |
+| **Self-Invocation**                    | A method inside a class calling another method on the same instance via `this.method()`.                               | A doctor trying to perform surgery on their own back instead of letting an outside surgeon operate.                 | Direct invocation within a target instance bypassing the outer dynamic proxy wrapper, executing target code directly without interceptors.                                          | Bypasses proxy-based cross-cutting concerns: `@Transactional`, `@Async`, `@Cacheable`, and `@PreAuthorize` silently fail to trigger.                               |
+| **Annotation Processing (APT)**        | Compiler plugins executing during `javac` compilation to inspect annotations and generate new `.java` source files.    | An architectural drafting machine reading building blueprints and automatically generating electrical schematics.   | JSR-269 plug-in framework executing during `javac` rounds. Inspects code syntax trees and writes new source files with zero runtime overhead.                                       | Processors attempting to mutate existing class ASTs (outside of unofficial compiler hacks like Lombok) are forbidden by the JSR-269 specification.                 |
+| **`--add-opens`**                      | JVM startup flag forcing an encapsulated module package to allow deep reflection access to private members.            | A special legal warrant granting building inspectors entry into a bank vault.                                       | Command-line option (`--add-opens <module>/<package>=<target-module>`) opening package internals for deep reflection in modular JDK runtimes.                                       | Missing flag causes third-party frameworks to crash on startup under Java 17+ with `InaccessibleObjectException`.                                                  |
+| **Java Agent**                         | A specialized JAR executing alongside the JVM that can intercept and rewrite class bytecode before execution.          | An airport security checkpoint scanning and stamping every piece of luggage before it boards the aircraft.          | A tool packaged with `Premain-Class` or `Agent-Class` utilizing `java.lang.instrument.Instrumentation` to inspect and transform class bytecode.                                     | Malformed bytecode emitted by agent transformers causes fatal JVM crashes with `VerifyError` or `ClassFormatError`.                                                |
+| **Inflation Threshold**                | The HotSpot threshold count after which reflection switches from native C++ JNI calls to generated bytecode.           | An athlete who walks for 15 warmup steps before sprinting at full speed.                                            | JVM configuration (`-Dsun.reflect.inflationThreshold=15`) dictating when `NativeMethodAccessorImpl` generates a synthetic Java class accessor in Metaspace.                         | Disabling inflation or setting the threshold too high burns CPU cycles in native JNI dispatch; setting it to 0 inflates bytecode immediately, consuming Metaspace. |
+| **CallSite**                           | The stateful JVM object holding a MethodHandle target linked to an `invokedynamic` instruction.                        | A programmable physical patch cable connecting an audio instrument to a specific amplifier.                         | Class in `java.lang.invoke` (`ConstantCallSite`, `MutableCallSite`, `VolatileCallSite`) anchoring a method pointer to an execution call site in bytecode.                           | Failing to stabilize call sites forces the JIT compiler to deoptimize repeatedly, degrading throughput to interpreter speeds.                                      |
+| **`TypeReference`**                    | Anonymous subclass pattern capturing generic type parameters despite runtime type erasure.                             | A notarized photocopy of a birth certificate kept inside a safe deposit box.                                        | Neal Gafter's idiom exploiting `Class.getGenericSuperclass()` on an anonymous inner class to extract parameterized type arguments at runtime.                                       | Passing raw `TypeReference` without `<T>` causes `ClassCastException` during type parameter extraction.                                                            |
+| **`ParameterizedType`**                | Reflection type representing an instantiated generic type such as `List<String>`.                                      | A shipping crate stamped with both the container model and the exact registered cargo category.                     | Subinterface of `java.lang.reflect.Type` exposing `getActualTypeArguments()`, `getRawType()`, and `getOwnerType()`.                                                                 | Casting raw `Class` directly to `ParameterizedType` without checking `instanceof` throws runtime `ClassCastException`.                                             |
+| **`Method.invoke`**                    | Reflection method dynamically invoking the underlying method on a target instance with arguments.                      | Using a universal remote control to punch in a channel number on any television brand.                              | Dispatches method execution via `MethodAccessor.invoke()`. Automatically converts primitive parameters to wrappers and unboxes returns.                                             | Passing null as the instance argument for a non-static method throws `NullPointerException`; passing incorrect argument counts throws `IllegalArgumentException`.  |
+| **`InvocationTargetException`**        | A wrapper exception thrown by reflection when the invoked constructor or method throws an exception.                   | A protective blast container encasing a package that detonated inside the inspection room.                          | Checked exception wrapping the actual underlying runtime or checked exception thrown by the target code. Accessible via `getCause()`.                                               | Forgetting to unwrap `getCause()` logs misleading reflection errors instead of the actual root-cause business exception.                                           |
+| **`ClassCastException`**               | Runtime exception thrown when code attempts to cast an object to a class of which it is not an instance.               | Trying to force a square shipping crate into a circular pneumatic mail tube.                                        | Thrown by JVM `checkcast` bytecode instruction when the runtime Klass pointer of the heap object is incompatible with the target type.                                              | Common when casting dynamic proxies to concrete implementation classes instead of their implemented interfaces.                                                    |
+| **`ASM`**                              | Low-level Java bytecode manipulation and analysis framework.                                                           | A microscopic soldering iron used to rewire electronic circuit chips trace by trace.                                | High-performance bytecode visitor and tree library operating directly on raw compiled JVM bytecode streams ($0xCAFEBABE$).                                                          | Very steep learning curve; emitting invalid bytecode instructions crashes the JVM with unrecoverable `VerifyError`.                                                |
+| **`Javassist`**                        | High-level bytecode editor allowing developers to manipulate class bytecode using Java source syntax.                  | A scriptable automated machine tool that accepts high-level commands to modify metal parts.                         | Library that compiles Java source strings into bytecode at runtime and injects them into existing `.class` structures.                                                              | Slower than ASM/Byte Buddy; limited support for modern Java 17/21 language features like records, pattern matching, and sealed types.                              |
+| **`Instrumentation`**                  | JVM service providing services needed to instrument Java code, such as registering bytecode transformers.              | The master engineering console of a power station allowing engineers to inspect and modify turbine code on the fly. | Interface in `java.lang.instrument` providing `addTransformer()`, `retransformClasses()`, and `redefineClasses()`.                                                                  | Memory leaks if classes transformed repeatedly retain strong references in custom agent classloaders.                                                              |
+| **`retransformClasses`**               | Re-running all registered `ClassFileTransformer` filters over already loaded classes without modifying schema.         | Sending an existing document back through the proofreading department for a fresh markup.                           | JVMTI capability that triggers the transformation chain again on loaded classes without replacing the original class bytes directly.                                                | Cannot add, remove, or rename fields or method signatures; attempting schema changes throws `UnsupportedOperationException`.                                       |
+| **`redefineClasses`**                  | Replacing the definition of already loaded classes with arbitrary new bytecode bytes.                                  | Tearing out a page from an encyclopedia and gluing a completely new page in its place.                              | JVMTI mechanism that swaps the bytecode of an active class with an array of new class definitions.                                                                                  | Breaking binary compatibility (e.g. altering field layouts or superclasses) causes catastrophic JVM crashes.                                                       |
+| **`ClassFileTransformer`**             | An agent plugin that transforms class bytecode during the loading or retransformation phase.                           | A customs officer who reads incoming shipping manifests and stamps modifications onto them before entry.            | Functional interface `byte[] transform(ClassLoader, String, Class, ProtectionDomain, byte[])` returning mutated bytecode.                                                           | Throwing an uncaught exception inside the transformer cancels transformation; returning null leaves class untouched.                                               |
+| **`Attach API`**                       | JDK management utility allowing a Java process to connect to another running JVM process on the same OS host.          | A mobile mechanics van pulling up alongside a moving train and plugging in diagnostic cables.                       | API in `com.sun.tools.attach.VirtualMachine` communicating over local Unix Domain Sockets or Windows Named Pipes.                                                                   | Blocked if security restrictions or container cgroup namespaces prevent inter-process signaling (e.g. missing `SYS_PTRACE`).                                       |
+| **`RoundEnvironment`**                 | The compile-time contextual state passed to an annotation processor during each round of compilation.                  | The daily inspection report presented to a manufacturing supervisor listing all new products made today.            | JSR-269 interface providing `getElementsAnnotatedWith()` to discover elements marked with specific annotations in the current round.                                                | Failing to handle multi-round generation triggers infinite loops or missing dependencies in downstream compiler rounds.                                            |
+| **`Filer`**                            | JSR-269 compiler service supporting the creation of new source, class, or auxiliary resource files.                    | The official printing press of the compiler that only accepts cleanly drafted documents.                            | Interface used by annotation processors to write new `.java` or `.class` files via `createSourceFile()` or `createClassFile()`.                                                     | Attempting to overwrite an existing file directly throws `FilerException`.                                                                                         |
+| **`Messager`**                         | JSR-269 compiler service for reporting error, warning, and informational messages during compilation.                  | A loudspeaker system in a warehouse that alerts workers when a packaging spec is violated.                          | Interface enabling annotation processors to emit compiler diagnostic errors (`Diagnostic.Kind.ERROR`) tied to source code line numbers.                                             | Emitting an ERROR kind immediately causes `javac` to fail the overall build, stopping compilation.                                                                 |
+| **`Element`**                          | Compile-time structural representation of a program element (package, class, method, field, parameter).                | A modular architectural Lego brick in a building blueprint.                                                         | JSR-269 interface modeling the static AST of Java code: `PackageElement`, `TypeElement`, `ExecutableElement`, `VariableElement`.                                                    | Confusing compile-time `Element` with runtime `Class<?>` or `Method` leads to incorrect APT implementations.                                                       |
+| **`TypeMirror`**                       | Compile-time representation of a Java type (including primitives, declared types, arrays, wildcards).                  | The architectural color and material spec assigned to an element in a blueprint.                                    | JSR-269 interface modeling types in the compiler's type system: `DeclaredType`, `ArrayType`, `PrimitiveType`, `ExecutableType`.                                                     | `TypeMirror` instances cannot be compared using `equals()`; they must be compared using `Types.isSameType()`.                                                      |
+| **`Unsafe` (`sun.misc.Unsafe`)**       | Low-level, non-standard JDK internal class providing direct memory allocation, raw pointer math, and hardware CAS.     | A direct high-voltage electrical cable stripped of insulation; extreme power, but fatal if mishandled.              | Internal HotSpot class providing raw off-heap access and hardware CAS instructions. Encapsulated in Java 9+ and deprecated for removal.                                             | Writing to an unmapped memory address instantly triggers a segmentation fault (`SIGSEGV`), immediately terminating the JVM process.                                |
+| **`Hidden Classes`**                   | Dynamically generated classes that cannot be directly linked by name or discovered by other classes.                   | An unmarked undercover vehicle operating in traffic without a registered license plate.                             | Feature introduced in Java 15 (`MethodHandles.Lookup.defineHiddenClass`) allowing frameworks to generate unnameable, unloadable classes.                                            | Cannot be referenced by name in source code; can only be invoked through `MethodHandle` instances.                                                                 |
+| **`MethodHandle.invokeWithArguments`** | A generic convenience invocation method accepting an `Object...` or `List<Object>` argument list.                      | A universal adapter cable that automatically attempts to convert any plug type to fit the socket.                   | High-level invocation that performs full argument unboxing, spreading, and return type conversions before dispatching.                                                              | $5\times - 10\times$ slower than `invokeExact()`, matching classic reflection speeds due to boxing and argument array allocation.                                  |
 
 ---
 
@@ -197,7 +198,7 @@
 ## 1.1 The Real-World Mental Models
 
 In everyday software development, standard Java operates in a **Static World**:
-```java
+```java`
 OrderService service = new OrderService();
 service.processOrder(101);
 ```
@@ -234,7 +235,7 @@ To solve this, Java provides **Runtime Metaprogramming**:
 
 Why can't we just use regular Java objects for everything?
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph Without ["Without Metaprogramming (Static Hell)"]
         W1["Write custom JSON parser for EVERY DTO"]
@@ -255,12 +256,12 @@ flowchart TD
 
 ## 1.3 The 4 Metaprogramming Paradigms Compared
 
-```mermaid
+```mermaid`
 flowchart LR
     A["Java Source (.java)"] -->|javac APT (JSR-269)| B["Compiled Bytecode (.class)"]
     B -->|Java Agent (Instrumentation)| C["JVM ClassLoader"]
     C -->|ClassLoader loads into Metaspace| D["Runtime Class Metadata"]
-    
+
     subgraph Runtime Execution
         D -->|Classic Reflection| E["Method.invoke() / Field.get()"]
         D -->|MethodHandles| F["invokeExact() / VarHandle"]
@@ -297,14 +298,14 @@ Do you need to generate code?
 
 ## 1.5 Pros and Cons Matrix of All Metaprogramming Approaches
 
-| Metaprogramming Technology | Primary Features | Key Advantages (Pros) | Major Drawbacks (Cons) | Performance Rating |
-| :--- | :--- | :--- | :--- | :---: |
-| **Classic Reflection** (`java.lang.reflect`) | Inspect classes, methods, fields, constructors; invoke methods; bypass private access. | • Maximum flexibility<br>• Works with any loaded class<br>• Zero external dependencies | • Bypasses compile-time type safety<br>• Slowest invocation speed ($10\times - 50\times$ penalty)<br>• Blocked by `--add-opens` in Java 17+ | 🐢 Slow (~8.5 ns/op) |
-| **MethodHandles & VarHandle** (`java.lang.invoke`) | Type-safe method pointers, dynamic call sites, atomic operations, fine-grained memory barriers. | • Near-native JIT inlining speed<br>• Strongly typed descriptors<br>• Replaces dangerous `Unsafe` | • Steep learning curve<br>• Exact signatures required (`WrongMethodTypeException`)<br>• Complex combinator API | ⚡ Extreme (~0.4 ns/op) |
-| **JDK Dynamic Proxies** (`java.lang.reflect.Proxy`) | Runtime interface proxy generation, call routing via `InvocationHandler`. | • Built into JDK runtime<br>• Zero external dependencies<br>• Very small memory footprint | • **Cannot proxy concrete classes** (interfaces only)<br>• Boxing of primitive arguments<br>• Susceptible to self-invocation bypass | 🐇 Fast (~3.2 ns/op) |
-| **Byte Buddy / CGLIB** | Runtime bytecode subclass generation, concrete class interception. | • Can proxy concrete classes without interfaces<br>• Byte Buddy produces fast, verified bytecode | • Cannot proxy `final` classes or `final` methods<br>• Metaspace memory leaks if proxies are uncached<br>• External library dependency | 🐇 Fast (~2.8 ns/op) |
-| **Annotation Processing** (JSR-269 APT) | Compile-time code generation, AST inspection, zero runtime execution. | • **Zero runtime performance cost**<br>• 100% compile-time type safety<br>• Works cleanly with GraalVM Native Image | • Cannot modify existing classes (standard APT)<br>• Increases build and compilation times<br>• Complex AST model | 🚀 Zero Overhead (0 ns) |
-| **Java Agents** (`java.lang.instrument`) | Bytecode transformation before loading, dynamic attachment to live JVMs. | • Zero application code changes<br>• Universal monitoring & APM profiling<br>• Dynamic class redefinition | • High risk: bad bytecode crashes entire JVM process<br>• Requires special JVM startup flags<br>• Complex low-level bytecode knowledge needed | 🐇 Near-Native |
+| Metaprogramming Technology                         | Primary Features                                                                                | Key Advantages (Pros)                                                                                              | Major Drawbacks (Cons)                                                                                                                        | Performance Rating      |
+| :------------------------------------------------- | :---------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------: |
+| **Classic Reflection** (`java.lang.reflect`)       | Inspect classes, methods, fields, constructors; invoke methods; bypass private access.          | • Maximum flexibility<br>• Works with any loaded class<br>• Zero external dependencies                             | • Bypasses compile-time type safety<br>• Slowest invocation speed ($10\times - 50\times$ penalty)<br>• Blocked by `--add-opens` in Java 17+   | 🐢 Slow (~8.5 ns/op)    |
+| **MethodHandles & VarHandle** (`java.lang.invoke`) | Type-safe method pointers, dynamic call sites, atomic operations, fine-grained memory barriers. | • Near-native JIT inlining speed<br>• Strongly typed descriptors<br>• Replaces dangerous `Unsafe`                  | • Steep learning curve<br>• Exact signatures required (`WrongMethodTypeException`)<br>• Complex combinator API                                | ⚡ Extreme (~0.4 ns/op)  |
+| **JDK Dynamic Proxies**(`java.lang.reflect.Proxy`) | Runtime interface proxy generation, call routing via `InvocationHandler`.                       | • Built into JDK runtime<br>• Zero external dependencies<br>• Very small memory footprint                          | •**Cannot proxy concrete classes** (interfaces only)<br>• Boxing of primitive arguments<br>• Susceptible to self-invocation bypass            | 🐇 Fast (~3.2 ns/op)    |
+| **Byte Buddy / CGLIB**                             | Runtime bytecode subclass generation, concrete class interception.                              | • Can proxy concrete classes without interfaces<br>• Byte Buddy produces fast, verified bytecode                   | • Cannot proxy `final` classes or `final` methods<br>• Metaspace memory leaks if proxies are uncached<br>• External library dependency        | 🐇 Fast (~2.8 ns/op)    |
+| **Annotation Processing**(JSR-269 APT)             | Compile-time code generation, AST inspection, zero runtime execution.                           | •**Zero runtime performance cost**<br>• 100% compile-time type safety<br>• Works cleanly with GraalVM Native Image | • Cannot modify existing classes (standard APT)<br>• Increases build and compilation times<br>• Complex AST model                             | 🚀 Zero Overhead (0 ns) |
+| **Java Agents** (`java.lang.instrument`)           | Bytecode transformation before loading, dynamic attachment to live JVMs.                        | • Zero application code changes<br>• Universal monitoring & APM profiling<br>• Dynamic class redefinition          | • High risk: bad bytecode crashes entire JVM process<br>• Requires special JVM startup flags<br>• Complex low-level bytecode knowledge needed | 🐇 Near-Native          |
 
 ---
 
@@ -315,7 +316,7 @@ Do you need to generate code?
 When the JVM executes code, every loaded class, interface, enum, record, and primitive type is represented by an immutable instance of `java.lang.Class<T>`.
 These `Class<?>` instances reside in the **Java Heap**, while the actual method bytecode, constant pools, vtables, and field layouts reside in native **Metaspace** (off-heap memory).
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph Native_Metaspace ["Native Metaspace (C++ Heap)"]
         Klass["InstanceKlass (C++ Struct)<br/>• Virtual Method Table (vtable)<br/>• Interface Table (itable)<br/>• Constant Pool<br/>• Field Layout Offsets"]
@@ -340,7 +341,7 @@ Class inspection allows an application to discover everything about an unknown o
 - Modern type classification (`isRecord()`, `isSealed()`, `isEnum()`, `isAnnotation()`).
 
 ### How to Use it: Step-by-Step Production Code Blueprint
-```java
+```java`
 package com.enterprise.reflection;
 
 import java.lang.reflect.Modifier;
@@ -352,14 +353,14 @@ public class ClassInspector {
         System.out.println("==================================================");
         System.out.println("Canonical Name: " + clazz.getCanonicalName());
         System.out.println("Package:        " + clazz.getPackageName());
-        
+
         // 1. Modifiers inspection
         int mods = clazz.getModifiers();
         System.out.println("Modifiers:      " + Modifier.toString(mods));
         System.out.println("Is Public?      " + Modifier.isPublic(mods));
         System.out.println("Is Abstract?    " + Modifier.isAbstract(mods));
         System.out.println("Is Final?       " + Modifier.isFinal(mods));
-        
+
         // 2. Modern Java Type Classification
         System.out.println("Is Interface?   " + clazz.isInterface());
         System.out.println("Is Enum?        " + clazz.isEnum());
@@ -367,21 +368,21 @@ public class ClassInspector {
         System.out.println("Is Sealed?      " + clazz.isSealed());
         System.out.println("Is Array?       " + clazz.isArray());
         System.out.println("Is Primitive?   " + clazz.isPrimitive());
-        
+
         // 3. Superclass and Interfaces
         Class<?> superclass = clazz.getSuperclass();
         System.out.println("Superclass:     " + (superclass != null ? superclass.getName() : "None (java.lang.Object)"));
-        
+
         Class<?>[] interfaces = clazz.getInterfaces();
         System.out.println("Interfaces:     " + Arrays.toString(interfaces));
-        
+
         // 4. Records Components (Java 16+)
         if (clazz.isRecord()) {
             System.out.println("Record Components:");
             Arrays.stream(clazz.getRecordComponents())
                   .forEach(rc -> System.out.println("  -> " + rc.getType().getSimpleName() + " " + rc.getName()));
         }
-        
+
         // 5. Sealed Permitted Subclasses (Java 17+)
         if (clazz.isSealed()) {
             System.out.println("Permitted Subclasses:");
@@ -414,7 +415,7 @@ In Java 1.0 through 8, objects were dynamically created using `clazz.newInstance
 ### How to Use it: Invoking Parameterized & Private Constructors
 The modern standard uses `clazz.getDeclaredConstructor(...)`:
 
-```java
+```java`
 package com.enterprise.reflection;
 
 import java.lang.reflect.Constructor;
@@ -484,10 +485,10 @@ public class SafeInstantiator {
 ### What it is & How Field Access Works
 Reflection allows reading and writing fields regardless of their access modifiers:
 - `getFields()`: Returns all **public** fields (including inherited public fields).
-- `getDeclaredFields()`: Returns all fields declared **in this class** (`private`, `protected`, `public`), but **not** inherited fields.
+- `getDeclaredFields()`: Returns all fields declared **in this class**(`private`, `protected`, `public`), but**not** inherited fields.
 
 ### How to Use it: Reading & Writing Hidden Private Fields
-```java
+```java`
 package com.enterprise.reflection;
 
 import java.lang.reflect.Field;
@@ -526,10 +527,10 @@ public class FieldInspector {
 Can you modify a `private final` field using reflection?
 **Yes, but it is dangerous and frequently breaks under JIT compilation!**
 
-```java
+```java`
 public class SecurityToken {
     private final int timeoutSeconds = 60; // Compile-time constant!
-    
+
     public int getTimeout() {
         return timeoutSeconds;
     }
@@ -549,7 +550,7 @@ In Java 12+, the JVM completely blocks modifying `static final` fields via refle
 ### What it is & How Method Invocation Works Internally
 `Method.invoke(Object obj, Object... args)` dynamically executes a method on an object.
 
-```java
+```java`
 Method method = Calculator.class.getDeclaredMethod("add", int.class, int.class);
 Object result = method.invoke(calcInstance, 10, 20);
 ```
@@ -557,7 +558,7 @@ Object result = method.invoke(calcInstance, 10, 20);
 ### HotSpot JIT Inflation Mechanics
 What happens inside the JVM when you call `method.invoke()`?
 
-```mermaid
+```mermaid`
 flowchart TD
     Call["method.invoke() Called"] --> Check{"Call Count < 15?"}
     Check -->|YES (First 0-14 Calls)| Native["NativeMethodAccessorImpl<br/>(JNI C++ Dispatch - Slow)"]
@@ -584,7 +585,7 @@ HotSpot balances startup time vs peak performance via **Reflection Inflation**:
 ### What it is & How Type Signatures Survive Type Erasure
 While the JVM erases generic types on local variables (`List<String> list = new ArrayList<>()` erases to `ArrayList`), **type declarations on classes, fields, and method signatures are preserved in the `.class` file under the `Signature` attribute!**
 
-```java
+```java`
 package com.enterprise.reflection;
 
 import java.lang.reflect.Field;
@@ -633,7 +634,7 @@ public class GenericsExtractor {
 In generic programming, you cannot write `new T[10]` because `T` is erased.
 The `java.lang.reflect.Array` class provides dynamic allocation of reified arrays:
 
-```java
+```java`
 package com.enterprise.reflection;
 
 import java.lang.reflect.Array;
@@ -687,7 +688,7 @@ In Java 17+, **Strong Encapsulation is enforced by default**.
 ```
 
 ### Command Line Flags:
-```bash
+```bash`
 # 1. --add-opens: Grants deep reflective access to PRIVATE members
 java --add-opens java.base/java.lang=ALL-UNNAMED -jar app.jar
 
@@ -714,7 +715,7 @@ Why is classic reflection considered too slow for hot execution paths?
 ## 3.2 Feature 1: `MethodHandles.Lookup`
 
 A `Lookup` object represents the security context of the caller class:
-```java
+```java`
 // Lookup created from within OrderService has full access to OrderService private methods
 MethodHandles.Lookup lookup = MethodHandles.lookup();
 
@@ -727,7 +728,7 @@ MethodHandles.Lookup publicLookup = MethodHandles.publicLookup();
 ## 3.3 Feature 2: `MethodType` Descriptor Factory
 
 A `MethodType` is an immutable, structural representation of a method's parameters and return type:
-```java
+```java`
 // Method signature: int calculateDiscount(double price, int customerTier)
 MethodType mt = MethodType.methodType(int.class, double.class, int.class);
 
@@ -739,7 +740,7 @@ MethodType voidMt = MethodType.methodType(void.class, String.class);
 
 ## 3.4 Feature 3: Exact vs Generic Invocations (`invokeExact` vs `invoke`)
 
-```java
+```java`
 package com.enterprise.methodhandles;
 
 import java.lang.invoke.MethodHandle;
@@ -791,7 +792,7 @@ public class HighSpeedInvoker {
 
 MethodHandle combinators allow piping and transforming methods functionally without generating intermediate classes:
 
-```java
+```java`
 // 1. bindTo: Pre-binds an object instance, converting a 2-arg virtual method into a 1-arg method!
 MethodHandle boundHandle = handle.bindTo(engine);
 double boundTotal = (double) boundHandle.invokeExact(200.0, 0.05);
@@ -810,7 +811,7 @@ MethodHandle routedPipeline = MethodHandles.guardWithTest(testHandle, vipHandle,
 
 Introduced in Java 9, `VarHandle` replaces `sun.misc.Unsafe` with safe, fine-grained access modes:
 
-```java
+```java`
 package com.enterprise.methodhandles;
 
 import java.lang.invoke.MethodHandles;
@@ -852,12 +853,12 @@ public class AtomicStateCounter {
 
 Execution time for 100,000,000 invocations on AMD EPYC (OpenJDK 21 LTS):
 
-| Invocation Mode | Latency / Op | Heap Allocations / Op | JIT Inlining Capable? |
-| :--- | :---: | :---: | :---: |
-| **Direct Compiled Method Call** | **0.38 ns** | 0 bytes | ✅ Yes (Inlined) |
-| **Static Final `MethodHandle.invokeExact`** | **0.39 ns** | 0 bytes | ✅ Yes (Matches Direct!) |
-| **Non-static `MethodHandle.invoke`** | **1.75 ns** | 0 bytes | ⚠️ Partial |
-| **Classic Reflection `Method.invoke`** | **8.40 ns** | 24 bytes (`Object[]`) | ❌ No |
+| Invocation Mode                             | Latency / Op | Heap Allocations / Op | JIT Inlining Capable?   |
+| :------------------------------------------ | :----------: | :-------------------: | :---------------------: |
+| **Direct Compiled Method Call**|**0.38 ns**  | 0 bytes               | ✅ Yes (Inlined)         |
+| **Static Final `MethodHandle.invokeExact`**|**0.39 ns**  | 0 bytes               | ✅ Yes (Matches Direct!) |
+| **Non-static `MethodHandle.invoke`**|**1.75 ns**  | 0 bytes               | ⚠️ Partial              |
+| **Classic Reflection `Method.invoke`**|**8.40 ns**  | 24 bytes (`Object[]`) | ❌ No                    |
 
 ---
 
@@ -867,7 +868,7 @@ Execution time for 100,000,000 invocations on AMD EPYC (OpenJDK 21 LTS):
 
 A **Dynamic Proxy** is an object manufactured dynamically in memory by the JVM that intercepts method calls and delegates them to an invocation handler.
 
-```mermaid
+```mermaid`
 sequenceDiagram
     participant Client as Application Caller
     participant Proxy as $Proxy0 (Runtime Generated)
@@ -891,7 +892,7 @@ sequenceDiagram
 ### What it is & How to Use it
 JDK Dynamic Proxies require zero third-party dependencies and generate a synthetic class named `com.sun.proxy.$Proxy0`.
 
-```java
+```java`
 package com.enterprise.proxy;
 
 import java.lang.reflect.InvocationHandler;
@@ -957,7 +958,7 @@ public class ProxyDemo {
 ### Deep Bytecode Disassembly of Generated `$Proxy0.class`
 If we dump the generated `$Proxy0` class to disk using `-Djdk.proxy.ProxyGenerator.saveGeneratedFiles=true`, HotSpot shows us:
 
-```java
+```java`
 // Decompiled from runtime memory bytecode
 public final class $Proxy0 extends Proxy implements PaymentService {
     private static Method m1; // equals
@@ -1002,7 +1003,7 @@ public final class $Proxy0 extends Proxy implements PaymentService {
 
 To proxy concrete classes without interfaces, modern enterprise frameworks use **Byte Buddy**:
 
-```java
+```java`
 package com.enterprise.bytebuddy;
 
 import net.bytebuddy.ByteBuddy;
@@ -1067,7 +1068,7 @@ public class ByteBuddyDemo {
 ### The Self-Invocation Bug: Why `this.method()` Silently Fails
 This is one of the most common production bugs in Spring Boot:
 
-```java
+```java`
 @Service
 public class OrderService {
 
@@ -1084,16 +1085,16 @@ public class OrderService {
 }
 ```
 
-```mermaid
+```mermaid`
 flowchart TD
     External["External Caller"] -->|Calls checkout()| Proxy["Spring Dynamic Proxy"]
     Proxy -->|Intercepts & Delegates| Target["OrderService Target Instance"]
-    
+
     subgraph Target_Instance ["Inside OrderService Instance"]
         Target -->|Executes checkout()| Exec["checkout() runs"]
         Exec -->|Calls this.processPayment()| Bypass["processPayment() runs directly"]
     end
-    
+
     Bypass -.->|Bypasses Proxy!| NoTx["❌ NO TRANSACTION CREATED!"]
 ```
 
@@ -1108,7 +1109,7 @@ flowchart TD
 
 ## 5.1 Anatomy of Custom Annotations & Retention Policies
 
-```java
+```java`
 import java.lang.annotation.*;
 
 @Documented
@@ -1134,7 +1135,7 @@ Why use compile-time processing instead of runtime reflection?
 - **100% Type Safe**: Generates standard Java `.java` files that `javac` compiles and validates.
 - **GraalVM Native Image Friendly**: Eliminates runtime reflection configuration.
 
-```mermaid
+```mermaid`
 flowchart LR
     Source["User Source Code<br/>(@AutoBuilder)"] -->|Round 1| Javac["javac Compiler"]
     Javac -->|Passes AST| APT["Custom JSR-269 Processor"]
@@ -1148,7 +1149,7 @@ flowchart LR
 ## 5.3 Building a Production Auto-Builder Annotation Processor
 
 ### Step 1: The Annotation
-```java
+```java`
 package com.enterprise.apt;
 
 import java.lang.annotation.*;
@@ -1159,7 +1160,7 @@ public @interface GenerateBuilder {}
 ```
 
 ### Step 2: The JSR-269 Processor
-```java
+```java`
 package com.enterprise.apt;
 
 import javax.annotation.processing.*;
@@ -1223,7 +1224,7 @@ A **Java Agent** is an independent tool that intercepts class loading and transf
 
 ## 6.2 Writing an Execution-Timer Java Agent with Byte Buddy
 
-```java
+```java`
 package com.enterprise.agent;
 
 import net.bytebuddy.agent.builder.AgentBuilder;
@@ -1257,7 +1258,7 @@ public class PerformanceMonitorAgent {
 
 Instead of scanning fields via slow reflection on every serialize call, pre-compile property extractors into `MethodHandle` arrays during application startup:
 
-```java
+```java`
 package com.enterprise.blueprints;
 
 import java.lang.invoke.MethodHandle;
@@ -1303,7 +1304,7 @@ public class FastJsonSerializer {
 
 ## Blueprint 2: Dynamic Multi-Tenant Database Routing Proxy
 
-```java
+```java`
 package com.enterprise.blueprints;
 
 import java.lang.reflect.InvocationHandler;
@@ -1341,7 +1342,7 @@ public class MultiTenantRoutingProxy implements InvocationHandler {
 
 A complete production-ready compile-time code generator that inspects classes marked with `@GenerateFluentBuilder` and emits a type-safe fluent builder without runtime reflection:
 
-```java
+```java`
 package com.enterprise.blueprints.apt;
 
 import javax.annotation.processing.*;
@@ -1449,7 +1450,7 @@ public class FluentBuilderProcessor extends AbstractProcessor {
 
 ## Blueprint 4: Resilient Circuit-Breaker Dynamic Proxy with Automated Fallback
 
-```java
+```java`
 package com.enterprise.blueprints.resilience;
 
 import java.lang.reflect.InvocationHandler;
@@ -1551,7 +1552,7 @@ public class CircuitBreakerProxy implements InvocationHandler {
 
 ## Blueprint 5: Dynamic API Gateway Request Validator using Custom Annotations
 
-```java
+```java`
 package com.enterprise.blueprints.validation;
 
 import java.lang.annotation.*;
@@ -1653,7 +1654,7 @@ An automated loan pricing engine ran smoothly for 36 hours before detonating wit
 
 ### Root Cause Analysis (RCA):
 A developer created dynamic proxies inside a high-throughput request handler:
-```java
+```java`
 // Inside request processing loop!
 Enhancer enhancer = new Enhancer();
 enhancer.setSuperclass(LoanCalculator.class);
@@ -1674,7 +1675,7 @@ During high-volume invoice processing, customer account balances were deducted, 
 
 ### Root Cause Analysis (RCA):
 A developer wrote `this.executeTransfer(payment)` inside the same bean class:
-```java
+```java`
 public void processInvoice(Invoice inv) {
     this.executeTransfer(inv); // Bypasses proxy!
 }
@@ -1698,7 +1699,7 @@ A market data feed processor parsing 150,000 incoming FIX messages per second ex
 
 ### Root Cause Analysis (RCA):
 Every message parser extracted values by dynamically invoking getter methods via `Method.invoke()`:
-```java
+```java`
 // Called 150,000 times per second!
 Method getter = messageClass.getMethod("getField" + fieldId);
 Object value = getter.invoke(messageInstance);
@@ -1730,7 +1731,7 @@ A distributed tracing proxy intercepting methods annotated with `@TraceSpan` cau
 
 ### Root Cause Analysis (RCA):
 The proxy's `InvocationHandler` stored trace contexts in a `static final ThreadLocal<TraceContext>` variable:
-```java
+```java`
 public class TracingInvocationHandler implements InvocationHandler {
     private static final ThreadLocal<TraceContext> CONTEXT = new ThreadLocal<>();
 
@@ -1749,7 +1750,7 @@ Application server worker threads (e.g. Tomcat/Netty thread pools) are long-live
 
 ### Prevention & Remediation:
 Always clean up `ThreadLocal` variables inside a strict `try-finally` block:
-```java
+```java`
 try {
     CONTEXT.set(ctx);
     return method.invoke(target, args);
@@ -1761,9 +1762,9 @@ try {
 ---
 
 # Track 9: Senior & Staff Engineer Interview Bank (35 Deep Scenarios)
-
+## Q1: What is the exact difference between `Class.getMethods()` and `Class.getDeclaredMethods()`?
 ### Q1: What is the exact difference between `Class.getMethods()` and `Class.getDeclaredMethods()`?
-* **Answer**: `getMethods()` returns an array containing all **public** methods of the class, including all public methods inherited from its superclasses and superinterfaces all the way up to `java.lang.Object`. In contrast, `getDeclaredMethods()` returns an array containing **all** methods declared directly by the class itself (including `private`, `protected`, `package-private`, and `public`), but **excludes** inherited methods from superclasses.
+* **Answer**: `getMethods()` returns an array containing all **public**methods of the class, including all public methods inherited from its superclasses and superinterfaces all the way up to `java.lang.Object`. In contrast, `getDeclaredMethods()` returns an array containing**all**methods declared directly by the class itself (including `private`, `protected`, `package-private`, and `public`), but**excludes** inherited methods from superclasses.
 
 ### Q2: Why did Java 9 deprecate `Class.newInstance()` in favor of `Class.getDeclaredConstructor().newInstance()`?
 * **Answer**: `Class.newInstance()` suffered from two fundamental architectural flaws:

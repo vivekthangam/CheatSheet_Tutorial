@@ -1,4 +1,5 @@
-[🏠 Back to Home](../README.md) | [☕ JVM & GC](jvm_gc_profiling_master_guide.md) | [🧵 Java Concurrency](java_thread.md) | [🍃 Spring Master Guide](../spring-framework/spring_master_guide.md) | [📦 Maven Guide](maven_master_guide.md)
+| [🏠 Back to Home](../README.md) | [☕ JVM & GC](jvm_gc_profiling_master_guide.md) | [🧵 Java Concurrency](java_thread.md) | [🍃 Spring Master Guide](../spring-framework/spring_master_guide.md) | [📦 Maven Guide](maven_master_guide.md) |
+| ------------------------------- | ---------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------- | --------------------------------------- |
 
 # 🏛️ Software Design Principles & SOLID Enterprise Master Guide
 
@@ -60,7 +61,7 @@ LCOM is a mathematical metric that counts the number of method pairs in a class 
 
 # TRACK 1: THE SOLID PRINCIPLES MASTER DEEP-DIVE
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph SOLIDPrinciples["The S.O.L.I.D. Principles Master Architecture"]
         direction TB
@@ -110,8 +111,8 @@ flowchart TD
     class I_Title,I_Desc iStyle;
     class D_Title,D_Desc dStyle;
 ```
-
-#### Architectural Deep Dive: SOLID Engineering Mechanics
+## Architectural Deep Dive: SOLID Engineering Mechanics
+### Architectural Deep Dive: SOLID Engineering Mechanics
 - **Part 1: Visual Architecture & SOLID Taxonomy**: The SOLID suite constitutes an integrated architectural lattice designed to minimize system entropy. Single Responsibility enforces actor-level class boundaries; Open/Closed establishes polymorphic extension points; Liskov Substitution protects behavioral inheritance contracts; Interface Segregation prevents bloated interface coupling; Dependency Inversion decouples business domains from hardware, storage, and networking substrates.
 - **Part 2: Evolutionary Refactoring & Object Lifecycle Transitions**: Monolithic codebases typically degrade through God Classes (violating SRP) and cascaded `instanceof` conditional checks (violating OCP). Applying SOLID decouples the components: SRP factors out concerns into cohesive services; OCP introduces Strategy registries; LSP replaces invalid inheritance with composition; ISP divides fat interfaces into granular role contracts; DIP inverts dependency vectors through Spring IoC or Hexagonal ports.
 - **Part 3: Low-Level JVM, Polymorphism & Bytecode Mechanics**: Clean object-oriented abstractions directly influence JVM execution dynamics. Monomorphic call sites (invoking a single concrete implementation through an interface) allow the HotSpot C2 compiler to inline bytecode aggressively across method boundaries (`invokevirtual` and `invokeinterface` converted to direct machine instructions). Bimorphic call sites use fast branch prediction tables. Megamorphic call sites ($\ge 3$ concrete implementations) forfeit inlining and fall back to full `itable` or `vtable` pointer lookups in Metaspace.
@@ -146,7 +147,7 @@ flowchart TD
 An **Actor** represents a group of users, stakeholders, or business roles (e.g. Finance, Logistics, Security) who request changes.
 
 ### ❌ The Anti-Pattern: The God Class `OrderService`
-```java
+```java`
 public class OrderService {
     public void processOrder(Order order) {
         // 1. Validation logic (Requested by Quality Assurance)
@@ -172,7 +173,7 @@ public class OrderService {
 **Why this fails**: Changes requested by Finance (tax formulas) risk breaking Email notifications or SQL queries. Testing requires mocking database connections, PDF generators, and SMTP servers.
 
 ### ✅ Clean Refactoring: Actor-Driven Cohesion
-```java
+```java`
 // 1. Tax Calculation (Finance Actor)
 @Service
 public class TaxCalculator {
@@ -228,7 +229,7 @@ public class OrderProcessingCoordinator {
 You should be able to add new behavior to a system **without changing existing, tested source code**.
 
 ### ❌ The Anti-Pattern: The Switch Statement Cascade
-```java
+```java`
 public class PaymentProcessor {
     public void processPayment(PaymentType type, BigDecimal amount) {
         if (type == PaymentType.CREDIT_CARD) {
@@ -244,7 +245,7 @@ public class PaymentProcessor {
 ```
 
 ### ✅ Clean Refactoring: Strategy Pattern + Spring Auto-Registration
-```java
+```java`
 // 1. Closed for modification abstraction
 public interface PaymentStrategy {
     PaymentType getSupportedType();
@@ -286,7 +287,7 @@ public class PaymentService {
 
 ## 1.3 Liskov Substitution Principle (LSP)
 
-> *"If for each object $o_1$ of type $S$ there is an object $o_2$ of type $T$ such that for all programs $P$ defined in terms of $T$, the behavior of $P$ is unchanged when $o_1$ is substituted for $o_2$, then $S$ is a subtype of $T$."* — Barbara Liskov
+> *"If for each object $o\_1$ of type $S$ there is an object $o\_2$ of type $T$ such that for all programs $P$ defined in terms of $T$, the behavior of $P$ is unchanged when $o\_1$ is substituted for $o\_2$, then $S$ is a subtype of $T$."* — Barbara Liskov
 
 Subtypes must preserve the **behavioral contracts** of their parent types.
 1. **Preconditions cannot be strengthened** in a subtype.
@@ -295,7 +296,7 @@ Subtypes must preserve the **behavioral contracts** of their parent types.
 4. **No throwing unexpected checked/runtime exceptions** that callers of the base type do not anticipate.
 
 ### ❌ The Anti-Pattern 1: The Classic Square-Extends-Rectangle Trap
-```java
+```java`
 public class Rectangle {
     protected int width;
     protected int height;
@@ -319,7 +320,7 @@ public class Square extends Rectangle {
 }
 ```
 **Why it breaks LSP**:
-```java
+```java`
 public void verifyArea(Rectangle r) {
     r.setWidth(5);
     r.setHeight(4);
@@ -329,14 +330,14 @@ public void verifyArea(Rectangle r) {
 ```
 
 ### ❌ The Anti-Pattern 2: `UnsupportedOperationException` (JDK Collections)
-```java
+```java`
 List<String> list = Collections.unmodifiableList(new ArrayList<>());
 list.add("item"); // ❌ Throws UnsupportedOperationException!
 ```
 The caller expects `List` to support mutation (`add()`). `UnmodifiableList` weakens the contract by throwing runtime exceptions, a blatant LSP violation in the legacy Java standard library.
 
 ### ✅ Clean Refactoring: Hierarchy Redesign & Immutability
-```java
+```java`
 public interface Shape {
     int getArea();
 }
@@ -356,10 +357,10 @@ public record Square(int side) implements Shape {
 
 > *"Clients should not be forced to depend upon interfaces that they do not use."* — Robert C. Martin
 
-Favor small, client-specific **Role Interfaces** over large, bloated **Fat Interfaces**.
+Favor small, client-specific **Role Interfaces**over large, bloated**Fat Interfaces**.
 
 ### ❌ The Anti-Pattern: The Monolithic Worker Interface
-```java
+```java`
 public interface SmartDevice {
     void print();
     void scan();
@@ -376,7 +377,7 @@ public class BasicInkjetPrinter implements SmartDevice {
 ```
 
 ### ✅ Clean Refactoring: Segregated Role Interfaces
-```java
+```java`
 public interface Printer { void print(); }
 public interface Scanner { void scan(); }
 public interface FaxMachine { void fax(); }
@@ -402,7 +403,7 @@ public class EnterpriseOfficeHub implements Printer, Scanner, FaxMachine {
 
 Decouple core business domain logic from infrastructure details (Databases, HTTP clients, File systems, Messaging brokers).
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph DIPComparison["Architectural Comparison: Tight Coupling vs Dependency Inversion"]
         direction TB
@@ -436,7 +437,7 @@ flowchart TD
     class Port portStyle;
     class PostgresAdapter,MongoAdapter,MockAdapter infraStyle;
 ```
-
+### Architectural Deep Dive: Dependency Inversion Mechanics
 #### Architectural Deep Dive: Dependency Inversion Mechanics
 - **Part 1: Visual Architecture & Inversion Topology Anatomy**: In traditional layered design, high-level business modules declare explicit dependencies on concrete low-level infrastructure classes (e.g., direct instantiation of `PostgresOrderDao`). Under the Dependency Inversion Principle (and Hexagonal Ports & Adapters), the core business layer defines and owns an abstract interface contract (**Port**). Infrastructure mechanisms (PostgreSQL, MongoDB, Kafka, REST clients) exist purely as swappable plugins (**Adapters**) implementing the port.
 - **Part 2: Inversion Execution Flow & Control Inversion Lifecycle**: Runtime control flow proceeds downward from the caller through the domain service to the adapter. However, the source-code compile-time dependency arrow is inverted 180 degrees: the outer infrastructure module depends inward upon the core domain module (`infrastructure` $\to$ `domain-api`), while the domain module contains zero references, imports, or JAR dependencies on database drivers, ORM frameworks, or cloud SDKs.
@@ -463,7 +464,7 @@ Dependency Inversion (Inverted Control):
 </details>
 
 ### ✅ Clean Refactoring: Hexagonal / Ports & Adapters
-```java
+```java`
 // 1. Domain Port (Abstraction owned by the Core Domain)
 public interface OrderPersistencePort {
     void save(Order order);
@@ -511,7 +512,7 @@ public class PostgresOrderAdapter implements OrderPersistencePort {
   > *"Duplication is far cheaper than the wrong abstraction."*
 
 ### Accidental vs Essential Duplication:
-```java
+```java`
 // User Billing Address
 public record BillingAddress(String street, String city, String zip) {}
 
@@ -540,14 +541,14 @@ A method `M` of an object `O` should only invoke methods of:
 4. Direct component instance variables of `O`.
 
 ### ❌ The "Train Wreck" Anti-Pattern:
-```java
+```java`
 // ❌ FAILS LOD: Dot-chain navigating 4 levels of internal structures!
 String customerCity = order.getCustomer().getProfile().getAddress().getCity().getName();
 ```
 If `Address` changes its relationship to `City`, this code breaks. If any intermediate getter returns `null`, it cascades into a `NullPointerException`.
 
 ### ✅ Clean Refactoring: Encapsulated Delegation
-```java
+```java`
 // ✅ COMPLIES WITH LOD: Order encapsulates its internal traversal
 String customerCity = order.getDeliveryCityName();
 ```
@@ -559,7 +560,7 @@ String customerCity = order.getDeliveryCityName();
 Inheritance breaks encapsulation because subclasses depend on the implementation details of their superclasses (**The Fragile Base Class Problem**).
 
 ### ❌ The Fragile Base Class Flaw:
-```java
+```java`
 public class InstrumentedHashSet<E> extends HashSet<E> {
     private int addCount = 0;
 
@@ -578,7 +579,7 @@ public class InstrumentedHashSet<E> extends HashSet<E> {
 ```
 
 ### ✅ Clean Refactoring: Forwarding Decorator
-```java
+```java`
 public class InstrumentedSet<E> implements Set<E> {
     private final Set<E> delegate;
     private int addCount = 0;
@@ -598,7 +599,7 @@ public class InstrumentedSet<E> implements Set<E> {
 Do not ask an object about its internal state, make decisions outside, and write the state back. Instead, **tell the object what behavior to perform**.
 
 ### ❌ The Anemic Domain Model (Asking):
-```java
+```java`
 // Calling code micromanages the entity:
 if (account.getBalance().compareTo(amount) >= 0 && !account.isFrozen()) {
     account.setBalance(account.getBalance().subtract(amount));
@@ -608,7 +609,7 @@ if (account.getBalance().compareTo(amount) >= 0 && !account.isFrozen()) {
 ```
 
 ### ✅ The Rich Domain Model (Telling):
-```java
+```java`
 // The entity encapsulates its own validation and business rules:
 account.withdraw(amount);
 ```
@@ -617,7 +618,7 @@ account.withdraw(amount);
 
 ## 2.6 Command-Query Separation (CQS) & CQRS
 
-- **CQS (Bertrand Meyer)**: Every method should either be a **Command** (performs an action and mutates state, returns `void`) or a **Query** (computes and returns data, creates zero side-effects).
+- **CQS (Bertrand Meyer)**: Every method should either be a **Command**(performs an action and mutates state, returns `void`) or a**Query** (computes and returns data, creates zero side-effects).
   > *"Asking a question should not change the answer."*
 - **CQRS (Command Query Responsibility Segregation)**: Architectural extension of CQS at the system scale: separate write models (Commands) from read models (Queries/Projections).
 
@@ -635,7 +636,7 @@ Segregate core business rules from infrastructure and operational concerns:
 ## 2.8 Fail-Fast vs Fault-Tolerant
 
 - **Fail-Fast**: Detect bugs, invariant violations, and bad input at the earliest possible boundary and throw an immediate exception:
-  ```java
+  ```java`
   Objects.requireNonNull(customer, "Customer must not be null");
   Assert.isTrue(amount.signum() > 0, "Amount must be positive");
   ```
@@ -671,32 +672,32 @@ Segregate core business rules from infrastructure and operational concerns:
 
 # TRACK 4: FATAL ANTI-PATTERNS & CODE SMELLS
 
-| Code Smell / Anti-Pattern | Principle Violated | Manifestation | Permanent Engineering Fix |
-| :--- | :--- | :--- | :--- |
-| **God Class / Blob** | **SRP** | Single class with 40 methods and 3,000 lines. | Split by business actor. |
-| **Switch on Type Enum** | **OCP** | Massive switch-cases adding branches on every new feature. | Strategy pattern or Polymorphic dispatch. |
-| **Throwing `UnsupportedOperationException`** | **LSP** | Subclass breaks superclass contract. | Segregate interfaces or use composition. |
-| **Fat Repository Interface** | **ISP** | Read-only reporting service forced to implement write methods. | Split into Query and Mutation interfaces. |
-| **`new` Keyword in Service Logic** | **DIP** | Hardcoding concrete DAO/client instantiations. | Inversion of Control & Constructor Injection. |
-| **Train Wreck Dot Chains** | **LoD** | `a.getB().getC().getD().execute()` | Encapsulate behavior inside owning entity. |
-| **Anemic Domain Model** | **Tell, Don't Ask**| Data classes with getters/setters and external service logic. | Move business methods into the domain entity. |
+| Code Smell / Anti-Pattern                    | Principle Violated  | Manifestation                                                  | Permanent Engineering Fix                     |
+| :------------------------------------------- | :------------------ | :------------------------------------------------------------- | :-------------------------------------------- |
+| **God Class / Blob**|**SRP**             | Single class with 40 methods and 3,000 lines.                  | Split by business actor.                      |
+| **Switch on Type Enum**|**OCP**             | Massive switch-cases adding branches on every new feature.     | Strategy pattern or Polymorphic dispatch.     |
+| **Throwing `UnsupportedOperationException`**|**LSP**             | Subclass breaks superclass contract.                           | Segregate interfaces or use composition.      |
+| **Fat Repository Interface**|**ISP**             | Read-only reporting service forced to implement write methods. | Split into Query and Mutation interfaces.     |
+| **`new` Keyword in Service Logic**|**DIP**             | Hardcoding concrete DAO/client instantiations.                 | Inversion of Control & Constructor Injection. |
+| **Train Wreck Dot Chains**|**LoD**             | `a.getB().getC().getD().execute()`                             | Encapsulate behavior inside owning entity.    |
+| **Anemic Domain Model**|**Tell, Don't Ask** | Data classes with getters/setters and external service logic.  | Move business methods into the domain entity. |
 
 ---
 
 # TRACK 5: CRACK-THE-INTERVIEW QUESTION BANK (SENIOR & STAFF+ LEVEL)
-
+## Q1: What is the exact difference between Bertrand Meyer's and Robert C. Martin's definition of OCP?
 ### Q1: What is the exact difference between Bertrand Meyer's and Robert C. Martin's definition of OCP?
-**Answer:** Bertrand Meyer originally envisioned OCP through the lens of **inheritance**: a class is closed because it is compiled and placed in a library, but open because a subclass can inherit and override methods. Robert C. Martin redefined OCP through **polymorphic interfaces and abstract contracts**: classes depend on interfaces rather than concrete classes, allowing new functionality to be added by writing new classes implementing the interface (e.g. Strategy pattern) without modifying or recompiling existing callers.
+**Answer:**Bertrand Meyer originally envisioned OCP through the lens of**inheritance**: a class is closed because it is compiled and placed in a library, but open because a subclass can inherit and override methods. Robert C. Martin redefined OCP through **polymorphic interfaces and abstract contracts**: classes depend on interfaces rather than concrete classes, allowing new functionality to be added by writing new classes implementing the interface (e.g. Strategy pattern) without modifying or recompiling existing callers.
 
 ---
 
 ### Q2: Why does `Square` extending `Rectangle` violate the Liskov Substitution Principle?
-**Answer:** In mathematics, a square is a rectangle. But in object-oriented programming, classes represent **behaviors**, not mathematical definitions. A `Rectangle` establishes a behavioral contract where `setWidth()` and `setHeight()` vary independently. A `Square` mutates both dimensions simultaneously, violating the postcondition of `setWidth(w)` (which states `this.height` remains unchanged). Any client method relying on independent dimension changes will compute incorrect areas or crash when passed a `Square`.
+**Answer:**In mathematics, a square is a rectangle. But in object-oriented programming, classes represent**behaviors**, not mathematical definitions. A `Rectangle` establishes a behavioral contract where `setWidth()` and `setHeight()` vary independently. A `Square` mutates both dimensions simultaneously, violating the postcondition of `setWidth(w)` (which states `this.height` remains unchanged). Any client method relying on independent dimension changes will compute incorrect areas or crash when passed a `Square`.
 
 ---
 
 ### Q3: How do you balance DRY against AHA (Avoid Hasty Abstractions)?
-**Answer:** Apply Sandi Metz's rule: "Duplication is far cheaper than the wrong abstraction." If two pieces of code look identical but belong to different business actors or evolve for different reasons (accidental duplication), keep them duplicated. Only abstract when you observe true **essential duplication** across at least three distinct concrete use cases (Rule of Three), ensuring you fully understand the domain invariants before locking the codebase into an inflexible abstraction.
+**Answer:**Apply Sandi Metz's rule: "Duplication is far cheaper than the wrong abstraction." If two pieces of code look identical but belong to different business actors or evolve for different reasons (accidental duplication), keep them duplicated. Only abstract when you observe true**essential duplication** across at least three distinct concrete use cases (Rule of Three), ensuring you fully understand the domain invariants before locking the codebase into an inflexible abstraction.
 
 ---
 
@@ -712,17 +713,20 @@ Segregate core business rules from infrastructure and operational concerns:
 
 # ⚖️ MASTER DESIGN PRINCIPLES DECISION MATRIX & CHEAT SHEET
 
-| Principle | Primary Problem Solved | Core Heuristic | Key Pattern / Refactoring |
-| :--- | :--- | :--- | :--- |
-| **SRP** | Multiple actors causing conflicting changes | One reason to change | Split classes by actor; Cohesive delegates |
-| **OCP** | Risk of regression bugs when adding features | Open for extension, closed for modification | Strategy Pattern, Spring Auto-Wiring Map |
-| **LSP** | Subclasses breaking caller expectations | Behavioral subtyping | Favor composition; Segregate contracts |
-| **ISP** | Monolithic interfaces forcing dummy methods | Role interfaces | Split fat interfaces into client-specific contracts |
-| **DIP** | Business logic tightly coupled to databases/frameworks | High-level modules depend on abstractions | Inversion of Control, Ports & Adapters |
-| **LoD** | Fragile deep navigation chains & NPEs | Talk only to immediate friends | Encapsulated delegation methods |
-| **TDA** | Anemic domain models & procedural code | Tell, don't ask | Move business logic into rich entities |
-| **Composition** | Fragile base class & rigid hierarchies | HAS-A over IS-A | Decorator Pattern, Delegation |
-| **CQS** | Unpredictable side-effects during reads | Queries don't mutate; Commands return void | Separate read and write pipelines |
+| Principle       | Primary Problem Solved                                 | Core Heuristic                              | Key Pattern / Refactoring                           |
+| :-------------- | :----------------------------------------------------- | :------------------------------------------ | :-------------------------------------------------- |
+| **SRP**         | Multiple actors causing conflicting changes            | One reason to change                        | Split classes by actor; Cohesive delegates          |
+| **OCP**         | Risk of regression bugs when adding features           | Open for extension, closed for modification | Strategy Pattern, Spring Auto-Wiring Map            |
+| **LSP**         | Subclasses breaking caller expectations                | Behavioral subtyping                        | Favor composition; Segregate contracts              |
+| **ISP**         | Monolithic interfaces forcing dummy methods            | Role interfaces                             | Split fat interfaces into client-specific contracts |
+| **DIP**         | Business logic tightly coupled to databases/frameworks | High-level modules depend on abstractions   | Inversion of Control, Ports & Adapters              |
+| **LoD**         | Fragile deep navigation chains & NPEs                  | Talk only to immediate friends              | Encapsulated delegation methods                     |
+| **TDA**         | Anemic domain models & procedural code                 | Tell, don't ask                             | Move business logic into rich entities              |
+| **Composition** | Fragile base class & rigid hierarchies                 | HAS-A over IS-A                             | Decorator Pattern, Delegation                       |
+| **CQS**         | Unpredictable side-effects during reads                | Queries don't mutate; Commands return void  | Separate read and write pipelines                   |
 
+| --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | --- |
 ---
-[🏠 Back to Home](../README.md) | [☕ JVM & GC](jvm_gc_profiling_master_guide.md) | [🧵 Java Concurrency](java_thread.md) | [🍃 Spring Master Guide](../spring-framework/spring_master_guide.md) | [📦 Maven Guide](maven_master_guide.md)
+| [🏠 Back to Home](../README.md) | [☕ JVM & GC](jvm_gc_profiling_master_guide.md) | [🧵 Java Concurrency](java_thread.md) | [🍃 Spring Master Guide](../spring-framework/spring_master_guide.md) | [📦 Maven Guide](maven_master_guide.md) |
+| --- | --- | --- | --- | --- |

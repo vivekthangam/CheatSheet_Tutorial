@@ -1,21 +1,22 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🧵 Multithreading & Concurrency](java_threads_concurrency.md) | [🔐 Cryptography & Security](java_cryptography_security_mastery.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🧵 Multithreading & Concurrency](java_threads_concurrency.md) | [🔐 Cryptography & Security](java_cryptography_security_mastery.md) |
+| ---------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------- |
 
 # Modern Java Networking & HTTP Client: Reactive HTTP/2, Sockets & Kernel TCP Masterclass
 
-> **Document Identity:** [`interview_prep/01_java_core/java_httpclient_networking.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_httpclient_networking.md)  
-> **Topic Domain:** Modern `java.net.http.HttpClient` (Java 11–25), Low-Level TCP/UDP Sockets & NIO Channels, HTTP/1.1 Keep-Alive vs HTTP/2 Binary Framing & Multiplexing, WebSocket Full-Duplex Channels, Reactive Streams Flow API (`BodyPublishers` & `BodyHandlers`), JVM DNS Caching & TTL Hijacking, TLS 1.3 / ALPN Handshakes, Connection Pool Starvation, and Linux Kernel TCP Buffer Tuning (`SO_RCVBUF`, `TCP_NODELAY`) (`J19`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS  
-> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & High-Throughput Network Engineer  
-> **Target Depth:** 50 Senior Technical Scenarios, 10 Production Network Outage Post-Mortems, Linux Epoll/TCP Packet Analysis, and High-Volume Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/java_httpclient_networking.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_httpclient_networking.md)
+> **Topic Domain:** Modern `java.net.http.HttpClient` (Java 11–25), Low-Level TCP/UDP Sockets & NIO Channels, HTTP/1.1 Keep-Alive vs HTTP/2 Binary Framing & Multiplexing, WebSocket Full-Duplex Channels, Reactive Streams Flow API (`BodyPublishers` & `BodyHandlers`), JVM DNS Caching & TTL Hijacking, TLS 1.3 / ALPN Handshakes, Connection Pool Starvation, and Linux Kernel TCP Buffer Tuning (`SO_RCVBUF`, `TCP_NODELAY`) (`J19`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS
+> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & High-Throughput Network Engineer
+> **Target Depth:** 50 Senior Technical Scenarios, 10 Production Network Outage Post-Mortems, Linux Epoll/TCP Packet Analysis, and High-Volume Runbooks
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into HTTP/2 binary framing layer multiplexing, reactive Flow.Subscriber backpressure mechanics, Linux kernel TCP socket send/receive buffer windows, and TLS 1.3 zero-RTT ALPN handshakes, here is the essential high-level context: what modern Java networking represents, why legacy HttpURLConnection crippled early distributed systems, and where HttpClient anchors microservice communication.*
+* Before diving into HTTP/2 binary framing layer multiplexing, reactive Flow.Subscriber backpressure mechanics, Linux kernel TCP socket send/receive buffer windows, and TLS 1.3 zero-RTT ALPN handshakes, here is the essential high-level context: what modern Java networking represents, why legacy HttpURLConnection crippled early distributed systems, and where HttpClient anchors microservice communication.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: **Modern Java Networking & `java.net.http.HttpClient`** (standardized in Java 11) is the built-in, non-blocking, asynchronous networking engine for the JVM. Replacing the 25-year-old blocking `HttpURLConnection`, modern `HttpClient` natively supports **HTTP/2 stream multiplexing**, **HTTP/1.1 persistent connection pooling**, **WebSocket duplex streaming**, and reactive **`Flow.Publisher` / `Flow.Subscriber`** backpressure, all backed by NIO SocketChannels and non-blocking OS selectors (Epoll/KQueue).
+* **Plain-English Definition**: **Modern Java Networking & `java.net.http.HttpClient`**(standardized in Java 11) is the built-in, non-blocking, asynchronous networking engine for the JVM. Replacing the 25-year-old blocking `HttpURLConnection`, modern `HttpClient` natively supports**HTTP/2 stream multiplexing**, **HTTP/1.1 persistent connection pooling**, **WebSocket duplex streaming**, and reactive **`Flow.Publisher` / `Flow.Subscriber`** backpressure, all backed by NIO SocketChannels and non-blocking OS selectors (Epoll/KQueue).
 * **Everyday Analogy**: Imagine highway toll plazas and intercity package shipping:
   - **Legacy `HttpURLConnection` (A Single One-Lane Toll Booth with Human Cashiers)**: Every single car (HTTP request) must stop, turn off its engine, hand physical cash to a toll collector, and wait for a printed receipt (**Blocking I/O**).
     - If a truck with a broken card reader gets stuck at the gate (**A slow backend server**), all 500 cars behind it are paralyzed (**Head-of-Line Blocking & Thread Pool Starvation**).
@@ -51,18 +52,18 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| HTTP Client Approach | Concurrency Model | Protocol Support | Dependency Footprint | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **`java.net.HttpURLConnection`** | Blocking OS Threads | HTTP/1.1 only (Legacy) | Built-in (Java 1.1+) | ❌ **Deprecated: Legacy code only** |
-| **`java.net.http.HttpClient`** | Async NIO / Virtual Threads | 🟢 HTTP/1.1, HTTP/2, WebSocket | Built-in (Java 11+) | Modern microservices, CLI tools, zero-dependency apps |
-| **Spring `RestClient` (Boot 3.2+)** | Virtual-Thread friendly wrapper | Delegates to JDK HttpClient | Spring Framework | Spring Boot enterprise services needing simple synchronous APIs |
-| **Netty / Spring `WebClient`** | Event Loop / Reactive Streams | HTTP/1.1, HTTP/2 | Heavy (Project Reactor) | Fully reactive streaming pipelines, high-throughput proxies |
+| HTTP Client Approach                | Concurrency Model               | Protocol Support               | Dependency Footprint    | Best Enterprise Fit                                             |
+| :---------------------------------- | :------------------------------ | :----------------------------- | :---------------------- | :-------------------------------------------------------------- |
+| **`java.net.HttpURLConnection`**    | Blocking OS Threads             | HTTP/1.1 only (Legacy)         | Built-in (Java 1.1+)    | ❌**Deprecated: Legacy code only**                               |
+| **`java.net.http.HttpClient`**      | Async NIO / Virtual Threads     | 🟢 HTTP/1.1, HTTP/2, WebSocket | Built-in (Java 11+)     | Modern microservices, CLI tools, zero-dependency apps           |
+| **Spring `RestClient` (Boot 3.2+)** | Virtual-Thread friendly wrapper | Delegates to JDK HttpClient    | Spring Framework        | Spring Boot enterprise services needing simple synchronous APIs |
+| **Netty / Spring `WebClient`**      | Event Loop / Reactive Streams   | HTTP/1.1, HTTP/2               | Heavy (Project Reactor) | Fully reactive streaming pipelines, high-throughput proxies     |
 
 ---
 
 ## 2. 🧭 Visual System Topology & The Networking Stack
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph AppLayer["Application Layer (Java Application)"]
         Req["HttpRequest.newBuilder()"] --> Client["HttpClient (Shared Singleton Pool)"]
@@ -108,13 +109,13 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: Imagine your company headquarters has an address (`192.168.1.50`). A **socket** is an actual desk telephone handset picked up by an employee. One end speaks (writes bytes), and the other end listens (reads bytes). The phone wire connects your desk to someone else's desk.
 * **🔍 How It Works in Java**: In Java, a `Socket` represents an established TCP connection between a client and a remote server. The operating system kernel assigns a file descriptor to the socket and manages the incoming and outgoing byte queues.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   // Connect to example.com on standard HTTP port 80
   try (Socket socket = new Socket("example.com", 80)) {
       OutputStream out = socket.getOutputStream();
       out.write("GET / HTTP/1.1\r\nHost: example.com\r\n\r\n".getBytes(StandardCharsets.UTF_8));
       out.flush();
-      
+
       InputStream in = socket.getInputStream();
       byte[] buffer = new byte[1024];
       int readBytes = in.read(buffer);
@@ -130,7 +131,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: When a letter arrives at "100 Main Street", the mail carrier doesn't know who gets it unless there is an apartment number like "Apt 80" or "Apt 443". The server machine is the building; each running program (web server, database, email server) lives in a specific numbered apartment.
 * **🔍 How It Works in Java**: A 16-bit integer ranging from `1` to `65535`. Ports below 1024 are "privileged" (standard system ports like 80 for HTTP, 443 for HTTPS, 22 for SSH). When a Java client connects outbound, the OS kernel assigns a temporary random **ephemeral port** (e.g., 54321) to receive return packets.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   // Server binds to listening port 8080
   ServerSocket serverSocket = new ServerSocket(8080);
   System.out.println("Listening on port: " + serverSocket.getLocalPort());
@@ -150,7 +151,7 @@ flowchart TD
   * **HTTP/2**: You place all 10 groceries on a wide conveyor belt simultaneously. Each item is tagged with an item number. The cashier scans whatever arrives first, and you reassemble them into your bags.
 * **🔍 How It Works in Java**: Java 11's `HttpClient` automatically defaults to HTTP/2. It opens a single persistent TCP connection and multiplexes dozens of concurrent HTTP requests into binary frames across parallel virtual streams, falling back to HTTP/1.1 if the server does not support ALPN negotiation.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   HttpClient client = HttpClient.newBuilder()
       .version(HttpClient.Version.HTTP_2) // Prefers HTTP/2 multiplexing
       .build();
@@ -171,7 +172,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: Two people are speaking on one radio channel. Speaker A says one sentence, Speaker B says one sentence, Speaker A says the next sentence. Because each sentence has a tag saying "From A" or "From B", the receiver sorts them into two completely separate dialogues without opening two physical radio channels.
 * **🔍 How It Works in Java**: In HTTP/2, a single TCP socket stream is split into multiple bidirectional **Streams**. Each stream has a unique integer ID. Requests and responses are broken down into small binary frames (`DATA`, `HEADERS`, `SETTINGS`). The client can send 10 requests at the same exact millisecond over one single TCP connection.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   // Single shared client firing 10 requests concurrently over 1 multiplexed TCP pipe
   HttpClient client = HttpClient.newHttpClient();
   List<CompletableFuture<String>> futures = IntStream.range(0, 10)
@@ -195,7 +196,7 @@ flowchart TD
   3. Operator A: "Roger that, I hear you too! Ready for message." (**ACK**)
 * **🔍 How It Works in Java**: Before `socket.connect()` or `client.send()` can send a single byte of HTTP data, the OS kernel sends a `SYN` packet, waits for `SYN-ACK`, and sends `ACK`. On high-latency networks (e.g. 100ms round-trip time), this handshake consumes 100–150ms before your Java code does any work.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   Socket socket = new Socket();
   // Connecting triggers the OS-level TCP 3-way handshake under the hood
   socket.connect(new InetSocketAddress("google.com", 80), 3000 /* timeout ms */);
@@ -209,10 +210,10 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: Your bank moves to a new building across town. But you wrote their old address on a sticky note with "NEVER THROW AWAY" stamped on it. You keep driving to the abandoned building, wondering why the doors are locked.
 * **🔍 How It Works in Java**: When Java resolves `api.example.com` to `93.184.216.34`, the JVM caches the IP address in its internal `InetAddressCachePolicy`. By default, older JVMs and security-manager enabled runtimes cache positive DNS lookups **FOREVER** (`ttl = -1`). If a cloud load balancer rotates its IP address, your Java application will continue blasting requests to the dead IP address until the JVM is restarted!
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   // Set DNS TTL to 30 seconds programmatically at startup
   java.security.Security.setProperty("networkaddress.cache.ttl", "30");
-  
+
   // Or pass JVM argument: -Dsun.net.inetaddr.ttl=30
   ```
 * **⚠️ The Beginner Trap**: Leaving default DNS caching in AWS/GCP/Kubernetes environments. When AWS Elastic Load Balancers (ALB) scale or shift AZs, instances suddenly throw `ConnectException: Connection refused` because the JVM clings to the retired IP.
@@ -224,7 +225,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: A delivery truck arrives with 10,000 bricks. You can tell the driver: "Dump them all on my driveway at once" (`BodyHandlers.ofByteArray()`), "Drop them into a file warehouse directly from the truck" (`BodyHandlers.ofFile()`), or "Hand them to me one-by-one so I don't get crushed" (`BodyHandlers.ofLines()` / Reactive Stream).
 * **🔍 How It Works in Java**: Java 11 `HttpClient` is built natively on the Java 9 `Flow` (Reactive Streams) API. A `BodyHandler<T>` examines the HTTP response status code and headers, and returns a `BodySubscriber<T>` that consumes the reactive stream of incoming `ByteBuffer` chunks without blocking threads.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   // Stream large file directly to disk without loading into heap memory
   HttpResponse<Path> response = client.send(
       HttpRequest.newBuilder(URI.create("https://example.com/large-archive.zip")).build(),
@@ -241,7 +242,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: A conveyor belt sends boxes to a packer. If the packer can only tape 2 boxes a minute, but the belt pushes 10 boxes a minute, the boxes fall off and crash. Backpressure is a sensor on the belt that pauses the motor until the packer signals they are ready for the next box.
 * **🔍 How It Works in Java**: In `Flow.Subscriber`, the consumer controls the flow rate by invoking `subscription.request(n)`. The HTTP client will not read more `ByteBuffer`s from the underlying socket channel until the subscriber asks for them. This prevents fast network downloads from overflowing slow disk writers.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   client.sendAsync(request, HttpResponse.BodyHandlers.fromSubscriber(
       new Flow.Subscriber<List<ByteBuffer>>() {
           private Flow.Subscription subscription;
@@ -276,7 +277,7 @@ flowchart TD
   4. You exchange a secret code word (**Pre-Master Secret / Session Keys**).
 * **🔍 How It Works in Java**: Managed by `javax.net.ssl.SSLEngine`. During the TLS 1.3 handshake, ALPN sends a TLS extension listing supported protocols (`h2`, `http/1.1`). The server selects `h2` if supported, enabling HTTP/2 binary framing immediately over the encrypted channel without an insecure cleartext upgrade round-trip.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   SSLContext sslContext = SSLContext.getInstance("TLSv1.3");
   sslContext.init(null, null, new SecureRandom());
 
@@ -298,7 +299,7 @@ flowchart TD
   * **HTTP Keep-Alive (`Connection: keep-alive`)**: Reuses the established TCP socket for subsequent HTTP requests/responses, saving 3-way handshake overhead.
   * **TCP Keep-Alive (`SO_KEEPALIVE`)**: OS-level heartbeat probe (typically default 2 hours in Linux) sent to detect severed cables, dead routers, or crashed remote hosts that didn't cleanly send a `FIN` packet.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   Socket socket = new Socket("example.com", 80);
   socket.setKeepAlive(true); // Enables OS-level TCP SO_KEEPALIVE
   ```
@@ -336,16 +337,16 @@ flowchart TD
 
 ### Architectural Comparison Matrix
 
-| Capability / Attribute | `HttpURLConnection` (Java 1.1) | Apache HttpClient 5.x | OkHttp 4.x | `java.net.http.HttpClient` (Java 11+) |
-| :--- | :--- | :--- | :--- | :--- |
-| **HTTP/2 Support** | ❌ No (HTTP/1.1 only) | ✅ Yes | ✅ Yes | ✅ **Yes (Default)** |
-| **Multiplexing** | ❌ No | ✅ Yes | ✅ Yes | ✅ **Yes** |
-| **Async Non-Blocking API** | ❌ Synchronous only | ✅ Full async NIO | ✅ Callbacks | ✅ **CompletableFuture & Flow** |
-| **WebSocket Support** | ❌ No | ❌ Separate module | ✅ Yes | ✅ **Native built-in** |
-| **External Dependencies** | Zero (JDK native) | Heavy (`httpcore`, `httpclient`) | Requires Kotlin stdlib | **Zero (JDK standard module)** |
-| **Reactive Streams Support** | ❌ None | Limited | Limited | ✅ **Native `java.util.concurrent.Flow`** |
-| **Thread Model** | 1 Thread blocks per socket | NIO event loop or pool | Thread pool dispatch | **NIO Selector thread + custom Executor** |
-| **Recommended Use Case** | Legacy code only | Complex legacy enterprise apps | Android & Kotlin apps | **Modern cloud-native Java 11–25+ services** |
+| Capability / Attribute       | `HttpURLConnection` (Java 1.1) | Apache HttpClient 5.x            | OkHttp 4.x             | `java.net.http.HttpClient` (Java 11+)        |
+| :--------------------------- | :----------------------------- | :------------------------------- | :--------------------- | :------------------------------------------- |
+| **HTTP/2 Support**           | ❌ No (HTTP/1.1 only)           | ✅ Yes                            | ✅ Yes                  | ✅**Yes (Default)**                           |
+| **Multiplexing**             | ❌ No                           | ✅ Yes                            | ✅ Yes                  | ✅**Yes**                                     |
+| **Async Non-Blocking API**   | ❌ Synchronous only             | ✅ Full async NIO                 | ✅ Callbacks            | ✅**CompletableFuture & Flow**                |
+| **WebSocket Support**        | ❌ No                           | ❌ Separate module                | ✅ Yes                  | ✅**Native built-in**                         |
+| **External Dependencies**| Zero (JDK native)              | Heavy (`httpcore`, `httpclient`) | Requires Kotlin stdlib |**Zero (JDK standard module)**               |
+| **Reactive Streams Support** | ❌ None                         | Limited                          | Limited                | ✅**Native `java.util.concurrent.Flow`**      |
+| **Thread Model**| 1 Thread blocks per socket     | NIO event loop or pool           | Thread pool dispatch   |**NIO Selector thread + custom Executor**    |
+| **Recommended Use Case**| Legacy code only               | Complex legacy enterprise apps   | Android & Kotlin apps  |**Modern cloud-native Java 11–25+ services** |
 
 ---
 
@@ -355,7 +356,7 @@ flowchart TD
 
 Before understanding high-level HTTP abstractions, every senior engineer must master how the OS kernel manages TCP connections.
 
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant Client as Client Application
@@ -376,7 +377,7 @@ sequenceDiagram
 ```
 
 #### Production ServerSocket Implementation with Worker Pool:
-```java
+```java`
 package com.vortex.networking.core;
 
 import java.io.*;
@@ -522,7 +523,7 @@ Below is an enterprise-grade, resilient HTTP/2 client wrapper demonstrating:
 * Custom DNS TTL safeguards
 * Request/response telemetry and correlation ID propagation
 
-```java
+```java`
 package com.vortex.networking.gateway;
 
 import java.io.IOException;
@@ -754,7 +755,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Every `HttpClient` instance spins up internal operating system resources: a dedicated NIO Selector background thread (`HttpClient-N-SelectorManager`) and an associated worker executor. When an application instantiates `HttpClient.newHttpClient()` inside a controller method or loop, each instance allocates a new Selector thread that remains alive awaiting network I/O. Under high traffic, this spawns thousands of uncollected Selector threads, triggering `java.lang.OutOfMemoryError: unable to create new native thread` and exhausting Linux process thread limits (`kernel.pid_max`).
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // ANTI-PATTERN: Spawns 10,000 selector threads!
   public void fetchBad(List<URI> uris) {
       for (URI uri : uris) {
@@ -776,7 +777,8 @@ Each scenario follows the strict 4-part architectural breakdown:
   }
   ```
 * **SRE Warning & Recovery**:
-  * Check `jstack <PID> | grep "SelectorManager" | wc -l`. If the count exceeds 5–10, you have an `HttpClient` lifecycle leak.
+| * Check `jstack <PID>` | grep "SelectorManager" | wc -l`. If the count exceeds 5–10, you have an `HttpClient` lifecycle leak.` |
+| ---------------------- | ---------------------- | ---------------------------------------------------------------------------- |
   * Enforce client creation as a singleton bean (`@Bean @Singleton`).
 
 ---
@@ -786,7 +788,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * **`connectTimeout`** (configured on `HttpClient.Builder.connectTimeout()`): Measures the time spent establishing the physical TCP connection (the 3-way handshake) and completing the TLS 1.3 cryptographic handshake. Once the connection is established and added to the pool, this timer stops.
   * **`requestTimeout`** (configured on `HttpRequest.Builder.timeout()`): Measures the entire end-to-end lifecycle of the request: sending request headers and body, waiting for server processing, and receiving the final response byte.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   HttpClient client = HttpClient.newBuilder()
       .connectTimeout(Duration.ofSeconds(2)) // Max 2 seconds to complete TCP + TLS handshake
       .build();
@@ -797,7 +799,7 @@ Each scenario follows the strict 4-part architectural breakdown:
       .build();
   ```
 * **SRE Warning & Recovery**:
-  * If a third-party server accepts the TCP connection immediately but takes 5 minutes to generate SQL results, a client with only `connectTimeout` configured will hang for 5 minutes! **Always specify `HttpRequest.timeout()`.** Default request timeout in Java `HttpClient` is **INFINITE**.
+  * If a third-party server accepts the TCP connection immediately but takes 5 minutes to generate SQL results, a client with only `connectTimeout` configured will hang for 5 minutes! **Always specify `HttpRequest.timeout()`.**Default request timeout in Java `HttpClient` is**INFINITE**.
 
 ---
 
@@ -806,7 +808,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Under HTTP/1.1, a single TCP connection can only handle one active request-response exchange at a time. To execute 50 concurrent API requests to the same origin, an HTTP/1.1 client must open 50 distinct TCP connections. If the connection pool is capped at 20, 30 requests block waiting for an idle connection.
   In HTTP/2, a single TCP connection supports up to hundreds of concurrent bidirectional **Streams** simultaneously over one socket. All 50 requests are assigned unique stream IDs and transmitted over the same physical connection concurrently without waiting in a connection pool queue.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   HttpClient client = HttpClient.newBuilder()
       .version(HttpClient.Version.HTTP_2)
       .build();
@@ -830,7 +832,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   The JVM's built-in `InetAddress` resolver caches DNS resolution results in memory. In standard Oracle/OpenJDK distributions, if a Security Manager is installed, the default time-to-live is **infinite (`-1`)**. Without a security manager, OpenJDK default is usually 30 seconds, but in containerized distributions or older JDKs, it may default to caching forever. When AWS ALB or Kubernetes changes the cluster IP address, the JVM continues sending TCP `SYN` packets to the decommissioned IP, resulting in continuous `ConnectException: Connection timed out`.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // Must be executed before any network resolution occurs
   static {
       java.security.Security.setProperty("networkaddress.cache.ttl", "10");
@@ -848,7 +850,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Using `HttpResponse.BodyHandlers.ofByteArray()` or `ofString()` buffers the entire incoming payload in heap memory before returning the response object. For a 10 GB file, this guarantees an immediate `OutOfMemoryError: Java heap space`.
   To stream safely, use `HttpResponse.BodyHandlers.ofFile(Path)` or `HttpResponse.BodyHandlers.ofInputStream()`. `ofFile()` pipes incoming `ByteBuffer`s directly to OS disk file descriptors via NIO channels, consuming less than 64 KB of heap memory regardless of file size.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public Path downloadMassiveArchive(URI downloadUri, Path destination) throws Exception {
       HttpClient client = HttpClient.newHttpClient();
       HttpRequest request = HttpRequest.newBuilder(downloadUri).GET().build();
@@ -875,7 +877,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Nagle's algorithm is an OS-level optimization designed in the 1980s to prevent network congestion from tiny packets. It buffers small outgoing byte packets until previous packet ACKs are received or a full Maximum Segment Size (MSS ~1460 bytes) is accumulated.
   In modern REST/gRPC microservices, combined with TCP Delayed ACK (where receivers delay acknowledging packets for up to 40ms to piggyback ACKs), Nagle's algorithm introduces an artificial **40ms latency penalty** on small JSON request/response payloads! Setting `TCP_NODELAY = true` disables Nagle's algorithm, instructing the kernel to transmit packets immediately.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // In low-level Socket:
   Socket socket = new Socket("api.internal", 8080);
   socket.setTcpNoDelay(true); // Disable Nagle's algorithm!
@@ -891,7 +893,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   In `java.net.http.HttpClient`, reactive body subscriber transformations execute on the client's configured `Executor`. If no custom executor is supplied, they execute on the default common ForkJoinPool or the internal Selector thread! If your mapping function blocks—such as parsing a 50MB JSON payload synchronously or executing a blocking database call—it starves the executor threads. If it blocks the internal Selector thread, all network I/O across the entire JVM freezes.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // RISKY: Blocking inside mapping on default executor
   HttpResponse<UserDto> response = client.send(
       request,
@@ -916,11 +918,11 @@ Each scenario follows the strict 4-part architectural breakdown:
   When a TCP connection closes, the side that initiates the active close enters the `TIME_WAIT` state for $2 \times \text{MSL}$ (Maximum Segment Life, typically 60 seconds in Linux). This ensures lingering duplicate packets on the internet expire before the IP:port tuple is reassigned.
   If a Java client constantly opens new connections and closes them actively, ephemeral ports (default range 32768–60999 = ~28,000 ports) quickly get trapped in `TIME_WAIT`. Once all ephemeral ports are occupied, attempts to create new connections fail with `java.net.BindException: Address already in use: connect`.
 * **Production Code / Verification**:
-  ```bash
+  ```bash`
   # Check count of sockets in TIME_WAIT on Linux host
   ss -tan state time-wait | wc -l
   ```
-  ```java
+  ```java`
   // FIX: Reuse persistent connections via shared HttpClient singleton
   // Enable Linux kernel reuse: sysctl -w net.ipv4.tcp_tw_reuse=1
   ```
@@ -935,7 +937,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   By default, `HttpClient.newBuilder().build()` sets redirect policy to `HttpClient.Redirect.NEVER`. Requests to redirected URLs return status 301/302 without automatically following the `Location` header.
   Configuring `HttpClient.Redirect.NORMAL` follows redirects automatically, with one critical security safeguard: **it never redirects from HTTPS to HTTP** (preventing downgrade attacks). `HttpClient.Redirect.ALWAYS` follows all redirects unconditionally, which is dangerous.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   HttpClient client = HttpClient.newBuilder()
       .followRedirects(HttpClient.Redirect.NORMAL) // Secure: follows redirects except HTTPS -> HTTP
       .build();
@@ -956,7 +958,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Java 11 includes a native `java.net.http.WebSocket` API built on non-blocking CompletableFuture mechanics. A WebSocket client upgrades an HTTP connection using `101 Switching Protocols` and provides a `WebSocket.Listener` callback interface for processing incoming text, binary, ping, and close frames asynchronously without consuming thread resources while idle.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   CompletableFuture<WebSocket> wsFuture = HttpClient.newHttpClient()
       .newWebSocketBuilder()
       .connectTimeout(Duration.ofSeconds(5))
@@ -992,7 +994,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Mutual TLS requires both client and server to authenticate each other via X.509 certificates. In Java, you load the client's private key and certificate into a `KeyStore`, initialize a `KeyManagerFactory`, load the trusted CA certificates into a trust `KeyStore`, initialize a `TrustManagerFactory`, and construct an `SSLContext` passed to `HttpClient.newBuilder().sslContext(...)`.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public HttpClient createMtlsClient(Path clientCertP12, char[] certPassword, Path truststoreJks, char[] tsPassword) throws Exception {
       // 1. Load Client KeyStore (Identity)
       KeyStore keyStore = KeyStore.getInstance("PKCS12");
@@ -1028,7 +1030,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Unlike Apache HttpClient or OkHttp, Java 11 `HttpClient` does **not** automatically decode GZIP responses out of the box because it does not assume automatic decompression of arbitrary binary streams. If you send `Accept-Encoding: gzip`, you must inspect `response.headers().firstValue("Content-Encoding")` and wrap the incoming body stream in a `GZIPInputStream`.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public String fetchGzipString(HttpClient client, URI uri) throws Exception {
       HttpRequest request = HttpRequest.newBuilder(uri)
           .header("Accept-Encoding", "gzip, deflate")
@@ -1059,7 +1061,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   2. **Accept Queue (Completed Connection Queue)**: Holds connections that have fully completed the 3-way handshake and are waiting for the Java application to call `serverSocket.accept()`.
   If the application is slow to call `accept()` and the accept queue overflows, the kernel drops incoming `SYN` packets or sends TCP RSTs.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // Set backlog to 1024 connections to absorb micro-bursts
   ServerSocket serverSocket = new ServerSocket();
   serverSocket.bind(new InetSocketAddress(8080), 1024);
@@ -1073,7 +1075,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   To stream an upload, use `HttpRequest.BodyPublishers.ofFile(Path)` or `HttpRequest.BodyPublishers.ofInputStream(Supplier<InputStream>)`. The client uses HTTP chunked transfer encoding (`Transfer-Encoding: chunked`) under HTTP/1.1 or sends sequential `DATA` frames under HTTP/2, streaming directly from the disk channel to the socket channel.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public HttpResponse<String> streamUpload(HttpClient client, URI targetUri, Path largeFile) throws Exception {
       HttpRequest request = HttpRequest.newBuilder(targetUri)
           .header("Content-Type", "application/octet-stream")
@@ -1092,7 +1094,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   `CompletableFuture.allOf(f1, f2, f3)` creates a composite future that completes only when **all** input futures complete (either successfully or exceptionally). If `f1` throws an exception at 100ms, `allOf` does *not* notify the caller immediately; it waits until `f2` and `f3` also finish (which might take 10 seconds!). Furthermore, `allOf.join()` only returns the exception of one failed future, masking other errors unless explicitly inspected.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // ROBUST PATTERN: Collect all results and exceptions explicitly
   List<CompletableFuture<HttpResponse<String>>> futures = requests.stream()
       .map(req -> client.sendAsync(req, HttpResponse.BodyHandlers.ofString()))
@@ -1123,7 +1125,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   2. It created complex race conditions with browser caches.
   Because major browsers (Chrome, Firefox) removed Server Push support, modern architectures use **103 Early Hints** (`Link: </app.css>; rel=preload`) over HTTP/2 and HTTP/3 instead.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // In Java 11+, Server Push is accessible via HttpResponse.PushPromiseHandler:
   HttpResponse.PushPromiseHandler<String> pushHandler = HttpResponse.PushPromiseHandler.of(
       req -> HttpResponse.BodyHandlers.ofString(),
@@ -1140,7 +1142,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Configure a `java.net.Authenticator` on `HttpClient.newBuilder().authenticator(...)`. When the server responds with `401 Unauthorized` and a `WWW-Authenticate` header, the client invokes the authenticator callback, acquires the credentials, and automatically retries the request with the `Authorization` header.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   HttpClient client = HttpClient.newBuilder()
       .authenticator(new Authenticator() {
           @Override
@@ -1162,7 +1164,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Pass a `ProxySelector` to `HttpClient.newBuilder().proxy(ProxySelector.of(new InetSocketAddress("proxy.corp.com", 8080)))`. The client routes all outbound requests through the specified proxy. For dynamic routing based on URI patterns, implement a custom `ProxySelector`.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   HttpClient client = HttpClient.newBuilder()
       .proxy(new ProxySelector() {
           @Override
@@ -1189,7 +1191,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Implement `HttpResponse.BodyHandler<T>` returning a `HttpResponse.BodySubscriber<T>`. Wrap `HttpResponse.BodySubscribers.ofByteArray()` using `BodySubscribers.mapping()` to deserialize the byte array into your target record type via Jackson or Gson.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public record UserProfile(long id, String username, String email) {}
 
   public class JsonBodyHandler<T> implements HttpResponse.BodyHandler<T> {
@@ -1232,7 +1234,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   In Java 11–20, developers had to choose between synchronous blocking `client.send()` (which blocks expensive OS carrier threads) or asynchronous `client.sendAsync()` (which introduces callback complexity and thread pool management).
   In Java 21+, passing a Virtual Thread executor (`Executors.newVirtualThreadPerTaskExecutor()`) to `HttpClient.newBuilder().executor(...)` allows you to write simple, synchronous `client.send()` code while the underlying Virtual Thread yields its carrier thread during network I/O waits, delivering massive throughput with simple blocking code.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   HttpClient client = HttpClient.newBuilder()
       .executor(Executors.newVirtualThreadPerTaskExecutor()) // Virtual thread executor
       .build();
@@ -1260,9 +1262,9 @@ Each scenario follows the strict 4-part architectural breakdown:
 ### Scenario 21: How do `SO_REUSEADDR` and `SO_REUSEPORT` differ in low-level socket programming?
 * **Architectural Answer**:
   * **`SO_REUSEADDR`**: Allows a socket to bind to a local port that is currently in the `TIME_WAIT` state from a recently closed connection. Without this flag, restarting a server immediately after shutdown throws `java.net.BindException: Address already in use`.
-  * **`SO_REUSEPORT`** (Linux 3.9+): Allows multiple independent sockets (processes or threads) to bind to the **exact same port simultaneously**. The Linux kernel automatically load-balances incoming connections across all listening sockets using a 4-tuple hash (`src_ip, src_port, dst_ip, dst_port`), eliminating thread contention on a single accept queue.
+  * **`SO_REUSEPORT`**(Linux 3.9+): Allows multiple independent sockets (processes or threads) to bind to the**exact same port simultaneously**. The Linux kernel automatically load-balances incoming connections across all listening sockets using a 4-tuple hash (`src_ip, src_port, dst_ip, dst_port`), eliminating thread contention on a single accept queue.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   ServerSocket serverSocket = new ServerSocket();
   // SO_REUSEADDR is standard in Java
   serverSocket.setReuseAddress(true);
@@ -1283,7 +1285,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   When a server generates dynamic content on the fly (e.g. streaming database rows or rendering dynamic HTML), it cannot know the total payload size upfront to populate `Content-Length`.
   Under HTTP/1.1, the server sends `Transfer-Encoding: chunked`. The body is sent in a series of chunks, where each chunk begins with its byte length in hexadecimal, followed by `\r\n`, the raw chunk bytes, and `\r\n`. A zero-length chunk (`0\r\n\r\n`) signals end-of-stream.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // In Java 11 HttpClient, chunked decoding is completely transparent:
   HttpRequest request = HttpRequest.newBuilder(URI.create("https://stream.api.internal/live-feed"))
       .GET()
@@ -1303,7 +1305,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   When an upstream service applies rate-limiting, it returns status `429 Too Many Requests` along with a `Retry-After` header. The header value can either be an integer number of seconds (e.g. `120`) or an HTTP-date formatted string (e.g. `Fri, 31 Dec 2026 23:59:59 GMT`). A production HTTP client must parse this header and suspend outbound requests to that origin until the delay expires.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public Duration parseRetryAfter(HttpResponse<?> response, Duration defaultBackoff) {
       if (response.statusCode() != 429) return Duration.ZERO;
 
@@ -1338,7 +1340,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * For **HTTP/1.1**: Persistent connections are kept in a keep-alive pool. By default, idle connections are retained for **1200 seconds (20 minutes)** unless closed by the server (`Connection: close` or `Keep-Alive: timeout=N`).
   * For **HTTP/2**: A single TCP connection is maintained per destination authority (`host:port`). All concurrent requests multiplex over this single connection. If the connection encounters an error or reaches max concurrent stream limits, a new connection is established.
 * **Production Code / Verification**:
-  ```bash
+  ```bash`
   # You can tune internal keep-alive pool limits via JVM system properties:
   -Djdk.httpclient.keepalive.timeout=30 # Idle timeout in seconds (default: 1200)
   -Djdk.httpclient.connectionPoolSize=0 # 0 means unbounded pool
@@ -1352,7 +1354,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Server-Sent Events (`text/event-stream`) maintain an indefinite HTTP connection where the server pushes UTF-8 events formatted as `data: {...}\n\n`. Java 11's `HttpResponse.BodyHandlers.fromSubscriber()` allows you to attach a custom `Flow.Subscriber` that receives `List<ByteBuffer>` chunks reactively, parses lines, and dispatches events without holding open a blocking reader thread.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public void subscribeToSse(HttpClient client, URI sseUri, Consumer<String> eventConsumer) {
       HttpRequest request = HttpRequest.newBuilder(sseUri)
           .header("Accept", "text/event-stream")
@@ -1384,7 +1386,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * `CookiePolicy.ACCEPT_ALL`: Accepts all incoming cookies.
   * `CookiePolicy.ACCEPT_ORIGINAL_SERVER`: Rejects third-party tracking cookies.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   CookieManager cookieManager = new CookieManager(null, CookiePolicy.ACCEPT_ORIGINAL_SERVER);
 
   HttpClient client = HttpClient.newBuilder()
@@ -1404,7 +1406,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   When a client establishes an outbound TCP connection, the OS kernel assigns a temporary source port from the local range (`cat /proc/sys/net/ipv4/ip_local_port_range`). Linux default is typically `32768 - 60999` (~28,231 ports). If an application creates >500 short-lived connections per second that enter `TIME_WAIT` (60 seconds), all 28,000 ports are exhausted within 1 minute.
 * **Production Code / Verification**:
-  ```bash
+  ```bash`
   # Check current ephemeral port range
   cat /proc/sys/net/ipv4/ip_local_port_range
   # Expand ephemeral port range to maximum allowable (1024 - 65535)
@@ -1422,10 +1424,10 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   SSL/TLS handshake errors (`SSLHandshakeException: Received fatal alert: handshake_failure`, `certificate_unknown`) occur at the cryptographic layer before HTTP headers are sent. The only definitive way to debug cipher mismatches, SNI negotiation, or missing CA certificates is enabling HotSpot's internal TLS logger.
 * **Production Code / Verification**:
-  ```bash
+  ```bash`
   # Pass JVM flag for detailed TLS handshake tracing
   java -Djavax.net.debug=ssl:handshake:verbose -jar myapp.jar
-  
+
   # Or focus strictly on certificate path validation
   java -Djavax.net.debug=ssl:trustmanager -jar myapp.jar
   ```
@@ -1443,7 +1445,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   TCP uses flow control to ensure a fast sender does not overwhelm a slow receiver. The receiver advertises its **TCP Receive Window (rwnd)** in packet headers, which corresponds to the remaining bytes in its kernel `SO_RCVBUF`.
   In legacy TCP, the window size was capped at 64 KB (16-bit integer). Modern kernels support **TCP Window Scaling (RFC 1323)**, allowing window sizes up to 1 GB. If Java explicitly calls `socket.setReceiveBufferSize(size)` *after* the socket is connected, it can disable window scaling negotiation!
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // CORRECT: Set buffer size BEFORE binding or connecting!
   Socket socket = new Socket();
   socket.setReceiveBufferSize(256 * 1024); // 256 KB
@@ -1465,7 +1467,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   With **Zero-Copy `FileChannel.transferTo()`** (Linux `sendfile()` syscall):
   The kernel transfers bytes directly from the page cache to the NIC ring buffer via DMA. **Zero bytes enter user space, and zero CPU cycles are spent copying memory.**
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public void sendFileZeroCopy(FileChannel fileChannel, SocketChannel socketChannel) throws IOException {
       long position = 0;
       long totalBytes = fileChannel.size();
@@ -1487,7 +1489,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   TLS 1.3 reduces standard handshake latency from 2 round-trips to **1 round-trip (1-RTT)**. For repeat visits, TLS 1.3 supports **0-RTT (Early Data)**: the client encrypts the initial application request using a pre-shared key (PSK) derived from the previous session, sending data on the very first packet!
   Java 11+ supports TLS 1.3 session tickets. However, 0-RTT data is susceptible to **Replay Attacks** (where an eavesdropper captures and replays the initial encrypted packet).
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // In Java, session resumption is handled automatically by SSLSessionContext:
   SSLContext sslContext = SSLContext.getInstance("TLSv1.3");
   sslContext.init(null, null, null);
@@ -1505,7 +1507,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * **`HttpConnectTimeoutException`**: The TCP 3-way handshake or TLS negotiation timed out. Cause: Network partition, firewall dropping packets silently (black hole), DNS resolving to an incorrect IP, or remote host dead.
   * **`HttpTimeoutException`**: The connection succeeded, but the remote server failed to send the response headers/body within the duration configured in `HttpRequest.Builder.timeout()`. Cause: Remote server database deadlock, heavy thread pool queue backlog, or application hang.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   client.sendAsync(request, HttpResponse.BodyHandlers.ofString())
       .exceptionally(ex -> {
           Throwable cause = ex.getCause();
@@ -1529,7 +1531,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Standard SSL trusts any certificate signed by any CA in the JVM's `cacerts` truststore (hundreds of public authorities). If a single foreign CA is compromised, attackers can forge valid certificates for your domain.
   **Certificate Pinning** explicitly verifies that the remote server's certificate matches a predetermined public key hash (SHA-256 SPKI fingerprint).
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public class PinningTrustManager extends X509ExtendedTrustManager {
       private final String expectedPin = "7HIpactkIAq2Y49orFOOQKurWxmmSFZhBCoQYcRhJ3Y=";
 
@@ -1566,7 +1568,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   The `java.net.URL.equals()` and `URL.hashCode()` methods perform a **blocking DNS lookup** to compare the resolved IP addresses of both URLs!
   If you place `URL` objects as keys inside a `HashMap` or `HashSet`, every single `map.get()` or `map.put()` makes a synchronous network round-trip to the DNS server. If DNS is slow, thread pools freeze. If DNS returns different IP addresses for round-robin hosts, `url1.equals(url2)` can return `false` on one invocation and `true` on the next, corrupting the map!
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // LETHAL ANTI-PATTERN:
   Map<URL, String> urlMap = new HashMap<>(); // Blocking DNS on every get() and put()!
 
@@ -1583,7 +1585,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   In Java 11 `HttpClient`, a single background daemon thread named `HttpClient-N-SelectorManager` runs a non-blocking `Selector.select()` loop managing all active NIO socket channels.
   If your application dispatches thousands of concurrent requests across hundreds of distinct hosts, that single selector thread can become CPU saturated parsing frame headers. While Java does not allow configuring multiple selector threads per client, you can create a small **Client Pool** (e.g. 4 shared `HttpClient` instances) partitioned across worker threads to distribute selector load across multiple CPU cores.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public class PartitionedHttpClientPool {
       private final HttpClient[] clients;
       private final AtomicInteger roundRobin = new AtomicInteger();
@@ -1613,7 +1615,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Unit tests executing against `localhost` cannot detect race conditions, timeout bugs, or reconnection logic because latency is ~0ms and packet loss is 0%.
   In production integration testing, use **Toxiproxy** (or Testcontainers with Toxiproxy) to insert network proxies between your Java client and mock servers, injecting artificial latency, jitter, bandwidth limits, and packet drops.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // Using Toxiproxy Client in integration tests:
   ToxiproxyClient toxiproxy = new ToxiproxyClient("localhost", 8474);
   Proxy proxy = toxiproxy.createProxy("downstream-api", "localhost:8666", "localhost:8080");
@@ -1630,10 +1632,10 @@ Each scenario follows the strict 4-part architectural breakdown:
 
 ### Scenario 37: How does HTTP/2 Flow Control (`WINDOW_UPDATE`) work, and what causes stream stalling?
 * **Architectural Answer**:
-  HTTP/2 implements credit-based flow control at two levels: **Connection level** and **Stream level**.
+  HTTP/2 implements credit-based flow control at two levels: **Connection level**and**Stream level**.
   Both endpoints maintain a window of credit (default: 65,535 bytes). Each `DATA` frame consumed reduces the available credit. When the receiver consumes bytes, it sends a `WINDOW_UPDATE` frame granting more credit. If the receiver application stops reading from the socket (e.g. unconsumed `InputStream`), the window hits zero, and the sender is forbidden from transmitting further data, pausing the stream completely.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // If an application opens an InputStream body and never reads from it:
   HttpResponse<InputStream> res = client.send(req, HttpResponse.BodyHandlers.ofInputStream());
   // InputStream is never read or closed!
@@ -1651,7 +1653,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   When uploading a massive payload (e.g., 500 MB video), you don't want to transmit 500 MB only to receive `401 Unauthorized` or `413 Payload Too Large` from the server.
   Sending the header `Expect: 100-continue` instructs the client to send *only* the request headers first. The client waits for the server to evaluate permissions. If acceptable, the server responds with `100 Continue`, and the client begins uploading the body. If rejected, the server returns 401/413 immediately, saving 500 MB of wasted network bandwidth.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   HttpRequest request = HttpRequest.newBuilder(URI.create("https://upload.internal/media"))
       .header("Expect", "100-continue")
       .POST(HttpRequest.BodyPublishers.ofFile(largePath))
@@ -1670,7 +1672,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * **TCP FIN (Graceful Close)**: The remote peer cleanly closed its socket (`socket.close()`). The OS completes the 4-way FIN/ACK teardown. When Java reads from the `InputStream`, `read()` returns `-1` (EOF).
   * **TCP RST (Abrupt Termination)**: The remote peer crashed, the OS killed the process, or a stateful firewall timed out the connection. The remote kernel sends a `RST` flag. When Java attempts to read or write, the OS rejects it, and Java throws `java.net.SocketException: Connection reset` or `Connection reset by peer`.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   try (Socket socket = new Socket("service.internal", 8080)) {
       InputStream in = socket.getInputStream();
       int byteRead = in.read();
@@ -1693,7 +1695,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Traditional `ServerSocket` allocates 1 OS thread per connected client. At 10,000 concurrent clients, this requires 10,000 OS threads (~10 GB RAM stack memory), overwhelming thread schedulers.
   Java NIO uses an `AsynchronousServerSocketChannel` or a `Selector` multiplexing thousands of `SocketChannel`s on a single thread using Linux `epoll` or macOS `kqueue`.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public class NioEchoServer {
       public static void main(String[] args) throws Exception {
           Selector selector = Selector.open();
@@ -1741,7 +1743,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Unix Domain Sockets (`StandardProtocolFamily.UNIX`) allow processes running on the same host (e.g., a Java application talking to a local Docker daemon, Envoy sidecar, or Redis instance) to communicate via the Linux kernel filesystem without traversing the network stack. This eliminates IP routing, port allocation, TCP checksum calculation, and 3-way handshakes, cutting local IPC latency by up to 50%.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // Connect to local Docker daemon over Unix Domain Socket in Java 16+:
   Path socketPath = Path.of("/var/run/docker.sock");
   UnixDomainSocketAddress address = UnixDomainSocketAddress.of(socketPath);
@@ -1767,7 +1769,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Prior to Java 21, `HttpClient` did not implement `AutoCloseable` or provide an explicit `close()` or `shutdown()` method; applications had to rely on the garbage collector and finalizers to clean up internal selector threads and connection pools.
   In **Java 21+**, `HttpClient` implements `AutoCloseable`. Calling `close()`, `shutdown()`, or `shutdownNow()` closes idle connections, terminates the internal SelectorManager thread, and shuts down any default executor.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // In Java 21+: Clean try-with-resources lifecycle management
   try (HttpClient client = HttpClient.newHttpClient()) {
       HttpResponse<String> res = client.send(
@@ -1786,7 +1788,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   HTTP/2 allows clients to assign a priority to each stream (a dependency tree and a weight between 1 and 256). For example, a web client can request that an HTML document and critical CSS bundle receive 80% of the TCP connection bandwidth, while an analytics tracking beacon receives 5% of bandwidth. The server schedules frame interleaving accordingly.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // Java 11 HttpClient handles stream dependencies internally based on request ordering,
   // negotiating SETTINGS frames during connection initialization.
   ```
@@ -1802,7 +1804,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   1. Enabling OS-level `SO_KEEPALIVE` (detects dead peers after probe timeouts).
   2. Application-level heartbeat/ping messages (e.g. WebSocket PING frames every 30 seconds).
 * **Production Code / Verification**:
-  ```java
+  ```java`
   Socket socket = new Socket("backend.internal", 9000);
   socket.setKeepAlive(true); // Enable TCP keepalive probes
   socket.setSoTimeout(15000); // Fail-fast: throw SocketTimeoutException if no read for 15s
@@ -1817,7 +1819,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Allocating temporary `ByteBuffer.allocate(64 * 1024)` buffers on every incoming network packet creates millions of short-lived objects in Eden space, triggering continuous Young GCs. If direct buffers are allocated (`allocateDirect`), it risks exhausting Direct Memory.
   High-performance network engines (like Netty or custom NIO gateways) implement a **Pooled Buffer Allocator** that reuses fixed-size direct memory slabs via object pooling.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public class SimpleByteBufferPool {
       private final Queue<ByteBuffer> pool = new ConcurrentLinkedQueue<>();
       private final int bufferSize;
@@ -1849,7 +1851,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Uploading forms with mixed text fields and binary file attachments requires generating a multipart payload (`multipart/form-data; boundary=---BoundaryXYZ`). Each part is separated by boundaries, followed by `Content-Disposition` and `Content-Type` headers, and terminated with trailing hyphens (`--boundary--`).
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public class MultipartBodyPublisher {
       public static HttpRequest.BodyPublisher ofMultipart(String boundary, Map<String, Object> data) throws IOException {
           var byteArrays = new ArrayList<byte[]>();
@@ -1882,7 +1884,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   HSTS (`Strict-Transport-Security: max-age=31536000; includeSubDomains`) is an HTTP header returned by servers instructing clients to **never communicate over plain HTTP** for a specified duration, automatically upgrading all requests to HTTPS before hitting the network wire.
   Unlike web browsers, standard Java `HttpClient` does **not** maintain an internal persistent HSTS preload database out of the box. Applications must enforce HTTPS directly in their configuration or implement a custom URI interceptor.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public URI enforceHttps(URI originalUri) {
       if ("http".equalsIgnoreCase(originalUri.getScheme())) {
           try {
@@ -1906,7 +1908,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   When a domain name resolves to multiple IP addresses (e.g. `api.example.com -> [10.0.0.1, 10.0.0.2, 10.0.0.3]`), `HttpClient` attempts to connect to the first resolved IP address.
   If the connection fails with a timeout or connection refused, `HttpClient` automatically falls back to attempting subsequent IP addresses in the resolved list before finally throwing a `ConnectException`.
 * **Production Code / Verification**:
-  ```bash
+  ```bash`
   # Verify multiple IPs returned by DNS lookup
   dig +short api.example.com
   # 192.0.2.1
@@ -1924,7 +1926,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Each callback returns a `CompletionStage<?>`. The WebSocket engine will **not** deliver any subsequent messages to the listener until the returned `CompletionStage` completes!
   If your application processes messages asynchronously, returning the processing future ensures the WebSocket pauses reading from the OS socket buffer until processing completes.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Override
   public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
       // Return asynchronous processing stage to apply backpressure
@@ -2038,8 +2040,9 @@ Each scenario follows the strict 4-part architectural breakdown:
 ### Incident 7: The Lingering CLOSE_WAIT Socket Leak
 * **Outage**: Production microservice ran out of file descriptors (`IOException: Too many open files`) after 3 days of uptime.
 * **Symptoms**:
-  * `lsof -p <PID> | grep sock | wc -l` reported 65,000 open sockets.
-  * `netstat -anp | grep CLOSE_WAIT` showed thousands of sockets waiting for the local application to close them.
+| * `lsof -p <PID>` | grep sock                                                                                      | wc -l` reported 65,000 open sockets.` |
+| ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------- |
+| * `netstat -anp`  | grep CLOSE_WAIT` showed thousands of sockets waiting for the local application to close them.` | -                                     |
 * **Root Cause**: Code used `HttpResponse.BodyHandlers.ofInputStream()` to stream responses, but failed to wrap the returned `InputStream` in a `try-with-resources` block when HTTP status codes were non-200. The remote server sent a `FIN`, but Java never called `close()` on the stream.
 * **Immediate Fix**: Pod restart.
 * **Permanent Prevention**: Refactored to `try (InputStream in = response.body()) { ... }` ensuring streams are always closed deterministically.
@@ -2078,16 +2081,16 @@ Each scenario follows the strict 4-part architectural breakdown:
 
 ## Track 6: 8 Fatal Junior Anti-Patterns
 
-| Anti-Pattern | Bad Code | Why It Fails in Production | Clean Senior Solution |
-| :--- | :--- | :--- | :--- |
-| **1. Request-Scoped Client Creation** | `HttpClient client = HttpClient.newHttpClient();` inside method | Spawns a new NIO SelectorManager thread per call, causing thread exhaustion and OOM. | Share a single static/Spring singleton `HttpClient` across the entire application. |
-| **2. Infinite Request Timeout** | `HttpRequest.newBuilder(uri).GET().build();` | `HttpRequest` default timeout is infinite! If remote server hangs, your thread blocks forever. | Always set explicit `.timeout(Duration.ofSeconds(10))` on every request. |
-| **3. Downloading Big Files to Heap** | `client.send(req, BodyHandlers.ofString());` | Buffering 1 GB+ files in memory spikes Eden allocation and triggers heap OOM. | Use `BodyHandlers.ofFile(path)` or `BodyHandlers.ofInputStream()`. |
-| **4. Blocking Inside Async Callbacks** | `future.thenApply(res -> db.save(res.body()));` | Executes blocking database I/O on the client's internal executor, starving network I/O. | Offload blocking logic to dedicated worker pools via `thenApplyAsync(fn, workerPool)`. |
-| **5. Trust-All SSL Bypass** | `TrustManager tm = new X509TrustManager() { ... };` (empty methods) | Completely disables certificate validation, leaving production vulnerable to trivial MITM attacks. | Use properly signed certificates or custom truststores with pinned root CAs. |
-| **6. Unclosed Response InputStream** | `InputStream in = client.send(..., ofInputStream()).body();` without close | Leaves the underlying TCP connection open in `CLOSE_WAIT`, exhausting OS file descriptors. | Always wrap in `try (InputStream in = response.body()) { ... }`. |
-| **7. Using `URL.equals()`** | `urlMap.put(new URL("https://..."), val);` | `URL.equals()` performs a blocking synchronous DNS lookup on every call! | Always use `java.net.URI` or `java.lang.String` for map keys and comparisons. |
-| **8. Disabling Connection Keep-Alive** | `req.header("Connection", "close")` | Forces a fresh TCP 3-way handshake and TLS negotiation on every request, wasting latency and ports. | Reuse connections via persistent HTTP/1.1 keep-alive or HTTP/2 multiplexing. |
+| Anti-Pattern                           | Bad Code                                                                   | Why It Fails in Production                                                                          | Clean Senior Solution                                                                  |
+| :------------------------------------- | :------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
+| **1. Request-Scoped Client Creation**  | `HttpClient client = HttpClient.newHttpClient();` inside method            | Spawns a new NIO SelectorManager thread per call, causing thread exhaustion and OOM.                | Share a single static/Spring singleton `HttpClient` across the entire application.     |
+| **2. Infinite Request Timeout**        | `HttpRequest.newBuilder(uri).GET().build();`                               | `HttpRequest` default timeout is infinite! If remote server hangs, your thread blocks forever.      | Always set explicit `.timeout(Duration.ofSeconds(10))` on every request.               |
+| **3. Downloading Big Files to Heap**   | `client.send(req, BodyHandlers.ofString());`                               | Buffering 1 GB+ files in memory spikes Eden allocation and triggers heap OOM.                       | Use `BodyHandlers.ofFile(path)` or `BodyHandlers.ofInputStream()`.                     |
+| **4. Blocking Inside Async Callbacks** | `future.thenApply(res -> db.save(res.body()));`                            | Executes blocking database I/O on the client's internal executor, starving network I/O.             | Offload blocking logic to dedicated worker pools via `thenApplyAsync(fn, workerPool)`. |
+| **5. Trust-All SSL Bypass**            | `TrustManager tm = new X509TrustManager() { ... };` (empty methods)        | Completely disables certificate validation, leaving production vulnerable to trivial MITM attacks.  | Use properly signed certificates or custom truststores with pinned root CAs.           |
+| **6. Unclosed Response InputStream**   | `InputStream in = client.send(..., ofInputStream()).body();` without close | Leaves the underlying TCP connection open in `CLOSE_WAIT`, exhausting OS file descriptors.          | Always wrap in `try (InputStream in = response.body()) { ... }`.                       |
+| **7. Using `URL.equals()`**            | `urlMap.put(new URL("https://..."), val);`                                 | `URL.equals()` performs a blocking synchronous DNS lookup on every call!                            | Always use `java.net.URI` or `java.lang.String` for map keys and comparisons.          |
+| **8. Disabling Connection Keep-Alive** | `req.header("Connection", "close")`                                        | Forces a fresh TCP 3-way handshake and TLS negotiation on every request, wasting latency and ports. | Reuse connections via persistent HTTP/1.1 keep-alive or HTTP/2 multiplexing.           |
 
 ---
 
@@ -2095,14 +2098,14 @@ Each scenario follows the strict 4-part architectural breakdown:
 
 ### Network Architecture Matrix
 
-| Feature / Metric | Low-Level Raw TCP Socket | Java `HttpURLConnection` | `java.net.http.HttpClient` | Netty 4.x |
-| :--- | :--- | :--- | :--- | :--- |
-| **Protocol Level** | Layer 4 (Transport) | Layer 7 (HTTP/1.1) | Layer 7 (HTTP/1.1, HTTP/2, WS) | Any (TCP, UDP, HTTP/1-3) |
-| **Multiplexing** | ❌ None | ❌ None | ✅ Built-in HTTP/2 | ✅ Full custom control |
-| **Programming Model**| Blocking Stream I/O | Blocking Stream I/O | Reactive Streams & Async | Event-Driven Reactive Pipeline|
-| **Memory Allocation**| Manual byte arrays | Standard JVM heap | Standard JVM heap / Buffers | Pooled off-heap jemalloc slabs |
-| **Virtual Threads** | ✅ Compatible | ✅ Compatible | ✅ Excellent with custom exec | ⚠️ Requires Netty Loom adapter |
-| **Zero-Copy Support**| ✅ `transferTo()` | ❌ No | ❌ Limited | ✅ Full ByteBuf zero-copy slice|
+| Feature / Metric      | Low-Level Raw TCP Socket | Java `HttpURLConnection` | `java.net.http.HttpClient`     | Netty 4.x                      |
+| :-------------------- | :----------------------- | :----------------------- | :----------------------------- | :----------------------------- |
+| **Protocol Level**    | Layer 4 (Transport)      | Layer 7 (HTTP/1.1)       | Layer 7 (HTTP/1.1, HTTP/2, WS) | Any (TCP, UDP, HTTP/1-3)       |
+| **Multiplexing**      | ❌ None                   | ❌ None                   | ✅ Built-in HTTP/2              | ✅ Full custom control          |
+| **Programming Model** | Blocking Stream I/O      | Blocking Stream I/O      | Reactive Streams & Async       | Event-Driven Reactive Pipeline |
+| **Memory Allocation** | Manual byte arrays       | Standard JVM heap        | Standard JVM heap / Buffers    | Pooled off-heap jemalloc slabs |
+| **Virtual Threads**   | ✅ Compatible             | ✅ Compatible             | ✅ Excellent with custom exec   | ⚠️ Requires Netty Loom adapter |
+| **Zero-Copy Support** | ✅ `transferTo()`         | ❌ No                     | ❌ Limited                      | ✅ Full ByteBuf zero-copy slice |
 
 ---
 
@@ -2129,10 +2132,10 @@ Each scenario follows the strict 4-part architectural breakdown:
 20. **Inspect SSL Handshakes with `-Djavax.net.debug`**: The only reliable diagnostic for cipher, SNI, and cert chain failures.
 
 ---
-
+### ❓ Question 1: What is the physical difference between HTTP/1.1 Pipelining and HTTP/2 Multiplexing?
 ## Track 8: 10-Question Self-Assessment Checklist with Staff-Level Model Answers
 
-#### ❓ Question 1: What is the physical difference between HTTP/1.1 Pipelining and HTTP/2 Multiplexing?
+### ❓ Question 1: What is the physical difference between HTTP/1.1 Pipelining and HTTP/2 Multiplexing?
 * **Staff-Level Answer**:
   * **HTTP/1.1 Pipelining**: Allowed a client to send multiple requests over a single TCP connection without waiting for individual responses, but the server was strictly required to return responses in the **exact same sequential order** that requests were received. If the first request was a slow database query, all subsequent responses were blocked (**Head-of-Line Blocking**). Most browsers disabled pipelining due to buggy proxy caching.
   * **HTTP/2 Multiplexing**: Breaks requests and responses into independent, tagged binary frames (`HEADERS`, `DATA`). Frames from multiple requests and responses are interleaved simultaneously over a single TCP connection in any arbitrary order and reassembled by stream IDs. A slow response does not block other responses.
@@ -2147,7 +2150,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 
 #### ❓ Question 3: How does the Linux kernel handle the TCP SYN backlog and Accept queue?
 * **Staff-Level Answer**:
-  When a client sends a `SYN`, the kernel places the embryonic connection into the **SYN queue** (`tcp_max_syn_backlog`) and returns `SYN-ACK`. Once the client replies with `ACK`, the connection transitions to `ESTABLISHED` and is moved to the **Accept queue** (`somaxconn`). It sits there until the Java application calls `serverSocket.accept()`. If the Java application is slow or frozen in a GC pause and the accept queue fills up, incoming connections are dropped or rejected with connection reset.
+  When a client sends a `SYN`, the kernel places the embryonic connection into the **SYN queue**(`tcp_max_syn_backlog`) and returns `SYN-ACK`. Once the client replies with `ACK`, the connection transitions to `ESTABLISHED` and is moved to the**Accept queue** (`somaxconn`). It sits there until the Java application calls `serverSocket.accept()`. If the Java application is slow or frozen in a GC pause and the accept queue fills up, incoming connections are dropped or rejected with connection reset.
 
 ---
 
@@ -2171,8 +2174,9 @@ Each scenario follows the strict 4-part architectural breakdown:
 
 #### ❓ Question 7: How do you identify whether an HTTP client leak is a connection leak or a thread leak?
 * **Staff-Level Answer**:
-  * **Thread Leak**: Run `jstack <PID> | grep "HttpClient-.*-SelectorManager" | wc -l`. If the count grows continuously, the code is instantiating new `HttpClient` instances without reusing them.
-  * **Connection / File Descriptor Leak**: Run `netstat -anp | grep <PID> | grep -E "(CLOSE_WAIT|ESTABLISHED)" | wc -l` or inspect `lsof -p <PID>`. If sockets accumulate in `CLOSE_WAIT` while selector threads remain constant, response bodies (`InputStream`) are being left unclosed.
+| * **Thread Leak**: Run `jstack <PID>`                       | grep "HttpClient-.*-SelectorManager" | wc -l`. If the count grows continuously, the code is instantiating new `HttpClient` instances without reusing them.` | -             | -                                                                                                                                                                            |
+| ----------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| * **Connection / File Descriptor Leak**: Run `netstat -anp` | grep `<PID>`                         | grep -E "(CLOSE_WAIT                                                                                                 | ESTABLISHED)" | wc -l` or inspect `lsof -p `<PID>``. If sockets accumulate in `CLOSE_WAIT` while selector threads remain constant, response bodies (`InputStream`) are being left unclosed.` |
 
 ---
 
@@ -2199,7 +2203,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 
 ### Essential Production Diagnostic Commands
 
-```bash
+```bash`
 # 1. Summary of all network sockets on the host
 ss -s
 
@@ -2223,7 +2227,7 @@ sudo tcpdump -i any -w /tmp/http_traffic.pcap port 8080 or port 443
 
 Add the following kernel parameters to container hosts running high-throughput Java networking services:
 
-```ini
+```ini`
 # Expand ephemeral port range to allow up to 64,000 outbound connections
 net.ipv4.ip_local_port_range = 1024 65535
 
@@ -2253,7 +2257,7 @@ net.ipv4.tcp_slow_start_after_idle = 0
 ```
 
 Apply immediately without rebooting:
-```bash
+```bash`
 sudo sysctl -p
 ```
 

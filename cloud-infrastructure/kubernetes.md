@@ -61,20 +61,20 @@ The core engine of Kubernetes operates on a continuous, infinite control loop:
 
 ## 2. The Core Architectural Building Blocks (Blueprint Deep-Dive)
 
-| Component | Layer | Technical Systems Role | Real-World Production Function |
-| :--- | :--- | :--- | :--- |
-| **`kube-apiserver`** | Control Plane | REST Gateway & Policy Engine | Stateless HTTP server. Enforces Authentication, RBAC Authorization, Mutating/Validating Admission Webhooks, and persists cluster state strictly to `etcd`. |
-| **`etcd`** | Control Plane | Distributed Consensus Key-Value Store | Raft-backed consistent storage engine (`bbolt`). Requires $(N/2)+1$ quorum for writes. Retains MVCC revision history and streams change watches. |
-| **`kube-scheduler`** | Control Plane | Two-Phase Placement Engine | Selects nodes for unscheduled pods using **Filtering** (resource fit, taints/tolerations, affinity) and **Scoring** (balanced allocation, image locality, topology spread). |
-| **`kube-controller-manager`** | Control Plane | Autonomous Reconciliation Daemons | Hosts background control loops (`DeploymentController`, `ReplicaSetController`, `NodeLifecycleController`, `EndpointSliceController`) driving actual state to desired state. |
-| **`kubelet`** | Worker Node | Primary Node Supervisor Daemon | Manages pod lifecycle via Container Runtime Interface (CRI over gRPC), runs PLEG sync loop, embeds cAdvisor telemetry, and sends 10s Lease heartbeats. |
-| **`kube-proxy`** | Worker Node | Distributed Network Proxy | Implements `Service` virtual IPs (ClusterIP). Uses Linux `IPVS` ($\mathcal{O}(1)$ ipset hashing) or `iptables` chains or `eBPF` kernel socket bypass to load-balance traffic. |
-| **`Pause Container`** | Pod Core | Namespace Anchor (`k8s.gcr.io/pause`) | Minimal C program calling `pause(2)`. Anchors the shared Linux Network & IPC namespaces so application container crashes do not lose the Pod's IP address. |
-| **`Pod`** | Workload Unit | Atomic Compute Envelope | 1 or more tightly coupled containers sharing Network (`localhost`), IPC, and storage volumes. |
-| **`Deployment`** | Controller | Declarative Lifecycle Manager | Manages ReplicaSets to enforce desired scale, zero-downtime rolling updates, and instant rollbacks. |
-| **`Service (ClusterIP)`** | Network | Stable Virtual IP & L4 Load Balancer | Provides an immutable DNS name and IP address routing traffic across healthy Pod endpoints matching a label selector. |
-| **`ConfigMap & Secret`** | Configuration | Externalized Configuration Store | Injects runtime parameters and base64 credentials into Pods as environment variables or mounted `tmpfs` files. |
-| **`Ingress / Gateway API`** | Edge Router | L7 Reverse Proxy & TLS Terminator | Routes external HTTP/HTTPS traffic to internal cluster Services based on hostname and URL path rules. |
+| Component                     | Layer         | Technical Systems Role                | Real-World Production Function                                                                                                                                                |
+| :---------------------------- | :------------ | :------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`kube-apiserver`**          | Control Plane | REST Gateway & Policy Engine          | Stateless HTTP server. Enforces Authentication, RBAC Authorization, Mutating/Validating Admission Webhooks, and persists cluster state strictly to `etcd`.                    |
+| **`etcd`**                    | Control Plane | Distributed Consensus Key-Value Store | Raft-backed consistent storage engine (`bbolt`). Requires $(N/2)+1$ quorum for writes. Retains MVCC revision history and streams change watches.                              |
+| **`kube-scheduler`**          | Control Plane | Two-Phase Placement Engine            | Selects nodes for unscheduled pods using**Filtering**(resource fit, taints/tolerations, affinity) and**Scoring** (balanced allocation, image locality, topology spread).      |
+| **`kube-controller-manager`** | Control Plane | Autonomous Reconciliation Daemons     | Hosts background control loops (`DeploymentController`, `ReplicaSetController`, `NodeLifecycleController`, `EndpointSliceController`) driving actual state to desired state.  |
+| **`kubelet`**                 | Worker Node   | Primary Node Supervisor Daemon        | Manages pod lifecycle via Container Runtime Interface (CRI over gRPC), runs PLEG sync loop, embeds cAdvisor telemetry, and sends 10s Lease heartbeats.                        |
+| **`kube-proxy`**              | Worker Node   | Distributed Network Proxy             | Implements `Service` virtual IPs (ClusterIP). Uses Linux `IPVS` ($\mathcal{O}(1)$ ipset hashing) or `iptables` chains or `eBPF` kernel socket bypass to load-balance traffic. |
+| **`Pause Container`**         | Pod Core      | Namespace Anchor (`k8s.gcr.io/pause`) | Minimal C program calling `pause(2)`. Anchors the shared Linux Network & IPC namespaces so application container crashes do not lose the Pod's IP address.                    |
+| **`Pod`**                     | Workload Unit | Atomic Compute Envelope               | 1 or more tightly coupled containers sharing Network (`localhost`), IPC, and storage volumes.                                                                                 |
+| **`Deployment`**              | Controller    | Declarative Lifecycle Manager         | Manages ReplicaSets to enforce desired scale, zero-downtime rolling updates, and instant rollbacks.                                                                           |
+| **`Service (ClusterIP)`**     | Network       | Stable Virtual IP & L4 Load Balancer  | Provides an immutable DNS name and IP address routing traffic across healthy Pod endpoints matching a label selector.                                                         |
+| **`ConfigMap & Secret`**      | Configuration | Externalized Configuration Store      | Injects runtime parameters and base64 credentials into Pods as environment variables or mounted `tmpfs` files.                                                                |
+| **`Ingress / Gateway API`**   | Edge Router   | L7 Reverse Proxy & TLS Terminator     | Routes external HTTP/HTTPS traffic to internal cluster Services based on hostname and URL path rules.                                                                         |
 
 ---
 
@@ -84,7 +84,7 @@ The core engine of Kubernetes operates on a continuous, infinite control loop:
 
 A single, clean, declarative manifest (`app-deployment-service.yaml`) demonstrating best-practice container orchestration for a Spring Boot service:
 
-```yaml
+```yaml`
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -109,7 +109,7 @@ spec:
         image: my-docker-repo/payment-service:v1.2.4
         ports:
         - containerPort: 8080
-        
+
         # 🌟 Trainer Rule 4: Always declare resource requests and limits to prevent node starvation!
         resources:
           requests:
@@ -163,18 +163,18 @@ spec:
 1. **`CrashLoopBackOff` (Exit Code 1 / 137 / 255):**
    - **What happens:** The container starts, fails almost immediately (e.g. database connection refused, missing environment variable, or uncaught exception), and exits. K8s attempts to restart it, but to prevent CPU spinning, K8s injects an exponential backoff delay (10s, 20s, 40s, up to 5 minutes).
    - **How to triage:**
-     ```bash
+     ```bash`
      kubectl describe pod <pod-name>       # View exit code & event log
      kubectl logs <pod-name> --previous    # View console logs from BEFORE it crashed!
      ```
-2. **`OOMKilled` (Exit Code 137):**
+1. **`OOMKilled` (Exit Code 137):**
    - **What happens:** The container's memory consumption exceeds its configured `resources.limits.memory` (or the host worker node runs out of physical RAM). The Linux kernel Out-Of-Memory Killer immediately sends `SIGKILL (Signal 9)`, terminating the container without a graceful shutdown.
    - **Fix:** Check JVM max heap settings (`-XX:MaxRAMPercentage=75.0`) or increase the pod's memory limit.
-3. **HTTP 503 Service Unavailable / Empty Endpoints (`No endpoints available`):**
+2. **HTTP 503 Service Unavailable / Empty Endpoints (`No endpoints available`):**
    - **What happens:** Requests sent to `payment-service` fail with HTTP 503 or connection timeout.
    - **Cause:** Either the Service selector does not match the Pod labels (`app: payment-svc` vs `app: payment-service`), OR all Pods are failing their `readinessProbe`, causing K8s to pull them out of the Service endpoint pool!
    - **Triage command:**
-     ```bash
+     ```bash`
      kubectl get endpoints payment-service
      # If the ENDPOINTS column says <none>, your pods are either failing readiness or mislabeled!
      ```
@@ -251,11 +251,10 @@ The Control Plane is responsible for maintaining the desired state of your clust
 * **kube-controller-manager**: The "Regulator." It runs loops that handle node failures, replicate pods, and manage endpoints.
 
 
-
 ---
 
 ## 🛡️ 2. Admission Controllers (The Gatekeepers)
-Often skipped in tutorials, these are plugins that intercept requests to the API server **after** you are authenticated but **before** the object is saved.
+Often skipped in tutorials, these are plugins that intercept requests to the API server **after**you are authenticated but**before** the object is saved.
 
 * **Mutating Admission**: Can modify the YAML (e.g., injecting a sidecar container like Istio or Jaeger).
 * **Validating Admission**: Can reject the YAML (e.g., "You cannot run a container as root").
@@ -280,7 +279,6 @@ Perfect for your Spring Boot APIs or React frontends. They manage ReplicaSets to
 * **Strategy**: Supports `RollingUpdate` (zero downtime) or `Recreate`.
 
 
-
 ### **B. StatefulSets (Stateful)**
 Essential for databases like PostgreSQL or MongoDB.
 * **Ordinal Index**: Pods are named `db-0`, `db-1`, etc.
@@ -296,13 +294,13 @@ Essential for databases like PostgreSQL or MongoDB.
 
 ## 🛠️ Part 1 & 2: Pro-Level Commands
 
-| Scenario | Command |
-| :--- | :--- |
-| **Check API status** | `kubectl get componentstatuses` |
-| **See raw API resources** | `kubectl api-resources` |
+| Scenario                     | Command                                               |
+| :--------------------------- | :---------------------------------------------------- |
+| **Check API status**         | `kubectl get componentstatuses`                       |
+| **See raw API resources**    | `kubectl api-resources`                               |
 | **Explain a specific field** | `kubectl explain pod.spec.containers.imagePullPolicy` |
-| **List pods with labels** | `kubectl get pods --show-labels` |
-| **Filter by label** | `kubectl get pods -l app=nginx,env=prod` |
+| **List pods with labels**    | `kubectl get pods --show-labels`                      |
+| **Filter by label**          | `kubectl get pods -l app=nginx,env=prod`              |
 
 ---
 
@@ -319,7 +317,6 @@ Pods are ephemeral (they die and get new IPs). A **Service** provides a stable n
 * **NodePort**: Exposes the service on each Node’s IP at a static port (30000-32767). Useful for simple external access.
 * **LoadBalancer**: Provisions an external Load Balancer in supported cloud environments (AWS, GCP, Azure).
 * **Headless Service**: Set `clusterIP: None`. Instead of a single IP, a DNS lookup returns the IPs of all underlying Pods. Critical for **StatefulSets** (Databases).
-
 
 
 ---
@@ -340,7 +337,6 @@ By default, Kubernetes has a "Flat Network" (any pod can talk to any pod). **Net
 * **Egress Rules**: Control who the pod can talk TO.
 
 
-
 ---
 
 # ☸️ Kubernetes Mastery: Part 4 - Storage & Persistence
@@ -353,7 +349,6 @@ Kubernetes separates "Requesting Storage" from "Providing Storage."
 1. **StorageClass (SC)**: The "Menu." Defines tiers of storage (e.g., "fast-ssd" or "standard-hdd").
 2. **PersistentVolume (PV)**: The "Actual Disk." A piece of storage in the cluster provisioned by an admin or a cloud.
 3. **PersistentVolumeClaim (PVC)**: The "Request." A user's claim for a specific size and access mode.
-
 
 
 ---
@@ -376,13 +371,13 @@ A specialized volume type that maps existing data sources into the same director
 
 ## 🛠️ Part 3 & 4: Essential Commands
 
-| Scenario | Command |
-| :--- | :--- |
-| **Check Services** | `kubectl get svc -A` |
-| **Test Internal DNS** | `kubectl run test --rm -it --image=alpine -- nslookup <service-name>` |
-| **View Ingress Rules** | `kubectl get ingress` |
-| **List PV/PVC Status** | `kubectl get pv,pvc` |
-| **Check Storage Classes** | `kubectl get sc` |
+| Scenario                  | Command                                                               |
+| :------------------------ | :-------------------------------------------------------------------- |
+| **Check Services**        | `kubectl get svc -A`                                                  |
+| **Test Internal DNS**     | `kubectl run test --rm -it --image=alpine -- nslookup <service-name>` |
+| **View Ingress Rules**    | `kubectl get ingress`                                                 |
+| **List PV/PVC Status**    | `kubectl get pv,pvc`                                                  |
+| **Check Storage Classes** | `kubectl get sc`                                                      |
 
 ---
 
@@ -393,13 +388,12 @@ Security in Kubernetes follows the principle of "Least Privilege." We control wh
 ---
 
 ## 🛡️ 1. RBAC (Role-Based Access Control)
-RBAC determines permissions by linking a **Subject** (User/Group/ServiceAccount) to a **Role**.
+RBAC determines permissions by linking a **Subject**(User/Group/ServiceAccount) to a**Role**.
 
 * **Role**: Defines permissions (verbs like `get`, `list`, `create`) within a **specific namespace**.
 * **ClusterRole**: Defines permissions across the **entire cluster** (useful for nodes or global resources).
 * **RoleBinding**: The bridge that assigns a Role to a User or ServiceAccount.
 * **ServiceAccount**: An identity created for a Pod. For example, if your Spring Boot app needs to talk to the K8s API to list other pods, it needs a ServiceAccount.
-
 
 
 ---
@@ -408,7 +402,6 @@ RBAC determines permissions by linking a **Subject** (User/Group/ServiceAccount)
 * **ConfigMap**: Stores non-sensitive configuration (e.g., `application.properties` or environment names).
 * **Secret**: Stores sensitive data (e.g., DB passwords, API keys, SSL certs).
   * *Note*: Secrets are Base64 encoded, not encrypted by default. You should use a tool like "Sealed Secrets" or "HashiCorp Vault" for true security.
-
 
 
 ---
@@ -433,7 +426,6 @@ To prevent a "Noisy Neighbor" (one pod taking all the RAM), we define resource c
 * **Limits**: The maximum amount a container can use. If a container hits its RAM limit, it is **OOM Killed** (Out of Memory).
 
 
-
 ---
 
 ## 📉 3. QoS (Quality of Service) Classes
@@ -446,13 +438,13 @@ Kubernetes assigns a priority to your pod based on your resource definitions:
 
 ## 🛠️ Part 5 & 6: Security & Health Commands
 
-| Scenario | Command |
-| :--- | :--- |
-| **Check RBAC permissions** | `kubectl auth can-i create pods --as=system:serviceaccount:ns:sa` |
-| **View secret data (decoded)** | `kubectl get secret <name> -o jsonpath='{.data.password}' \| base64 --decode` |
-| **Monitor pod health events** | `kubectl get events --field-selector involvedObject.name=<pod-name>` |
-| **Check resource usage** | `kubectl top pod` (Requires Metrics Server) |
-| **View Pod QoS Class** | `kubectl get pod <name> -o jsonpath='{.status.qosClass}'` |
+| Scenario                       | Command                                                              | -                 |  -  |
+| :----------------------------- | :------------------------------------------------------------------- | ----------------- | --- |
+| **Check RBAC permissions**     | `kubectl auth can-i create pods --as=system:serviceaccount:ns:sa`    | -                 |  -  |
+| **View secret data (decoded)** | `kubectl get secret <name> -o jsonpath='{.data.password}' \``        | base64 --decode`` | ``  |
+| **Monitor pod health events**  | `kubectl get events --field-selector involvedObject.name=<pod-name>` | -                 |  -  |
+| **Check resource usage**       | `kubectl top pod` (Requires Metrics Server)                          | -                 |  -  |
+| **View Pod QoS Class**         | `kubectl get pod <name> -o jsonpath='{.status.qosClass}'`            | -                 |  -  |
 
 ---
 
@@ -463,9 +455,8 @@ This section explains how Kubernetes decides exactly "where" a pod should live a
 ---
 
 ## 🏗️ 1. Taints and Tolerations
-Think of a **Taint** as a "No Entry" sign on a Node. Only Pods with a matching **Toleration** can enter.
+Think of a **Taint**as a "No Entry" sign on a Node. Only Pods with a matching**Toleration** can enter.
 * **Scenario**: You have a Node with an expensive GPU. You Taint it so that only "GPU-heavy" jobs land there, preventing regular Nginx pods from wasting that resource.
-
 
 
 ---
@@ -494,13 +485,12 @@ This is the "Grand Finale" where we deploy your **Expense Manager** (React + Spr
 * **Web Tier**: React via `Deployment` + `Service` (LoadBalancer).
 
 
-
 ---
 
 ## 📄 2. Production-Grade Java Manifest
 This YAML includes the "Deep-Dive" features like non-root users, resource limits, and specific probes.
 
-```yaml
+```yaml`
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -665,7 +655,6 @@ Who can do what?
 75. **Pod Security Standards**: Privileged, Baseline, and Restricted profiles.
 
 
-
 # ☸️ Kubernetes Deep Dive: Part 1 & Part 2
 
 This guide explores the internal mechanics of the Kubernetes Control Plane (The Brain) and the Workload Resources (The Muscles).
@@ -680,7 +669,6 @@ The Control Plane makes global decisions about the cluster (e.g., scheduling) an
 * **Deep Dive**: It is the central management entity. It is the only component that communicates with `etcd`. It serves as the gateway for all REST commands from users (via `kubectl`) and external/internal components.
 * **Key Lifecycle**: Authentication -> Authorization -> Admission Control.
 * **Real-World Example**: Like an **Air Traffic Controller**. Every pilot (component) must talk to the tower (API Server) before taking off or landing. No one moves without its approval.
-
 
 
 ### 1.2 etcd (The Source of Truth)
@@ -707,7 +695,6 @@ Workloads are the resources that actually run your containers and handle your ap
 * **Real-World Example**: Like a **Pod of Peas**. The peas (containers) are distinct, but they live inside the same shell (Pod) and share the same nutrients (resources).
 
 
-
 ### 2.2 Deployments (Stateless Scaling)
 * **Deep Dive**: Manages a **ReplicaSet**. It allows you to define a "Desired State" for your application (e.g., "I want 5 copies of Nginx"). It handles **Rolling Updates**—slowly replacing old pods with new ones to ensure zero downtime.
 * **Real-World Example**: Like a **Starbucks Manager**. If the manager says there must be 3 baristas on shift, and one gets sick (Pod crashes), the manager automatically calls in a replacement to maintain the count.
@@ -719,7 +706,6 @@ Workloads are the resources that actually run your containers and handle your ap
 ### 2.4 DaemonSets (The Infrastructure)
 * **Deep Dive**: Ensures that a copy of a specific Pod runs on **all** (or some) Nodes. When a new Node is added to the cluster, the DaemonSet automatically adds the Pod to it.
 * **Real-World Example**: Like **Security Guards in a Building**. Every floor (Node) must have exactly one guard (Pod) to monitor the floor. You don't need 10 guards on one floor and none on the other.
-
 
 
 ---
@@ -755,11 +741,9 @@ Kubernetes networking is built on a "Flat Network" model where every Pod has a u
 * **Real-World Example**: Like a **Company Switchboard**. You don't call the employee's personal cell phone (Pod IP); you call the office extension (Service IP), and the switchboard routes you to whoever is at their desk.
 
 
-
 ### 3.2 Ingress (The Traffic Cop)
 * **Deep Dive**: While a Service works at the Layer 4 (TCP), Ingress works at **Layer 7 (HTTP/S)**. It manages external access to services, typically via HTTP, providing load balancing, SSL termination, and name-based virtual hosting.
 * **Real-World Example**: Like a **Mall Directory**. You enter through one main door (Ingress), and based on the path you want (/shoes or /food), the directory tells you exactly which store (Service) to go to.
-
 
 
 ### 3.3 CoreDNS & Service Discovery
@@ -779,7 +763,6 @@ In Kubernetes, storage is decoupled from the Pod's lifecycle so that data persis
 * **Real-World Example**: Like **Renting an Apartment**. The building owner has many empty apartments (PVs). You submit an application stating you need 2 bedrooms (PVC). The owner matches your application to a specific unit and gives you the key (Binding).
 
 
-
 ### 4.2 StorageClasses (Dynamic Provisioning)
 * **Deep Dive**: Instead of an admin creating 100 disks manually, they create a **StorageClass**. When a user creates a PVC, the StorageClass tells the Cloud Provider (AWS/GCP/Azure) to create a new disk automatically.
 * **Real-World Example**: Like a **Vending Machine**. You don't wait for an employee to hand you a soda; you put your money in (PVC), and the machine dispenses the product (PV) instantly.
@@ -789,7 +772,6 @@ In Kubernetes, storage is decoupled from the Pod's lifecycle so that data persis
     * **ConfigMap**: Used for non-sensitive data (e.g., `application-dev.properties`). 
     * **Secret**: Used for sensitive data (e.g., DB passwords). Both can be injected into Pods as environment variables or mounted as files.
 * **Real-World Example**: Like a **Safe vs. a Bookshelf**. You keep your public manuals on the bookshelf (ConfigMap) where anyone can read them, but you keep your jewelry and passport in the safe (Secret).
-
 
 
 ---
@@ -824,7 +806,6 @@ Kubernetes uses **Role-Based Access Control (RBAC)** to regulate access to compu
 * **Real-World Example**: Like **Building Security Badges**. A regular employee's badge only opens the front door and their office (Role). A maintenance worker's badge opens every mechanical room in the entire building (ClusterRole).
 
 
-
 ### 5.2 ServiceAccounts
 * **Deep Dive**: While Users are for humans, **ServiceAccounts** are for processes. When your Spring Boot app needs to talk to the K8s API (perhaps to discover other pods), it uses a ServiceAccount identity.
 * **Real-World Example**: Like an **App Integration Token**. You don't give a third-party app your personal password; you give it a specific API Key (ServiceAccount) that only allows it to do certain tasks.
@@ -832,7 +813,6 @@ Kubernetes uses **Role-Based Access Control (RBAC)** to regulate access to compu
 ### 5.3 NetworkPolicies
 * **Deep Dive**: By default, K8s is "Allow All." A **NetworkPolicy** is a pod-level firewall. It defines which pods can talk to which pods using labels and port numbers.
 * **Real-World Example**: Like a **VIP Lounge**. Even if you are in the same club (Cluster), you can't enter the VIP area (Secure Pod) unless you are on the list (NetworkPolicy).
-
 
 
 ---
@@ -852,7 +832,6 @@ Scheduling is the process of deciding which Node should run a Pod. While the Sch
     * **Node Affinity**: Forces or prefers a Pod to run on nodes with specific labels (e.g., "Only run on nodes with SSDs").
     * **Pod Anti-Affinity**: Prevents pods from running on the same node (e.g., "Don't put two replicas of the same DB on the same server" to avoid a single point of failure).
 * **Real-World Example**: Like **Roommates**. Affinity is "I want to live in a house with a pool." Anti-Affinity is "I don't want to live in the same house as my twin" (so if the house burns down, one of us survives).
-
 
 
 ### 6.3 Resource Quotas & Limits
@@ -914,7 +893,6 @@ This document acts as a "Cookbook" for managing, troubleshooting, and optimizing
 * **Action:** `kubectl describe node <name> | grep -A 5 Conditions` to check for `DiskPressure`.
 
 
-
 ---
 
 ## 🚀 2. Resource Management & Performance (20 Scenarios)
@@ -947,7 +925,6 @@ This document acts as a "Cookbook" for managing, troubleshooting, and optimizing
 ### **Scenario 11: SSL/TLS Termination at Ingress**
 * **Context:** Move HTTPS logic out of Spring Boot to the edge.
 * **Action:** Add `tls` block to Ingress and use `cert-manager` for automated Let's Encrypt certs.
-
 
 
 ---
@@ -1024,7 +1001,6 @@ This section focuses on the intersection of High-Performance Java (Spring Boot) 
 * **Solution:** Use **Startup Probes** to give the app a "grace period" before Liveness kicks in.
 
 
-
 ### **Scenario 104: Database Connection Pool Exhaustion**
 * **Context:** 10 pods each having a `max-active` of 50 connections hit a DB that only allows 200.
 * **Action:** Scale down `replicas` or reduce `HikariCP` pool size in `ConfigMap`.
@@ -1055,14 +1031,6 @@ This section focuses on the intersection of High-Performance Java (Spring Boot) 
   kubectl get pods -A -o custom-columns=NAME:.metadata.name,IMAGE:.spec.containers[*].image | grep "v1.2.0"
 
 
-
-
-
-
-
-
-
-
 # ☸️ The Ultimate Kubernetes Deep-Dive & 200+ Scenario Manual
 
 This documentation covers the complete Kubernetes ecosystem, from architectural internals to advanced production troubleshooting.
@@ -1081,7 +1049,6 @@ Kubernetes operates on a "Desired State" model via a continuous reconciliation l
     * *Validating*: Rejects YAML (e.g., security policy violations).
 
 
-
 ---
 
 ## 📦 PART 2: Workload Resources (The Muscles)
@@ -1096,7 +1063,6 @@ Kubernetes operates on a "Desired State" model via a continuous reconciliation l
 * **Jobs/CronJobs**: Run-to-completion tasks or scheduled scripts.
 
 
-
 ---
 
 ## 🕸️ PART 3: Networking & Service Discovery (The Nervous System)
@@ -1109,7 +1075,6 @@ Kubernetes operates on a "Desired State" model via a continuous reconciliation l
 * **NetworkPolicies**: Pod-level firewall. Implements "Zero Trust" by blocking all traffic by default.
 
 
-
 ---
 
 ## 💾 PART 4: Storage & Persistence (The Memory)
@@ -1118,7 +1083,6 @@ Kubernetes operates on a "Desired State" model via a continuous reconciliation l
 * **PersistentVolumeClaim (PVC)**: The developer's request for space.
 * **StorageClass**: Dynamic provisioning (creates disks automatically when a PVC is created).
 * **ConfigMaps/Secrets**: Injecting configuration and sensitive data as env vars or files.
-
 
 
 ---
@@ -1148,7 +1112,6 @@ Kubernetes operates on a "Desired State" model via a continuous reconciliation l
 8.  **Port Forward**: `kubectl port-forward svc/db 5432:5432` for local DB access.
 9.  **Scale by Label**: `kubectl scale deployment -l tier=frontend --replicas=0`.
 10. **Hot Copy**: `kubectl cp <pod>:/app/logs ./local-logs`.
-
 
 
 ---
@@ -1193,7 +1156,6 @@ This manual covers production-level scenarios from cluster internals to workload
     * *Action:* Check API Server CPU usage and etcd disk I/O wait times.
 10. **Custom Resource Extension**: You need to manage a non-native object (like a Database).
     * *Action:* Use a **CRD** (Custom Resource Definition) and a custom Controller.
-
 
 
 ---
@@ -1330,7 +1292,6 @@ This section covers data persistence, identity management, and advanced security
     * *Action:* The scheduler uses CSI storage capacity tracking to avoid placing pods on "full" nodes.
 
 
-
 ---
 
 ## 🛡️ 6. RBAC, Identity & Access (66-80)
@@ -1365,7 +1326,6 @@ This section covers data persistence, identity management, and advanced security
     * *Fix:* Add `apps` to the `apiGroups` list in your Role.
 80. **Certificate Rotation**: The cluster stopped working because the internal certs expired.
     * *Action:* Run `kubeadm certs renew all`.
-
 
 
 ---
@@ -1440,7 +1400,6 @@ This part focuses on real-world debugging and the deep optimization of Java/Spri
 105. **Node status `NotReady`**
     * **Context:** A worker node stops accepting pods.
     * **Action:** Check the Kubelet service on the host (`systemctl status kubelet`) and check for disk exhaustion (`df -h`).
-
 
 
 106. **Debugging "Distroless" Containers**
@@ -1527,7 +1486,6 @@ This part focuses on real-world debugging and the deep optimization of Java/Spri
     * **Fix:** Set `networkaddress.cache.ttl=60` in `java.security` to honor K8s service changes.
 
 
-
 ---
 
 ## 📈 10. Observability & Monitoring (136-150)
@@ -1561,7 +1519,6 @@ This part focuses on real-world debugging and the deep optimization of Java/Spri
 
 145. **Prometheus Adapter for HPA**
     * **Action:** Use custom metrics (like "Requests Per Second") to scale your Java pods.
-
 
 
 ---
@@ -1616,7 +1573,6 @@ This final section covers **Security Hardening (The Shield)**, **Automation/GitO
     * *Action:* Avoid installing the Dashboard; use `kubectl` or a secure IDE like Lens with RBAC.
 
 
-
 ---
 
 ## 🤖 12. GitOps, CI/CD & Automation (171-185)
@@ -1651,7 +1607,6 @@ This final section covers **Security Hardening (The Shield)**, **Automation/GitO
     * *Action:* Use Kaniko in your CI jobs.
 185. **Skaffold for Local Dev**: You want your code changes to instantly reflect in a local K8s cluster.
     * *Action:* Run `skaffold dev` in your Spring Boot project.
-
 
 
 ---
@@ -1723,7 +1678,6 @@ The Control Plane is the decision-making layer. It operates on a **Desired State
 * **kube-controller-manager**: Runs loops to regulate the state (Node, Replica, Endpoints).
 
 
-
 ---
 
 ## 📦 2. Workloads: The Muscles
@@ -1733,7 +1687,6 @@ Resources that execute your application code.
 * **Deployments**: Manages stateless replicas. Supports zero-downtime **RollingUpdates**.
 * **StatefulSets**: For stateful apps (DBs). Provides stable identities (`db-0`, `db-1`) and storage.
 * **DaemonSets**: Ensures a Pod runs on **every** node (Logs/Monitoring).
-
 
 
 ---
@@ -1771,7 +1724,6 @@ Resources that execute your application code.
 * **Container Awareness**: Use `-XX:+UseContainerSupport` for proper RAM detection.
 * **Probes**: Use `startupProbe` for heavy boot times; map `liveness` and `readiness` to Spring Actuator endpoints.
 * **Heap Management**: Set `-Xmx` to ~75% of the container limit.
-
 
 
 ---
@@ -1828,12 +1780,13 @@ To apply the foundational templates for a Java-based Expense Manager:
 >    - The Pod receives a `SIGTERM` signal.
 > 2. Because network rule propagation takes 2-5 seconds, the Pod might receive new incoming requests *after* receiving `SIGTERM`.
 > 3. **Architectural Solution (`preStop` Hook):** Add a delay in `lifecycle.preStop` to wait for iptables propagation before the app stops listening:
-> ```yaml
+> ```yaml`
 > lifecycle:
 >   preStop:
 >     exec:
 >       command: ["/bin/sh", "-c", "sleep 10"]
-> ```
+>
+```
 > 4. Ensure Spring Boot graceful shutdown is enabled: `server.shutdown: graceful`.
 
 #### Q3: What is the root cause of Exit Code 137 (OOMKilled) in Java containers and how do you fix it?
@@ -1854,23 +1807,27 @@ To apply the foundational templates for a Java-based Expense Manager:
 >
 > **Senior Architect Answer:**
 > 1. **Check Exit Reason & State:**
->    ```bash
->    kubectl describe pod <pod-name>
->    ```
+>    ```bash`
+>    kubectl describe pod `<pod-name>`
+>
+```
 >    Inspect `Last State: Terminated -> Reason: OOMKilled` (Exit Code 137) or `Exit Code 1` (App error).
 > 2. **Inspect Pre-Crash Logs:**
->    ```bash
->    kubectl logs <pod-name> --previous --tail=100
->    ```
+>    ```bash`
+>    kubectl logs `<pod-name>` --previous --tail=100
+>
+```
 >    `--previous` retrieves the exact log output from the container before it was terminated.
 > 3. **Ephemeral Debug Container (For Distroless / Scratch Images):**
->    ```bash
->    kubectl debug -it <pod-name> --image=nicolaka/netshoot --target=<container-name>
->    ```
+>    ```bash`
+>    kubectl debug -it `<pod-name>` --image=nicolaka/netshoot --target=`<container-name>`
+>
+```
 > 4. **Emergency Rollback:**
->    ```bash
+>    ```bash`
 >    kubectl rollout undo deployment/<deployment-name>
->    ```
+>
+```
 
 ---
 
@@ -1883,3 +1840,5 @@ To apply the foundational templates for a Java-based Expense Manager:
 ---
 
 [⬆️ Back to Top](#️-the-comprehensive-kubernetes-k8s-production-architecture--scenario-guide)
+
+```

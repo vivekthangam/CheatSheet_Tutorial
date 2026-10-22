@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biomechanical Workout Demonstration: Barbell Back Squat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0a0e17;
+      --bg-card: rgba(18, 24, 38, 0.85);
+      --bg-panel: #111726;
+      --accent-green: #00f090;
+      --accent-green-glow: rgba(0, 240, 144, 0.35);
+      --accent-red: #ff3366;
+      --accent-red-glow: rgba(255, 51, 102, 0.35);
+      --accent-cyan: #00d4ff;
+      --accent-gold: #ffb800;
+      --text-main: #f0f4fc;
+      --text-muted: #8b9bb4;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-active: rgba(0, 240, 144, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(0, 212, 255, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(0, 240, 144, 0.05) 0%, transparent 45%);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      padding: 24px;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 240, 144, 0.12);
+      border: 1px solid var(--accent-green);
+      color: var(--accent-green);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .badge-pill .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--accent-green);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--accent-green);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 40%, #00f090 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-top: 6px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    /* Grid Layout */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 1024px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Visualizer Card */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      position: relative;
+    }
+
+    .visualizer-wrapper {
+      position: relative;
+      background: #060910;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      max-width: 650px;
+      height: auto;
+      aspect-ratio: 7 / 6;
+    }
+
+    /* Telemetry Overlay */
+    .telemetry-overlay {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      pointer-events: none;
+    }
+
+    .telemetry-tag {
+      background: rgba(10, 14, 23, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 6px 12px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .telemetry-tag.phase {
+      color: var(--accent-cyan);
+      border-color: rgba(0, 212, 255, 0.3);
+      font-weight: 700;
+    }
+
+    .telemetry-tag.form-status {
+      font-weight: 700;
+      transition: all 0.3s ease;
+    }
+
+    .status-good {
+      color: var(--accent-green);
+      border-color: var(--border-active);
+      background: rgba(0, 240, 144, 0.08);
+    }
+
+    .status-bad {
+      color: var(--accent-red);
+      border-color: var(--accent-red);
+      background: rgba(255, 51, 102, 0.15);
+      animation: shake 0.5s infinite;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      75% { transform: translateX(2px); }
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: #00f090;
+      color: #060910;
+    }
+
+    .btn-primary:hover {
+      background: #26ffaa;
+      box-shadow: 0 0 15px var(--accent-green-glow);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .toggle-form-btn {
+      padding: 8px 18px;
+      font-weight: 700;
+      border-radius: 10px;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .toggle-form-btn.active-good {
+      background: rgba(0, 240, 144, 0.15);
+      border: 1px solid var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    .toggle-form-btn.active-bad {
+      background: rgba(255, 51, 102, 0.2);
+      border: 1px solid var(--accent-red);
+      color: var(--accent-red);
+      box-shadow: 0 0 20px var(--accent-red-glow);
+    }
+
+    /* Muscle Activation HUD */
+    .muscle-hud {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .muscle-meter {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .muscle-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .progress-bar-bg {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.1s linear, background-color 0.3s ease;
+      background: var(--accent-green);
+    }
+
+    /* Right Column: Educational Breakdown */
+    .edu-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    /* Video Embed Card */
+    .video-card {
+      background: linear-gradient(135deg, rgba(255, 0, 60, 0.08) 0%, rgba(18, 24, 38, 0.8) 100%);
+      border: 1px solid rgba(255, 51, 102, 0.3);
+      border-radius: 16px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .video-card::before {
+      content: '';
+      position: absolute;
+      top: -50px;
+      right: -50px;
+      width: 120px;
+      height: 120px;
+      background: radial-gradient(circle, rgba(255, 51, 102, 0.2) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+
+    .video-preview {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-top: 12px;
+      transition: transform 0.2s, border-color 0.2s;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .video-preview:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-red);
+    }
+
+    .play-btn-circle {
+      width: 48px;
+      height: 48px;
+      background: #ff0033;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 16px rgba(255, 0, 51, 0.6);
+      transition: transform 0.2s ease;
+    }
+
+    .video-preview:hover .play-btn-circle {
+      transform: scale(1.1);
+    }
+
+    .play-icon {
+      width: 0;
+      height: 0;
+      border-top: 8px solid transparent;
+      border-bottom: 8px solid transparent;
+      border-left: 14px solid white;
+      margin-left: 3px;
+    }
+
+    .video-info h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #fff;
+    }
+
+    .video-info p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Pros & Cons Grid */
+    .pros-cons-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .pros-box, .cons-box {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 12px;
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .pros-box {
+      border-left: 3px solid var(--accent-green);
+    }
+
+    .cons-box {
+      border-left: 3px solid var(--accent-red);
+    }
+
+    .pros-box h5 {
+      color: var(--accent-green);
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .cons-box h5 {
+      color: var(--accent-red);
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    ul.check-list {
+      list-style: none;
+      font-size: 0.8rem;
+      color: #c4d1e6;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    ul.check-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      line-height: 1.4;
+    }
+
+    /* Danger Callout */
+    .danger-callout {
+      background: rgba(255, 51, 102, 0.08);
+      border: 1px solid rgba(255, 51, 102, 0.35);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .danger-title {
+      color: var(--accent-red);
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .danger-content {
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #fca5a5;
+    }
+
+    /* Muscle Growth & Fat Loss */
+    .science-card {
+      background: rgba(0, 212, 255, 0.05);
+      border: 1px solid rgba(0, 212, 255, 0.2);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .science-card h5 {
+      color: var(--accent-cyan);
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .science-card p {
+      font-size: 0.82rem;
+      color: #bad3f7;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <div>
+        <div class="badge-pill">
+          <span class="pulse-dot"></span>
+          Kinesiological Interactive Simulation
+        </div>
+        <h1>Barbell Back Squat Biomechanics</h1>
+        <p class="subtitle">Real-Time Joint Articulation, Load Trajectory, and Pathomechanical Injury Demonstration</p>
+      </div>
+
+      <div class="btn-group">
+        <button id="toggleFormBtn" class="toggle-form-btn active-good">
+          <span id="formBtnIcon">✓</span> 
+          <span id="formBtnLabel">Showing: Perfect Form</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="dashboard-grid">
+      <!-- Left: Simulation Canvas -->
+      <div class="card">
+        <div class="visualizer-wrapper">
+          <div class="telemetry-overlay">
+            <div class="telemetry-tag phase" id="phaseTag">PHASE: STANDING PREP</div>
+            <div class="telemetry-tag form-status status-good" id="statusTag">STATUS: OPTIMAL CENTRATION</div>
+            <div class="telemetry-tag" id="angleTag">KNEE ANGLE: 178° | HIP: 175°</div>
+          </div>
+          <canvas id="squatCanvas" width="700" height="600"></canvas>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls-bar">
+          <div class="btn-group">
+            <button id="playPauseBtn" class="btn-primary">Pause Simulation</button>
+            <button id="speedBtn" class="btn-secondary">Speed: 1.0x</button>
+            <button id="resetBtn" class="btn-secondary">Reset Rep</button>
+          </div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); font-family: 'JetBrains Mono';">
+            BAR PATH: <span id="barPathStatus" style="color: var(--accent-green); font-weight: bold;">VERTICAL OVER MIDFOOT</span>
+          </div>
+        </div>
+
+        <!-- Muscle Activation Meters -->
+        <div class="muscle-hud">
+          <div class="muscle-meter">
+            <div class="muscle-label">
+              <span>Quadriceps</span>
+              <span id="quadPct">15%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="quadFill"></div>
+            </div>
+          </div>
+
+          <div class="muscle-meter">
+            <div class="muscle-label">
+              <span>Gluteus Maximus</span>
+              <span id="glutePct">10%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="gluteFill"></div>
+            </div>
+          </div>
+
+          <div class="muscle-meter">
+            <div class="muscle-label">
+              <span>Spinal Erectors / Core</span>
+              <span id="corePct">35%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="coreFill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Form, Injury & Video Education -->
+      <div class="edu-col">
+        <!-- Direct Video Guide -->
+        <div class="video-card">
+          <div class="section-title" style="margin-bottom: 4px;">
+            <span>▶</span> Verified Instructional Video Demonstration
+          </div>
+          <p style="font-size: 0.8rem; color: #fca5a5;">Never perform this workout without visually understanding proper joint positions:</p>
+
+          <a href="https://www.youtube.com/results?search_query=how+to+squat+proper+form+squat+university" target="_blank" class="video-preview" id="videoLink">
+            <div class="play-btn-circle">
+              <div class="play-icon"></div>
+            </div>
+            <div class="video-info">
+              <h4>Watch: Complete Barbell Squat Form Mastery</h4>
+              <p>Step-by-step cueing: breathing, brace, hip crease depth, and foot torque.</p>
+            </div>
+          </a>
+        </div>
+
+        <!-- Pros and Cons -->
+        <div class="card" style="padding: 16px;">
+          <div class="section-title">Workout Pros vs Cons</div>
+          <div class="pros-cons-grid">
+            <div class="pros-box">
+              <h5>✓ The Pros</h5>
+              <ul class="check-list">
+                <li>• 70%+ bodily muscle recruitment</li>
+                <li>• Drives massive natural HGH release</li>
+                <li>• Builds foundational leg bone density</li>
+                <li>• High functional real-world strength</li>
+              </ul>
+            </div>
+            <div class="cons-box">
+              <h5>✕ The Cons</h5>
+              <ul class="check-list">
+                <li>• Strict ankle/hip mobility needed</li>
+                <li>• High axial spinal compressive load</li>
+                <li>• Requires squat rack & safety bars</li>
+                <li>• Severe injury if spine buckles</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Injury Breakdown -->
+        <div class="danger-callout" id="dangerBox">
+          <div class="danger-title" id="dangerTitle">
+            <span>🛡️</span> Biomechanical Safety Status: Safe Execution
+          </div>
+          <div class="danger-content" id="dangerText">
+            In <strong>Perfect Form</strong>, the barbell path moves strictly vertical directly over the midfoot (center of gravity). Intra-abdominal pressure braces the spine into neutral alignment, dissipating all compressive forces safely into the hips and quads.
+          </div>
+        </div>
+
+        <!-- Muscle & Fat Impact -->
+        <div class="science-card">
+          <h5>How It Builds Muscle & Destroys Fat</h5>
+          <p>
+            <strong>Hypertrophy:</strong> Extreme mechanical tension at long muscle lengths (deep squat) creates micro-tears in actin-myosin cross-bridges, inducing maximal quadriceps and gluteal growth.<br><br>
+            <strong>Metabolic Impact (EPOC):</strong> Demands massive systemic ATP and glycogen depletion, elevating resting caloric burn for 24–48 hours post-workout.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('squatCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // UI elements
+    const toggleFormBtn = document.getElementById('toggleFormBtn');
+    const formBtnLabel = document.getElementById('formBtnLabel');
+    const formBtnIcon = document.getElementById('formBtnIcon');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const speedBtn = document.getElementById('speedBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const phaseTag = document.getElementById('phaseTag');
+    const statusTag = document.getElementById('statusTag');
+    const angleTag = document.getElementById('angleTag');
+    const barPathStatus = document.getElementById('barPathStatus');
+    const dangerBox = document.getElementById('dangerBox');
+    const dangerTitle = document.getElementById('dangerTitle');
+    const dangerText = document.getElementById('dangerText');
+
+    const quadFill = document.getElementById('quadFill');
+    const quadPct = document.getElementById('quadPct');
+    const gluteFill = document.getElementById('gluteFill');
+    const glutePct = document.getElementById('glutePct');
+    const coreFill = document.getElementById('coreFill');
+    const corePct = document.getElementById('corePct');
+
+    // Simulation state
+    let isPlaying = true;
+    let isBadForm = false;
+    let speed = 1.0;
+    let progress = 0; // 0 to 1 (0 = standing, 1 = deep bottom)
+    let direction = 1; // 1 = descending (eccentric), -1 = ascending (concentric)
+    let pauseTimer = 0;
+
+    // Kinematic Anchors
+    const midfootX = 350;
+    const groundY = 520;
+    const ankle = { x: 340, y: 505 };
+
+    function updateSimulation() {
+      if (!isPlaying) return;
+
+      const step = 0.007 * speed;
+
+      if (pauseTimer > 0) {
+        pauseTimer -= 1 * speed;
+        return;
+      }
+
+      progress += direction * step;
+
+      // Bottom turnaround (isometric stretch reflex)
+      if (progress >= 1) {
+        progress = 1;
+        direction = -1;
+        pauseTimer = 35; // Brief isometric pause at bottom
+      } 
+      // Top lockout
+      else if (progress <= 0) {
+        progress = 0;
+        direction = 1;
+        pauseTimer = 40; // Standing breath / reset
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Grid & Ground
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 50) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+
+      // Ground Line
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(50, groundY);
+      ctx.lineTo(650, groundY);
+      ctx.stroke();
+
+      // Foot
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.roundRect(310, groundY - 14, 85, 14, [4, 4, 0, 0]);
+      ctx.fill();
+
+      // Midfoot Marker & Laser Guideline
+      ctx.strokeStyle = isBadForm ? 'rgba(255, 51, 102, 0.4)' : 'rgba(0, 240, 144, 0.4)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(midfootX, 50);
+      ctx.lineTo(midfootX, groundY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Interpolate Joints based on progress & form
+      const s = Math.sin((progress * Math.PI) / 2); // Smooth ease
+
+      let kneeX, kneeY, hipX, hipY, shoulderX, shoulderY, barX, barY;
+
+      if (!isBadForm) {
+        // === PERFECT FORM KINEMATICS ===
+        kneeX = 340 + 50 * s;
+        kneeY = 370 + 60 * s;
+
+        hipX = 340 - 75 * s;
+        hipY = 240 + 195 * s; // Hip crease sinks parallel/below knee
+
+        shoulderX = 348 - 4 * s;
+        shoulderY = 95 + 195 * s;
+
+        barX = midfootX; // Perfectly vertical over midfoot
+        barY = shoulderY + 5;
+      } else {
+        // === BAD FORM (GOOD-MORNING SQUAT & LUMBAR BUCKLE) ===
+        kneeX = 340 + 15 * s; // Knees fail to track forward, hips shoot back
+        kneeY = 370 + 40 * s;
+
+        hipX = 340 - 120 * s; // Extreme hip pushback
+        hipY = 240 + 130 * s; // Hips stay dangerously high
+
+        shoulderX = 348 + 48 * s; // Torso collapses forward over toes!
+        shoulderY = 95 + 190 * s;
+
+        barX = midfootX + 50 * s; // Bar shifts way in front of midfoot
+        barY = shoulderY + 5;
+      }
+
+      // Calculate Angles
+      const kneeAngle = Math.round(180 - s * 95);
+      const hipAngle = Math.round(180 - s * (isBadForm ? 115 : 95));
+
+      // Barbell Trajectory & Bar Path Line
+      ctx.strokeStyle = isBadForm ? '#ff3366' : '#00f090';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(barX, 80);
+      ctx.lineTo(barX, barY);
+      ctx.stroke();
+
+      // Connect Bones (Skeleton)
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // 1. Lower Leg (Shin - Tibia)
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(ankle.x, ankle.y);
+      ctx.lineTo(kneeX, kneeY);
+      ctx.stroke();
+
+      // 2. Thigh (Femur - Quads)
+      const quadTension = 15 + Math.round(s * 75);
+      ctx.strokeStyle = isBadForm ? '#e11d48' : `rgb(${Math.round(200 * s)}, ${Math.round(240 - 60 * s)}, ${Math.round(100 * (1 - s))})`;
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.moveTo(kneeX, kneeY);
+      ctx.lineTo(hipX, hipY);
+      ctx.stroke();
+
+      // 3. Spine / Torso
+      if (!isBadForm) {
+        // Flat, rigid, neutral spine
+        ctx.strokeStyle = '#00f090';
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.moveTo(hipX, hipY);
+        ctx.lineTo(shoulderX, shoulderY);
+        ctx.stroke();
+      } else {
+        // DANGEROUS LUMBAR FLEXION (Bowed curve under shear load)
+        ctx.strokeStyle = '#ff3366';
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.moveTo(hipX, hipY);
+        // Severe spinal curve
+        const midSpineX = (hipX + shoulderX) / 2 - 25 * s;
+        const midSpineY = (hipY + shoulderY) / 2 + 10 * s;
+        ctx.quadraticCurveTo(midSpineX, midSpineY, shoulderX, shoulderY);
+        ctx.stroke();
+
+        // Red Hazard Flash at L4-L5
+        if (s > 0.4) {
+          ctx.fillStyle = 'rgba(255, 0, 51, 0.4)';
+          ctx.beginPath();
+          ctx.arc(midSpineX, midSpineY, 22 * s, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ff0033';
+          ctx.font = 'bold 12px "JetBrains Mono"';
+          ctx.fillText('⚠ L4-L5 DISC SHEAR', midSpineX - 85, midSpineY - 15);
+        }
+      }
+
+      // 4. Arm Gripping Bar
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(shoulderX, shoulderY);
+      ctx.lineTo(barX, barY);
+      ctx.stroke();
+
+      // 5. Head
+      const headAngle = isBadForm ? -0.2 : 0;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(shoulderX + 5, shoulderY - 26, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 6. Barbell & Weights
+      // Bar
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(barX - 45, barY);
+      ctx.lineTo(barX + 45, barY);
+      ctx.stroke();
+
+      // Weight Plate
+      ctx.fillStyle = isBadForm ? '#ff3366' : '#00f090';
+      ctx.shadowColor = isBadForm ? 'rgba(255, 51, 102, 0.8)' : 'rgba(0, 240, 144, 0.8)';
+      ctx.shadowBlur = 15;
+      ctx.beginPath();
+      ctx.roundRect(barX - 10, barY - 45, 20, 90, 6);
+      ctx.fill();
+      ctx.shadowBlur = 0; // Reset shadow
+
+      // Force Vector Arrows at Midfoot
+      ctx.fillStyle = isBadForm ? '#ff3366' : '#00f090';
+      ctx.beginPath();
+      ctx.arc(midfootX, groundY, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Update UI Telemetry
+      if (pauseTimer > 0 && progress === 1) {
+        phaseTag.textContent = 'PHASE: ISOMETRIC BOTTOM STRETCH';
+      } else if (pauseTimer > 0 && progress === 0) {
+        phaseTag.textContent = 'PHASE: TOP LOCKOUT / CNS BRACE';
+      } else if (direction === 1) {
+        phaseTag.textContent = 'PHASE: CONTROLLED ECCENTRIC (DESCENT)';
+      } else {
+        phaseTag.textContent = 'PHASE: EXPLOSIVE CONCENTRIC (DRIVE UP)';
+      }
+
+      angleTag.textContent = `KNEE ANGLE: ${kneeAngle}° | HIP ANGLE: ${hipAngle}°`;
+
+      const gluteTension = 10 + Math.round(s * 85);
+      const coreTension = isBadForm ? 95 : 35 + Math.round(s * 45);
+
+      quadFill.style.width = `${quadTension}%`;
+      quadPct.textContent = `${quadTension}%`;
+      gluteFill.style.width = `${gluteTension}%`;
+      glutePct.textContent = `${gluteTension}%`;
+      coreFill.style.width = `${coreTension}%`;
+      corePct.textContent = `${coreTension}%`;
+
+      if (isBadForm) {
+        coreFill.style.background = '#ff3366';
+        statusTag.textContent = 'STATUS: CRITICAL DANGER (DISC SHEAR)';
+        statusTag.className = 'telemetry-tag form-status status-bad';
+        barPathStatus.textContent = 'COMPROMISED (30mm FORWARD DRIFT)';
+        barPathStatus.style.color = 'var(--accent-red)';
+      } else {
+        coreFill.style.background = 'var(--accent-green)';
+        statusTag.textContent = 'STATUS: OPTIMAL CENTRATION';
+        statusTag.className = 'telemetry-tag form-status status-good';
+        barPathStatus.textContent = 'VERTICAL OVER MIDFOOT';
+        barPathStatus.style.color = 'var(--accent-green)';
+      }
+    }
+
+    function animate() {
+      updateSimulation();
+      draw();
+      requestAnimationFrame(animate);
+    }
+
+    // Toggle Good vs Bad Form
+    toggleFormBtn.addEventListener('click', () => {
+      isBadForm = !isBadForm;
+      if (isBadForm) {
+        toggleFormBtn.className = 'toggle-form-btn active-bad';
+        formBtnIcon.textContent = '⚠';
+        formBtnLabel.textContent = 'Showing: BAD FORM (Lumbar Buckle)';
+        dangerTitle.innerHTML = '<span>🚨</span> CRITICAL INJURY RISK: Lumbar Herniation & Shearing';
+        dangerText.innerHTML = '<strong>What happens when done wrong:</strong> The chest collapses forward and hips shoot up early ("Good Morning Squat"). The barbell drifts in front of the midfoot, creating an enormous destructive moment arm on the lumbar spine. Intervertebral discs (L4-L5/S1) undergo severe pinching and asymmetric compression, risking <strong>acute disc herniation, debilitating sciatica, and torn lower back erectors</strong>.';
+        dangerBox.style.background = 'rgba(255, 51, 102, 0.15)';
+        dangerBox.style.borderColor = 'var(--accent-red)';
+      } else {
+        toggleFormBtn.className = 'toggle-form-btn active-good';
+        formBtnIcon.textContent = '✓';
+        formBtnLabel.textContent = 'Showing: PERFECT FORM';
+        dangerTitle.innerHTML = '<span>🛡️</span> Biomechanical Safety Status: Safe Execution';
+        dangerText.innerHTML = 'In <strong>Perfect Form</strong>, the barbell path moves strictly vertical directly over the midfoot (center of gravity). Intra-abdominal pressure braces the spine into neutral alignment, dissipating all compressive forces safely into the hips and quads.';
+        dangerBox.style.background = 'rgba(255, 51, 102, 0.08)';
+        dangerBox.style.borderColor = 'rgba(255, 51, 102, 0.35)';
+      }
+    });
+
+    // Play/Pause
+    playPauseBtn.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      playPauseBtn.textContent = isPlaying ? 'Pause Simulation' : 'Resume Simulation';
+    });
+
+    // Speed Toggle
+    speedBtn.addEventListener('click', () => {
+      if (speed === 1.0) {
+        speed = 0.5;
+        speedBtn.textContent = 'Speed: 0.5x (Slow-Mo)';
+      } else {
+        speed = 1.0;
+        speedBtn.textContent = 'Speed: 1.0x';
+      }
+    });
+
+    // Reset
+    resetBtn.addEventListener('click', () => {
+      progress = 0;
+      direction = 1;
+      pauseTimer = 0;
+    });
+
+    // Kickoff
+    animate();
+  </script>
+</body>
+</html>

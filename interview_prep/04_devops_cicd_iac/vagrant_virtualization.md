@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: Vagrant Architecture & Provider Decoupling
+## Scenario 1: Vagrant Architecture & Provider Decoupling
 **Interviewer Evaluation:** Assesses understanding of Vagrant as a higher-level abstraction over hypervisors, box caching, and provider APIs.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Vrant is not a hypervisor; it is an **orchestration wrapper** providing a declarative Ruby DSL (`Vagrantfile`) to configure and provision virtual machines across heterogeneous providers:
 1. **Providers**:
    - **VirtualBox**: Open-source, cross-platform default hypervisor (Type-2).
@@ -72,7 +72,7 @@ Vagrant provides three core networking modes:
    - Bridges the VM's virtual NIC directly to the host's physical network adapter.
    - The VM appears as a standalone physical machine on the corporate LAN, receiving an IP from the local router/DHCP server.
 
-```ruby
+```ruby`
 # Multi-Machine Kubernetes Lab Vagrantfile:
 Vagrant.configure("2") do |config|
   config.vm.box = "generic/ubuntu2204"
@@ -113,7 +113,7 @@ end
 3. **rsync**:
    - One-way synchronization from host to guest on demand (`vagrant rsync-auto`). Ideal for systems without native hypervisor guest additions.
 
-```ruby
+```ruby`
 # High-Performance NFS Synced Folder:
 config.vm.synced_folder ".", "/var/www/html",
   type: "nfs",
@@ -126,15 +126,15 @@ config.vm.synced_folder ".", "/var/www/html",
 
 ---
 
-### Essential Vagrant CLI Commands
+## Essential Vagrant CLI Commands
 
-| Command | Purpose |
-| :--- | :--- |
-| `vagrant up` | Creates and configures guest machines according to Vagrantfile |
-| `vagrant ssh <name>` | Connects directly to machine via auto-generated SSH keys |
-| `vagrant provision` | Re-executes provisioners (Shell/Ansible) on a running VM |
-| `vagrant snapshot save <name>` | Takes instant point-in-time VM snapshot |
-| `vagrant destroy -f` | Forcibly terminates and deletes guest VM and virtual disks |
+| Command                        | Purpose                                                        |
+| :----------------------------- | :------------------------------------------------------------- |
+| `vagrant up`                   | Creates and configures guest machines according to Vagrantfile |
+| `vagrant ssh <name>`           | Connects directly to machine via auto-generated SSH keys       |
+| `vagrant provision`            | Re-executes provisioners (Shell/Ansible) on a running VM       |
+| `vagrant snapshot save <name>` | Takes instant point-in-time VM snapshot                        |
+| `vagrant destroy -f`           | Forcibly terminates and deletes guest VM and virtual disks     |
 
 ---
 

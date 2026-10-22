@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [📦 Spring Batch Master Guide](spring_batch.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [📦 Spring Batch Master Guide](spring_batch.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) |
+| ---------------------------- | ----------------------------------------------- | ----------------------------------------------------- |
 
 # 📦 Spring Batch 5+: 50+ Real-World Production Interview Scenarios Master Guide
 
@@ -29,7 +30,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: Chunk Architecture, Boundaries & Commit Intervals
-
+## Q1: How does Spring Batch 5 demarcate Transaction Boundaries in Chunk-Oriented Processing, and what happens to the Database Connection during `ItemProcessor` execution?
 ### Q1: How does Spring Batch 5 demarcate Transaction Boundaries in Chunk-Oriented Processing, and what happens to the Database Connection during `ItemProcessor` execution?
 - **Scenario Context:** In a bank ledger batch job, the `ItemProcessor` makes an external HTTP call to verify account sanctions. Under high volume, the database runs out of connections, throwing `HikariPool-1 - Connection is not available`.
 - **What the Interviewer Evaluates:** Exact transaction boundary demarcation in chunk processing, connection checkout lifecycle, and how remote I/O inside processors starves database pools.
@@ -49,7 +50,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"What happens if you use an in-memory `ResourcelessTransactionManager` in Spring Batch?"*
   - *Winning Answer:* "A `ResourcelessTransactionManager` commits transactions only in memory and never touches the database. If you use it, your database operations are executed in autocommit mode without any real transaction rollback guarantees, leading to partial commits if a chunk fails midway!"
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @Configuration
 public class OptimizedBatchStepConfig {
 
@@ -75,7 +76,7 @@ public class OptimizedBatchStepConfig {
 ---
 
 # Category 2: Readers, Writers & Stream State Management
-
+## Q2: Why does `JdbcCursorItemReader` cause database connection timeouts or OOM on 10-million row tables, and when should you switch to `JdbcPagingItemReader`?
 ### Q2: Why does `JdbcCursorItemReader` cause database connection timeouts or OOM on 10-million row tables, and when should you switch to `JdbcPagingItemReader`?
 - **Scenario Context:** A nightly batch job reads 10 million transactions using `JdbcCursorItemReader`. Midway through, the database terminates the cursor with `ORA-01555: snapshot too old` or PostgreSQL `canceling statement due to statement timeout`.
 - **What the Interviewer Evaluates:** Cursor-based vs paging-based streaming, database undo/rollback segment limits, and memory consumption profiles.
@@ -91,7 +92,7 @@ public class OptimizedBatchStepConfig {
 - **Follow-Up Trap:** *"Why must `JdbcPagingItemReader` have an unambiguous, unique `ORDER BY` clause?"*
   - *Winning Answer:* "If the sort key is not unique (e.g. sorting only by `creation_date`), rows with identical timestamps can shift between pages when records are inserted or modified during job execution, resulting in duplicate processing or skipped records!"
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @Configuration
 public class PagingReaderConfig {
 
@@ -131,7 +132,7 @@ public class PagingReaderConfig {
 ---
 
 # Category 3: Fault Tolerance: Skip, Retry & Deadlocks
-
+## Q3: What is the exact sequence of events when `skipLimit` is exceeded in Spring Batch, and how do you implement a Dead Letter Queue (DLQ) pattern for batch processing?
 ### Q3: What is the exact sequence of events when `skipLimit` is exceeded in Spring Batch, and how do you implement a Dead Letter Queue (DLQ) pattern for batch processing?
 - **Scenario Context:** A billing file contains 50 corrupted lines. The step has `.skipLimit(10)`. When corrupt line 11 is encountered, the job terminates immediately with `SkipLimitExceededException`, leaving the remaining 900,000 valid records unbilled.
 - **What the Interviewer Evaluates:** Skip threshold budgeting, `ItemSkipListener` error auditing, and implementing robust quarantine architectures.
@@ -141,13 +142,13 @@ public class PagingReaderConfig {
     1. If `skipCount < skipLimit`, Spring Batch increments the skip counter, invokes the appropriate `ItemSkipListener` hook (`onSkipInRead`, `onSkipInProcess`, `onSkipInWrite`), and continues execution.
     2. Once `skipCount >= skipLimit`, the very next exception triggers **`SkipLimitExceededException`**. The active transaction is rolled back, the step status is marked `FAILED`, and the entire job halts.
   - **The Production Pattern:**
-    1. Set `skipLimit` based on acceptable data error ratios (e.g. 100 per million).
-    2. Implement an **`ItemSkipListener`** that writes failed records, exception stack traces, and line numbers to a dedicated **`batch_error_quarantine` table** or Kafka Dead Letter Queue (DLQ).
-    3. Run a secondary reconciliation job to review and re-ingest quarantined records without blocking the main pipeline.
+    3. Set `skipLimit` based on acceptable data error ratios (e.g. 100 per million).
+    4. Implement an **`ItemSkipListener`**that writes failed records, exception stack traces, and line numbers to a dedicated**`batch_error_quarantine` table** or Kafka Dead Letter Queue (DLQ).
+    5. Run a secondary reconciliation job to review and re-ingest quarantined records without blocking the main pipeline.
 - **Follow-Up Trap:** *"Does `ItemReader` skip re-read the failed item?"*
   - *Winning Answer:* "No! When an exception occurs during `ItemReader.read()`, the reader simply drops that item, logs the skip, and immediately attempts to read the next item. Only write failures trigger the scan-and-retry mechanism."
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @Component
 public class QuarantineSkipListener implements ItemSkipListener<BillingRecord, InvoiceEntity> {
 
@@ -177,7 +178,7 @@ public class QuarantineSkipListener implements ItemSkipListener<BillingRecord, I
 ---
 
 # Category 4: Multi-Threading, Partitioning & Remote Chunking
-
+## Q4: What is the architectural difference between a Multi-Threaded Step and a Partitioned Step in Spring Batch, and why does Partitioning scale better?
 ### Q4: What is the architectural difference between a Multi-Threaded Step and a Partitioned Step in Spring Batch, and why does Partitioning scale better?
 - **Scenario Context:** An enterprise needs to reduce batch ingestion time from 4 hours to 20 minutes across 50 million records. A developer proposes adding a `TaskExecutor` to the step.
 - **What the Interviewer Evaluates:** Concurrency trade-offs, stateful reader safety, database lock contention, and horizontal scaling patterns.
@@ -197,7 +198,7 @@ public class QuarantineSkipListener implements ItemSkipListener<BillingRecord, I
 - **Follow-Up Trap:** *"How does Remote Chunking differ from Remote Partitioning?"*
   - *Winning Answer:* "In Remote Chunking, reading happens centrally on the master node, and chunks of items are sent across a message broker to remote workers for processing and writing. In Remote Partitioning, only metadata instructions (ranges/queries) are sent to workers, and each worker reads its own data locally, resulting in vastly lower network overhead!"
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @Configuration
 public class PartitionScalingConfig {
 
@@ -226,7 +227,7 @@ public class PartitionScalingConfig {
 ---
 
 # Category 5: JobRepository Metadata, Restarts & Parameters
-
+## Q5: What is the exact relationship between `JobInstance`, `JobExecution`, and `JobParameters`, and how do you make a failed Job restartable?
 ### Q5: What is the exact relationship between `JobInstance`, `JobExecution`, and `JobParameters`, and how do you make a failed Job restartable?
 - **Scenario Context:** A daily reconciliation job with parameter `date=2026-09-06` fails halfway through. When triggering the job again with the exact same parameter, Spring Batch throws `JobInstanceAlreadyCompleteException`.
 - **What the Interviewer Evaluates:** Understanding of Spring Batch metadata tables (`BATCH_JOB_INSTANCE`, `BATCH_JOB_EXECUTION`, `BATCH_JOB_EXECUTION_PARAMS`).
@@ -242,7 +243,7 @@ public class PartitionScalingConfig {
 - **Follow-Up Trap:** *"What happens if a job crashes due to an OS `kill -9` signal while in state `STARTED`?"*
   - *Winning Answer:* "Because the process was killed instantly, Spring Batch could not update the database state from `STARTED` to `FAILED`. When you try to restart, Spring Batch sees an active `STARTED` execution and rejects the run! An administrator must manually update `BATCH_JOB_EXECUTION.STATUS` to `FAILED` via SQL or `JobExplorer` before restarting."
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @Service
 public class BatchJobLauncherService {
 
@@ -271,14 +272,14 @@ public class BatchJobLauncherService {
 ---
 
 # Category 6: Production War Room Incidents & Outage Forensics
-
+## Q6: WAR ROOM RCA: Infinite Memory Leak & Pod OOMKilled via Unclosed FlatFileItemReader in Cloud Pods
 ### Q6: WAR ROOM RCA: Infinite Memory Leak & Pod OOMKilled via Unclosed FlatFileItemReader in Cloud Pods
 - **Severity:** P0 Crash (Tomcat pods killed by Linux Kernel OOM killer)
 - **Mean Time to Recovery (MTTR):** 38 minutes
 - **Symptoms:** Nightly file ingestion jobs caused worker pods to crash repeatedly with exit code 137 (OOMKilled) after processing 300,000 lines of a 5GB file.
 - **Root Cause Forensics:**
   A developer constructed the `FlatFileItemReader` inside a `@Bean` without registering it as a Spring step-scoped bean or maintaining the `ItemStream` lifecycle:
-  ```java
+  ```java`
   // ANTI-PATTERN: Not step-scoped, missing ItemStream registration!
   @Bean
   public ItemReader<String> badFileReader() {
@@ -298,14 +299,17 @@ public class BatchJobLauncherService {
 
 ## ⚖️ Spring Batch 5 Production Architecture Matrix
 
-| Requirement / Pattern | High-Performance Production Syntax |
-| :--- | :--- |
-| **Keep DB Connection Closed During I/O** | `.faultTolerant().processorNonTransactional()` |
-| **Paging Reader with Stable Sorting** | `JdbcPagingItemReader` + Unique `ORDER BY id ASC` |
-| **Quarantine Skipped Records** | Custom `ItemSkipListener` writing to DLQ table |
-| **High-Throughput Concurrency** | Partitioned Step via `Partitioner` + `ThreadPoolTaskExecutor` |
-| **Dynamic Job Parameters** | `@StepScope` + `@Value("#{jobParameters['date']}")` |
-| **Prevent Restart Collisions** | Non-identifying parameters: `.addString("uuid", id, false)` |
+| Requirement / Pattern                    | High-Performance Production Syntax                            |
+| :--------------------------------------- | :------------------------------------------------------------ |
+| **Keep DB Connection Closed During I/O** | `.faultTolerant().processorNonTransactional()`                |
+| **Paging Reader with Stable Sorting**    | `JdbcPagingItemReader` + Unique `ORDER BY id ASC`             |
+| **Quarantine Skipped Records**           | Custom `ItemSkipListener` writing to DLQ table                |
+| **High-Throughput Concurrency**          | Partitioned Step via `Partitioner` + `ThreadPoolTaskExecutor` |
+| **Dynamic Job Parameters**               | `@StepScope` + `@Value("#{jobParameters['date']}")`           |
+| **Prevent Restart Collisions**           | Non-identifying parameters: `.addString("uuid", id, false)`   |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [📦 Spring Batch Master Guide](spring_batch.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [📦 Spring Batch Master Guide](spring_batch.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) |
+| --- | --- | --- |

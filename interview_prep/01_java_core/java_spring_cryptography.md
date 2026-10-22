@@ -1,21 +1,22 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🔒 Cryptography Deep Mastery](java_cryptography_security_mastery.md) | [🍃 Spring Core & Boot](../02_spring_framework/spring_core_ioc_boot.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🔒 Cryptography Deep Mastery](java_cryptography_security_mastery.md) | [🍃 Spring Core & Boot](../02_spring_framework/spring_core_ioc_boot.md) |
+| ---------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 
 # Java & Spring Enterprise Cryptography, Security Protocols & JCA Internals Master Guide
 
-> **Document Identity:** [`interview_prep/01_java_core/java_spring_cryptography.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_spring_cryptography.md)  
-> **Topic Domain:** Java Cryptography Architecture (JCA/JCE Service Provider Interface), AEAD Symmetric Ciphers (AES-256-GCM, ChaCha20-Poly1305), Nonce/IV Reuse GHASH Key Recovery Attacks, Asymmetric Cryptography (RSA-OAEP, Ed25519, X25519, Post-Quantum ML-KEM/Kyber), Password Hashing Hardness (Argon2id, BCrypt, PBKDF2), Public Key Infrastructure (PKI, X.509 Chains, OCSP Stapling), KeyStore/TrustStore Internals (PKCS12, PKCS11 Hardware Security Modules), TLS 1.2 vs TLS 1.3 1-RTT & mTLS Zero-Trust, SSH Internals, and Envelope Encryption (AWS KMS / HashiCorp Vault) (`J15`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Spring Security 6.3+  
-> **Architecture Level:** Principal / Staff+ Enterprise Security Architect & Cryptographic Systems Specialist  
-> **Target Depth:** 50 Comprehensive Technical Scenarios, 10 Production Cryptographic Outage Post-Mortems, Architecture Diagrams, and Cryptographic Hardening Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/java_spring_cryptography.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_spring_cryptography.md)
+> **Topic Domain:** Java Cryptography Architecture (JCA/JCE Service Provider Interface), AEAD Symmetric Ciphers (AES-256-GCM, ChaCha20-Poly1305), Nonce/IV Reuse GHASH Key Recovery Attacks, Asymmetric Cryptography (RSA-OAEP, Ed25519, X25519, Post-Quantum ML-KEM/Kyber), Password Hashing Hardness (Argon2id, BCrypt, PBKDF2), Public Key Infrastructure (PKI, X.509 Chains, OCSP Stapling), KeyStore/TrustStore Internals (PKCS12, PKCS11 Hardware Security Modules), TLS 1.2 vs TLS 1.3 1-RTT & mTLS Zero-Trust, SSH Internals, and Envelope Encryption (AWS KMS / HashiCorp Vault) (`J15`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Spring Security 6.3+
+> **Architecture Level:** Principal / Staff+ Enterprise Security Architect & Cryptographic Systems Specialist
+> **Target Depth:** 50 Comprehensive Technical Scenarios, 10 Production Cryptographic Outage Post-Mortems, Architecture Diagrams, and Cryptographic Hardening Runbooks
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into JCA Service Provider SPI discovery, AES-GCM GHASH authentication subkey H polynomial arithmetic, TLS 1.3 1-RTT ephemeral Diffie-Hellman key derivation, and AWS KMS envelope encryption DEK cache lifecycles, here is the essential high-level context: what enterprise cryptography represents, why naive crypto leads to catastrophic breaches, and where security primitives anchor distributed architectures.*
+* Before diving into JCA Service Provider SPI discovery, AES-GCM GHASH authentication subkey H polynomial arithmetic, TLS 1.3 1-RTT ephemeral Diffie-Hellman key derivation, and AWS KMS envelope encryption DEK cache lifecycles, here is the essential high-level context: what enterprise cryptography represents, why naive crypto leads to catastrophic breaches, and where security primitives anchor distributed architectures.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: **Java & Spring Cryptography and Transport Security** encompasses the runtime cryptographic architecture (JCA/JCE), standard cryptographic primitives (AES-256-GCM, Ed25519, Argon2id), network security protocols (TLS 1.3, mTLS, SSH), and key management infrastructure (PKCS12, PKCS11 HSMs, Cloud KMS) used to guarantee **Confidentiality**, **Integrity**, **Authentication**, and **Non-Repudiation** across enterprise systems.
+* **Plain-English Definition**: **Java & Spring Cryptography and Transport Security**encompasses the runtime cryptographic architecture (JCA/JCE), standard cryptographic primitives (AES-256-GCM, Ed25519, Argon2id), network security protocols (TLS 1.3, mTLS, SSH), and key management infrastructure (PKCS12, PKCS11 HSMs, Cloud KMS) used to guarantee**Confidentiality**, **Integrity**, **Authentication**, and **Non-Repudiation** across enterprise systems.
 * **Everyday Analogy**: Imagine an armored international diplomatic bank and sovereign mint:
   - **The "DIY Homemade Lock" Disaster (Homegrown Crypto / Insecure Modes)**: An amateur buys a cheap plastic padlock and locks a shipping crate containing gold bullion (**Using AES in ECB mode or single SHA-256 for passwords**).
     - An attacker taps on the box and immediately sees the shape of the gold bars inside (**ECB mode preserves plaintext patterns**).
@@ -29,7 +30,7 @@
 ### 1.2 Why Does It Exist? (The Pain Point Before It Existed)
 * **The "Don't Roll Your Own Crypto" Law & Lethal Pitfalls**: Cryptography is mathematically unforgiving. Flaws rarely manifest as compilation errors; instead, systems run smoothly while completely leaking sensitive customer data to passive network sniffers.
 * **The Concrete Headaches in Enterprise Production**:
-  - 💥 **Headache 1: The AES-GCM Nonce Reuse Catastrophe ($H = E_K(0)$)**: Reusing an Initialization Vector (IV) with the same AES-256 key allows an eavesdropper to XOR ciphertexts together to extract plaintexts and solve polynomial equations over Galois Field $GF(2^{128})$, completely recovering the GHASH authentication subkey and forging arbitrary authenticated messages.
+  - 💥 **Headache 1: The AES-GCM Nonce Reuse Catastrophe ($H = E\_K(0)$)**: Reusing an Initialization Vector (IV) with the same AES-256 key allows an eavesdropper to XOR ciphertexts together to extract plaintexts and solve polynomial equations over Galois Field $GF(2^{128})$, completely recovering the GHASH authentication subkey and forging arbitrary authenticated messages.
   - 💥 **Headache 2: Password Hash Exposure via GPU Rainbow Tables**: Storing passwords hashed with standard SHA-256 or MD5. Modern GPUs compute over 100 billion SHA-256 hashes per second, allowing attackers to crack entire corporate password databases within minutes of a database leak.
   - 💥 **Headache 3: String Timing Attack Exploits on Token Verification**: Verifying authentication tokens or HMACs using `token.equals(receivedToken)`. Java's `String.equals()` terminates on the first non-matching byte, leaking timing differences down to nanoseconds that allow attackers to deduce valid tokens character-by-character.
 * **The Turning Point**: Java standardized the JCA/JCE provider architecture, introduced hardware-accelerated AES-NI CPU instructions, supported memory-hard password hashing (Argon2id), and enforced constant-time verification (`MessageDigest.isEqual`).
@@ -50,19 +51,19 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Cryptographic Operation | Recommended Enterprise Standard | Deprecated / Insecure Anti-Pattern | Hardware Acceleration Support | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **Symmetric Encryption** | 🟢 **AES-256-GCM** | AES-ECB, AES-CBC (padding oracle) | 🟢 AES-NI (x86/ARMv8) | Data-at-rest, database column encryption, session tokens |
-| **High-Performance Stream**| 🟢 **ChaCha20-Poly1305** | RC4, DES, 3DES | CPU ALU (Fast on mobile/ARM) | Systems lacking hardware AES-NI instructions, mobile clients |
-| **Password Hashing** | 🟢 **Argon2id** / BCrypt | MD5, SHA-1, SHA-256, PBKDF2 | Memory-bound (Anti-GPU) | User authentication, credential storage in databases |
-| **Digital Signatures** | 🟢 **Ed25519** / RSA-PSS 4096 | RSA PKCS#1 v1.5, DSA | Fast elliptic curve ALU | High-throughput API signing, JWT signatures, SSH keys |
-| **Key Exchange** | 🟢 **X25519** / ECDHE secp256r1 | Plain RSA Key Transport, Static DH | Hardware vector units | TLS 1.3 transport security, zero-trust microservice mTLS |
+| Cryptographic Operation     | Recommended Enterprise Standard | Deprecated / Insecure Anti-Pattern | Hardware Acceleration Support | Best Enterprise Fit                                          |
+| :-------------------------- | :------------------------------ | :--------------------------------- | :---------------------------- | :----------------------------------------------------------- |
+| **Symmetric Encryption**    | 🟢**AES-256-GCM**               | AES-ECB, AES-CBC (padding oracle)  | 🟢 AES-NI (x86/ARMv8)         | Data-at-rest, database column encryption, session tokens     |
+| **High-Performance Stream** | 🟢**ChaCha20-Poly1305**         | RC4, DES, 3DES                     | CPU ALU (Fast on mobile/ARM)  | Systems lacking hardware AES-NI instructions, mobile clients |
+| **Password Hashing**        | 🟢**Argon2id** / BCrypt         | MD5, SHA-1, SHA-256, PBKDF2        | Memory-bound (Anti-GPU)       | User authentication, credential storage in databases         |
+| **Digital Signatures**      | 🟢**Ed25519** / RSA-PSS 4096    | RSA PKCS#1 v1.5, DSA               | Fast elliptic curve ALU       | High-throughput API signing, JWT signatures, SSH keys        |
+| **Key Exchange**            | 🟢**X25519** / ECDHE secp256r1  | Plain RSA Key Transport, Static DH | Hardware vector units         | TLS 1.3 transport security, zero-trust microservice mTLS     |
 
 ---
 
 ## 2. Guide Architecture Overview
 
-```mermaid
+```mermaid`
 flowchart TB
     subgraph L8 ["Layer 8: Production Key Management & Anti-Patterns"]
         direction LR
@@ -145,7 +146,7 @@ flowchart TB
     class E1,E2,E3 l2;
     class J1,J2,J3 l1;
 ```
-
+### Architectural Breakdown: The 8-Layer Java & Spring Cryptography Engineering Substrate
 #### Architectural Breakdown: The 8-Layer Java & Spring Cryptography Engineering Substrate
 
 1. **Visual Architecture & Cryptographic Substrates**:
@@ -167,11 +168,11 @@ flowchart TB
      4. App immediately overwrites Plaintext DEK in RAM via `Arrays.fill(keyBytes, (byte) 0)`.
      5. Ciphertext and Encrypted DEK are stored together in the database. Decryption involves passing Encrypted DEK back to KMS to unwrap.
 
-3. **Low-Level Mathematical & Kernel Mechanics**:
-   - **The Nonce-Reuse GHASH Catastrophe**: In AES-GCM, the keystream is generated by encrypting the nonce and counter: $S_i = E_K(\text{Nonce} \parallel i)$. If two distinct messages $P_1, P_2$ are encrypted under the identical Key and Nonce, the ciphertexts satisfy $C_1 \oplus C_2 = P_1 \oplus P_2$. keysteam cancels out. Furthermore, because GCM authentication tags evaluate a polynomial over the Galois field $\text{GF}(2^{128})$ keyed by $H = E_K(0^{128})$, subtracting two authentication tags produces a polynomial whose roots directly yield the secret hash key $H$. An attacker armed with $H$ can forge valid authentication tags for arbitrary forged payloads without knowing the AES master key.
+1. **Low-Level Mathematical & Kernel Mechanics**:
+   - **The Nonce-Reuse GHASH Catastrophe**: In AES-GCM, the keystream is generated by encrypting the nonce and counter: $S\_i = E\_K(\text{Nonce} \parallel i)$. If two distinct messages $P\_1, P\_2$ are encrypted under the identical Key and Nonce, the ciphertexts satisfy $C\_1 \oplus C\_2 = P\_1 \oplus P\_2$. keysteam cancels out. Furthermore, because GCM authentication tags evaluate a polynomial over the Galois field $\text{GF}(2^{128})$ keyed by $H = E\_K(0^{128})$, subtracting two authentication tags produces a polynomial whose roots directly yield the secret hash key $H$. An attacker armed with $H$ can forge valid authentication tags for arbitrary forged payloads without knowing the AES master key.
    - **Side-Channel Timing Attacks & Constant-Time Equals**: Standard byte comparisons (`Arrays.equals()`) terminate early upon encountering the first mismatching byte. Attackers measure microsecond network timing variances to guess HMAC signatures byte-by-byte. `MessageDigest.isEqual()` XORs all bytes and accumulates differences into an integer mask (`digesta[i] ^ digestb[i]`), ensuring identical execution time regardless of mismatch position.
 
-4. **Production Failure Modes & SRE Diagnostics**:
+2. **Production Failure Modes & SRE Diagnostics**:
    - **Expired Intermediate CA Outage**: A downstream microservice fails with `sun.security.validator.ValidatorException: PKIX path building failed`. Triage commands:
      - `openssl s_client -connect api.partner.com:443 -showcerts`: Check full certificate chain returned by the remote server.
      - `keytool -list -v -keystore $JAVA_HOME/lib/security/cacerts -alias root-ca`: Verify presence of root cert in JVM default truststore.
@@ -180,7 +181,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Overview</summary>
 
-```text
+```text`
 ========================================================================================================================
                                      JAVA & SPRING ENTERPRISE CRYPTOGRAPHY & SECURITY
 ========================================================================================================================
@@ -202,25 +203,25 @@ flowchart TB
 # Layer 1: Symmetric AEAD & The Nonce/IV Reuse Catastrophe
 
 ---
-
+## Scenario 1: Why Reusing an IV/Nonce in AES-GCM is a Fatal Cryptographic Catastrophe
 ### Scenario 1: Why Reusing an IV/Nonce in AES-GCM is a Fatal Cryptographic Catastrophe
-**Interviewer Evaluation:** Assesses mathematical understanding of Galois Counter Mode (GCM), GHASH authentication key recovery ($H = E_K(0)$), plaintext XOR leakage, and authenticated encryption (AEAD).
+**Interviewer Evaluation:** Assesses mathematical understanding of Galois Counter Mode (GCM), GHASH authentication key recovery ($H = E\_K(0)$), plaintext XOR leakage, and authenticated encryption (AEAD).
 
 #### Technical Deep Dive
 AES-GCM combines Counter (CTR) mode encryption with Galois Message Authentication Code (GMAC):
 1. **The Plaintext XOR Leakage**:
-   - In CTR mode, keystream is generated by encrypting the nonce and incrementing counter: $S_i = E_K(\text{Nonce} \parallel i)$.
-   - Ciphertext is: $C_1 = P_1 \oplus S$ and $C_2 = P_2 \oplus S$.
+   - In CTR mode, keystream is generated by encrypting the nonce and incrementing counter: $S\_i = E\_K(\text{Nonce} \parallel i)$.
+   - Ciphertext is: $C\_1 = P\_1 \oplus S$ and $C\_2 = P\_2 \oplus S$.
    - If two different messages are encrypted with the **exact same Key and Nonce**:
-     $$C_1 \oplus C_2 = (P_1 \oplus S) \oplus (P_2 \oplus S) = P_1 \oplus P_2$$
-   - The keystream $S$ cancels out completely! If an attacker knows or guesses $P_1$, they compute $P_2 = (C_1 \oplus C_2) \oplus P_1$ trivially.
+     $$C\_1 \oplus C\_2 = (P\_1 \oplus S) \oplus (P\_2 \oplus S) = P\_1 \oplus P\_2$$
+   - The keystream $S$ cancels out completely! If an attacker knows or guesses $P\_1$, they compute $P\_2 = (C\_1 \oplus C\_2) \oplus P\_1$ trivially.
 2. **The GHASH Authentication Key Compromise**:
-   - GCM uses a polynomial evaluation over the Galois field $\text{GF}(2^{128})$ parameterized by hash key $H = E_K(0^{128})$.
+   - GCM uses a polynomial evaluation over the Galois field $\text{GF}(2^{128})$ parameterized by hash key $H = E\_K(0^{128})$.
    - With two ciphertexts using the same nonce, the difference of authentication tags yields a polynomial whose roots reveal the internal **GHASH key $H$**!
    - Once $H$ is known, the attacker can forge valid authentication tags for arbitrary forged messages without knowing the secret AES key!
 - **Rule of Thumb**: For AES-GCM, **NEVER use static IVs**. Generate a cryptographically random **12-byte (96-bit) IV** for every single encryption operation using `SecureRandom`. Prepend the 12-byte IV to the ciphertext output.
 
-```java
+```java`
 // Production-Grade AES-256-GCM Encryption with Dynamic IV:
 public static byte[] encrypt(byte[] plaintext, SecretKey key, byte[] associatedData) throws Exception {
     byte[] iv = new byte[12]; // 96-bit IV recommended by NIST SP 800-38D
@@ -285,7 +286,7 @@ public static byte[] encrypt(byte[] plaintext, SecretKey key, byte[] associatedD
 #### Technical Deep Dive
 In multi-tenant SaaS, an attacker who obtains a valid encrypted credit card payload from `Tenant A` might inject it into `Tenant B`'s profile table. If only the ciphertext is verified, `Tenant B` successfully decrypts `Tenant A`'s card!
 - **The Defense (AAD Binding)**:
-  ```java
+  ```java`
   cipher.updateAAD(tenantId.getBytes(StandardCharsets.UTF_8));
   ```
   The tenant ID is not encrypted (it remains plaintext in database metadata), but it is cryptographically incorporated into the GCM GHASH authentication tag. Attempting to decrypt the ciphertext under a different `tenantId` throws `AEADBadTagException` immediately.
@@ -299,7 +300,7 @@ In multi-tenant SaaS, an attacker who obtains a valid encrypted credit card payl
 In AES-CBC, if a server returns different HTTP responses for:
 1. `Invalid Padding Error` vs
 2. `Invalid MAC / Decryption Failure`
-An attacker can send crafted ciphertexts, alter the last byte of ciphertext block $C_{i-1}$, and determine the exact padding byte decrypted in $C_i$. Iterating over 256 possibilities reveals the plaintext byte without knowing the AES key! This vulnerability broke SSL 3.0 (POODLE) and TLS 1.0 (BEAST). AEAD ciphers (GCM) eliminate padding oracles because they use NoPadding and authenticate the ciphertext before decryption.
+An attacker can send crafted ciphertexts, alter the last byte of ciphertext block $C\_{i-1}$, and determine the exact padding byte decrypted in $C\_i$. Iterating over 256 possibilities reveals the plaintext byte without knowing the AES key! This vulnerability broke SSL 3.0 (POODLE) and TLS 1.0 (BEAST). AEAD ciphers (GCM) eliminate padding oracles because they use NoPadding and authenticate the ciphertext before decryption.
 
 ---
 
@@ -308,7 +309,7 @@ An attacker can send crafted ciphertexts, alter the last byte of ciphertext bloc
 
 #### Technical Deep Dive
 Encrypting a 5GB file by loading it into a `byte[]` crashes the JVM with `OutOfMemoryError: Java heap space`.
-```java
+```java`
 // Production Streaming Encryption using Chunking
 public static void encryptFile(InputStream in, OutputStream out, SecretKey key) throws Exception {
     byte[] iv = new byte[12];
@@ -334,7 +335,7 @@ public static void encryptFile(InputStream in, OutputStream out, SecretKey key) 
 # Layer 2: Asymmetric Cryptography, ECC & Digital Signatures
 
 ---
-
+## Scenario 7: Asymmetric Signatures: RSA-4096 vs Ed25519 (EdDSA)
 ### Scenario 7: Asymmetric Signatures: RSA-4096 vs Ed25519 (EdDSA)
 **Interviewer Evaluation:** Assesses modern elliptic curve cryptography, Schnorr signatures, constant-time execution, and legacy RSA performance trade-offs.
 
@@ -356,15 +357,15 @@ public static void encryptFile(InputStream in, OutputStream out, SecretKey key) 
 
 #### Mathematical Deep Dive
 In ECDSA, a signature is a pair $(r, s)$:
-$$r = (k \cdot G)_x \pmod n$$
+$$r = (k \cdot G)\_x \pmod n$$
 $$s = k^{-1}(z + r \cdot d) \pmod n$$
 where $z$ is the message hash, $k$ is a per-signature random nonce, and $d$ is the secret private key.
-If two different messages $z_1$ and $z_2$ are signed with the **same nonce $k$**:
+If two different messages $z\_1$ and $z\_2$ are signed with the **same nonce $k$**:
 1. The $r$ value is identical for both signatures because $r$ depends only on $k$!
 2. An observer subtracts the two equations:
-   $$s_1 - s_2 = k^{-1}(z_1 - z_2) \pmod n \implies k = \frac{z_1 - z_2}{s_1 - s_2} \pmod n$$
+   $$s\_1 - s\_2 = k^{-1}(z\_1 - z\_2) \pmod n \implies k = \frac{z\_1 - z\_2}{s\_1 - s\_2} \pmod n$$
 3. Once $k$ is calculated, the private key $d$ is computed directly:
-   $$d = \frac{s_1 \cdot k - z_1}{r} \pmod n$$
+   $$d = \frac{s\_1 \cdot k - z\_1}{r} \pmod n$$
 This exact flaw allowed hackers to extract Sony's root private key from the PlayStation 3!
 - **The Defense**: Always use deterministic nonce generation (**RFC 6979**) or **Ed25519**, where $k = \text{SHA-512}(\text{privateKey} \parallel \text{message})$.
 
@@ -432,7 +433,7 @@ Current enterprise networks cannot immediately switch 100% to PQC because new al
 **The Solution: Hybrid Key Exchange (`X25519Kyber768Draft00`)**:
 - Client and server compute **both** an X25519 secret and an ML-KEM-768 secret.
 - The two secrets are concatenated and fed into HKDF:
-  $$\text{SharedSecret} = \text{HKDF}(\text{Secret}_{\text{X25519}} \parallel \text{Secret}_{\text{Kyber768}})$$
+  $$\text{SharedSecret} = \text{HKDF}(\text{Secret}\_{\text{X25519}} \parallel \text{Secret}\_{\text{Kyber768}})$$
 - **Security Guarantee**: An attacker must break **BOTH** the elliptic curve and the lattice problem to decrypt the communication!
 
 ---
@@ -440,7 +441,7 @@ Current enterprise networks cannot immediately switch 100% to PQC because new al
 # Layer 3: Cryptographic Hashing, MACs, KDFs & Password Security
 
 ---
-
+## Scenario 14: Password Hashing: Why Argon2id Beats BCrypt, SCrypt and PBKDF2
 ### Scenario 14: Password Hashing: Why Argon2id Beats BCrypt, SCrypt and PBKDF2
 **Interviewer Evaluation:** Assesses hardware-resistance against GPU/ASIC cracking, memory-hard hashing functions, and Spring Security `PasswordEncoder` configurations.
 
@@ -454,8 +455,11 @@ Current enterprise networks cannot immediately switch 100% to PQC because new al
 
 ---
 
+| --- | --- | --- |
+| --- | --- | --- |
 ### Scenario 15: Merkle-Damgård Construction & Length Extension Attacks on SHA-256
-**Interviewer Evaluation:** Explains why `H(secret || message)` is catastrophically broken for MACs.
+| **Interviewer Evaluation:** Explains why `H(secret` |     | message)` is catastrophically broken for MACs.` |
+| --- | --- | --- |
 
 #### Technical Deep Dive
 SHA-256 uses the Merkle-Damgård construction: the hash output is simply the internal state after processing the last block.
@@ -484,7 +488,7 @@ Because the capacity $c$ of the internal state is kept private and never exporte
 
 #### Technical Deep Dive
 Webhooks (e.g. Stripe, GitHub) transmit signatures in HTTP headers (`X-Hub-Signature-256`):
-```java
+```java`
 public boolean verifyWebhook(byte[] payload, String headerSig, byte[] secretKey) throws Exception {
     Mac mac = Mac.getInstance("HmacSHA256");
     mac.init(new SecretKeySpec(secretKey, "HmacSHA256"));
@@ -523,7 +527,7 @@ Mandated in TLS 1.3 to derive handshake and application keys.
 ---
 
 # Layer 4: PKI, X.509 Certificates, CA Hierarchies & KeyStores
-
+## Scenario 20: Anatomy of an X.509 Certificate: SAN vs Deprecated Common Name (CN)
 ---
 
 ### Scenario 20: Anatomy of an X.509 Certificate: SAN vs Deprecated Common Name (CN)
@@ -596,7 +600,7 @@ When a client receives a leaf certificate:
 **Interviewer Evaluation:** Evaluates writing custom certificate inspection code.
 
 #### Technical Deep Dive
-```java
+```java`
 public static void inspectCertificate(InputStream certStream) throws Exception {
     CertificateFactory cf = CertificateFactory.getInstance("X.509");
     X509Certificate cert = (X509Certificate) cf.generateCertificate(certStream);
@@ -611,7 +615,7 @@ public static void inspectCertificate(InputStream certStream) throws Exception {
 ---
 
 # Layer 5: SSL/TLS 1.2/1.3, mTLS & Network Security Protocols
-
+## Scenario 27: TLS 1.2 (2-RTT) vs TLS 1.3 (1-RTT) Handshake Sequence
 ---
 
 ### Scenario 27: TLS 1.2 (2-RTT) vs TLS 1.3 (1-RTT) Handshake Sequence
@@ -687,7 +691,7 @@ An active Man-in-the-Middle attacker can tamper with `ClientHello` packets to pr
 **Interviewer Evaluation:** Practical production Spring Boot configuration.
 
 #### Technical Deep Dive
-```yaml
+```yaml`
 server:
   port: 8443
   ssl:
@@ -714,7 +718,7 @@ server:
 **Interviewer Evaluation:** Demonstrates configuring secure outbound HTTP clients with custom truststores.
 
 #### Technical Deep Dive
-```java
+```java`
 @Configuration
 public class SecureRestClientConfig {
 
@@ -751,7 +755,7 @@ public class SecureRestClientConfig {
 ---
 
 # Layer 6: SSH (Secure Shell) Protocol Internals & Secure Shell Architecture
-
+## Scenario 34: SSH Architecture: Transport, Authentication & Connection Layers
 ---
 
 ### Scenario 34: SSH Architecture: Transport, Authentication & Connection Layers
@@ -829,7 +833,7 @@ This prevents active Man-in-the-Middle attackers from intercepting SSH sessions.
 ---
 
 # Layer 7: Ultra-Deep Real-World War-Room Incidents
-
+## Scenario 39: War Room: The `TrustAllManager` Catastrophe Shipped to Production
 ---
 
 ### Scenario 39: War Room: The `TrustAllManager` Catastrophe Shipped to Production
@@ -840,7 +844,7 @@ A fintech payment gateway suffered full credential interception during inter-ser
 
 #### Root Cause
 A developer bypassed self-signed cert warnings in staging using a custom TrustManager:
-```java
+```java`
 TrustManager[] trustAll = new TrustManager[]{
     new X509TrustManager() {
         public void checkClientTrusted(X509Certificate[] c, String a) {}
@@ -880,7 +884,7 @@ An external security researcher successfully forged valid HMAC authentication si
 
 #### Root Cause
 The signature validation method used `Arrays.equals()`:
-```java
+```java`
 if (Arrays.equals(expectedHmac, receivedHmac)) { ... }
 ```
 The researcher sent millions of requests, measuring response latency distributions to guess signature bytes one-by-one.
@@ -936,7 +940,7 @@ Enforced dynamic 12-byte random IVs prepended to each column; implemented **Blin
 ---
 
 # Layer 8: Beginner Mistakes, Anti-Patterns & Master Decision Matrix
-
+## Scenario 46: Anti-Pattern: Defaulting to `Cipher.getInstance("AES")`
 ---
 
 ### Scenario 46: Anti-Pattern: Defaulting to `Cipher.getInstance("AES")`
@@ -953,7 +957,7 @@ Allows an attacker with a valid cert for `evil.com` to intercept traffic intende
 
 ### Scenario 48: Anti-Pattern: Sending Raw Multi-Megabyte Payloads to Cloud KMS
 **Anti-Pattern:** Uploading 100MB files to AWS KMS / Vault `Encrypt` API. Exceeds API limits (4KB) and creates network bottlenecks.
-**Fix:** Use **Envelope Encryption**: generate a local 32-byte Data Encryption Key (DEK), encrypt locally with AES-GCM, and encrypt only the DEK with KMS.
+**Fix:**Use**Envelope Encryption**: generate a local 32-byte Data Encryption Key (DEK), encrypt locally with AES-GCM, and encrypt only the DEK with KMS.
 
 ---
 
@@ -974,16 +978,16 @@ Allows an attacker with a valid cert for `evil.com` to intercept traffic intende
 
 ### Scenario 50: Master Cryptographic Decision Matrix
 
-| Task / Requirement | Recommended Standard | Algorithm String | Key / Parameter Sizing |
-| :--- | :--- | :--- | :--- |
-| **Payload & DB Encryption** | AES-256-GCM | `AES/GCM/NoPadding` | 256-bit Key, 12-byte IV, 128-bit Tag |
-| **Mobile / IoT AEAD** | ChaCha20-Poly1305 | `ChaCha20-Poly1305/None/NoPadding` | 256-bit Key, 12-byte Nonce |
-| **Asymmetric Encryption** | RSA-OAEP | `RSA/ECB/OAEPWithSHA-256AndMGF1Padding` | 4096-bit Key |
-| **Modern Digital Signatures** | Ed25519 | `Ed25519` | 256-bit Key, 64-byte Signature |
-| **Key Agreement (PFS)** | ECDH / X25519 | `X25519` | 256-bit Key |
-| **Post-Quantum Key Exchange** | ML-KEM (Kyber) | Hybrid `X25519Kyber768` | NIST FIPS 203 |
-| **Enterprise Password Hashing**| Argon2id | `Argon2id` | Memory $\ge 64\text{MB}$, Iterations $= 3$ |
-| **Webhook / API MAC** | HMAC-SHA256 | `HmacSHA256` | 256-bit Key |
-| **Network Transport Security**| TLS 1.3 | `TLSv1.3` | Mandates AEAD + PFS (1-RTT) |
-| **Zero-Trust Microservices** | mTLS | Mutual TLS 1.3 | Bidirectional X.509 Verification |
-| **Remote Server Administration**| SSH | `ssh-ed25519` | Twisted Edwards Curve25519 |
+| Task / Requirement               | Recommended Standard | Algorithm String                        | Key / Parameter Sizing                     |
+| :------------------------------- | :------------------- | :-------------------------------------- | :----------------------------------------- |
+| **Payload & DB Encryption**      | AES-256-GCM          | `AES/GCM/NoPadding`                     | 256-bit Key, 12-byte IV, 128-bit Tag       |
+| **Mobile / IoT AEAD**            | ChaCha20-Poly1305    | `ChaCha20-Poly1305/None/NoPadding`      | 256-bit Key, 12-byte Nonce                 |
+| **Asymmetric Encryption**        | RSA-OAEP             | `RSA/ECB/OAEPWithSHA-256AndMGF1Padding` | 4096-bit Key                               |
+| **Modern Digital Signatures**    | Ed25519              | `Ed25519`                               | 256-bit Key, 64-byte Signature             |
+| **Key Agreement (PFS)**          | ECDH / X25519        | `X25519`                                | 256-bit Key                                |
+| **Post-Quantum Key Exchange**    | ML-KEM (Kyber)       | Hybrid `X25519Kyber768`                 | NIST FIPS 203                              |
+| **Enterprise Password Hashing**  | Argon2id             | `Argon2id`                              | Memory $\ge 64\text{MB}$, Iterations $= 3$ |
+| **Webhook / API MAC**            | HMAC-SHA256          | `HmacSHA256`                            | 256-bit Key                                |
+| **Network Transport Security**   | TLS 1.3              | `TLSv1.3`                               | Mandates AEAD + PFS (1-RTT)                |
+| **Zero-Trust Microservices**     | mTLS                 | Mutual TLS 1.3                          | Bidirectional X.509 Verification           |
+| **Remote Server Administration** | SSH                  | `ssh-ed25519`                           | Twisted Edwards Curve25519                 |

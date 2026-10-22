@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [▲ Next.js Scenarios](nextjs_scenarios_master_guide.md)
+| [🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [▲ Next.js Scenarios](nextjs_scenarios_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------- |
 
 # 🅰️ Angular 17, 18 & 19: 200+ Production Interview Scenarios Master Guide
 
@@ -7,7 +8,7 @@
 [![Zoneless](https://img.shields.io/badge/Reactivity-Zoneless%20Signals-brightgreen.svg?style=for-the-badge)](https://angular.dev/)
 [![Level](https://img.shields.io/badge/Tier-1%20Panels-Staff%20%2F%20Principal-red.svg?style=for-the-badge)](https://github.com/)
 
-An exhaustive, battle-tested compilation of **real-world production interview scenarios** covering modern Angular enterprise architecture: **Signals fine-grained reactivity, Zoneless Change Detection (`provideExperimentalZonelessChangeDetection`), Ivy Engine LView/TView arrays, `OnPush` change detection physics, `ExpressionChangedAfterItHasBeenCheckedError` root cause, Hierarchical Dependency Injection (ElementInjector vs ModuleInjector), RxJS concurrency operators (`switchMap`, `mergeMap`, `concatMap`, `exhaustMap`), `takeUntilDestroyed` memory leak prevention, Deferrable Views (`@defer`), Non-Destructive Hydration, and custom `ControlValueAccessor`**.
+An exhaustive, battle-tested compilation of **real-world production interview scenarios**covering modern Angular enterprise architecture:**Signals fine-grained reactivity, Zoneless Change Detection (`provideExperimentalZonelessChangeDetection`), Ivy Engine LView/TView arrays, `OnPush` change detection physics, `ExpressionChangedAfterItHasBeenCheckedError` root cause, Hierarchical Dependency Injection (ElementInjector vs ModuleInjector), RxJS concurrency operators (`switchMap`, `mergeMap`, `concatMap`, `exhaustMap`), `takeUntilDestroyed` memory leak prevention, Deferrable Views (`@defer`), Non-Destructive Hydration, and custom `ControlValueAccessor`**.
 
 Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**:
 1. **Exact Question Asked by Tier-1 Product Panels (with detailed scenario context)**
@@ -32,9 +33,9 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: Signals, Fine-Grained Reactivity & Zoneless Architecture
-
+## Q1: How do Angular Signals achieve Fine-Grained Reactivity without Zone.js monkey-patching, and what is Glitch-Free Execution?
 ### Q1: How do Angular Signals achieve Fine-Grained Reactivity without Zone.js monkey-patching, and what is Glitch-Free Execution?
-- **Scenario Context:** In an Angular 16 application with 20,000 DOM elements, clicking a button triggers Zone.js to intercept the native DOM event, running change detection across the **entire component tree from the root down** ($O(N)$ traversal), taking 45ms per click. In Angular 18+, enabling Zoneless Signals reduces change detection time to 0.4ms.
+- **Scenario Context:**In an Angular 16 application with 20,000 DOM elements, clicking a button triggers Zone.js to intercept the native DOM event, running change detection across the**entire component tree from the root down** ($O(N)$ traversal), taking 45ms per click. In Angular 18+, enabling Zoneless Signals reduces change detection time to 0.4ms.
 - **What the Interviewer Evaluates:** Zone.js monkey-patching overhead, Signal reactive dependency graph, dynamic tracking via producer/consumer nodes, and Glitch-Free execution (push-pull reactivity).
 - **Standout Technical Answer:**
   - **The Zone.js Architecture Flaw (Coarse-Grained Dirty Checking):**
@@ -42,10 +43,10 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
     - When any async event occurs, Zone.js alerts Angular: *"Something happened somewhere in the app!"*
     - Because Zone.js doesn't know **which specific component changed**, Angular must traverse and dirty-check the **entire component tree from top to bottom** (`ApplicationRef.tick()`).
   - **Angular Signals Architecture (Fine-Grained Push-Pull Graph):**
-    - Signals track dependencies automatically via a **Directed Acyclic Graph (DAG)** of **Producers** (writable signals) and **Consumers** (`computed()`, template views, `effect()`).
+    - Signals track dependencies automatically via a **Directed Acyclic Graph (DAG)**of**Producers**(writable signals) and**Consumers** (`computed()`, template views, `effect()`).
     - When a Signal value changes:
       1. **Push Phase (Dirty Notification):** The producer traverses downstream consumers, marking them as dirty in a lightweight bit flag pass. No re-evaluations occur yet!
-      2. **Pull Phase (Lazy Evaluation):** When Angular paints or a consumer reads a `computed()`, the value is pulled and recomputed **only if its dependencies are actually dirty**.
+      2. **Pull Phase (Lazy Evaluation):**When Angular paints or a consumer reads a `computed()`, the value is pulled and recomputed**only if its dependencies are actually dirty**.
   - **Glitch-Free Execution:**
     - In naive reactive frameworks, diamond dependencies ($A \to B, A \to C, (B, C) \to D$) cause $D$ to recompute twice, momentarily observing an inconsistent/intermediate state (**A Glitch**).
     - Angular Signals guarantee **topological ordering**: $D$ is evaluated **exactly once** after both $B$ and $C$ have updated, guaranteeing 100% mathematical consistency with zero glitches!
@@ -62,7 +63,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Validate that computed signals execute lazily only when read.
 
 - **Sample Code:**
-```typescript
+```typescript`
 import { Component, signal, computed, effect } from '@angular/core';
 
 @Component({
@@ -74,7 +75,7 @@ import { Component, signal, computed, effect } from '@angular/core';
       <button (click)="incrementQuantity()">Add Item</button>
       <button (click)="applyDiscount()">Apply 20% Discount</button>
     </div>
-  `
+  ```
 })
 export class SignalCartComponent {
   // Producers (Writable Signals)
@@ -111,7 +112,7 @@ export class SignalCartComponent {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Initial Mount:
 [COMPUTED] Calculating base total...
 [COMPUTED] Calculating discounted total...
@@ -157,7 +158,7 @@ Pull phase evaluates:
   3. Validate compile-time immutability and seamless two-way parent synchronization.
 
 - **Sample Code:**
-```typescript
+```typescript`
 import { Component, input, model, output, computed } from '@angular/core';
 
 @Component({
@@ -176,7 +177,8 @@ import { Component, input, model, output, computed } from '@angular/core';
 export class UserBadgeComponent {
   // Read-only Signal Input with Transform
   name = input.required<string>();
-  score = input(0, { transform: (v: number | string) => Number(v) });
+| score = input(0, { transform: (v: number | string) => Number(v) }); |
+| ---------------------------------------- | ------------------------ |
 
   // Two-way Model Signal
   isFavorite = model<boolean>(false);
@@ -192,7 +194,7 @@ export class UserBadgeComponent {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Parent binds: <app-user-badge [name]="user.name" [score]="user.score" [(isFavorite)]="isBookmarked" />
 Input transformed: score="150" coerced cleanly to numeric 150.
 User clicks "Favorite":
@@ -237,7 +239,7 @@ Attempting this.name.set("New") -> TypeScript Compile Error: Property 'set' does
   3. Validate zero dev-mode console errors with stable top-down data flow.
 
 - **Sample Code:**
-```typescript
+```typescript`
 import { Component, OnInit, ChangeDetectorRef, signal } from '@angular/core';
 
 // Problematic Child
@@ -278,7 +280,7 @@ export class ParentDashboardComponent {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Dev Mode Pass 1: Parent renders childCount = 0. Child runs ngOnInit.
 queueMicrotask defers signal write until after verification pass.
 Dev Mode Pass 2 (Verification): Parent checks childCount == 0 (Matches! Zero error).
@@ -317,7 +319,7 @@ New Change Detection pass scheduled cleanly: Parent renders active children: 5.
   3. Apply immutable updates and verify clean, isolated re-renders.
 
 - **Sample Code:**
-```typescript
+```typescript`
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 export interface StockTicker {
@@ -347,7 +349,7 @@ export class StockTickerComponent {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Parent pushes 500 WebSocket updates/second across 500 stocks:
 Stock #42 mutates object in-place (ticker.price = 105):
 Result: Zero component re-renders! Screen displays stale data!
@@ -394,7 +396,7 @@ CPU utilization dropped from 82% to 3.8%.
   3. Validate that child resolves strictly isolated tenant context without leaking root singletons.
 
 - **Sample Code:**
-```typescript
+```typescript`
 import { Component, Injectable, Self, SkipSelf, Optional } from '@angular/core';
 
 @Injectable()
@@ -425,7 +427,7 @@ export class TenantModalComponent {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Application Root bootstrapped: Root Tenant = "DEFAULT_ROOT".
 Opening TenantModalComponent:
 [DI] New TenantContextService instance created at ElementInjector!
@@ -468,7 +470,7 @@ Removing local providers: [] -> Angular throws: NullInjectorError: No provider f
   3. Validate that stale search responses are discarded and spam clicks are dropped.
 
 - **Sample Code:**
-```typescript
+```typescript`
 import { Component } from '@angular/core';
 import { Subject, of } from 'rxjs';
 import { switchMap, exhaustMap, delay, tap } from 'rxjs/operators';
@@ -513,7 +515,7 @@ export class ConcurrencyDemoComponent {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 User types 'A', then 50ms later types 'B':
 [SEARCH] Outbound query for: A
 [SEARCH] Outbound query for: B
@@ -541,7 +543,7 @@ Click 2 received while payment is in-flight:
   - **The Angular 16+ Solution: `takeUntilDestroyed`:**
     - Replaces manual `Subject` teardown (`private destroy$ = new Subject(); takeUntil(this.destroy$)`).
     - Uses Angular's native **`DestroyRef`** lifecycle hook to automatically complete the observable stream when the component or directive is destroyed:
-      ```typescript
+      ```typescript`
       this.chatService.messages$.pipe(
         takeUntilDestroyed() // Zero manual teardown needed!
       ).subscribe(...);
@@ -562,7 +564,7 @@ Click 2 received while payment is in-flight:
   3. Validate automatic stream completion and memory reclamation upon component destruction.
 
 - **Sample Code:**
-```typescript
+```typescript`
 import { Component, OnInit, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
@@ -590,7 +592,7 @@ export class LeakFreeStreamComponent implements OnInit {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Component Mounted:
 [CONSTRUCTOR-STREAM] Ping: 0
 [NGONINIT-STREAM] Ping: 0
@@ -617,7 +619,7 @@ Zero zombie callbacks, zero memory leakage.
   - **Deferrable Views (`@defer`) Mechanics:**
     - Allows **fine-grained code-splitting directly inside component templates**!
     - The Angular compiler automatically splits any component inside an `@defer` block into a **separate lazy-loaded JavaScript chunk**:
-      ```html
+      ```html`
       @defer (on viewport; prefetch on idle) {
         <app-heavy-pdf-viewer [data]="pdfData" />
       } @placeholder {
@@ -640,7 +642,7 @@ Zero zombie callbacks, zero memory leakage.
   3. Inspect Network tab to observe dynamic JavaScript chunk fetching on scroll.
 
 - **Sample Code:**
-```typescript
+```typescript`
 import { Component } from '@angular/core';
 
 @Component({
@@ -674,7 +676,7 @@ export class DashboardPageComponent {}
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Initial Page Load:
 Main Bundle downloaded: 45 KB (HeavyChartComponent excluded!).
 Browser Network: HeavyChartComponent chunk prefetched in background during requestIdleCallback.
@@ -699,7 +701,7 @@ Deferred component swapped in 0.1ms with zero network stall.
     4. `setDisabledState?(isDisabled: boolean)`: Handles `control.disable()` and `control.enable()`.
   - **The Registration Invariant:**
     - Must register the component in the **`NG_VALUE_ACCESSOR` multi-provider token**:
-      ```typescript
+      ```typescript`
       providers: [{
         provide: NG_VALUE_ACCESSOR,
         useExisting: forwardRef(() => CustomPinInputComponent),
@@ -718,7 +720,7 @@ Deferred component swapped in 0.1ms with zero network stall.
   3. Bind custom component seamlessly inside a Typed `FormGroup`.
 
 - **Sample Code:**
-```typescript
+```typescript`
 import { Component, forwardRef } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormControl, ReactiveFormsModule } from '@angular/forms';
 
@@ -753,8 +755,11 @@ export class PinInputComponent implements ControlValueAccessor {
   private onChange: (val: string) => void = () => {};
   private onTouched: () => void = () => {};
 
+| --- | --- | --- |
+| --- | --- | --- |
   writeValue(val: string): void {
-    this.value = val || '';
+| this.value = val |     | ''; |
+| ---------------- | --- | --- |
   }
 
   registerOnChange(fn: (val: string) => void): void {
@@ -781,7 +786,7 @@ export class PinInputComponent implements ControlValueAccessor {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Parent FormGroup initialized: form = new FormGroup({ pin: new FormControl('', [Validators.required, Validators.minLength(6)]) });
 Programmatic update: form.get('pin')?.setValue('881902');
 PinInputComponent writeValue() executed -> UI displays: "881902".

@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🍃 MongoDB Polyglot Master Guide](mongodb_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [🍃 MongoDB Polyglot Master Guide](mongodb_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
 
 # 🍃 MongoDB Polyglot (Java & Node.js): 50+ Real-World Production Interview Scenarios Master Guide
 
@@ -7,7 +8,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js%20Mongoose-8.0%2B-black.svg?style=for-the-badge&logo=nodedotjs)](https://mongoosejs.com/)
 [![Level](https://img.shields.io/badge/Tier-1%20Panels-Staff%20%2F%20Principal-red.svg?style=for-the-badge)](https://github.com/)
 
-An exhaustive, battle-tested compilation of **real-world production interview scenarios** covering MongoDB 7.x polyglot enterprise architectures across both **Java (Spring Data MongoDB)** and **Node.js (Mongoose / Native Driver)**. Covers WiredTiger storage engine internals, the 16MB BSON hard limit, compound indexing under the ESR (Equality, Sort, Range) rule, 100MB aggregation pipeline RAM limits, multi-document ACID transactions, Change Streams, and replica set consensus.
+An exhaustive, battle-tested compilation of **real-world production interview scenarios**covering MongoDB 7.x polyglot enterprise architectures across both**Java (Spring Data MongoDB)**and**Node.js (Mongoose / Native Driver)**. Covers WiredTiger storage engine internals, the 16MB BSON hard limit, compound indexing under the ESR (Equality, Sort, Range) rule, 100MB aggregation pipeline RAM limits, multi-document ACID transactions, Change Streams, and replica set consensus.
 
 Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**:
 1. **Exact Question Asked by Tier-1 Product Panels (with detailed scenario context)**
@@ -30,10 +31,10 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: Document Modeling & The 16MB BSON Limit
-
+## Q1: What happens when an embedded array violates the 16MB BSON limit, and how does the Subset Pattern prevent WiredTiger cache eviction storms?
 ### Q1: What happens when an embedded array violates the 16MB BSON limit, and how does the Subset Pattern prevent WiredTiger cache eviction storms?
 - **Scenario Context:** In a social media application, an `Article` document embeds user comments directly in an array: `{ _id: 1, title: "News", comments: [...] }`. When a viral post receives 150,000 comments, write operations start failing with `BSONObjectTooLarge: BSON document size is larger than the maximum allowed 16777216 bytes`. Furthermore, reading the article takes 4 seconds and evicts hot data from the WiredTiger cache.
-- **What the Interviewer Evaluates:** BSON serialization internals, WiredTiger dirty cache pages, document fragmentation, and the **Subset Pattern** vs **Bucket Pattern**.
+- **What the Interviewer Evaluates:**BSON serialization internals, WiredTiger dirty cache pages, document fragmentation, and the**Subset Pattern**vs**Bucket Pattern**.
 - **Standout Technical Answer:**
   - **The 16MB BSON Hard Limit:**
     - MongoDB enforces a hard ceiling of **16,777,216 bytes** per document to prevent single documents from consuming excessive RAM and locking network bandwidth.
@@ -49,7 +50,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Production Sample Code (Polyglot):**
 
 #### Java (Spring Data MongoDB)
-```java
+```java`
 @Document(collection = "articles")
 public class Article {
 
@@ -78,7 +79,7 @@ public class Comment {
 ```
 
 #### Node.js (Mongoose)
-```javascript
+```javascript`
 import mongoose, { Schema } from 'mongoose';
 
 const ArticleSchema = new Schema({
@@ -99,7 +100,7 @@ export const Article = mongoose.model('Article', ArticleSchema);
 ---
 
 # Category 2: Indexing Architecture & The ESR Rule
-
+## Q2: How does the ESR (Equality, Sort, Range) rule determine compound index order, and why does an index on `{ range: 1, sort: 1 }` force an in-memory sort?
 ### Q2: How does the ESR (Equality, Sort, Range) rule determine compound index order, and why does an index on `{ range: 1, sort: 1 }` force an in-memory sort?
 - **Scenario Context:** An e-commerce query finds active products in a category, sorts by price, and filters by rating:
   `find({ category: "Electronics", rating: { $gte: 4.5 } }).sort({ price: 1 })`
@@ -122,7 +123,7 @@ export const Article = mongoose.model('Article', ArticleSchema);
 - **Production Sample Code (Polyglot):**
 
 #### Java (Spring Data MongoDB)
-```java
+```java`
 @Configuration
 public class MongoIndexConfig {
 
@@ -145,7 +146,7 @@ public class MongoIndexConfig {
 ```
 
 #### Node.js (Mongoose)
-```javascript
+```javascript`
 // Mongoose Schema with ESR Compliant Compound Index
 const ProductSchema = new Schema({
   category: { type: String, required: true },
@@ -161,7 +162,7 @@ export const Product = mongoose.model('Product', ProductSchema);
 ---
 
 # Category 3: Aggregation Pipelines & Memory Overflows
-
+## Q3: Why does `$lookup` cause Out-Of-Memory errors in large aggregation pipelines, and how does `$facet` differ from `$bucket`?
 ### Q3: Why does `$lookup` cause Out-Of-Memory errors in large aggregation pipelines, and how does `$facet` differ from `$bucket`?
 - **Scenario Context:** An analytical query joins an `orders` collection (5,000,000 docs) with an `order_items` collection using `$lookup`. The query crashes with `PlanExecutor error during aggregation :: caused by :: exceeded memory limit of 104857600 bytes`.
 - **What the Interviewer Evaluates:** Aggregation pipeline 100MB stage RAM limit, pipeline index pushdown, foreign collection indexing on the `foreignField`, and `$facet` memory boundaries.
@@ -171,9 +172,9 @@ export const Product = mongoose.model('Product', ProductSchema);
     1. If the `foreignField` on the joined collection is **NOT INDEXED**, MongoDB executes a full collection scan of the foreign collection for *every single document* in the primary pipeline!
     2. If millions of joined documents are buffered into the stage memory before being filtered, the 100MB threshold is breached, aborting the query.
   - **The Solutions:**
-    1. **Index the Foreign Key:** Always create an index on the `foreignField` in the target collection.
-    2. **Push Down Filters Early:** Always place `$match` and `$project` stages **BEFORE** `$lookup` to minimize the number of documents entering the join.
-    3. **Allow Disk Spilling:** Set `{ allowDiskUse: true }` on analytical batch jobs to allow large sorting and grouping stages to spill temporary blocks to disk.
+    3. **Index the Foreign Key:** Always create an index on the `foreignField` in the target collection.
+    4. **Push Down Filters Early:**Always place `$match` and `$project` stages**BEFORE** `$lookup` to minimize the number of documents entering the join.
+    5. **Allow Disk Spilling:** Set `{ allowDiskUse: true }` on analytical batch jobs to allow large sorting and grouping stages to spill temporary blocks to disk.
   - **`$facet` vs `$bucket`:**
     - `$facet` executes multiple independent aggregation pipelines on the same input document stream in parallel (e.g. computing both category counts and price histograms for a dashboard). **Warning:** All `$facet` sub-pipelines share the same 100MB memory ceiling!
     - `$bucket` groups incoming documents into discrete ranges (e.g. price $0-\$50, \$50-\$100) using a single, efficient streaming pipeline without multiple facet branches.
@@ -182,7 +183,7 @@ export const Product = mongoose.model('Product', ProductSchema);
 - **Production Sample Code (Polyglot):**
 
 #### Java (Spring Data MongoDB)
-```java
+```java`
 @Service
 public class AggregationReportingService {
 
@@ -210,7 +211,7 @@ public class AggregationReportingService {
 ```
 
 #### Node.js (Mongoose)
-```javascript
+```javascript`
 export async function getCustomerOrderAnalytics() {
   return await Order.aggregate([
     { $match: { status: 'COMPLETED' } }, // Early filter
@@ -236,7 +237,7 @@ export async function getCustomerOrderAnalytics() {
 ---
 
 # Category 4: Multi-Document ACID Transactions & Write Concerns
-
+## Q4: How do Multi-Document ACID Transactions work across a MongoDB Replica Set, and what is the difference between Write Concern `w:majority` and `j:true`?
 ### Q4: How do Multi-Document ACID Transactions work across a MongoDB Replica Set, and what is the difference between Write Concern `w:majority` and `j:true`?
 - **Scenario Context:** A financial money transfer moves $500 from Account A to Account B. If the primary node crashes after debiting Account A but before crediting Account B, funds vanish unless wrapped in a transaction with strict durability guarantees.
 - **What the Interviewer Evaluates:** Two-Phase Commit across replica set nodes, snapshot isolation, WiredTiger WAL journal flushing (`j:true`), and Raft-like election rollback protection.
@@ -258,7 +259,7 @@ export async function getCustomerOrderAnalytics() {
 - **Production Sample Code (Polyglot):**
 
 #### Java (Spring Data MongoDB)
-```java
+```java`
 @Service
 public class WalletTransferService {
 
@@ -288,7 +289,7 @@ public class WalletTransferService {
 ```
 
 #### Node.js (Mongoose)
-```javascript
+```javascript`
 import mongoose from 'mongoose';
 
 export async function transferFunds(fromAccId, toAccId, amount) {
@@ -330,7 +331,7 @@ export async function transferFunds(fromAccId, toAccId, amount) {
 ---
 
 # Category 5: Polyglot Drivers: MongoTemplate vs Mongoose
-
+## Q5: How does Mongoose Schema Validation and Middleware differ from MongoDB Native Server Validation, and what causes Mongoose hook bypasses during `updateMany()`?
 ### Q5: How does Mongoose Schema Validation and Middleware differ from MongoDB Native Server Validation, and what causes Mongoose hook bypasses during `updateMany()`?
 - **Scenario Context:** A Node.js team creates a Mongoose `pre('save')` hook to hash passwords:
   `userSchema.pre('save', async function() { this.password = await bcrypt.hash(this.password, 10); });`
@@ -352,7 +353,7 @@ export async function transferFunds(fromAccId, toAccId, amount) {
 - **Production Sample Code (Polyglot):**
 
 #### Node.js (Mongoose Middleware vs Direct Queries)
-```javascript
+```javascript`
 const UserSchema = new Schema({
   username: { type: String, required: true },
   password: { type: String, required: true }
@@ -377,7 +378,7 @@ UserSchema.pre('findOneAndUpdate', async function (next) {
 ```
 
 #### Java (Spring Data MongoDB Lifecycle Hooks)
-```java
+```java`
 @Component
 public class PasswordHashingBeforeSaveCallback implements BeforeSaveCallback<User> {
 
@@ -401,7 +402,7 @@ public class PasswordHashingBeforeSaveCallback implements BeforeSaveCallback<Use
 ---
 
 # Category 6: Production War Room Incidents & Outage Forensics
-
+## Q6: WAR ROOM RCA: Primary Node Election Freeze via Network Partition (Split-Brain Prevention)
 ### Q6: WAR ROOM RCA: Primary Node Election Freeze via Network Partition (Split-Brain Prevention)
 - **Severity:** P0 Outage (All writes rejected across all services for 4 minutes)
 - **Mean Time to Recovery (MTTR):** 30 minutes
@@ -423,14 +424,17 @@ public class PasswordHashingBeforeSaveCallback implements BeforeSaveCallback<Use
 
 ## ⚖️ MongoDB Polyglot Production Architecture Matrix
 
-| Requirement / Pattern | Java (Spring Data) Syntax | Node.js (Mongoose) Syntax |
-| :--- | :--- | :--- |
-| **Index by ESR Rule** | `new Index().on("eq", ASC).on("sort", ASC).on("range", ASC)` | `schema.index({ eq: 1, sort: 1, range: 1 })` |
-| **ACID Transaction** | `@Transactional` with `MongoTransactionManager` | `session.startTransaction({ writeConcern: { w: 'majority', j: true } })` |
-| **Prevent 16MB Overflow**| Subset Pattern (embed top 10, link rest) | Subset Pattern (`topComments: [{ ... }]`) |
-| **Analytical Spilling** | `AggregationOptions.builder().allowDiskUse(true)` | `Model.aggregate(...).allowDiskUse(true)` |
-| **Live Event Streaming** | `mongoTemplate.changeStream(...)` | `Model.watch([], { fullDocument: 'updateLookup' })` |
-| **Safe Lifecycle Hooks**| `BeforeSaveCallback<T>` | `schema.pre('save')` + `schema.pre('findOneAndUpdate')` |
+| Requirement / Pattern     | Java (Spring Data) Syntax                                    | Node.js (Mongoose) Syntax                                                |
+| :------------------------ | :----------------------------------------------------------- | :----------------------------------------------------------------------- |
+| **Index by ESR Rule**     | `new Index().on("eq", ASC).on("sort", ASC).on("range", ASC)` | `schema.index({ eq: 1, sort: 1, range: 1 })`                             |
+| **ACID Transaction**      | `@Transactional` with `MongoTransactionManager`              | `session.startTransaction({ writeConcern: { w: 'majority', j: true } })` |
+| **Prevent 16MB Overflow** | Subset Pattern (embed top 10, link rest)                     | Subset Pattern (`topComments: [{ ... }]`)                                |
+| **Analytical Spilling**   | `AggregationOptions.builder().allowDiskUse(true)`            | `Model.aggregate(...).allowDiskUse(true)`                                |
+| **Live Event Streaming**  | `mongoTemplate.changeStream(...)`                            | `Model.watch([], { fullDocument: 'updateLookup' })`                      |
+| **Safe Lifecycle Hooks**  | `BeforeSaveCallback<T>`                                      | `schema.pre('save')` + `schema.pre('findOneAndUpdate')`                  |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🍃 MongoDB Polyglot Master Guide](mongodb_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [🍃 MongoDB Polyglot Master Guide](mongodb_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) |
+| --- | --- | --- |

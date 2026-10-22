@@ -1,36 +1,36 @@
 # Spring Data JPA & Java JDBC: Stored Procedures & Database Persistence Engineering
 
-> **Curriculum Milestone**: Module 02 - Spring Framework & Persistence Architecture (Advanced Guide S21 / SP-GAP-16)  
-> **Topic Coverage**: Low-Level JDBC `CallableStatement`, Spring JDBC `SimpleJdbcCall`, JPA `@Procedure`, `@NamedStoredProcedureQuery`, PostgreSQL Functions vs Procedures, Oracle `REF CURSOR`, SQL Server Multiple Result Sets, `JpaTransactionManager` Connection Sharing, Hibernate L1/L2 Cache Desynchronization, Dirty Checking Auto-Flush Invariants, HikariCP Statement Caching, and Cursor Leak Prevention.  
-> **Target Audience**: Staff Software Engineers, Distributed Systems Architects, Lead Database Engineers.  
+> **Curriculum Milestone**: Module 02 - Spring Framework & Persistence Architecture (Advanced Guide S21 / SP-GAP-16)
+> **Topic Coverage**: Low-Level JDBC `CallableStatement`, Spring JDBC `SimpleJdbcCall`, JPA `@Procedure`, `@NamedStoredProcedureQuery`, PostgreSQL Functions vs Procedures, Oracle `REF CURSOR`, SQL Server Multiple Result Sets, `JpaTransactionManager` Connection Sharing, Hibernate L1/L2 Cache Desynchronization, Dirty Checking Auto-Flush Invariants, HikariCP Statement Caching, and Cursor Leak Prevention.
+> **Target Audience**: Staff Software Engineers, Distributed Systems Architects, Lead Database Engineers.
 > **Standard Compliance**: Antigravity 8-Track Progressive Architecture ($\ge 2,000$ lines, fully runnable code, real-world war rooms, zero placeholders).
 
 ---
 
 ## Track 0: Architectural Foundations & Enterprise Jargon Demystification
 
-| Term | Low-Level Architectural Definition | Wire / Memory / Protocol Consequence | Enterprise Failure Mode If Misunderstood |
-|---|---|---|---|
-| **`CallableStatement`** | The JDBC sub-interface (`java.sql.CallableStatement`) extending `PreparedStatement` used to execute SQL stored procedures via DB-specific escape syntax `{call ...}` or `{? = call ...}`. | Driver allocates server-side execution context, prepares input/output descriptor blocks, and maps OUT parameters to driver-allocated memory buffers. | Leaking statement handles if not closed; failing to unregister output parameters leading to `SQLException: Parameter index out of range`. |
-| **`SimpleJdbcCall`** | Spring's multi-threaded, metadata-driven abstraction over `CallableStatement` that introspects database metadata via `DatabaseMetaData` to automate parameter binding and row mapping. | Issues `DatabaseMetaData.getProcedureColumns()` during initialization; caches metadata in memory to eliminate repeated catalog queries. | Massive connection hang on startup if DB user lacks dictionary permissions (e.g., Oracle `ALL_ARGUMENTS` or PostgreSQL `pg_proc`). |
-| **`@NamedStoredProcedureQuery`** | Jakarta Persistence annotation declaring a stored procedure mapping at the entity level, binding procedure names, parameters (`@StoredProcedureParameter`), and result classes. | Hibernate parses annotations at bootstrap into `ProcedureCallMemento` instances within the `SessionFactory` SQM metamodel. | Schema mismatch failures during deployment if DBA alters procedure parameter types or ordering without updating entity metadata. |
-| **`REF CURSOR` / `refcursor`** | A database pointer/handle representing a cursor created on the database engine that can be passed back to JDBC client code as a streaming `ResultSet`. | Driver reads a cursor pointer (e.g., Oracle 32-bit/64-bit cursor ID, PG string cursor name) and opens a server-side active cursor stream over TCP. | **Cursor Exhaustion Outage**: Failing to close the `ResultSet` leaves cursors open on DB server, throwing `ORA-01000: maximum open cursors exceeded`. |
-| **PostgreSQL 11+ Procedure vs Function** | PostgreSQL historical distinction: Functions (`CREATE FUNCTION`) run inside the caller's transaction and return values; Procedures (`CREATE PROCEDURE`) can manage internal transactions (`COMMIT`/`ROLLBACK`). | Procedures are invoked via `CALL proc_name(?)`, whereas functions are invoked via `SELECT func_name(?)`. JDBC requires explicit driver parameter configuration. | Driver throws `PSQLException: A result was returned when none was expected` or transaction abort when invoking procedures with incorrect JDBC syntax. |
-| **Hibernate Dirty Check Auto-Flush** | Hibernate's default behavior (`FlushModeType.AUTO`) where pending entity mutations in the `ActionQueue` are flushed to the DB before executing any native query or stored procedure. | Emits SQL `UPDATE`/`INSERT`/`DELETE` packets across physical socket before issuing the procedure `CALL` RPC packet to guarantee read consistency. | Severe latency spikes when calling procedures in tight loops; circular locking if procedure modifies rows Hibernate just updated in the same transaction. |
-| **L1 Persistence Context Desynchronization** | The state discrepancy occurring when a stored procedure modifies database rows directly, leaving Hibernate's First-Level (L1) Entity Cache unaware of the updates. | In-memory Java entity heap snapshots retain old database state, causing stale reads and accidental overwrite of procedure changes upon transaction commit. | Phantom data corruption: Hibernate re-writes stale entity values back to the database during transaction commit dirty checking. |
-| **L2 Second-Level Cache Staleness** | Second-Level (L2) Cache (Ehcache, Hazelcast, Infinispan) retaining cached entity snapshots because stored procedure writes bypass Hibernate's interceptors. | Cache regions are not evicted automatically since DB engine executes writes out-of-band of the Hibernate `Session`. | Distributed stale reads across entire microservice fleet lasting until cache TTL expires. |
-| **`JpaTransactionManager` Connection Sharing** | Spring's transaction manager coordinating JPA `EntityManager` and Spring `JdbcTemplate` to bind to the exact same physical JDBC `Connection` within a `@Transactional` boundary. | Uses `TransactionSynchronizationManager` resource map to bind `EntityManagerHolder` and `ConnectionHolder` to the current `ThreadLocal`. | If misconfigured (e.g., separate `DataSourceTransactionManager`), JPA and JDBC use different physical DB connections, causing uncommitted read deadlocks. |
-| **HikariCP Statement Caching (`cachePrepStmts`)** | Client-side caching of prepared and callable statement handles inside the JDBC driver to eliminate server-side statement parse overhead. | Allocates LRU cache inside driver connection wrapper (e.g., `com.mysql.cj.jdbc.ServerPreparedStatement`), keyed by SQL string and parameter types. | Memory leak if procedures generate dynamic SQL names; driver retains statement handles across pooled connection re-use. |
-| **INOUT Parameter** | A parameter passed into a stored procedure containing an initial value that is subsequently overwritten by the procedure and returned to the caller. | Driver binds value into input stream and registers an output slot in the wire packet simultaneously (`registerOutParameter`). | ClassCastException or null pointer if caller attempts to read parameter without explicitly registering both IN binding and OUT SQL type. |
-| **Multiple Result Sets** | A stored procedure returning two or more distinct tabular query outputs in a single network round-trip execution (common in Microsoft SQL Server and Sybase). | Driver receives multiple tabular data streams separated by TDS/wire token boundaries; navigated via `Statement.getMoreResults()`. | Connection lockup or truncated data pipelines when application code reads only the first `ResultSet` and ignores remaining streams. |
-| **`AutoCommit=false` PG Wire Invariant** | PostgreSQL wire protocol requirement that `refcursor` retrieval functions MUST execute inside an active transaction block (`BEGIN ... COMMIT`). | PostgreSQL automatically closes open cursors at statement boundary if `autocommit` is `true`, invalidating cursor handle before JDBC can fetch rows. | `PSQLException: ERROR: cursor "<unnamed portal 1>" does not exist` immediately upon attempting to read the `ResultSet`. |
-| **StatelessSession** | A lightweight Hibernate session interface that bypasses the 1st-level cache, dirty checking, cascades, and interceptors for high-throughput batch operations. | Zero entity hydration snapshot allocation; issues raw direct SQL/procedure commands without heap overhead. | Missing automated cascade operations and optimistic locking checks; developers must manually manage foreign keys and version numbers. |
-| **`SimpleJdbcCall.declareParameters()`** | Explicit Java declaration of procedure parameters bypassing automatic database catalog introspection. | Suppresses expensive metadata queries to database system tables on connection initialization. | Drastic startup performance degradation if omitted in high-latency cloud database topologies (e.g., AWS Aurora cross-region). |
-| **Oracle `Types.REF_CURSOR` vs `OracleTypes.CURSOR`** | Standard JDBC 4.2 `java.sql.Types.REF_CURSOR` (introduced in Java 8) versus legacy proprietary `oracle.jdbc.OracleTypes.CURSOR` (-10). | In modern drivers, both resolve to the same underlying wire registration, but JDBC standard portability avoids vendor classpath coupling. | `NoSuchFieldError` or compilation breakage when migrating legacy Oracle JDBC drivers (`ojdbc6` to `ojdbc11`). |
-| **Optimistic Lock Bypass Hazard** | Direct row updates inside stored procedures that do not increment the JPA `@Version` column (`version = version + 1`). | Database row changes without modifying version counter; Hibernate remains unaware of the concurrency update. | Lost updates: Subsequent concurrent JPA transactions overwrite stored procedure modifications without throwing `OptimisticLockException`. |
-| **`SqlParameterSource`** | Spring JDBC abstraction (`MapSqlParameterSource`, `BeanPropertySqlParameterSource`) for supplying named parameters to stored calls. | Encapsulates parameter names, Java values, and SQL type hints (`java.sql.Types`) into an indexed binding map. | Silent type truncation (e.g., passing `BigDecimal` as `VARCHAR`) causing severe database-side implicit type conversion and table scans. |
-| **`executeBatch()` on CallableStatement** | Grouping multiple stored procedure execution invocations into a single batch network transmission via `cs.addBatch()`. | Queues multiple parameter sets in client socket buffer; sends single TCP payload to database engine. | Unsupported on certain database engines (e.g., procedures returning `OUT` parameters or cursors cannot be batched; throws `BatchUpdateException`). |
-| **`DataAccessException` Hierarchy** | Spring's unchecked exception hierarchy translating vendor-specific `SQLException` error codes into unified semantic exceptions. | Spring inspects vendor SQLState and error code via `SQLErrorCodeSQLExceptionTranslator` to map exceptions like `CannotAcquireLockException`. | Catching raw `SQLException` in service layer instead of Spring's `DataAccessException`, breaking architectural decoupling. |
+| Term                                                  | Low-Level Architectural Definition                                                                                                                                                                              | Wire / Memory / Protocol Consequence                                                                                                                            | Enterprise Failure Mode If Misunderstood                                                                                                                  |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`CallableStatement`**                               | The JDBC sub-interface (`java.sql.CallableStatement`) extending `PreparedStatement` used to execute SQL stored procedures via DB-specific escape syntax `{call ...}` or `{? = call ...}`.                       | Driver allocates server-side execution context, prepares input/output descriptor blocks, and maps OUT parameters to driver-allocated memory buffers.            | Leaking statement handles if not closed; failing to unregister output parameters leading to `SQLException: Parameter index out of range`.                 |
+| **`SimpleJdbcCall`**                                  | Spring's multi-threaded, metadata-driven abstraction over `CallableStatement` that introspects database metadata via `DatabaseMetaData` to automate parameter binding and row mapping.                          | Issues `DatabaseMetaData.getProcedureColumns()` during initialization; caches metadata in memory to eliminate repeated catalog queries.                         | Massive connection hang on startup if DB user lacks dictionary permissions (e.g., Oracle `ALL_ARGUMENTS` or PostgreSQL `pg_proc`).                        |
+| **`@NamedStoredProcedureQuery`**                      | Jakarta Persistence annotation declaring a stored procedure mapping at the entity level, binding procedure names, parameters (`@StoredProcedureParameter`), and result classes.                                 | Hibernate parses annotations at bootstrap into `ProcedureCallMemento` instances within the `SessionFactory` SQM metamodel.                                      | Schema mismatch failures during deployment if DBA alters procedure parameter types or ordering without updating entity metadata.                          |
+| **`REF CURSOR` / `refcursor`**| A database pointer/handle representing a cursor created on the database engine that can be passed back to JDBC client code as a streaming `ResultSet`.                                                          | Driver reads a cursor pointer (e.g., Oracle 32-bit/64-bit cursor ID, PG string cursor name) and opens a server-side active cursor stream over TCP.              |**Cursor Exhaustion Outage**: Failing to close the `ResultSet` leaves cursors open on DB server, throwing `ORA-01000: maximum open cursors exceeded`.     |
+| **PostgreSQL 11+ Procedure vs Function**              | PostgreSQL historical distinction: Functions (`CREATE FUNCTION`) run inside the caller's transaction and return values; Procedures (`CREATE PROCEDURE`) can manage internal transactions (`COMMIT`/`ROLLBACK`). | Procedures are invoked via `CALL proc_name(?)`, whereas functions are invoked via `SELECT func_name(?)`. JDBC requires explicit driver parameter configuration. | Driver throws `PSQLException: A result was returned when none was expected` or transaction abort when invoking procedures with incorrect JDBC syntax.     |
+| **Hibernate Dirty Check Auto-Flush**                  | Hibernate's default behavior (`FlushModeType.AUTO`) where pending entity mutations in the `ActionQueue` are flushed to the DB before executing any native query or stored procedure.                            | Emits SQL `UPDATE`/`INSERT`/`DELETE` packets across physical socket before issuing the procedure `CALL` RPC packet to guarantee read consistency.               | Severe latency spikes when calling procedures in tight loops; circular locking if procedure modifies rows Hibernate just updated in the same transaction. |
+| **L1 Persistence Context Desynchronization**          | The state discrepancy occurring when a stored procedure modifies database rows directly, leaving Hibernate's First-Level (L1) Entity Cache unaware of the updates.                                              | In-memory Java entity heap snapshots retain old database state, causing stale reads and accidental overwrite of procedure changes upon transaction commit.      | Phantom data corruption: Hibernate re-writes stale entity values back to the database during transaction commit dirty checking.                           |
+| **L2 Second-Level Cache Staleness**                   | Second-Level (L2) Cache (Ehcache, Hazelcast, Infinispan) retaining cached entity snapshots because stored procedure writes bypass Hibernate's interceptors.                                                     | Cache regions are not evicted automatically since DB engine executes writes out-of-band of the Hibernate `Session`.                                             | Distributed stale reads across entire microservice fleet lasting until cache TTL expires.                                                                 |
+| **`JpaTransactionManager` Connection Sharing**        | Spring's transaction manager coordinating JPA `EntityManager` and Spring `JdbcTemplate` to bind to the exact same physical JDBC `Connection` within a `@Transactional` boundary.                                | Uses `TransactionSynchronizationManager` resource map to bind `EntityManagerHolder` and `ConnectionHolder` to the current `ThreadLocal`.                        | If misconfigured (e.g., separate `DataSourceTransactionManager`), JPA and JDBC use different physical DB connections, causing uncommitted read deadlocks. |
+| **HikariCP Statement Caching (`cachePrepStmts`)**     | Client-side caching of prepared and callable statement handles inside the JDBC driver to eliminate server-side statement parse overhead.                                                                        | Allocates LRU cache inside driver connection wrapper (e.g., `com.mysql.cj.jdbc.ServerPreparedStatement`), keyed by SQL string and parameter types.              | Memory leak if procedures generate dynamic SQL names; driver retains statement handles across pooled connection re-use.                                   |
+| **INOUT Parameter**                                   | A parameter passed into a stored procedure containing an initial value that is subsequently overwritten by the procedure and returned to the caller.                                                            | Driver binds value into input stream and registers an output slot in the wire packet simultaneously (`registerOutParameter`).                                   | ClassCastException or null pointer if caller attempts to read parameter without explicitly registering both IN binding and OUT SQL type.                  |
+| **Multiple Result Sets**                              | A stored procedure returning two or more distinct tabular query outputs in a single network round-trip execution (common in Microsoft SQL Server and Sybase).                                                   | Driver receives multiple tabular data streams separated by TDS/wire token boundaries; navigated via `Statement.getMoreResults()`.                               | Connection lockup or truncated data pipelines when application code reads only the first `ResultSet` and ignores remaining streams.                       |
+| **`AutoCommit=false` PG Wire Invariant**              | PostgreSQL wire protocol requirement that `refcursor` retrieval functions MUST execute inside an active transaction block (`BEGIN ... COMMIT`).                                                                 | PostgreSQL automatically closes open cursors at statement boundary if `autocommit` is `true`, invalidating cursor handle before JDBC can fetch rows.            | `PSQLException: ERROR: cursor "<unnamed portal 1>" does not exist` immediately upon attempting to read the `ResultSet`.                                   |
+| **StatelessSession**                                  | A lightweight Hibernate session interface that bypasses the 1st-level cache, dirty checking, cascades, and interceptors for high-throughput batch operations.                                                   | Zero entity hydration snapshot allocation; issues raw direct SQL/procedure commands without heap overhead.                                                      | Missing automated cascade operations and optimistic locking checks; developers must manually manage foreign keys and version numbers.                     |
+| **`SimpleJdbcCall.declareParameters()`**              | Explicit Java declaration of procedure parameters bypassing automatic database catalog introspection.                                                                                                           | Suppresses expensive metadata queries to database system tables on connection initialization.                                                                   | Drastic startup performance degradation if omitted in high-latency cloud database topologies (e.g., AWS Aurora cross-region).                             |
+| **Oracle `Types.REF_CURSOR` vs `OracleTypes.CURSOR`** | Standard JDBC 4.2 `java.sql.Types.REF_CURSOR` (introduced in Java 8) versus legacy proprietary `oracle.jdbc.OracleTypes.CURSOR` (-10).                                                                          | In modern drivers, both resolve to the same underlying wire registration, but JDBC standard portability avoids vendor classpath coupling.                       | `NoSuchFieldError` or compilation breakage when migrating legacy Oracle JDBC drivers (`ojdbc6` to `ojdbc11`).                                             |
+| **Optimistic Lock Bypass Hazard**                     | Direct row updates inside stored procedures that do not increment the JPA `@Version` column (`version = version + 1`).                                                                                          | Database row changes without modifying version counter; Hibernate remains unaware of the concurrency update.                                                    | Lost updates: Subsequent concurrent JPA transactions overwrite stored procedure modifications without throwing `OptimisticLockException`.                 |
+| **`SqlParameterSource`**                              | Spring JDBC abstraction (`MapSqlParameterSource`, `BeanPropertySqlParameterSource`) for supplying named parameters to stored calls.                                                                             | Encapsulates parameter names, Java values, and SQL type hints (`java.sql.Types`) into an indexed binding map.                                                   | Silent type truncation (e.g., passing `BigDecimal` as `VARCHAR`) causing severe database-side implicit type conversion and table scans.                   |
+| **`executeBatch()` on CallableStatement**             | Grouping multiple stored procedure execution invocations into a single batch network transmission via `cs.addBatch()`.                                                                                          | Queues multiple parameter sets in client socket buffer; sends single TCP payload to database engine.                                                            | Unsupported on certain database engines (e.g., procedures returning `OUT` parameters or cursors cannot be batched; throws `BatchUpdateException`).        |
+| **`DataAccessException` Hierarchy**                   | Spring's unchecked exception hierarchy translating vendor-specific `SQLException` error codes into unified semantic exceptions.                                                                                 | Spring inspects vendor SQLState and error code via `SQLErrorCodeSQLExceptionTranslator` to map exceptions like `CannotAcquireLockException`.                    | Catching raw `SQLException` in service layer instead of Spring's `DataAccessException`, breaking architectural decoupling.                                |
 
 ---
 
@@ -92,7 +92,7 @@ However, when executing a `CallableStatement`:
 ---
 
 ### 1.2 The Architectural Friction: JPA Identity Map vs Stored Procedures
-The fundamental architectural friction in modern enterprise engineering occurs when combining **Hibernate/Spring Data JPA** with **Stored Procedures**:
+The fundamental architectural friction in modern enterprise engineering occurs when combining **Hibernate/Spring Data JPA**with**Stored Procedures**:
 
 ```
 +---------------------------------------------------------------------------------------+
@@ -128,7 +128,7 @@ To safely execute stored procedures in a JPA application, an engineer must maste
 ### Blueprint 1: Spring Data JPA `@NamedStoredProcedureQuery` & Repository Integration
 This blueprint demonstrates enterprise stored procedure mapping in Spring Data JPA using Jakarta Persistence annotations, supporting input, output, and entity result mapping.
 
-```java
+```java`
 package com.enterprise.persistence.entity;
 
 import jakarta.persistence.*;
@@ -190,7 +190,7 @@ public class Account {
 }
 ```
 
-```java
+```java`
 package com.enterprise.persistence.repository;
 
 import com.enterprise.persistence.entity.Account;
@@ -233,7 +233,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 ### Blueprint 2: High-Performance Spring JDBC `SimpleJdbcCall` Architecture
 When database stored procedures return complex cursor outputs or when dynamic parameters are required, Spring Data JPA's `@Procedure` is often too rigid. `SimpleJdbcCall` provides maximum performance and flexibility.
 
-```java
+```java`
 package com.enterprise.persistence.jdbc;
 
 import org.slf4j.Logger;
@@ -352,7 +352,7 @@ public class SettlementProcedureInvoker {
 ### Blueprint 3: Low-Level JDBC `CallableStatement` with Oracle `REF CURSOR` Streaming
 This blueprint provides rock-solid, production-grade raw JDBC execution using `CallableStatement`, handling input parameters, primitive output parameters, and streaming Oracle `REF CURSOR` results without running out of open cursors.
 
-```java
+```java`
 package com.enterprise.persistence.rawjdbc;
 
 import org.slf4j.Logger;
@@ -449,7 +449,7 @@ public class OracleCursorJdbcRepository {
 ### Blueprint 4: PostgreSQL 11+ Procedure vs Function Execution Mechanics
 PostgreSQL has strict wire protocol and transaction rules regarding functions and procedures. This blueprint illustrates calling PostgreSQL functions returning `refcursor` vs PostgreSQL procedures with transactions.
 
-```java
+```java`
 package com.enterprise.persistence.rawjdbc;
 
 import org.slf4j.Logger;
@@ -569,7 +569,7 @@ public class PostgresStoredProcRepository {
 ### Blueprint 5: Dual-Stack Synchronization Architecture (JPA + JDBC Shared Connection)
 This blueprint demonstrates how an enterprise service orchestrates Hibernate Entity lifecycle mutations alongside low-level stored procedure calls without data corruption or connection leak.
 
-```java
+```java`
 package com.enterprise.persistence.service;
 
 import com.enterprise.persistence.entity.Account;
@@ -767,7 +767,7 @@ A candidate claims that `CallableStatement` is simply syntactic sugar for `Prepa
 #### Q2: The Mechanics of `registerOutParameter` and Data Type Mappings
 ##### 1. Exact Scenario & Question
 Consider the following JDBC code snippet:
-```java
+```java`
 CallableStatement cs = conn.prepareCall("{call get_customer_balance(?, ?)}");
 cs.setLong(1, 1001L);
 cs.execute();
@@ -787,7 +787,7 @@ The code throws `java.sql.SQLException: Parameter 2 was not registered as an OUT
 When `cs.execute()` is called, the JDBC driver parses its internal parameter registry. If an index is not registered via `cs.registerOutParameter(index, sqlType)`, the driver does not instruct the database server to reserve an output slot in the RPC return packet. When `cs.getBigDecimal(2)` is subsequently invoked, the driver checks its internal `outParamMap`; finding no registration, it immediately fails without even examining the network stream.
 
 **The Production Fix:**
-```java
+```java`
 CallableStatement cs = conn.prepareCall("{call get_customer_balance(?, ?)}");
 // Step 1: Bind input parameter
 cs.setLong(1, 1001L);
@@ -815,17 +815,17 @@ How does an `INOUT` parameter work under the hood in JDBC? Write the exact code 
 ##### 3. Standout Technical Answer
 An `INOUT` parameter serves dual purposes: it delivers an initial state to the stored procedure runtime, and serves as an output slot where the procedure writes the final result before termination.
 
-```java
+```java`
 try (CallableStatement cs = conn.prepareCall("{call sp_accumulate_points(?)}")) {
     // 1. MUST register as OUT parameter with SQL type
     cs.registerOutParameter(1, Types.INTEGER);
-    
+
     // 2. MUST bind the initial input value
     cs.setInt(1, 50);
-    
+
     // 3. Execute
     cs.execute();
-    
+
     // 4. Retrieve updated value
     int updatedPoints = cs.getInt(1);
 }
@@ -847,19 +847,19 @@ Explain the three different ways Spring Data JPA allows you to declare and invok
 ##### 3. Standout Technical Answer
 Spring Data JPA supports three invocation modes:
 1. **Direct Name Mapping**:
-   ```java
+   ```java`
    @Procedure(procedureName = "sp_calc_tax")
    BigDecimal calculateTax(@Param("amount") BigDecimal amount);
    ```
    Directly maps to the database stored procedure name. Only works seamlessly when there is exactly **one** OUT parameter matching the method return type.
-2. **Named Stored Procedure Query Reference**:
-   ```java
+1. **Named Stored Procedure Query Reference**:
+   ```java`
    @Procedure(name = "Account.processTransfer")
    Map<String, Object> executeTransfer(@Param("sender") Long s, @Param("receiver") Long r);
    ```
    References a `@NamedStoredProcedureQuery` defined on an `@Entity`. Required when mapping complex parameter types or multi-output procedures.
-3. **Positional Parameter Mapping**:
-   ```java
+1. **Positional Parameter Mapping**:
+   ```java`
    @Procedure("sp_log_event")
    void logEvent(String eventType, String payload);
    ```
@@ -889,7 +889,7 @@ In enterprise databases (especially Oracle, PostgreSQL, and SQL Server):
 **Architectural Fix**:
 Instruct `SimpleJdbcCall` to bypass metadata introspection completely by calling `.withoutProcedureColumnMetaDataAccess()` and explicitly declaring every parameter:
 
-```java
+```java`
 // ❌ SLOW: Triggers expensive database metadata queries
 SimpleJdbcCall call = new SimpleJdbcCall(dataSource)
     .withProcedureName("sp_process_payroll");
@@ -942,14 +942,14 @@ Historically, Java code had to cast to `oracle.jdbc.OracleCallableStatement` and
 ##### 3. Standout Technical Answer
 In JDBC 4.2 and later, Java standardized `java.sql.Types.REF_CURSOR`. Vendor type casting is completely obsolete.
 
-```java
+```java`
 // Modern Standard Way (Zero vendor-specific imports!)
 try (CallableStatement cs = conn.prepareCall("{call sp_fetch_customers(?, ?)}")) {
     cs.setString(1, "US_EAST");
     // Standard JDBC 4.2 Type
     cs.registerOutParameter(2, java.sql.Types.REF_CURSOR);
     cs.execute();
-    
+
     // Extracted as standard java.sql.ResultSet
     try (ResultSet rs = cs.getObject(2, ResultSet.class)) {
         while (rs.next()) {
@@ -989,7 +989,7 @@ If `conn.getAutoCommit() == true`:
 
 **The Solution**:
 The cursor *must* be opened and consumed within an active, non-autocommit transaction block:
-```java
+```java`
 @Transactional // Guarantees autocommit = false and holds transaction open!
 public List<Customer> getCustomers() {
     return jdbcTemplate.execute((Connection conn) -> {
@@ -1017,13 +1017,13 @@ A legacy SQL Server stored procedure returns three distinct result sets: Orders,
 ##### 3. Standout Technical Answer
 When a procedure returns multiple result sets, iterating through them requires proper handling of both result sets and update counts:
 
-```java
+```java`
 try (CallableStatement cs = conn.prepareCall("{call sp_get_order_full_hierarchy(?)}")) {
     cs.setLong(1, orderId);
-    
+
     boolean isResultSet = cs.execute();
     int resultSetIndex = 0;
-    
+
     while (true) {
         if (isResultSet) {
             try (ResultSet rs = cs.getResultSet()) {
@@ -1041,7 +1041,7 @@ try (CallableStatement cs = conn.prepareCall("{call sp_get_order_full_hierarchy(
             }
             log.info("Processed intermediate update count: {}", updateCount);
         }
-        
+
         // Move to the next result stream
         isResultSet = cs.getMoreResults();
     }
@@ -1074,19 +1074,19 @@ By default, SQL Server sends a `DONE_IN_PROC` message across the wire for every 
 
 #### Q11: Parameter Name Matching vs Ordinal Position Binding
 ##### 1. Exact Scenario & Question
-What are the trade-offs between binding stored procedure parameters by **Name** (`cs.setString("p_user_id", "123")`) versus by **Ordinal Position** (`cs.setString(1, "123")`)? Why do some high-performance systems prohibit binding by name?
+What are the trade-offs between binding stored procedure parameters by **Name**(`cs.setString("p_user_id", "123")`) versus by**Ordinal Position** (`cs.setString(1, "123")`)? Why do some high-performance systems prohibit binding by name?
 
 ##### 2. What the Interviewer Evaluates
 - Low-level driver metadata lookup overhead for named parameters.
 - Robustness against database parameter reordering vs performance.
 
 ##### 3. Standout Technical Answer
-| Dimension | Positional Binding (`cs.setX(1, ...)`) | Named Binding (`cs.setX("p_name", ...)`) |
-|---|---|---|
-| **Performance** | **Sub-microsecond**. Direct array index lookup in the driver parameter buffer. Zero DB round-trips. | **High Overhead**. Driver must resolve parameter names to positional indices. |
-| **Catalog Queries** | None. Driver writes directly to packet parameter slots. | In drivers like Oracle and PostgreSQL, named binding can trigger database metadata catalog queries to map names to indices. |
-| **Refactoring Safety** | **Fragile**. If DBA shifts parameter positions (`p_user_id` from position 1 to 2), Java code silently corrupts data or crashes. | **Resilient**. Parameter ordering in procedure declaration can change without breaking Java callers. |
-| **Architectural Mandate** | Preferred in ultra-high-throughput payment/trading engines where microsecond latency matters. | Preferred in enterprise CRUD systems where database schema evolution happens frequently. |
+| Dimension                 | Positional Binding (`cs.setX(1, ...)`)                                                                                          | Named Binding (`cs.setX("p_name", ...)`)                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **Performance**|**Sub-microsecond**. Direct array index lookup in the driver parameter buffer. Zero DB round-trips.                             | **High Overhead**. Driver must resolve parameter names to positional indices.                                               |
+| **Catalog Queries**       | None. Driver writes directly to packet parameter slots.                                                                         | In drivers like Oracle and PostgreSQL, named binding can trigger database metadata catalog queries to map names to indices. |
+| **Refactoring Safety**|**Fragile**. If DBA shifts parameter positions (`p_user_id` from position 1 to 2), Java code silently corrupts data or crashes. | **Resilient**. Parameter ordering in procedure declaration can change without breaking Java callers.                        |
+| **Architectural Mandate** | Preferred in ultra-high-throughput payment/trading engines where microsecond latency matters.                                   | Preferred in enterprise CRUD systems where database schema evolution happens frequently.                                    |
 
 ---
 
@@ -1151,7 +1151,7 @@ Always use a single `JpaTransactionManager` across the entire application contex
 #### Q14: Dirty Checking and `FlushModeType.AUTO` Wire Behavior
 ##### 1. Exact Scenario & Question
 In a `@Transactional` Spring service method:
-```java
+```java`
 Order order = orderRepo.findById(orderId).get();
 order.setStatus("PROCESSING");
 procedureInvoker.executeStoredProcedure(orderId);
@@ -1170,7 +1170,7 @@ Will the database stored procedure see `status = 'PROCESSING'` or the old status
    - If the stored procedure is executed via **JPA** (`em.createNamedStoredProcedureQuery()` or `@Procedure`), Hibernate's query engine intercepts the call.
    - Hibernate checks its `ActionQueue`. Finding uncommitted entity mutations, it automatically triggers `session.flush()`, transmitting the `UPDATE orders SET status = 'PROCESSING'` SQL over the physical socket *before* sending the procedure `CALL`.
    - The stored procedure **sees the updated status**.
-   - **CRITICAL EXCEPTION**: If the procedure is executed via an unmanaged raw JDBC `Connection` or a separate `JdbcTemplate` that bypasses the JPA `EntityManager`, Hibernate **does NOT know** a database call is happening! The flush does NOT occur, and the stored procedure reads **stale data**!
+   - **CRITICAL EXCEPTION**: If the procedure is executed via an unmanaged raw JDBC `Connection` or a separate `JdbcTemplate` that bypasses the JPA `EntityManager`, Hibernate **does NOT know**a database call is happening! The flush does NOT occur, and the stored procedure reads**stale data**!
 
 **Under `FlushModeType.COMMIT`**:
 Hibernate strictly postpones all SQL emissions until the transaction commits. The procedure call will guaranteed read **stale data**, even if invoked through JPA.
@@ -1184,7 +1184,7 @@ Always call `entityManager.flush()` explicitly before delegating to stored proce
 ##### 1. Exact Scenario & Question
 A stored procedure `sp_apply_discount` updates the `total_amount` column of order #500 from $1,000 to $800 directly in the database.
 Immediately after calling the procedure in the same `@Transactional` method, the developer executes:
-```java
+```java`
 Order order = orderRepo.findById(500L).get();
 System.out.println(order.getTotalAmount());
 ```
@@ -1206,12 +1206,12 @@ When the transaction ends, Hibernate runs its dirty checking mechanism. It compa
 
 **The Solutions**:
 - **Solution 1: Targeted Refresh**:
-  ```java
+  ```java`
   // Reloads the entity state directly from the database, updating the L1 snapshot
   entityManager.refresh(order);
   ```
 - **Solution 2: Full Persistence Context Clearance**:
-  ```java
+  ```java`
   // Discards all L1 managed instances, forcing all subsequent queries to hit the DB
   entityManager.clear();
   Order refreshedOrder = orderRepo.findById(500L).get();
@@ -1244,14 +1244,14 @@ When a stored procedure updates rows directly:
 **Architectural Prevention**:
 1. **Mandate in SQL Procedure**:
    The stored procedure *must* explicitly increment the version column:
-   ```sql
+   ```sql`
    UPDATE accounts 
    SET status = 'DORMANT', 
        version = version + 1,
        updated_at = CURRENT_TIMESTAMP
    WHERE last_login < p_cutoff_date;
    ```
-2. **Post-Procedure L2 Cache Invalidation**:
+1. **Post-Procedure L2 Cache Invalidation**:
    Evict affected entity regions from the Second-Level Cache so concurrent nodes do not serve pre-procedure versions.
 
 ---
@@ -1272,7 +1272,7 @@ A stored procedure runs directly on the database engine. **It does not emit Hibe
 Application nodes that had already cached the entities in their local near-cache or L2 cache continue serving stale entity data until the cache TTL expires.
 
 **The Programmatic Eviction Fix**:
-```java
+```java`
 @Service
 public class CurrencyMaintenanceService {
 
@@ -1314,11 +1314,11 @@ Both threads hang and the database terminates one with a Deadlock Error (`ORA-00
 ##### 3. Standout Technical Answer
 **The Lock Acquisition Sequence**:
 
-| Timeline | Thread 1 (JPA + Stored Procedure X) | Thread 2 (Pure JPA) |
-|---|---|---|
-| $T_1$ | `accountA.setBalance(...)` $\rightarrow$ triggers `flush()` $\rightarrow$ Emits `UPDATE account WHERE id = A`. **Acquires Exclusive Lock on Row A**. | `accountB.setBalance(...)` $\rightarrow$ triggers `flush()` $\rightarrow$ Emits `UPDATE account WHERE id = B`. **Acquires Exclusive Lock on Row B**. |
-| $T_2$ | Calls `Stored Procedure X`. Procedure executes: `UPDATE account SET ... WHERE id = B`. **Blocks waiting for Lock on Row B (Held by Thread 2)**! | Thread 2 executes: `accountA.setBalance(...)` $\rightarrow$ Emits `UPDATE account WHERE id = A`. **Blocks waiting for Lock on Row A (Held by Thread 1)**! |
-| $T_3$ | **DEADLOCK!** Thread 1 holds A, waits for B. Thread 2 holds B, waits for A. Database deadlock detector kills one transaction. |
+| Timeline | Thread 1 (JPA + Stored Procedure X)                                                                                                                  | Thread 2 (Pure JPA)                                                                                                                                       |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| $T\_1$   | `accountA.setBalance(...)` $\rightarrow$ triggers `flush()` $\rightarrow$ Emits `UPDATE account WHERE id = A`. **Acquires Exclusive Lock on Row A**. | `accountB.setBalance(...)` $\rightarrow$ triggers `flush()` $\rightarrow$ Emits `UPDATE account WHERE id = B`. **Acquires Exclusive Lock on Row B**.      |
+| $T\_2$   | Calls `Stored Procedure X`. Procedure executes: `UPDATE account SET ... WHERE id = B`. **Blocks waiting for Lock on Row B (Held by Thread 2)**!      | Thread 2 executes: `accountA.setBalance(...)` $\rightarrow$ Emits `UPDATE account WHERE id = A`. **Blocks waiting for Lock on Row A (Held by Thread 1)**! |
+| $T\_3$   | **DEADLOCK!** Thread 1 holds A, waits for B. Thread 2 holds B, waits for A. Database deadlock detector kills one transaction.                        | -                                                                                                                                                         |
 
 **The Solution**:
 Enforce strict **Resource Ordering**:
@@ -1343,7 +1343,7 @@ Even if calling stored procedures, Hibernate accumulates execution plans, parame
 **The Solution: `StatelessSession`**:
 Hibernate provides `StatelessSession`, a command-oriented abstraction that operates without a First-Level Cache and without dirty checking:
 
-```java
+```java`
 @Service
 public class StagingBatchImporter {
 
@@ -1352,19 +1352,19 @@ public class StagingBatchImporter {
 
     public void importMillions(List<StagingRecord> records) {
         SessionFactory sessionFactory = emf.unwrap(SessionFactory.class);
-        
+
         try (StatelessSession session = sessionFactory.openStatelessSession()) {
             Transaction tx = session.beginTransaction();
-            
+
             for (int i = 0; i < records.size(); i++) {
                 StagingRecord record = records.get(i);
-                
+
                 // Directly prepares and executes CallableStatement without heap caching
                 NativeQuery<?> query = session.createNativeQuery("CALL sp_insert_staging(?, ?)")
                     .setParameter(1, record.key())
                     .setParameter(2, record.payload());
                 query.executeUpdate();
-                
+
                 if (i % 10_000 == 0) {
                     tx.commit();
                     tx = session.beginTransaction();
@@ -1420,12 +1420,12 @@ When the query runs, the JDBC driver schedules a timer. If the database does not
 1. **Unmanaged Connection**: If the developer obtained the connection via `dataSource.getConnection()` directly rather than through Spring's `DataSourceUtils.getConnection(dataSource)`, Spring has no opportunity to wrap the statement or set the timeout!
 2. **Missing `setQueryTimeout` on Raw `CallableStatement`**:
    If raw JDBC is used, the developer *must* manually compute and set the timeout:
-   ```java
+   ```java`
    int remainingTimeout = TransactionSynchronizationManager.isSynchronizationActive() ?
        (int) (TransactionAspectSupport.currentTransactionStatus().getTimeToRollback()) : 0;
    cs.setQueryTimeout(remainingTimeout);
    ```
-3. **Database Driver Ignoring Timeouts**:
+1. **Database Driver Ignoring Timeouts**:
    Certain database drivers do not interrupt stored procedures that are executing non-SQL procedural code (e.g., PL/SQL loops or network calls via `UTL_HTTP`) until the procedure returns to an SQL statement boundary.
 
 ---
@@ -1465,7 +1465,7 @@ Can you use `cs.addBatch()` with stored procedures? What are the limitations reg
 
 ##### 3. Standout Technical Answer
 1. **The Strict JDBC Rule**:
-   You **can** batch stored procedures using `cs.addBatch()` and `cs.executeBatch()`, **provided the stored procedure has ONLY `IN` parameters**.
+   You **can**batch stored procedures using `cs.addBatch()` and `cs.executeBatch()`,**provided the stored procedure has ONLY `IN` parameters**.
    If a stored procedure declares any `OUT` or `INOUT` parameters, attempting to call `cs.addBatch()` or `cs.executeBatch()` throws:
    `java.sql.BatchUpdateException` or `SQLException: Batching of stored procedures with OUT parameters is not supported`.
    This is because the driver cannot map an array of return values into a single execution response header without knowing how many batches succeeded.
@@ -1485,10 +1485,10 @@ A Sybase / SQL Server stored procedure issues a warning message (e.g., `PRINT 'R
 ##### 3. Standout Technical Answer
 In JDBC, non-fatal database messages, informational notices, and non-terminating alerts are returned as `SQLWarning` objects rather than thrown as `SQLException`:
 
-```java
+```java`
 try (CallableStatement cs = conn.prepareCall("{call sp_reindex_tables()}")) {
     cs.execute();
-    
+
     // Check for linked list of warnings
     SQLWarning warning = cs.getWarnings();
     while (warning != null) {
@@ -1504,7 +1504,7 @@ In Spring `JdbcTemplate`, warnings are ignored by default for performance. To ca
 
 #### Q25: Stored Procedure Return Codes vs Output Parameters
 ##### 1. Exact Scenario & Question
-In Microsoft SQL Server and Sybase, procedures support both a **Return Status** (`RETURN 0` or `RETURN -1`) and **Output Parameters**. How do you capture both simultaneously in JDBC?
+In Microsoft SQL Server and Sybase, procedures support both a **Return Status**(`RETURN 0` or `RETURN -1`) and**Output Parameters**. How do you capture both simultaneously in JDBC?
 
 ##### 2. What the Interviewer Evaluates
 - Proper JDBC syntax for capturing the return value register alongside output parameters.
@@ -1513,26 +1513,26 @@ In Microsoft SQL Server and Sybase, procedures support both a **Return Status** 
 ##### 3. Standout Technical Answer
 To capture the procedure return code in SQL Server / Sybase, parameter index 1 must be registered as the return status using the function call escape syntax:
 
-```java
+```java`
 // Index 1 = Return Code; Index 2 = IN Param; Index 3 = OUT Param
 final String sql = "{? = call sp_process_payroll(?, ?)}";
 
 try (CallableStatement cs = conn.prepareCall(sql)) {
     // 1. Register Return Code (Index 1)
     cs.registerOutParameter(1, Types.INTEGER);
-    
+
     // 2. Bind IN parameter (Index 2)
     cs.setLong(2, 501L);
-    
+
     // 3. Register OUT parameter (Index 3)
     cs.registerOutParameter(3, Types.DECIMAL);
-    
+
     cs.execute();
-    
+
     // 4. Retrieve values
     int returnCode = cs.getInt(1);
     BigDecimal netPay = cs.getBigDecimal(3);
-    
+
     if (returnCode != 0) {
         throw new IllegalStateException("Procedure returned error code: " + returnCode);
     }
@@ -1563,14 +1563,14 @@ When the JDBC driver reads the `REF CURSOR` via `cs.getObject(n)` or `(ResultSet
 **The Architectural Fix**:
 Both the `CallableStatement` and the `ResultSet` extracted from the `REF CURSOR` must be enclosed in separate, nested `try-with-resources` blocks:
 
-```java
+```java`
 // ✅ BULLETPROOF PRODUCTION CURSOR PATTERN
 try (Connection conn = dataSource.getConnection();
      CallableStatement cs = conn.prepareCall("{call sp_fetch_data(?)}")) {
-    
+
     cs.registerOutParameter(1, Types.REF_CURSOR);
     cs.execute();
-    
+
     // Nested try-with-resources explicitly closes the ResultSet!
     try (ResultSet rs = (ResultSet) cs.getObject(1)) {
         if (rs != null) {
@@ -1605,7 +1605,7 @@ To stream millions of rows with constant $O(1)$ JVM heap usage:
    `conn.prepareCall(sql, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)`
 2. **Tune Fetch Size**:
    Instruct the driver to fetch rows in bounded chunks across the socket:
-   ```java
+   ```java`
    cs.registerOutParameter(1, Types.REF_CURSOR);
    cs.execute();
    try (ResultSet rs = (ResultSet) cs.getObject(1)) {
@@ -1615,7 +1615,7 @@ To stream millions of rows with constant $O(1)$ JVM heap usage:
        }
    }
    ```
-3. **Special Case: MySQL**:
+1. **Special Case: MySQL**:
    In MySQL, you must set `cs.setFetchSize(Integer.MIN_VALUE)` to signal the driver to stream row-by-row directly from the network socket rather than buffering.
 
 ---
@@ -1659,9 +1659,9 @@ Explain the difference between a SQL Server stored procedure `OUTPUT` parameter 
    - Handled in JDBC via `cs.registerOutParameter(2, Types.INTEGER)` and retrieved via `cs.getInt(2)`.
 2. **T-SQL `OUTPUT` Clause**:
    - Used inside DML statements: `INSERT INTO audit_log (msg) OUTPUT INSERTED.id, INSERTED.timestamp VALUES ('event')`.
-   - **Does NOT return a scalar parameter!** It returns an actual tabular **`ResultSet`**!
+   - **Does NOT return a scalar parameter!**It returns an actual tabular**`ResultSet`**!
    - Handled in JDBC via standard query execution:
-     ```java
+     ```java`
      PreparedStatement ps = conn.prepareStatement("INSERT INTO ... OUTPUT INSERTED.id VALUES (?)");
      ResultSet rs = ps.executeQuery(); // Must treat as query returning ResultSet!
      ```
@@ -1701,19 +1701,19 @@ An Oracle stored procedure accepts an Oracle PL/SQL Object Type (`CREATE TYPE ad
 ##### 3. Standout Technical Answer
 In JDBC, passing database-level object types requires `java.sql.Struct`:
 
-```java
+```java`
 try (Connection conn = dataSource.getConnection();
      CallableStatement cs = conn.prepareCall("{call sp_update_address(?, ?)}")) {
-    
+
     cs.setLong(1, customerId);
-    
+
     // Create SQL Struct matching the database type definition
     Object[] attributes = new Object[] { "123 Wall Street", "10005" };
     java.sql.Struct addressStruct = conn.createStruct("ADDRESS_OBJ", attributes);
-    
+
     // Bind Struct to CallableStatement
     cs.setObject(2, addressStruct, java.sql.Types.STRUCT);
-    
+
     cs.execute();
 }
 ```
@@ -1731,20 +1731,20 @@ How do you pass an array of 1,000 IDs (`List<Long> ids`) into a stored procedure
 - SQL injection prevention.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 List<Long> ids = List.of(101L, 102L, 103L);
 
 try (Connection conn = dataSource.getConnection();
      CallableStatement cs = conn.prepareCall("{call sp_bulk_deactivate(?)}")) {
-    
+
     // Convert List to Object[] array
     Object[] idArray = ids.toArray();
-    
+
     // Create java.sql.Array
     // In PostgreSQL: typeName is "bigint" or "int8"
     // In Oracle: typeName must match the created type name: "TYPE_NUMBER_LIST"
     Array sqlArray = conn.createArrayOf("bigint", idArray);
-    
+
     cs.setArray(1, sqlArray);
     cs.execute();
 }
@@ -1782,12 +1782,12 @@ Provide a benchmark and network latency analysis comparing a complex 5-table JOI
 - Query plan caching differences.
 
 ##### 3. Standout Technical Answer
-| Metric | Hibernate JPQL / Criteria | Database Stored Procedure |
-|---|---|---|
-| **Query Plan Generation** | Hibernate parses JPQL $\rightarrow$ SQM $\rightarrow$ SQL AST $\rightarrow$ DB parses SQL AST $\rightarrow$ DB optimizer plans. | Pre-compiled P-code or cached execution plan in DB Shared Pool. Zero query compilation latency. |
-| **Network Latency** | If business logic involves multiple read-then-write steps, multiple network round-trips ($N \times \text{RTT}$) are incurred. | **$1 \times \text{RTT}$**. All intermediate reads, conditional evaluations, and writes execute entirely in DB memory. |
-| **JVM Heap Allocation** | **High**. Must allocate Entity instances, hydration snapshots, and persistence context identity maps. | **Low**. Streams lightweight DTO tuples or scalar values directly. |
-| **Portability & Maintainability** | **High**. Database agnostic; easily tested with in-memory DB or Testcontainers. | **Low**. Bound to proprietary procedural dialect (PL/SQL, T-SQL, PL/pgSQL). |
+| Metric                            | Hibernate JPQL / Criteria                                                                                                       | Database Stored Procedure                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Query Plan Generation**         | Hibernate parses JPQL $\rightarrow$ SQM $\rightarrow$ SQL AST $\rightarrow$ DB parses SQL AST $\rightarrow$ DB optimizer plans. | Pre-compiled P-code or cached execution plan in DB Shared Pool. Zero query compilation latency.                       |
+| **Network Latency**| If business logic involves multiple read-then-write steps, multiple network round-trips ($N \times \text{RTT}$) are incurred.   |**$1 \times \text{RTT}$**. All intermediate reads, conditional evaluations, and writes execute entirely in DB memory. |
+| **JVM Heap Allocation**|**High**. Must allocate Entity instances, hydration snapshots, and persistence context identity maps.                           | **Low**. Streams lightweight DTO tuples or scalar values directly.                                                    |
+| **Portability & Maintainability**|**High**. Database agnostic; easily tested with in-memory DB or Testcontainers.                                                 | **Low**. Bound to proprietary procedural dialect (PL/SQL, T-SQL, PL/pgSQL).                                           |
 
 **Verdict**: The stored procedure wins overwhelmingly when logic requires high-frequency procedural iteration or heavy data crunching where transmitting intermediate rows across the network is cost-prohibitive.
 
@@ -1802,33 +1802,33 @@ Modern databases (PostgreSQL `JSONB`, MySQL `JSON`, Oracle `JSON`) allow stored 
 - Handling of `Types.OTHER` in PostgreSQL vs `VARCHAR` in MySQL/Oracle.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Autowired
 private ObjectMapper objectMapper;
 
 public OrderSummary executeJsonProcedure(OrderCommand command) {
     final String sql = "{call sp_process_json_order(?, ?)}";
-    
+
     try (Connection conn = dataSource.getConnection();
          CallableStatement cs = conn.prepareCall(sql)) {
-        
+
         // 1. Serialize Java object to JSON string via Jackson
         String jsonPayload = objectMapper.writeValueAsString(command);
-        
+
         // 2. Bind parameter
         // In PostgreSQL, JSONB requires Types.OTHER:
         cs.setObject(1, jsonPayload, java.sql.Types.OTHER);
         // In Oracle / MySQL: cs.setString(1, jsonPayload);
-        
+
         // 3. Register JSON OUT parameter
         cs.registerOutParameter(2, java.sql.Types.OTHER);
-        
+
         cs.execute();
-        
+
         // 4. Read back JSON string and deserialize
         String jsonResponse = cs.getString(2);
         return objectMapper.readValue(jsonResponse, OrderSummary.class);
-        
+
     } catch (Exception ex) {
         throw new RuntimeException("JSON stored procedure failure", ex);
     }
@@ -1847,7 +1847,7 @@ How do you invoke a long-running batch stored procedure asynchronously in Spring
 - Propagation of transaction boundaries.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Service
 public class AsyncReportService {
 
@@ -1865,12 +1865,12 @@ public class AsyncReportService {
     @Transactional(timeout = 3600) // 1-hour timeout for heavy batch
     public CompletableFuture<ReportResult> executeLongRunningReportAsync(LocalDate month) {
         log.info("Starting async report execution on thread: {}", Thread.currentThread().getName());
-        
+
         MapSqlParameterSource in = new MapSqlParameterSource()
             .addValue("p_month", java.sql.Date.valueOf(month));
-            
+
         Map<String, Object> out = reportCall.execute(in);
-        
+
         ReportResult result = new ReportResult((String) out.get("p_status_file_path"));
         return CompletableFuture.completedFuture(result);
     }
@@ -1894,7 +1894,7 @@ Why is using an in-memory database like H2 an anti-pattern for testing stored pr
 H2 is an in-memory database with its own Java-based procedural syntax. It cannot parse Oracle PL/SQL (`SYS_REFCURSOR`, packages), PostgreSQL PL/pgSQL (`refcursor`, `GET DIAGNOSTICS`), or SQL Server T-SQL (`SET NOCOUNT ON`). Attempting to emulate procedures in H2 creates brittle, fake tests that diverge from production reality.
 
 **The Testcontainers Architecture**:
-```java
+```java`
 @Testcontainers
 @SpringBootTest
 class StoredProcedureIntegrationTest {
@@ -1929,7 +1929,8 @@ class StoredProcedureIntegrationTest {
 #### Q38: Stored Procedure Security: SQL Injection via Dynamic SQL Inside Procedures
 ##### 1. Exact Scenario & Question
 A security audit flags a stored procedure:
-`CREATE PROCEDURE sp_search_users(p_input VARCHAR) AS BEGIN EXECUTE IMMEDIATE 'SELECT * FROM users WHERE name = ''' || p_input || ''''; END;`
+| `CREATE PROCEDURE sp_search_users(p_input VARCHAR) AS BEGIN EXECUTE IMMEDIATE 'SELECT * FROM users WHERE name = '''` |     | p_input |     | ''''; END;`` |
+| --- | --- | --- | --- | --- |
 The Java developer claims: *"Our code uses `CallableStatement` with `?`, so SQL injection is impossible!"* Is the system secure?
 
 ##### 2. What the Interviewer Evaluates
@@ -1939,7 +1940,8 @@ The Java developer claims: *"Our code uses `CallableStatement` with `?`, so SQL 
 ##### 3. Standout Technical Answer
 **The System is VULNERABLE to SQL Injection!**
 While the Java application safely binds the parameter into the `CallableStatement` via binary protocol, the vulnerability resides **inside the stored procedure itself**:
-- The stored procedure performs string concatenation (`||`) inside dynamic SQL (`EXECUTE IMMEDIATE`).
+| - The stored procedure performs string concatenation (`` |     | `) inside dynamic SQL (`EXECUTE IMMEDIATE`).` |
+| --- | --- | --- |
 - If an attacker passes input: `' OR '1'='1' --`, the procedure constructs:
   `SELECT * FROM users WHERE name = '' OR '1'='1' --'`
 - The database executes the malicious query with the elevated permissions of the stored procedure definer!
@@ -1972,7 +1974,7 @@ Under `SERIALIZABLE` isolation:
      - Oracle: `ORA-08177: can't serialize access for this transaction`.
 4. **Spring Remediation**:
    Spring translates this to `CannotAcquireLockException` or `OptimisticLockingFailureException`. The service must be annotated with `@Retryable`:
-   ```java
+   ```java`
    @Retryable(
        retryFor = { CannotAcquireLockException.class },
        maxAttempts = 3,
@@ -2096,7 +2098,7 @@ Can you annotate a repository method that calls a stored procedure with `@Cachea
 
 ##### 3. Standout Technical Answer
 Yes, `@Cacheable` operates at the Spring proxy layer before the repository or JDBC invoker is executed:
-```java
+```java`
 @Service
 public class ReferenceDataService {
 
@@ -2108,7 +2110,7 @@ public class ReferenceDataService {
         MapSqlParameterSource in = new MapSqlParameterSource()
             .addValue("p_country", countryCode)
             .addValue("p_state", state);
-            
+
         Map<String, Object> out = lookupCall.execute(in);
         return (List<PostalCodeDTO>) out.get("p_cursor");
     }
@@ -2166,13 +2168,13 @@ Can a stored procedure create and roll back to a database Savepoint without roll
 ##### 3. Standout Technical Answer
 Yes. Stored procedures can encapsulate partial failure handling using savepoints:
 
-```sql
+```sql`
 CREATE OR REPLACE PROCEDURE sp_process_order(p_order_id INT, p_coupon_code VARCHAR) AS
 BEGIN
     INSERT INTO orders(id, status) VALUES (p_order_id, 'PENDING');
-    
+
     SAVEPOINT coupon_savepoint;
-    
+
     BEGIN
         APPLY_COUPON(p_order_id, p_coupon_code);
     EXCEPTION
@@ -2180,7 +2182,7 @@ BEGIN
             -- Roll back only coupon application; preserve base order!
             ROLLBACK TO coupon_savepoint;
     END;
-    
+
     UPDATE orders SET status = 'CONFIRMED' WHERE id = p_order_id;
 END;
 ```
@@ -2199,7 +2201,7 @@ How do you propagate W3C TraceContext headers (`traceparent`) into database stor
 ##### 3. Standout Technical Answer
 JDBC supports `Connection.setClientInfo()`:
 
-```java
+```java`
 @Component
 public class TracingStoredProcedureInterceptor {
 
@@ -2216,7 +2218,7 @@ public class TracingStoredProcedureInterceptor {
                 conn.setClientInfo("ApplicationName", "OrderService:" + procName);
             } catch (SQLClientInfoException ignored) {}
         }
-        
+
         action.accept(conn);
     }
 }
@@ -2236,7 +2238,7 @@ You are the Principal Architect at a Tier-1 Fintech. A lead developer proposes w
 
 ##### 3. Standout Technical Answer
 **Strictly Prohibit Stored Procedures When**:
-1. **Horizontal Scaling is Required**: Compute inside an RDBMS scales **vertically** (costing thousands of dollars per CPU core in Oracle/MSSQL licenses). Compute in Spring Boot / Kubernetes scales **horizontally** at commodity prices.
+1. **Horizontal Scaling is Required**: Compute inside an RDBMS scales **vertically**(costing thousands of dollars per CPU core in Oracle/MSSQL licenses). Compute in Spring Boot / Kubernetes scales**horizontally** at commodity prices.
 2. **Complex Domain Logic & Unit Testing**: Procedural SQL lacks object-oriented abstractions, modern dependency injection, mocking frameworks, and ergonomic linting.
 3. **Multi-Region Active-Active Deployments**: Stored procedures cannot easily run in multi-master, multi-region distributed databases (e.g., CockroachDB, Spanner, YugabyteDB) without severe cross-node consensus penalties.
 4. **Fast CI/CD Cadence**: Database schema and procedure migrations require complex DBA approvals, slowing down continuous deployment pipelines.
@@ -2246,133 +2248,134 @@ You are the Principal Architect at a Tier-1 Fintech. A lead developer proposes w
 ## Track 5: 10 High-Priced Production War-Room Post-Mortems
 
 ### Incident 1: The $4.2M Black Friday Double-Spend Outage
-- **Company**: Global E-Commerce Conglomerate  
-- **Symptoms**: During peak Black Friday traffic, customer account balances were being credited twice on checkout cancellations. Database CPU hit 100%, and payment ledgers went out of balance by $4.2 million.  
+- **Company**: Global E-Commerce Conglomerate
+- **Symptoms**: During peak Black Friday traffic, customer account balances were being credited twice on checkout cancellations. Database CPU hit 100%, and payment ledgers went out of balance by $4.2 million.
 - **Root Cause**:
   The checkout cancellation service used Spring Data JPA. When an order was canceled, the code loaded the `Account` entity, set `status = CANCELED`, and called `sp_refund_customer(accountId, amount)`.
   Because `FlushModeType.AUTO` was active, Hibernate flushed the entity update. However, the stored procedure also updated the `accounts` table directly.
   Crucially, the developer **did not call `entityManager.refresh()` or `entityManager.clear()`**.
   Later in the same transaction, a customer notification audit log was saved on the `Account` entity. Hibernate dirty checking ran at commit:
-  It compared the in-memory entity (which had the old balance) against the snapshot, and **overwrote the refund balance in the database back to the pre-refund state**, while the refund event had already been published to Kafka! Customers were refunded in cash while their account balance was restored!  
-- **Diagnosis**: Heap dump analysis revealed hydrated entity instances in `SessionImpl.PersistenceContext` containing pre-procedure balance values being flushed during `TransactionCoordinatorImpl.beforeCompletion()`.  
-- **Immediate Emergency Fix**: Added `entityManager.clear()` immediately following the stored procedure invocation.  
+  It compared the in-memory entity (which had the old balance) against the snapshot, and **overwrote the refund balance in the database back to the pre-refund state**, while the refund event had already been published to Kafka! Customers were refunded in cash while their account balance was restored!
+- **Diagnosis**: Heap dump analysis revealed hydrated entity instances in `SessionImpl.PersistenceContext` containing pre-procedure balance values being flushed during `TransactionCoordinatorImpl.beforeCompletion()`.
+- **Immediate Emergency Fix**: Added `entityManager.clear()` immediately following the stored procedure invocation.
 - **Permanent Guardrail**: Refactored the refund workflow to execute exclusively through the stored procedure, removing the JPA entity mapping entirely and migrating to a dedicated `SimpleJdbcCall` command.
 
 ---
 
 ### Incident 2: The Silent Cursor Leak That Crashed an Airline Reservation System
-- **Company**: Major Commercial Airline  
-- **Symptoms**: Flight booking engine ground to a halt every 48 hours. All application servers began throwing `ORA-01000: maximum open cursors exceeded`. Restarting the application pods temporarily restored service for 48 hours before failing again.  
+- **Company**: Major Commercial Airline
+- **Symptoms**: Flight booking engine ground to a halt every 48 hours. All application servers began throwing `ORA-01000: maximum open cursors exceeded`. Restarting the application pods temporarily restored service for 48 hours before failing again.
 - **Root Cause**:
   A stored procedure returned a `SYS_REFCURSOR` containing passenger seat maps. The Java code wrapped the `CallableStatement` in a try-with-resources block, but extracted the cursor via:
   `ResultSet rs = (ResultSet) cs.getObject(1);`
   without closing the `ResultSet`.
-  Because the Oracle JDBC driver maintains an active server cursor handle until the `ResultSet` is closed, and because HikariCP pooled the underlying connection, the server cursor never closed. 5,000 seat map queries per minute leaked thousands of cursors until Oracle's `OPEN_CURSORS=2000` limit was reached.  
-- **Diagnosis**: DBA queried `v$open_cursor` grouped by `user_name` and `sql_text`, pinpointing 2,000 open cursor handles referencing `SELECT seat_id, status FROM seat_inventory`.  
-- **Immediate Emergency Fix**: DBA increased `OPEN_CURSORS` to 20,000 to buy time.  
+  Because the Oracle JDBC driver maintains an active server cursor handle until the `ResultSet` is closed, and because HikariCP pooled the underlying connection, the server cursor never closed. 5,000 seat map queries per minute leaked thousands of cursors until Oracle's `OPEN_CURSORS=2000` limit was reached.
+- **Diagnosis**: DBA queried `v$open_cursor` grouped by `user_name` and `sql_text`, pinpointing 2,000 open cursor handles referencing `SELECT seat_id, status FROM seat_inventory`.
+- **Immediate Emergency Fix**: DBA increased `OPEN_CURSORS` to 20,000 to buy time.
 - **Permanent Guardrail**: Mandated nested try-with-resources on all `ResultSet` objects extracted from `CallableStatement`, and configured HikariCP `leakDetectionThreshold=5000`.
 
 ---
 
 ### Incident 3: The 18-Minute Startup Cloud Freeze
-- **Company**: Healthcare SaaS Platform  
-- **Symptoms**: Auto-scaling during a traffic spike failed. New Kubernetes pods took 18 minutes to start, causing all incoming health check probes to fail and Kubernetes to kill the pods in an infinite crash loop.  
+- **Company**: Healthcare SaaS Platform
+- **Symptoms**: Auto-scaling during a traffic spike failed. New Kubernetes pods took 18 minutes to start, causing all incoming health check probes to fail and Kubernetes to kill the pods in an infinite crash loop.
 - **Root Cause**:
   The application initialized 40 separate `SimpleJdbcCall` beans at startup. None of them had `.withoutProcedureColumnMetaDataAccess()` configured.
-  When 30 new pods spawned simultaneously, 1,200 concurrent queries hit Oracle's `ALL_ARGUMENTS` system catalog table. The Oracle data dictionary suffered catastrophic `row cache lock` contention, freezing the entire database catalog.  
-- **Diagnosis**: ASH (Active Session History) reports showed 100% of database wait events on `library cache lock` and `row cache lock` originating from queries matching `SELECT * FROM ALL_ARGUMENTS WHERE OBJECT_NAME = :1`.  
-- **Immediate Emergency Fix**: Disabled Kubernetes horizontal auto-scaling and manually booted pods in batches of 2.  
+  When 30 new pods spawned simultaneously, 1,200 concurrent queries hit Oracle's `ALL_ARGUMENTS` system catalog table. The Oracle data dictionary suffered catastrophic `row cache lock` contention, freezing the entire database catalog.
+- **Diagnosis**: ASH (Active Session History) reports showed 100% of database wait events on `library cache lock` and `row cache lock` originating from queries matching `SELECT * FROM ALL_ARGUMENTS WHERE OBJECT_NAME = :1`.
+- **Immediate Emergency Fix**: Disabled Kubernetes horizontal auto-scaling and manually booted pods in batches of 2.
 - **Permanent Guardrail**: Added `.withoutProcedureColumnMetaDataAccess()` and explicit `declareParameters()` to every `SimpleJdbcCall` instance, reducing pod startup time to 4.2 seconds.
 
 ---
 
 ### Incident 4: The PostgreSQL Autocommit Portal Disappearance
-- **Company**: Real-Time Logistics Tracking  
-- **Symptoms**: Microservice throwing intermittent `PSQLException: ERROR: cursor "<unnamed portal 1>" does not exist` on 5% of tracking requests.  
+- **Company**: Real-Time Logistics Tracking
+- **Symptoms**: Microservice throwing intermittent `PSQLException: ERROR: cursor "<unnamed portal 1>" does not exist` on 5% of tracking requests.
 - **Root Cause**:
   A repository method calling a PostgreSQL `refcursor` function was called from two places: a `@Transactional` service (which worked), and a non-transactional scheduled task.
-  In the scheduled task, `conn.getAutoCommit()` was `true`. PostgreSQL executed the function, created the portal, committed immediately, and destroyed the portal before the driver could fetch the rows.  
-- **Diagnosis**: Traced failed requests to the scheduled task thread pool where `TransactionSynchronizationManager.isActualTransactionActive()` evaluated to `false`.  
-- **Immediate Emergency Fix**: Wrapped the scheduled task execution in `TransactionTemplate.execute()`.  
+  In the scheduled task, `conn.getAutoCommit()` was `true`. PostgreSQL executed the function, created the portal, committed immediately, and destroyed the portal before the driver could fetch the rows.
+- **Diagnosis**: Traced failed requests to the scheduled task thread pool where `TransactionSynchronizationManager.isActualTransactionActive()` evaluated to `false`.
+- **Immediate Emergency Fix**: Wrapped the scheduled task execution in `TransactionTemplate.execute()`.
 - **Permanent Guardrail**: Added an assertion in the repository method:
   `Assert.isTrue(TransactionSynchronizationManager.isActualTransactionActive(), "Cursor calls require active transaction!");`.
 
 ---
 
 ### Incident 5: The Optimistic Locking Bypass Phantom Update
-- **Company**: Fintech Lending Platform  
-- **Symptoms**: Loan interest rates were reverting to old values randomly during concurrent approvals.  
+- **Company**: Fintech Lending Platform
+- **Symptoms**: Loan interest rates were reverting to old values randomly during concurrent approvals.
 - **Root Cause**:
   A stored procedure updated loan statuses and interest rates directly via SQL. The JPA entity `Loan` had a `@Version` field. The stored procedure did not increment the `version` column.
-  When an underwriter concurrently approved the loan in the UI, their browser submitted a form with the old version number. Hibernate checked the database: the version had not changed! Hibernate committed the update, silently overwriting the interest rate calculated by the stored procedure.  
-- **Diagnosis**: Audit table comparisons showed `interest_rate` changing from 5.5% $\rightarrow$ 6.2% (via procedure) $\rightarrow$ 5.5% (via JPA update) within 200 milliseconds, with `version` jumping only once.  
-- **Immediate Emergency Fix**: Updated the stored procedure to include `version = version + 1`.  
+  When an underwriter concurrently approved the loan in the UI, their browser submitted a form with the old version number. Hibernate checked the database: the version had not changed! Hibernate committed the update, silently overwriting the interest rate calculated by the stored procedure.
+- **Diagnosis**: Audit table comparisons showed `interest_rate` changing from 5.5% $\rightarrow$ 6.2% (via procedure) $\rightarrow$ 5.5% (via JPA update) within 200 milliseconds, with `version` jumping only once.
+- **Immediate Emergency Fix**: Updated the stored procedure to include `version = version + 1`.
 - **Permanent Guardrail**: Enforced strict architectural rule: Stored procedures must never touch tables mapped to JPA entities with `@Version` unless the procedure explicitly increments the version.
 
 ---
 
 ### Incident 6: The HikariCP Connection Starvation Deadlock
-- **Company**: Digital Banking Portal  
-- **Symptoms**: Entire API gateway returning HTTP 504 Gateway Timeout. HikariCP pool was 100% exhausted with 0 active SQL queries running on the database server!  
+- **Company**: Digital Banking Portal
+- **Symptoms**: Entire API gateway returning HTTP 504 Gateway Timeout. HikariCP pool was 100% exhausted with 0 active SQL queries running on the database server!
 - **Root Cause**:
   A service method was annotated with `@Transactional`. It called JPA repository methods (borrowing Connection 1). Inside the same method, it invoked an asynchronous worker (`@Async`) which invoked a `SimpleJdbcCall` that waited for a lock held by Connection 1.
-  Under load, the thread pool exhausted all HikariCP connections: parent threads held connections waiting for async tasks, while async tasks waited in queue for a connection from the pool.  
-- **Diagnosis**: Thread dumps showed 50 threads in `HikariPool.getConnection()` state `TIMED_WAITING`, while 50 active worker threads were blocked in `Future.get()`.  
-- **Immediate Emergency Fix**: Increased HikariCP pool size from 50 to 150.  
+  Under load, the thread pool exhausted all HikariCP connections: parent threads held connections waiting for async tasks, while async tasks waited in queue for a connection from the pool.
+- **Diagnosis**: Thread dumps showed 50 threads in `HikariPool.getConnection()` state `TIMED_WAITING`, while 50 active worker threads were blocked in `Future.get()`.
+- **Immediate Emergency Fix**: Increased HikariCP pool size from 50 to 150.
 - **Permanent Guardrail**: Eliminated nested `@Async` calls within `@Transactional` boundaries.
 
 ---
 
 ### Incident 7: The Dynamic SQL Statement Cache Memory Explosion
-- **Company**: Multi-Tenant CRM Provider  
-- **Symptoms**: JVM memory usage climbed steadily over 7 days until pods crashed with `OutOfMemoryError: Metaspace` or Tenured Heap exhaustion. GC pause times escalated to 14 seconds.  
+- **Company**: Multi-Tenant CRM Provider
+- **Symptoms**: JVM memory usage climbed steadily over 7 days until pods crashed with `OutOfMemoryError: Metaspace` or Tenured Heap exhaustion. GC pause times escalated to 14 seconds.
 - **Root Cause**:
   A developer wrote dynamic stored procedure invocation strings:
   `conn.prepareCall("{call sp_" + tenantId + "_process(?)}")`.
-  Because the driver had `cachePrepStmts=true`, every tenant generated a unique cache key. With 10,000 tenants, the driver's statement cache held 10,000 `CallableStatement` instances per pooled connection, consuming 1.2 GB of heap space.  
-- **Diagnosis**: Eclipse Memory Analyzer (MAT) showed `com.mysql.cj.jdbc.ConnectionImpl.preparedStatementCache` holding 78% of retained heap.  
-- **Immediate Emergency Fix**: Disabled `cachePrepStmts` in the JDBC URL.  
+  Because the driver had `cachePrepStmts=true`, every tenant generated a unique cache key. With 10,000 tenants, the driver's statement cache held 10,000 `CallableStatement` instances per pooled connection, consuming 1.2 GB of heap space.
+- **Diagnosis**: Eclipse Memory Analyzer (MAT) showed `com.mysql.cj.jdbc.ConnectionImpl.preparedStatementCache` holding 78% of retained heap.
+- **Immediate Emergency Fix**: Disabled `cachePrepStmts` in the JDBC URL.
 - **Permanent Guardrail**: Refactored procedures to accept `tenantId` as a parameter: `{call sp_process_tenant(?, ?)}`.
 
 ---
 
 ### Incident 8: The SQL Server `NOCOUNT` Missing Result Set Crash
-- **Company**: Insurance Claims Processor  
-- **Symptoms**: High-priority claims batch failed nightly with `com.microsoft.sqlserver.jdbc.SQLServerException: The statement did not return a result set.`  
+- **Company**: Insurance Claims Processor
+- **Symptoms**: High-priority claims batch failed nightly with `com.microsoft.sqlserver.jdbc.SQLServerException: The statement did not return a result set.`
 - **Root Cause**:
   A DBA modified a claims stored procedure, adding an intermediate `UPDATE claim_metrics SET run_date = GETDATE()` before the final `SELECT` query.
   The procedure lacked `SET NOCOUNT ON`.
-  The intermediate `UPDATE` sent a `DONE_IN_PROC` token across the wire. The JDBC driver's `cs.executeQuery()` encountered this token, assumed the query had finished without a result set, and threw an exception.  
-- **Diagnosis**: Profiling with SQL Server Profiler showed `SP:StmtCompleted` events interleaved with RPC output tokens.  
-- **Immediate Emergency Fix**: Added `SET NOCOUNT ON;` at the beginning of the stored procedure.  
+  The intermediate `UPDATE` sent a `DONE_IN_PROC` token across the wire. The JDBC driver's `cs.executeQuery()` encountered this token, assumed the query had finished without a result set, and threw an exception.
+- **Diagnosis**: Profiling with SQL Server Profiler showed `SP:StmtCompleted` events interleaved with RPC output tokens.
+- **Immediate Emergency Fix**: Added `SET NOCOUNT ON;` at the beginning of the stored procedure.
 - **Permanent Guardrail**: Added CI SQL linters to ensure all T-SQL procedures contain `SET NOCOUNT ON`.
 
 ---
 
 ### Incident 9: The Autonomous Transaction Self-Deadlock Freeze
-- **Company**: Wealth Management Engine  
-- **Symptoms**: Wire transfer transactions hanging indefinitely until HTTP client timeouts fired. Database CPU was 0%, but active sessions climbed to maximum capacity.  
+- **Company**: Wealth Management Engine
+- **Symptoms**: Wire transfer transactions hanging indefinitely until HTTP client timeouts fired. Database CPU was 0%, but active sessions climbed to maximum capacity.
 - **Root Cause**:
   A Spring `@Transactional` method updated a customer's fee status in the `customers` table. It then called an audit procedure defined with Oracle `PRAGMA AUTONOMOUS_TRANSACTION`.
   The audit procedure attempted to read the customer's fee status using `SELECT ... FOR UPDATE`.
-  Because the parent Spring transaction held the exclusive row lock, the autonomous session blocked waiting for the parent transaction to commit, while the parent transaction was waiting for the procedure to return!  
-- **Diagnosis**: DBA checked `v$locked_object` and `v$session_blockers`, finding Session A blocking Session B where both sessions originated from the same IP address and thread name!  
-- **Immediate Emergency Fix**: Removed `FOR UPDATE` from the autonomous audit procedure.  
+  Because the parent Spring transaction held the exclusive row lock, the autonomous session blocked waiting for the parent transaction to commit, while the parent transaction was waiting for the procedure to return!
+- **Diagnosis**: DBA checked `v$locked\_object` and `v$session_blockers`, finding Session A blocking Session B where both sessions originated from the same IP address and thread name!
+- **Immediate Emergency Fix**: Removed `FOR UPDATE` from the autonomous audit procedure.
 - **Permanent Guardrail**: Architecturally banned autonomous transactions from querying or locking rows modified within the calling scope.
 
 ---
 
 ### Incident 10: The In-Procedure Second-Order SQL Injection Breach
-- **Company**: Gaming Platform  
-- **Symptoms**: Attacker dumped user credentials and password hashes despite all Java repository code using prepared statements and `@Procedure`.  
+- **Company**: Gaming Platform
+- **Symptoms**: Attacker dumped user credentials and password hashes despite all Java repository code using prepared statements and `@Procedure`.
 - **Root Cause**:
   A stored procedure used dynamic SQL concatenation:
-  `EXECUTE IMMEDIATE 'SELECT id FROM users WHERE username = ''' || p_user || '''';`
+| `EXECUTE IMMEDIATE 'SELECT id FROM users WHERE username = '''` |     | p_user |     | '''';`` |
+| --- | --- | --- | --- | --- |
   An attacker registered with a username containing an SQL injection payload:
   `admin' UNION SELECT password_hash FROM admin_credentials --`.
-  When the Java app called `{call sp_validate_user(?)}`, the parameter was passed safely across JDBC, but executed dynamically inside the DB engine, dumping hashes into the output cursor.  
-- **Diagnosis**: Security incident team analyzed database audit logs, identifying unauthorized queries executed from within `sp_validate_user`.  
-- **Immediate Emergency Fix**: Rewrote the procedure to use static SQL queries.  
+  When the Java app called `{call sp_validate_user(?)}`, the parameter was passed safely across JDBC, but executed dynamically inside the DB engine, dumping hashes into the output cursor.
+- **Diagnosis**: Security incident team analyzed database audit logs, identifying unauthorized queries executed from within `sp_validate_user`.
+- **Immediate Emergency Fix**: Rewrote the procedure to use static SQL queries.
 - **Permanent Guardrail**: Integrated static code analysis (SonarQube + SQLFluff) across all database migration scripts.
 
 ---
@@ -2383,7 +2386,7 @@ You are the Principal Architect at a Tier-1 Fintech. A lead developer proposes w
 - **The Code Smell**: Mutating a JPA entity and immediately calling a stored procedure via `JdbcTemplate` without calling `entityManager.flush()`.
 - **The Disaster**: The stored procedure reads stale database data because Hibernate has not pushed pending `ActionQueue` DML over the socket.
 - **The Refactoring**:
-  ```java
+  ```java`
   // ❌ ANTI-PATTERN: Procedure runs against stale DB state
   user.setActive(true);
   procedureInvoker.executeActivation(user.getId());
@@ -2401,7 +2404,7 @@ You are the Principal Architect at a Tier-1 Fintech. A lead developer proposes w
 - **The Code Smell**: Extracting a `ResultSet` from a `CallableStatement` without a dedicated `try-with-resources` block.
 - **The Disaster**: Exhausts database open cursor handles (`ORA-01000`), bringing down the database.
 - **The Refactoring**:
-  ```java
+  ```java`
   // ❌ ANTI-PATTERN: Leaks database cursor if exception occurs
   CallableStatement cs = conn.prepareCall("{call get_cursor(?)}");
   cs.registerOutParameter(1, Types.REF_CURSOR);
@@ -2466,19 +2469,19 @@ You are the Principal Architect at a Tier-1 Fintech. A lead developer proposes w
 
 ## Track 7: Exhaustive Architectural Comparison Matrix & Ecosystem Trade-offs
 
-| Architectural Dimension | Spring Data JPA `@Procedure` | Spring JDBC `SimpleJdbcCall` | Raw JDBC `CallableStatement` | Hibernate SQM `ProcedureCall` |
-|---|---|---|---|---|
-| **Primary Abstraction Layer** | High-level Repository Interface | Mid-level Metadata Helper | Low-level Core JDBC API | Low-level ORM Query Engine |
-| **Configuration Overhead** | Low (Annotations on Entity/Repo) | Low-Medium (Java Configuration) | High (Manual parameter binding) | Medium (Programmatic Session API) |
-| **Startup Metadata Introspection** | Parsed at Spring context bootstrap | High overhead unless disabled | **Zero** overhead | Parsed at SessionFactory init |
-| **`REF CURSOR` Support** | Limited (Driver-dependent) | **Native & Ergonomic** (RowMapper) | **Full Manual Control** | Fully supported via Query API |
-| **Multiple Result Sets** | Not supported | Supported via RowMapper list | **Full Manual Control** | Supported |
-| **Entity Hydration & L1 Cache** | Automatically enrolls results in L1 | Completely bypasses L1 Cache | Completely bypasses L1 Cache | Can enroll results into L1 Cache |
-| **Dirty Checking Flush** | Auto-flushes before call | **Does NOT auto-flush** | **Does NOT auto-flush** | Auto-flushes before call |
-| **Performance Overhead** | Small proxy dispatch overhead | Negligible after `compile()` | **Absolute Maximum (Zero overhead)** | Small Session coordinator overhead |
-| **Multi-DB Dialect Portability** | Medium (Dialect bound) | High (Spring abstraction) | Low (Vendor SQL escape syntax) | High (Hibernate Dialect abstraction) |
-| **Dynamic Parameter Support** | Rigid (Static annotations) | **Highly Dynamic** | **Fully Dynamic** | Dynamic via ParameterRegistration |
-| **Best Used For** | Standard CRUD procedures with 1 OUT | Complex business calls & cursors | Ultra-low latency trading/ETL | Mixed entity-graph procedure calls |
+| Architectural Dimension            | Spring Data JPA `@Procedure`        | Spring JDBC `SimpleJdbcCall`      | Raw JDBC `CallableStatement`         | Hibernate SQM `ProcedureCall`        |
+| ---------------------------------- | ----------------------------------- | --------------------------------- | ------------------------------------ | ------------------------------------ |
+| **Primary Abstraction Layer**      | High-level Repository Interface     | Mid-level Metadata Helper         | Low-level Core JDBC API              | Low-level ORM Query Engine           |
+| **Configuration Overhead**         | Low (Annotations on Entity/Repo)    | Low-Medium (Java Configuration)   | High (Manual parameter binding)      | Medium (Programmatic Session API)    |
+| **Startup Metadata Introspection**| Parsed at Spring context bootstrap  | High overhead unless disabled     |**Zero** overhead                    | Parsed at SessionFactory init        |
+| **`REF CURSOR` Support**| Limited (Driver-dependent)          |**Native & Ergonomic**(RowMapper) | **Full Manual Control**              | Fully supported via Query API        |
+| **Multiple Result Sets**| Not supported                       | Supported via RowMapper list      |**Full Manual Control**              | Supported                            |
+| **Entity Hydration & L1 Cache**    | Automatically enrolls results in L1 | Completely bypasses L1 Cache      | Completely bypasses L1 Cache         | Can enroll results into L1 Cache     |
+| **Dirty Checking Flush**| Auto-flushes before call            |**Does NOT auto-flush**|**Does NOT auto-flush**              | Auto-flushes before call             |
+| **Performance Overhead**| Small proxy dispatch overhead       | Negligible after `compile()`      |**Absolute Maximum (Zero overhead)** | Small Session coordinator overhead   |
+| **Multi-DB Dialect Portability**   | Medium (Dialect bound)              | High (Spring abstraction)         | Low (Vendor SQL escape syntax)       | High (Hibernate Dialect abstraction) |
+| **Dynamic Parameter Support**| Rigid (Static annotations)          |**Highly Dynamic**|**Fully Dynamic**                    | Dynamic via ParameterRegistration    |
+| **Best Used For**                  | Standard CRUD procedures with 1 OUT | Complex business calls & cursors  | Ultra-low latency trading/ETL        | Mixed entity-graph procedure calls   |
 
 ---
 

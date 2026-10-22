@@ -1,21 +1,22 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🧵 Threads & Concurrency](java_threads_concurrency.md) | [📦 Java Evolution (8 to 25)](java_version_evolution_8_to_25.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🧵 Threads & Concurrency](java_threads_concurrency.md) | [📦 Java Evolution (8 to 25)](java_version_evolution_8_to_25.md) |
+| --- | --- | --- | --- |
 
 # Java Modern Features, Project Loom & Virtual Threads: Enterprise Architecture & Production Masterclass
 
-> **Document Identity:** [`interview_prep/01_java_core/java_modern_features_loom_concurrency.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_modern_features_loom_concurrency.md)  
-> **Topic Domain:** Project Loom Virtual Threads (JEP 444), M:N User-Mode Continuation Scheduler, Carrier Thread Pool & Mount/Yield Mechanics, Carrier Thread Pinning Hazards (`synchronized` vs `ReentrantLock`), `ScopedValue` vs `ThreadLocal` Memory Explosions, Structured Concurrency (`StructuredTaskScope`), Pattern Matching for `switch` & Record Deconstruction, Sealed Classes & Algebraic Data Types (ADT), Sequenced Collections (JEP 431), and Foreign Function & Memory API (FFM / Panama) (`J21`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 21 LTS / 25 LTS  
-> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & High-Throughput Concurrency Engineer  
-> **Target Depth:** 50 Senior Technical Scenarios, 10 Production Outage Post-Mortems, Continuation Stack Freeze Dumps, and High-Throughput Loom Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/java_modern_features_loom_concurrency.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_modern_features_loom_concurrency.md)
+> **Topic Domain:** Project Loom Virtual Threads (JEP 444), M:N User-Mode Continuation Scheduler, Carrier Thread Pool & Mount/Yield Mechanics, Carrier Thread Pinning Hazards (`synchronized` vs `ReentrantLock`), `ScopedValue` vs `ThreadLocal` Memory Explosions, Structured Concurrency (`StructuredTaskScope`), Pattern Matching for `switch` & Record Deconstruction, Sealed Classes & Algebraic Data Types (ADT), Sequenced Collections (JEP 431), and Foreign Function & Memory API (FFM / Panama) (`J21`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 21 LTS / 25 LTS
+> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & High-Throughput Concurrency Engineer
+> **Target Depth:** 50 Senior Technical Scenarios, 10 Production Outage Post-Mortems, Continuation Stack Freeze Dumps, and High-Throughput Loom Runbooks
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into HotSpot Continuation.yield() heap stack freezing, Carrier thread ForkJoinPool work-stealing scheduling, synchronized monitor pinning traps, and ScopedValue immutable call-tree scoping, here is the essential high-level context: what modern Java features represent, why thread-per-request architectures hit scaling walls, and where Project Loom redefines enterprise concurrency.*
+* Before diving into HotSpot Continuation.yield() heap stack freezing, Carrier thread ForkJoinPool work-stealing scheduling, synchronized monitor pinning traps, and ScopedValue immutable call-tree scoping, here is the essential high-level context: what modern Java features represent, why thread-per-request architectures hit scaling walls, and where Project Loom redefines enterprise concurrency.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: **Modern Java & Project Loom Virtual Threads** (standardized in Java 21) represents a historic architectural shift in how the JVM executes concurrent tasks. A **Virtual Thread** is a lightweight, user-mode thread managed directly by the Java runtime rather than the underlying operating system kernel. Operating on an **$M:N$ scheduling model**, millions of virtual threads ($M$) are multiplexed over a tiny pool of physical OS carrier threads ($N$, typically equal to the number of CPU cores). When a virtual thread blocks on socket I/O or lock acquisition, the JVM unmounts its continuation frame to the heap and releases the underlying carrier thread to execute other tasks immediately.
+* **Plain-English Definition**: **Modern Java & Project Loom Virtual Threads**(standardized in Java 21) represents a historic architectural shift in how the JVM executes concurrent tasks. A**Virtual Thread**is a lightweight, user-mode thread managed directly by the Java runtime rather than the underlying operating system kernel. Operating on an**$M:N$ scheduling model**, millions of virtual threads ($M$) are multiplexed over a tiny pool of physical OS carrier threads ($N$, typically equal to the number of CPU cores). When a virtual thread blocks on socket I/O or lock acquisition, the JVM unmounts its continuation frame to the heap and releases the underlying carrier thread to execute other tasks immediately.
 * **Everyday Analogy**: Imagine passenger aviation versus a municipal subway rapid-transit system:
   - **Traditional Platform Threads (Chartering an Entire Boeing 777 for One Commuter)**:
     - Every time a passenger wants to travel across town, the city charters an entire Boeing 777 wide-body airliner, hires two FAA-certified pilots, and burns thousands of gallons of jet fuel (**Allocating 1MB of reserved OS kernel stack memory and an OS thread table entry**).
@@ -52,18 +53,18 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Concurrency Approach | Thread Cost & Footprint | Blocking I/O Behavior | Code Style & Debuggability | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **OS Platform Threads** | Heavy (1MB per thread stack) | ❌ Blocks OS kernel thread | 🟢 Simple synchronous / Full stack traces | CPU-intensive workloads (video encoding, crypto, ML) |
-| **Project Loom Virtual Threads** | 🟢 Ultra-light (~1KB dynamic heap) | 🟢 Yields carrier; parks continuation | 🟢 Simple synchronous / Full stack traces | I/O-bound web microservices, REST fan-outs, DB queries |
-| **Reactive Streams (WebFlux)** | Light (Event-loop thread pool) | 🟢 Non-blocking event loop | ❌ Complex functional pipelines / Mangled traces | High-throughput streaming proxies, SSE / WebSocket fabrics |
-| **Kotlin Coroutines** | Light (Language compiler state machine) | 🟢 Suspends coroutine function | Moderate (Requires `suspend` keyword viral propagation) | Android client apps, Kotlin-first backend microservices |
+| Concurrency Approach             | Thread Cost & Footprint                 | Blocking I/O Behavior                 | Code Style & Debuggability                              | Best Enterprise Fit                                        |
+| :------------------------------- | :-------------------------------------- | :------------------------------------ | :------------------------------------------------------ | :--------------------------------------------------------- |
+| **OS Platform Threads**          | Heavy (1MB per thread stack)            | ❌ Blocks OS kernel thread             | 🟢 Simple synchronous / Full stack traces               | CPU-intensive workloads (video encoding, crypto, ML)       |
+| **Project Loom Virtual Threads** | 🟢 Ultra-light (~1KB dynamic heap)      | 🟢 Yields carrier; parks continuation | 🟢 Simple synchronous / Full stack traces               | I/O-bound web microservices, REST fan-outs, DB queries     |
+| **Reactive Streams (WebFlux)**   | Light (Event-loop thread pool)          | 🟢 Non-blocking event loop            | ❌ Complex functional pipelines / Mangled traces         | High-throughput streaming proxies, SSE / WebSocket fabrics |
+| **Kotlin Coroutines**            | Light (Language compiler state machine) | 🟢 Suspends coroutine function        | Moderate (Requires `suspend` keyword viral propagation) | Android client apps, Kotlin-first backend microservices    |
 
 ---
 
 ## 2. Architecture Blueprint: Project Loom Virtual Threads & Continuation Scheduler
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph UserSpace ["User-Space Virtual Threads (M)"]
         VT1["Virtual Thread 1<br/>State: RUNNING<br/>Stack: On Carrier Stack"]
@@ -103,16 +104,16 @@ flowchart TD
 
 ## Module 0: Modern Java & Loom Terminology Encyclopedia
 
-| Term / Concept | Plain-English Meaning | Low-Level JVM / Kernel Mechanics | Production Failure Mode / Symptom |
-| :--- | :--- | :--- | :--- |
-| **Virtual Thread** | A lightweight user-mode thread managed directly by the HotSpot runtime rather than the OS kernel. | Implemented via `java.lang.VirtualThread` atop a `Continuation`. Millions can be created; stacks are allocated dynamically in JVM heap memory. | Out of Memory if developers reuse thread pooling anti-patterns. |
-| **Carrier Thread** | The underlying OS platform thread that physically executes a Virtual Thread. | Backed by a dedicated `ForkJoinPool` with parallelism equal to `Runtime.getRuntime().availableProcessors()`. | If carrier threads are pinned or blocked, the entire scheduler starves. |
-| **Mount / Unmount** | The process of binding a Virtual Thread stack to a Carrier Thread stack and unbinding it upon blocking I/O. | Handled via `Continuation.run()` and `Continuation.yield()`. Stacks freeze to heap chunks on unmount and thaw onto the carrier on mount. | High allocation churn if deep recursion forces massive stack frame copies to heap. |
-| **Carrier Pinning** | When a Virtual Thread cannot unmount from its Carrier Thread despite performing blocking I/O. | Occurs when blocking inside a `synchronized` block/method (object monitor) or native JNI call. The carrier thread remains blocked at the OS level. | Throughput collapse; carrier thread pool exhaustion; latency percentiles ($p99$) spike. |
-| **`ScopedValue`** | An immutable, bounded-lifetime alternative to `ThreadLocal` designed for massive concurrency. | Stored in thread-bound slots with lexical scoping. Values are strictly immutable, shareable across child tasks, and automatically cleared on scope exit. | Bypasses `ThreadLocal` memory leaks where millions of virtual threads retain gigabytes of uncollected state. |
-| **Structured Concurrency** | A paradigm where concurrent subtasks have lifetimes strictly bounded by their enclosing syntactic block. | Implemented via `StructuredTaskScope`. Parent thread waits for all children; errors automatically propagate and cancel siblings. | Prevents thread leaks, orphan tasks spinning in background, and lost exception stack traces. |
-| **Sealed Types** | Classes or interfaces that explicitly restrict which other classes may extend or implement them. | Marked with `sealed` and `permits`. Bytecode stores the `PermittedSubclasses` attribute in class constant pool. | Eliminates runtime `IllegalStateException("Unknown subtype")` by enabling exhaustive compiler verification. |
-| **Record Pattern** | Deconstructs a record instance into its component fields directly inside `switch` or `instanceof`. | Uses accessor methods under the hood; verifies type and extracts components in a single atomic pattern match. | Replaces verbose boilerplate cascades of null checks, casts, and getter invocations. |
+| Term / Concept             | Plain-English Meaning                                                                                       | Low-Level JVM / Kernel Mechanics                                                                                                                         | Production Failure Mode / Symptom                                                                            |
+| :------------------------- | :---------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
+| **Virtual Thread**         | A lightweight user-mode thread managed directly by the HotSpot runtime rather than the OS kernel.           | Implemented via `java.lang.VirtualThread` atop a `Continuation`. Millions can be created; stacks are allocated dynamically in JVM heap memory.           | Out of Memory if developers reuse thread pooling anti-patterns.                                              |
+| **Carrier Thread**         | The underlying OS platform thread that physically executes a Virtual Thread.                                | Backed by a dedicated `ForkJoinPool` with parallelism equal to `Runtime.getRuntime().availableProcessors()`.                                             | If carrier threads are pinned or blocked, the entire scheduler starves.                                      |
+| **Mount / Unmount**        | The process of binding a Virtual Thread stack to a Carrier Thread stack and unbinding it upon blocking I/O. | Handled via `Continuation.run()` and `Continuation.yield()`. Stacks freeze to heap chunks on unmount and thaw onto the carrier on mount.                 | High allocation churn if deep recursion forces massive stack frame copies to heap.                           |
+| **Carrier Pinning**        | When a Virtual Thread cannot unmount from its Carrier Thread despite performing blocking I/O.               | Occurs when blocking inside a `synchronized` block/method (object monitor) or native JNI call. The carrier thread remains blocked at the OS level.       | Throughput collapse; carrier thread pool exhaustion; latency percentiles ($p99$) spike.                      |
+| **`ScopedValue`**          | An immutable, bounded-lifetime alternative to `ThreadLocal` designed for massive concurrency.               | Stored in thread-bound slots with lexical scoping. Values are strictly immutable, shareable across child tasks, and automatically cleared on scope exit. | Bypasses `ThreadLocal` memory leaks where millions of virtual threads retain gigabytes of uncollected state. |
+| **Structured Concurrency** | A paradigm where concurrent subtasks have lifetimes strictly bounded by their enclosing syntactic block.    | Implemented via `StructuredTaskScope`. Parent thread waits for all children; errors automatically propagate and cancel siblings.                         | Prevents thread leaks, orphan tasks spinning in background, and lost exception stack traces.                 |
+| **Sealed Types**           | Classes or interfaces that explicitly restrict which other classes may extend or implement them.            | Marked with `sealed` and `permits`. Bytecode stores the `PermittedSubclasses` attribute in class constant pool.                                          | Eliminates runtime `IllegalStateException("Unknown subtype")` by enabling exhaustive compiler verification.  |
+| **Record Pattern**         | Deconstructs a record instance into its component fields directly inside `switch` or `instanceof`.          | Uses accessor methods under the hood; verifies type and extracts components in a single atomic pattern match.                                            | Replaces verbose boilerplate cascades of null checks, casts, and getter invocations.                         |
 
 ---
 
@@ -164,7 +165,7 @@ flowchart TD
     - HotSpot's Continuation engine cannot unwind stack frames if a thread holds an object monitor lock or native frame on the stack.
   - **The Disaster**:
     - If a Virtual Thread blocks on network I/O inside a `synchronized` block:
-      ```java
+      ```java`
       synchronized (lock) {
           httpClient.send(request); // BLOCKING I/O WHILE HOLDING MONITOR!
       }
@@ -172,7 +173,7 @@ flowchart TD
     - The Virtual Thread **pins** the Carrier Thread. The carrier thread itself blocks in the OS kernel!
     - Since carrier threads are sized to CPU core count (e.g., 8 or 16), just 16 concurrent pinned threads completely freezes the entire JVM scheduler, stalling all 100,000 virtual threads!
   - **The Solution**: Replace `synchronized` with `java.util.concurrent.locks.ReentrantLock`:
-    ```java
+    ```java`
     private final ReentrantLock lock = new ReentrantLock();
     lock.lock();
     try {
@@ -195,7 +196,7 @@ flowchart TD
          java.base/java.lang.VirtualThread$VThreadContinuation.onPinned(VirtualThread.java:183)
          com.example.LegacyService.fetchData(LegacyService.java:42) <== pinned on monitor enter
        ```
-  2. **Java Flight Recorder (JFR)**:
+  1. **Java Flight Recorder (JFR)**:
      - Enable JFR and inspect the event `jdk.VirtualThreadPinned`.
      - Record duration, carrier thread name, and stack trace in Grafana/Dynatrace.
 
@@ -217,7 +218,7 @@ flowchart TD
 * **Interview Question**: How does `ScopedValue` eliminate the memory overhead and mutability flaws of `ThreadLocal`?
 * **Architecture Answer**:
   - `ScopedValue` provides **immutable, bounded-lifetime per-thread data sharing**:
-    ```java
+    ```java`
     public static final ScopedValue<SecurityContext> CONTEXT = ScopedValue.newInstance();
 
     ScopedValue.where(CONTEXT, userContext).run(() -> {
@@ -240,7 +241,7 @@ flowchart TD
     - If a subtask crashes with an exception, the parent might hang or lose the stack trace.
   - **Structured Concurrency Pattern (`StructuredTaskScope`)**:
     - Subtasks are syntactically bounded by a `try-with-resources` block:
-      ```java
+      ```java`
       try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
           Supplier<User> userSubtask = scope.fork(() -> fetchUser(id));
           Supplier<Order> orderSubtask = scope.fork(() -> fetchOrders(id));
@@ -258,7 +259,7 @@ flowchart TD
 ### Scenario 8: `StructuredTaskScope.ShutdownOnSuccess` (Speculative Execution)
 * **Interview Question**: How do you implement a resilient hedged-request pattern (querying 3 mirrors and taking the fastest result) using Structured Concurrency?
 * **Architecture Answer**:
-  ```java
+  ```java`
   public String queryFastestMirror(List<String> mirrorUrls) throws Exception {
       try (var scope = new StructuredTaskScope.ShutdownOnSuccess<String>()) {
           for (String url : mirrorUrls) {
@@ -293,7 +294,7 @@ flowchart TD
 * **Architecture Answer**:
   - **The Wrong Way**: Limiting virtual thread count to 50 via a thread pool.
   - **The Correct Loom Way**: Use a fair `Semaphore`:
-    ```java
+    ```java`
     public class DatabaseClient {
         private final Semaphore dbThrottle = new Semaphore(50);
 
@@ -316,7 +317,7 @@ flowchart TD
 * **Architecture Answer**:
   - **The Problem**: Before Java 17, an interface had to be either open to all implementers or package-private. You could not express closed sets of types (Algebraic Data Types / Sum Types).
   - **The Sealed Solution**:
-    ```java
+    ```java`
     public sealed interface PaymentMethod
         permits CreditCard, PayPal, CryptoPayment {}
 
@@ -336,7 +337,7 @@ flowchart TD
 * **Interview Question**: How does Java 21's Pattern Matching for `switch` improve upon traditional `switch` and `if-else` cascades?
 * **Architecture Answer**:
   - Supports type patterns, guarded patterns (`when`), and null matching:
-    ```java
+    ```java`
     public String formatPayment(PaymentMethod pm) {
         return switch (pm) {
             case null -> "No payment provided";
@@ -356,7 +357,7 @@ flowchart TD
 * **Interview Question**: What is Record Deconstruction in Pattern Matching, and how does it handle nested records?
 * **Architecture Answer**:
   - Record patterns unpack a record's component values directly into local variables:
-    ```java
+    ```java`
     public record Point(int x, int y) {}
     public record Rectangle(Point topLeft, Point bottomRight) {}
 
@@ -401,7 +402,7 @@ flowchart TD
 ### Scenario 16: Safe Off-Heap Memory Allocation with `Arena`
 * **Interview Question**: Write an idiomatic Java 22 FFM code snippet allocating an off-heap struct, reading it, and guaranteeing zero memory leaks.
 * **Architecture Answer**:
-  ```java
+  ```java`
   import java.lang.foreign.*;
 
   public class NativeMemoryExample {
@@ -443,7 +444,7 @@ flowchart TD
 ### Scenario 18: File I/O & Virtual Threads: The OS Page Cache Caveat
 * **Interview Question**: Does standard file I/O (`FileInputStream.read()`) unmount a Virtual Thread in Linux?
 * **Architecture Answer**:
-  - **NO!** On standard Linux kernels, regular file operations are **fundamentally blocking at the OS kernel level**.
+  - **NO!**On standard Linux kernels, regular file operations are**fundamentally blocking at the OS kernel level**.
   - Linux `epoll` only works on sockets, pipes, and event fds; it does **not** work on regular files.
   - When a Virtual Thread reads a local file:
     - The Carrier Thread executes the blocking read and blocks in the kernel.
@@ -510,7 +511,7 @@ flowchart TD
 * **Interview Question**: What configuration changes are required to enable Virtual Threads for incoming HTTP requests in Spring Boot 3.2+?
 * **Architecture Answer**:
   - In `application.properties`:
-    ```properties
+    ```properties`
     spring.threads.virtual.enabled=true
     ```
   - What this configures:
@@ -567,7 +568,7 @@ flowchart TD
 * **Interview Question**: How do you implement validation and defensive copying in a Java Record?
 * **Architecture Answer**:
   - Use a **Compact Constructor**:
-    ```java
+    ```java`
     public record UserProfile(String username, List<String> roles) {
         public UserProfile {
             Objects.requireNonNull(username);
@@ -593,7 +594,7 @@ flowchart TD
 * **Interview Question**: How does Java 23 expand Pattern Matching to primitive data types?
 * **Architecture Answer**:
   - Allows matching primitive types directly without boxing:
-    ```java
+    ```java`
     switch (value) {
         case byte b -> System.out.println("Byte: " + b);
         case int i when i > 1000 -> System.out.println("Large Int: " + i);
@@ -658,7 +659,7 @@ flowchart TD
 * **Architecture Answer**:
   - Prior to Java 21: `switch (obj)` immediately threw `NullPointerException` if `obj == null`.
   - In Java 21+: If you include an explicit `case null`:
-    ```java
+    ```java`
     switch (obj) {
         case null -> System.out.println("Null detected!");
         case String s -> System.out.println("String: " + s);
@@ -672,7 +673,7 @@ flowchart TD
 * **Interview Question**: What is the purpose of Unnamed Classes and instance `main` methods in modern Java?
 * **Architecture Answer**:
   - Eliminates beginner boilerplate:
-    ```java
+    ```java`
     void main() {
         println("Hello, World!");
     }
@@ -733,7 +734,7 @@ flowchart TD
 ### Scenario 45: ScopedValue Re-Binding Mechanics
 * **Interview Question**: How can a ScopedValue be temporarily re-bound to a different value for a nested method call?
 * **Architecture Answer**:
-  ```java
+  ```java`
   ScopedValue.where(ROLE, "USER").run(() -> {
       System.out.println(ROLE.get()); // "USER"
       ScopedValue.where(ROLE, "ADMIN").run(() -> {
@@ -869,31 +870,31 @@ flowchart TD
 
 ## ⚠️ 8 Fatal Beginner Mistakes & Anti-Patterns
 
-| Anti-Pattern | Fatal Consequence | Production Fix | Architectural Principle |
-| :--- | :--- | :--- | :--- |
-| **1. Pooling Virtual Threads (`newFixedThreadPool`)** | Restricts concurrency, adds overhead, and re-introduces thread-local pollution. | Use `newVirtualThreadPerTaskExecutor()` or spawn on demand. | Virtual threads are ephemeral resources; never pool them. |
-| **2. Blocking Inside `synchronized` Blocks** | Pins the carrier thread, starving the entire Loom scheduler and freezing other virtual threads. | Replace `synchronized` with `ReentrantLock`. | Avoid holding object monitors across blocking I/O calls. |
-| **3. Caching Large Buffers in `ThreadLocal`** | Millions of virtual threads create millions of buffer copies, triggering catastrophic heap OOM. | Use `ScopedValue` or allocate buffers locally per request. | Avoid `ThreadLocal` for data caching in massive concurrency runtimes. |
-| **4. Unbounded Fan-Out to External APIs** | Spawning 100,000 virtual threads floods downstream databases and partners with TCP connections. | Throttle access using a `Semaphore`. | Regulate concurrency against limited physical downstream resources. |
-| **5. Running Heavy CPU Calculations on Loom** | Provides zero throughput improvement and adds scheduler contention overhead. | Use `ForkJoinPool` or platform thread pools sized to CPU cores. | Reserve virtual threads for I/O-bound workloads. |
-| **6. Ignoring File I/O Pinning on Linux** | Standard disk I/O blocks carrier threads in the OS kernel, exhausting the carrier pool. | Offload heavy disk operations to dedicated platform thread pools. | Be aware of OS-level non-blocking limitations for regular files. |
-| **7. Omitting Exhaustive Cases in Sealed Switches** | Adding a new subtype causes compilation failures or runtime `MatchException`. | Handle all cases explicitly; avoid unnecessary `default:` fallbacks. | Leverage compiler exhaustiveness to enforce domain completeness. |
-| **8. Unstructured Concurrency via Fire-and-Forget** | Failed parent tasks leave orphaned child threads running indefinitely in the background. | Always wrap concurrent subtasks in `StructuredTaskScope`. | Bound concurrent task lifetimes to syntactic code scopes. |
+| Anti-Pattern                                          | Fatal Consequence                                                                               | Production Fix                                                       | Architectural Principle                                               |
+| :---------------------------------------------------- | :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| **1. Pooling Virtual Threads (`newFixedThreadPool`)** | Restricts concurrency, adds overhead, and re-introduces thread-local pollution.                 | Use `newVirtualThreadPerTaskExecutor()` or spawn on demand.          | Virtual threads are ephemeral resources; never pool them.             |
+| **2. Blocking Inside `synchronized` Blocks**          | Pins the carrier thread, starving the entire Loom scheduler and freezing other virtual threads. | Replace `synchronized` with `ReentrantLock`.                         | Avoid holding object monitors across blocking I/O calls.              |
+| **3. Caching Large Buffers in `ThreadLocal`**         | Millions of virtual threads create millions of buffer copies, triggering catastrophic heap OOM. | Use `ScopedValue` or allocate buffers locally per request.           | Avoid `ThreadLocal` for data caching in massive concurrency runtimes. |
+| **4. Unbounded Fan-Out to External APIs**             | Spawning 100,000 virtual threads floods downstream databases and partners with TCP connections. | Throttle access using a `Semaphore`.                                 | Regulate concurrency against limited physical downstream resources.   |
+| **5. Running Heavy CPU Calculations on Loom**         | Provides zero throughput improvement and adds scheduler contention overhead.                    | Use `ForkJoinPool` or platform thread pools sized to CPU cores.      | Reserve virtual threads for I/O-bound workloads.                      |
+| **6. Ignoring File I/O Pinning on Linux**             | Standard disk I/O blocks carrier threads in the OS kernel, exhausting the carrier pool.         | Offload heavy disk operations to dedicated platform thread pools.    | Be aware of OS-level non-blocking limitations for regular files.      |
+| **7. Omitting Exhaustive Cases in Sealed Switches**   | Adding a new subtype causes compilation failures or runtime `MatchException`.                   | Handle all cases explicitly; avoid unnecessary `default:` fallbacks. | Leverage compiler exhaustiveness to enforce domain completeness.      |
+| **8. Unstructured Concurrency via Fire-and-Forget**   | Failed parent tasks leave orphaned child threads running indefinitely in the background.        | Always wrap concurrent subtasks in `StructuredTaskScope`.            | Bound concurrent task lifetimes to syntactic code scopes.             |
 
 ---
 
 ## 📊 Rapid-Fire Architectural Comparison Matrix
 
-| Feature / Dimension | Traditional Platform Threads | Java 21 Virtual Threads | Kotlin Coroutines | Go Goroutines |
-| :--- | :--- | :--- | :--- | :--- |
-| **Runtime Model** | 1:1 OS Kernel Thread | M:N User-Mode JVM Thread | Cooperative Userspace State Machine | M:N Userspace Runtime Scheduler |
-| **Stack Memory Footprint** | Fixed $\sim 1\text{ MB}$ off-heap | Dynamic $\sim \text{hundreds of bytes}$ on heap | Object state machine on heap | Dynamic contiguous stack ($\sim 2\text{ KB}$) |
-| **Max Concurrent Threads** | Thousands ($\sim 5,000$) | Millions ($1,000,000+$) | Millions ($1,000,000+$) | Millions ($1,000,000+$) |
-| **Syntax Style** | Imperative blocking code | **Imperative blocking code** | Async/await (`suspend` functions) | Imperative blocking code (`go func()`) |
-| **Function Coloring Problem?**| No | **No** (any code runs on VT) | **Yes** (`suspend` poisons callers) | No |
-| **Debugger & Profiler Support**| Native JVM toolchain | Native JVM toolchain (`jstack`, JFR) | Requires specialized coroutine debugger | Native Go toolchain |
-| **Carrier Pinning Risk?** | N/A | **Yes** (via `synchronized` / JNI) | No | No (runtime handles OS calls) |
-| **Hardware Thread Mapping** | OS Kernel Scheduler | HotSpot `ForkJoinPool` Carrier Pool | Dispatcher thread pool | Go Runtime Work-Stealing P/M/G |
+| Feature / Dimension             | Traditional Platform Threads      | Java 21 Virtual Threads                         | Kotlin Coroutines                       | Go Goroutines                                 |
+| :------------------------------ | :-------------------------------- | :---------------------------------------------- | :-------------------------------------- | :-------------------------------------------- |
+| **Runtime Model**               | 1:1 OS Kernel Thread              | M:N User-Mode JVM Thread                        | Cooperative Userspace State Machine     | M:N Userspace Runtime Scheduler               |
+| **Stack Memory Footprint**      | Fixed $\sim 1\text{ MB}$ off-heap | Dynamic $\sim \text{hundreds of bytes}$ on heap | Object state machine on heap            | Dynamic contiguous stack ($\sim 2\text{ KB}$) |
+| **Max Concurrent Threads**      | Thousands ($\sim 5,000$)          | Millions ($1,000,000+$)                         | Millions ($1,000,000+$)                 | Millions ($1,000,000+$)                       |
+| **Syntax Style**| Imperative blocking code          |**Imperative blocking code**                    | Async/await (`suspend` functions)       | Imperative blocking code (`go func()`)        |
+| **Function Coloring Problem?**| No                                |**No**(any code runs on VT)                     | **Yes** (`suspend` poisons callers)     | No                                            |
+| **Debugger & Profiler Support** | Native JVM toolchain              | Native JVM toolchain (`jstack`, JFR)            | Requires specialized coroutine debugger | Native Go toolchain                           |
+| **Carrier Pinning Risk?**| N/A                               |**Yes** (via `synchronized` / JNI)              | No                                      | No (runtime handles OS calls)                 |
+| **Hardware Thread Mapping**     | OS Kernel Scheduler               | HotSpot `ForkJoinPool` Carrier Pool             | Dispatcher thread pool                  | Go Runtime Work-Stealing P/M/G                |
 
 ---
 

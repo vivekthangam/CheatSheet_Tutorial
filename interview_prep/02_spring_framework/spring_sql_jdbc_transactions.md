@@ -1,25 +1,26 @@
 # Spring SQL, JDBC & Transaction Internals: The Production Master Guide
 
-> **Document Identity:** [`interview_prep/02_spring_framework/spring_sql_jdbc_transactions.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_sql_jdbc_transactions.md)  
-> **Topic Domain:** Spring SQL, JDBC Internals, ACID Transactions & Connection Pooling (`SP-GAP-11` / `S18`)  
-> **Target Framework:** Spring Framework 6.x, Spring Boot 3.2.x / 3.3.x / 3.4.x, HikariCP 5.x, PostgreSQL 16+ / MySQL 8.0+, JDBC 4.3+, Project Loom (Java 21 LTS)  
-> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & Database Reliability Engineer  
-> **Applicable Java Versions:** Java 17 LTS | Java 21 LTS | Java 25 LTS  
+> **Document Identity:** [`interview_prep/02_spring_framework/spring_sql_jdbc_transactions.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_sql_jdbc_transactions.md)
+> **Topic Domain:** Spring SQL, JDBC Internals, ACID Transactions & Connection Pooling (`SP-GAP-11` / `S18`)
+> **Target Framework:** Spring Framework 6.x, Spring Boot 3.2.x / 3.3.x / 3.4.x, HikariCP 5.x, PostgreSQL 16+ / MySQL 8.0+, JDBC 4.3+, Project Loom (Java 21 LTS)
+> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & Database Reliability Engineer
+| > **Applicable Java Versions:** Java 17 LTS | Java 21 LTS | Java 25 LTS |
+| --- | --- | --- |
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before dissecting `PlatformTransactionManager` source code, `TransactionSynchronizationManager`'s `ThreadLocal` resource maps, dynamic proxy interception chains, HikariCP's lock-free `ConcurrentBag`, and MVCC write-skew anomalies, here is the essential high-level context: what Spring transaction management represents, why manual JDBC transactions break down in production, and where transactions anchor modern financial and enterprise data architectures.*
+* Before dissecting `PlatformTransactionManager` source code, `TransactionSynchronizationManager`'s `ThreadLocal` resource maps, dynamic proxy interception chains, HikariCP's lock-free `ConcurrentBag`, and MVCC write-skew anomalies, here is the essential high-level context: what Spring transaction management represents, why manual JDBC transactions break down in production, and where transactions anchor modern financial and enterprise data architectures.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: Spring Transaction Management is an enterprise abstraction framework that guarantees **ACID (Atomicity, Consistency, Isolation, Durability)** invariants across relational database operations. Instead of manually opening database connections, issuing `SET AUTOCOMMIT = 0`, tracking state across method stacks, and issuing `COMMIT` or `ROLLBACK`, Spring uses an Aspect-Oriented Programming (AOP) proxy pipeline and a thread-bound resource manager (`TransactionSynchronizationManager`) to manage transaction lifecycles declaratively (`@Transactional`) or programmatically (`TransactionTemplate`).
 * **Everyday Analogy**: Think of a **High-Security Banking Escrow & Notary Office**:
   - In a primitive cash swap (raw JDBC), Alice hands $10,000 cash to Bob on the sidewalk. If Bob grabs the cash and runs before signing the car title, Alice has no recourse—the system is in a corrupt, half-finished state.
   - **Spring Transaction Management is the Certified Escrow Vault**:
-    - **`PlatformTransactionManager`** is the **Chief Notary Officer**: decides when the legal session begins, validates participant credentials, and signs the final decree.
-    - **`TransactionSynchronizationManager`** is the **Locked Escrow Table**: binds the legal contract and cash directly to the notary's desk (`ThreadLocal`) so every clerk working on the transaction accesses the exact same physical folder.
-    - **`@Transactional`** is the **Legally Binding Contract Clause**: any failure, fraud, or unexpected exception automatically triggers the escrow officer to incinerate the paperwork and return all assets to their original owners (**Rollback**). Only if every single signature is verified does the vault door unlock (**Commit**).
+    - **`PlatformTransactionManager`**is the**Chief Notary Officer**: decides when the legal session begins, validates participant credentials, and signs the final decree.
+    - **`TransactionSynchronizationManager`**is the**Locked Escrow Table**: binds the legal contract and cash directly to the notary's desk (`ThreadLocal`) so every clerk working on the transaction accesses the exact same physical folder.
+    - **`@Transactional`**is the**Legally Binding Contract Clause**: any failure, fraud, or unexpected exception automatically triggers the escrow officer to incinerate the paperwork and return all assets to their original owners (**Rollback**). Only if every single signature is verified does the vault door unlock (**Commit**).
 * **Architectural Tier Placement**: Operates at the **Persistence Ingress & Service Orchestration Layer**. It sits between Domain Service beans and the underlying Relational Database Management System (RDBMS), binding raw JDBC `Connection` handles from connection pools (HikariCP) to application execution threads.
 
 ### 1.2 Why Does It Exist? (The Pain Point Before It Existed)
@@ -48,54 +49,54 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Dimension | Raw JDBC (`java.sql.Connection`) | Spring `JdbcTemplate` + `@Transactional` | Spring Data JPA / Hibernate | Spring Reactive R2DBC |
-| :--- | :--- | :--- | :--- | :--- |
-| **Transaction Model** | Manual programmatic | Declarative / Programmatic | Declarative / Unit-of-Work | Reactive Stream pipeline |
-| **Resource Binding** | Explicit method passing | `ThreadLocal` (`TransactionSynchronizationManager`)| `ThreadLocal` (`EntityManager`) | Reactor `Context` |
-| **Boilerplate Level**| Extremely high | Very low | Minimal | Functional / Low |
-| **Performance Overhead**| Zero (Raw wire) | Negligible (<1% AOP proxy) | Moderate (Dirty-checking, hydration)| Minimal (Non-blocking I/O) |
-| **Complex SQL Control**| Total manual control | Total manual control (Raw SQL) | Complex (JPQL / Native SQL) | Moderate (R2DBC SQL) |
-| **Savepoint Support**| Manual JDBC Savepoint | Native `Propagation.NESTED` | Driver-dependent | Limited |
-| **Virtual Thread Safety**| Safe (Pins if synchronized)| Safe in Spring 6.x | Safe in Hibernate 6.2+ | Non-blocking (Reactor) |
+| Dimension                 | Raw JDBC (`java.sql.Connection`) | Spring `JdbcTemplate` + `@Transactional`            | Spring Data JPA / Hibernate          | Spring Reactive R2DBC      |
+| :------------------------ | :------------------------------- | :-------------------------------------------------- | :----------------------------------- | :------------------------- |
+| **Transaction Model**     | Manual programmatic              | Declarative / Programmatic                          | Declarative / Unit-of-Work           | Reactive Stream pipeline   |
+| **Resource Binding**      | Explicit method passing          | `ThreadLocal` (`TransactionSynchronizationManager`) | `ThreadLocal` (`EntityManager`)      | Reactor `Context`          |
+| **Boilerplate Level**     | Extremely high                   | Very low                                            | Minimal                              | Functional / Low           |
+| **Performance Overhead**  | Zero (Raw wire)                  | Negligible (<1% AOP proxy)                          | Moderate (Dirty-checking, hydration) | Minimal (Non-blocking I/O) |
+| **Complex SQL Control**   | Total manual control             | Total manual control (Raw SQL)                      | Complex (JPQL / Native SQL)          | Moderate (R2DBC SQL)       |
+| **Savepoint Support**     | Manual JDBC Savepoint            | Native `Propagation.NESTED`                         | Driver-dependent                     | Limited                    |
+| **Virtual Thread Safety** | Safe (Pins if synchronized)      | Safe in Spring 6.x                                  | Safe in Hibernate 6.2+               | Non-blocking (Reactor)     |
 
 ---
 
 ## 2. Track 0: Jargon-Buster Encyclopedia (32+ Core Terms)
 
-| Term | Architectural Definition | Low-Level Reality / Production Trap |
-| :--- | :--- | :--- |
-| **ACID** | Atomicity, Consistency, Isolation, Durability. The four mathematical guarantees of relational database transactions. | Isolation is usually compromised in production (using `READ COMMITTED` or `REPEATABLE READ`) to prevent severe locking bottlenecks. |
-| **`PlatformTransactionManager`** | The central SPI in Spring's transaction infrastructure. Defines `getTransaction()`, `commit()`, and `rollback()`. | Interface implemented by `DataSourceTransactionManager`, `JpaTransactionManager`, and `JtaTransactionManager`. |
-| **`DataSourceTransactionManager`** | Low-level transaction manager for single JDBC DataSources. Binds a JDBC `Connection` to the thread. | Does not support multi-resource two-phase commit. Cannot coordinate JPA `EntityManager` cache flushes natively. |
-| **`JpaTransactionManager`** | Transaction manager that exposes JPA `EntityManager` transactions while sharing the underlying JDBC `Connection`. | Transparently enables Spring `JdbcTemplate` to participate in the exact same physical transaction as Hibernate. |
-| **`TransactionSynchronizationManager`** | Internal engine maintaining `ThreadLocal` maps of active database resources and transaction lifecycle callbacks. | If a thread pool reuses threads without cleanup, or if tasks jump threads asynchronously, context is lost. |
-| **`ThreadLocal` Connection Binding**| The mechanism storing `Map<Object, Object> resources` keyed by `DataSource` on the running execution thread. | Broken by `@Async`, `CompletableFuture`, or parallel streams unless context is explicitly propagated. |
-| **`TransactionInterceptor`** | The AOP MethodInterceptor executing around `@Transactional` methods to manage begin, commit, and rollback. | Forms the actual proxy advice; delegates directly to `TransactionAspectSupport` and `PlatformTransactionManager`. |
-| **`@Transactional`** | Declarative annotation defining transaction boundaries, propagation, isolation, timeouts, and rollback rules. | Only takes effect when invoked through a Spring AOP proxy. Private methods and self-invocation silently ignore it! |
-| **`TransactionTemplate`** | Thread-safe programmatic transaction wrapper executing callbacks within transactional boundaries. | Eliminates proxy bypass traps; ideal for fine-grained transactions and micro-operations within long workflows. |
-| **`TransactionStatus`** | Represents the current state of an active transaction: isNew, hasSavepoint, isRollbackOnly, isCompleted. | Allows programmatic marking of `setRollbackOnly()` without throwing an exception. |
-| **`Propagation.REQUIRED`** | Default propagation. Joins the current active transaction if one exists; creates a new one if none exists. | If an inner method fails and catches the exception, the transaction is marked rollback-only, causing `UnexpectedRollbackException` on outer commit. |
-| **`Propagation.REQUIRES_NEW`**| Suspends the current transaction, creates a completely independent physical transaction, and resumes outer on completion. | Consumes **two physical database connections** from HikariCP simultaneously on the same thread, causing pool deadlocks! |
-| **`Propagation.NESTED`** | Executes within a nested transaction using JDBC Savepoints if an active transaction exists. | Rolls back only the inner sub-transaction to the savepoint without rolling back the outer transaction. Requires driver support. |
-| **`Propagation.SUPPORTS`** | Executes non-transactionally if none exists; joins active transaction if one exists. | Misused on read methods: non-transactional execution can lead to inconsistent snapshot reads across multiple queries. |
-| **`Propagation.NOT_SUPPORTED`**| Suspends the active transaction and executes non-transactionally; resumes transaction on completion. | Useful for long-running read/export operations that must not hold locks or connection state. |
-| **`Propagation.MANDATORY`** | Requires an existing active transaction; throws `IllegalTransactionStateException` if called without one. | Production defensive guardrail to enforce that low-level write DAOs are never executed in auto-commit mode. |
-| **`Propagation.NEVER`** | Requires NO active transaction; throws `IllegalTransactionStateException` if an active transaction exists. | Used to protect non-transactional batch operations or operations incompatible with open locks. |
-| **`SuspendedResourcesHolder`** | Internal object holding suspended transaction resources (connection, synchronizations) during `REQUIRES_NEW`. | Stored on the execution call stack; restored in `finally` block of `TransactionAspectSupport`. |
-| **`Savepoint`** | JDBC 3.0 checkpoint within an active transaction (`connection.setSavepoint()`) allowing partial rollbacks. | Not supported by all NoSQL or distributed DB drivers. PostgreSQL implements savepoints via subtransactions. |
-| **`READ_UNCOMMITTED`** | Lowest isolation level. Queries see uncommitted dirty writes from other transactions. | Causes dirty reads. Almost never permitted in enterprise systems. PostgreSQL maps this to `READ COMMITTED`. |
-| **`READ_COMMITTED`** | Default in PostgreSQL/Oracle. Queries only see rows committed before the query statement began. | Allows non-repeatable reads and phantom reads. Successive identical queries in the same transaction can return different rows. |
-| **`REPEATABLE_READ`** | Default in MySQL InnoDB. Guarantees that any row read during the transaction remains identical on subsequent reads. | Prevents non-repeatable reads. In PostgreSQL, uses snapshot isolation. In MySQL, uses Next-Key locks. |
-| **`SERIALIZABLE`** | Highest isolation level. Simulates purely sequential execution of transactions. | Highest locking overhead or abort rate. In PostgreSQL, uses Serializable Snapshot Isolation (SSI). Causes serialization failure exceptions (40001). |
-| **MVCC** | Multi-Version Concurrency Control. Database engine mechanism allowing non-blocking concurrent reads and writes. | Readers never block writers, and writers never block readers. Creates dead tuples / undo log bloat under long transactions. |
-| **Phantom Read** | Anomaly where a transaction re-executes a range query and discovers new "phantom" rows inserted by another committed transaction. | Prevented in MySQL InnoDB `REPEATABLE READ` via Next-Key (gap) locking, and in standard SQL via `SERIALIZABLE`. |
-| **Write Skew** | Anomaly in snapshot isolation where two transactions read overlapping data, verify constraints, and write non-overlapping data, violating invariants. | Example: Two doctors on call both check if at least one doctor remains active, both log off simultaneously. |
-| **`rollbackFor`** | Attribute defining which exception classes trigger transaction rollback. Defaults to `RuntimeException` and `Error`. | **Checked exceptions (`Exception`) DO NOT trigger rollback by default!** Must specify `rollbackFor = Exception.class`. |
-| **`UnexpectedRollbackException`**| Exception thrown when an outer transaction attempts to commit, but an inner `REQUIRED` transaction marked it rollback-only. | Occurs when an outer service catches an inner exception and tries to commit anyway. |
-| **HikariCP `leakDetectionThreshold`** | Milliseconds a connection can be checked out before a stack trace warning is logged indicating a connection leak. | Critical production safety setting. Recommended: 2000–5000ms. Zero (disabled) by default. |
-| **Two-Phase Commit (XA)** | Distributed transaction protocol with Prepare and Commit phases coordinated across multiple resource managers. | Suffers from blocking coordinator failures, massive latency overhead, and heuristic hazard exceptions. Avoided in cloud-native systems. |
-| **Saga Pattern** | Architectural pattern coordinating distributed transactions via a sequence of local transactions and compensating actions. | Implemented via Choreography (events) or Orchestration (central state machine). Eventual consistency model. |
-| **Transactional Outbox** | Pattern writing business entities and outbound domain events into the same relational database in one atomic local transaction. | Guarantees At-Least-Once event publishing without distributed 2PC XA transactions. Consumed by Debezium CDC or pollers. |
+| Term                                    | Architectural Definition                                                                                                                              | Low-Level Reality / Production Trap                                                                                                                 |
+| :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ACID**                                | Atomicity, Consistency, Isolation, Durability. The four mathematical guarantees of relational database transactions.                                  | Isolation is usually compromised in production (using `READ COMMITTED` or `REPEATABLE READ`) to prevent severe locking bottlenecks.                 |
+| **`PlatformTransactionManager`**        | The central SPI in Spring's transaction infrastructure. Defines `getTransaction()`, `commit()`, and `rollback()`.                                     | Interface implemented by `DataSourceTransactionManager`, `JpaTransactionManager`, and `JtaTransactionManager`.                                      |
+| **`DataSourceTransactionManager`**      | Low-level transaction manager for single JDBC DataSources. Binds a JDBC `Connection` to the thread.                                                   | Does not support multi-resource two-phase commit. Cannot coordinate JPA `EntityManager` cache flushes natively.                                     |
+| **`JpaTransactionManager`**             | Transaction manager that exposes JPA `EntityManager` transactions while sharing the underlying JDBC `Connection`.                                     | Transparently enables Spring `JdbcTemplate` to participate in the exact same physical transaction as Hibernate.                                     |
+| **`TransactionSynchronizationManager`** | Internal engine maintaining `ThreadLocal` maps of active database resources and transaction lifecycle callbacks.                                      | If a thread pool reuses threads without cleanup, or if tasks jump threads asynchronously, context is lost.                                          |
+| **`ThreadLocal` Connection Binding**    | The mechanism storing `Map<Object, Object> resources` keyed by `DataSource` on the running execution thread.                                          | Broken by `@Async`, `CompletableFuture`, or parallel streams unless context is explicitly propagated.                                               |
+| **`TransactionInterceptor`**            | The AOP MethodInterceptor executing around `@Transactional` methods to manage begin, commit, and rollback.                                            | Forms the actual proxy advice; delegates directly to `TransactionAspectSupport` and `PlatformTransactionManager`.                                   |
+| **`@Transactional`**                    | Declarative annotation defining transaction boundaries, propagation, isolation, timeouts, and rollback rules.                                         | Only takes effect when invoked through a Spring AOP proxy. Private methods and self-invocation silently ignore it!                                  |
+| **`TransactionTemplate`**               | Thread-safe programmatic transaction wrapper executing callbacks within transactional boundaries.                                                     | Eliminates proxy bypass traps; ideal for fine-grained transactions and micro-operations within long workflows.                                      |
+| **`TransactionStatus`**                 | Represents the current state of an active transaction: isNew, hasSavepoint, isRollbackOnly, isCompleted.                                              | Allows programmatic marking of `setRollbackOnly()` without throwing an exception.                                                                   |
+| **`Propagation.REQUIRED`**              | Default propagation. Joins the current active transaction if one exists; creates a new one if none exists.                                            | If an inner method fails and catches the exception, the transaction is marked rollback-only, causing `UnexpectedRollbackException` on outer commit. |
+| **`Propagation.REQUIRES_NEW`**          | Suspends the current transaction, creates a completely independent physical transaction, and resumes outer on completion.                             | Consumes**two physical database connections** from HikariCP simultaneously on the same thread, causing pool deadlocks!                              |
+| **`Propagation.NESTED`**                | Executes within a nested transaction using JDBC Savepoints if an active transaction exists.                                                           | Rolls back only the inner sub-transaction to the savepoint without rolling back the outer transaction. Requires driver support.                     |
+| **`Propagation.SUPPORTS`**              | Executes non-transactionally if none exists; joins active transaction if one exists.                                                                  | Misused on read methods: non-transactional execution can lead to inconsistent snapshot reads across multiple queries.                               |
+| **`Propagation.NOT_SUPPORTED`**         | Suspends the active transaction and executes non-transactionally; resumes transaction on completion.                                                  | Useful for long-running read/export operations that must not hold locks or connection state.                                                        |
+| **`Propagation.MANDATORY`**             | Requires an existing active transaction; throws `IllegalTransactionStateException` if called without one.                                             | Production defensive guardrail to enforce that low-level write DAOs are never executed in auto-commit mode.                                         |
+| **`Propagation.NEVER`**                 | Requires NO active transaction; throws `IllegalTransactionStateException` if an active transaction exists.                                            | Used to protect non-transactional batch operations or operations incompatible with open locks.                                                      |
+| **`SuspendedResourcesHolder`**          | Internal object holding suspended transaction resources (connection, synchronizations) during `REQUIRES_NEW`.                                         | Stored on the execution call stack; restored in `finally` block of `TransactionAspectSupport`.                                                      |
+| **`Savepoint`**                         | JDBC 3.0 checkpoint within an active transaction (`connection.setSavepoint()`) allowing partial rollbacks.                                            | Not supported by all NoSQL or distributed DB drivers. PostgreSQL implements savepoints via subtransactions.                                         |
+| **`READ_UNCOMMITTED`**                  | Lowest isolation level. Queries see uncommitted dirty writes from other transactions.                                                                 | Causes dirty reads. Almost never permitted in enterprise systems. PostgreSQL maps this to `READ COMMITTED`.                                         |
+| **`READ_COMMITTED`**                    | Default in PostgreSQL/Oracle. Queries only see rows committed before the query statement began.                                                       | Allows non-repeatable reads and phantom reads. Successive identical queries in the same transaction can return different rows.                      |
+| **`REPEATABLE_READ`**                   | Default in MySQL InnoDB. Guarantees that any row read during the transaction remains identical on subsequent reads.                                   | Prevents non-repeatable reads. In PostgreSQL, uses snapshot isolation. In MySQL, uses Next-Key locks.                                               |
+| **`SERIALIZABLE`**                      | Highest isolation level. Simulates purely sequential execution of transactions.                                                                       | Highest locking overhead or abort rate. In PostgreSQL, uses Serializable Snapshot Isolation (SSI). Causes serialization failure exceptions (40001). |
+| **MVCC**                                | Multi-Version Concurrency Control. Database engine mechanism allowing non-blocking concurrent reads and writes.                                       | Readers never block writers, and writers never block readers. Creates dead tuples / undo log bloat under long transactions.                         |
+| **Phantom Read**                        | Anomaly where a transaction re-executes a range query and discovers new "phantom" rows inserted by another committed transaction.                     | Prevented in MySQL InnoDB `REPEATABLE READ` via Next-Key (gap) locking, and in standard SQL via `SERIALIZABLE`.                                     |
+| **Write Skew**                          | Anomaly in snapshot isolation where two transactions read overlapping data, verify constraints, and write non-overlapping data, violating invariants. | Example: Two doctors on call both check if at least one doctor remains active, both log off simultaneously.                                         |
+| **`rollbackFor`**| Attribute defining which exception classes trigger transaction rollback. Defaults to `RuntimeException` and `Error`.                                  |**Checked exceptions (`Exception`) DO NOT trigger rollback by default!** Must specify `rollbackFor = Exception.class`.                              |
+| **`UnexpectedRollbackException`**       | Exception thrown when an outer transaction attempts to commit, but an inner `REQUIRED` transaction marked it rollback-only.                           | Occurs when an outer service catches an inner exception and tries to commit anyway.                                                                 |
+| **HikariCP `leakDetectionThreshold`**   | Milliseconds a connection can be checked out before a stack trace warning is logged indicating a connection leak.                                     | Critical production safety setting. Recommended: 2000–5000ms. Zero (disabled) by default.                                                           |
+| **Two-Phase Commit (XA)**               | Distributed transaction protocol with Prepare and Commit phases coordinated across multiple resource managers.                                        | Suffers from blocking coordinator failures, massive latency overhead, and heuristic hazard exceptions. Avoided in cloud-native systems.             |
+| **Saga Pattern**                        | Architectural pattern coordinating distributed transactions via a sequence of local transactions and compensating actions.                            | Implemented via Choreography (events) or Orchestration (central state machine). Eventual consistency model.                                         |
+| **Transactional Outbox**                | Pattern writing business entities and outbound domain events into the same relational database in one atomic local transaction.                       | Guarantees At-Least-Once event publishing without distributed 2PC XA transactions. Consumed by Debezium CDC or pollers.                             |
 
 ---
 
@@ -104,14 +105,14 @@
 ### 3.1 ELI5 Analogy: The Bank Vault, The Notary, and The Checkbook
 Imagine you run a courier company transferring money between bank vaults.
 1. **Raw JDBC without Spring**: You walk into Bank Branch A, withdraw $1,000 cash, put it in your backpack, walk across town through traffic, enter Bank Branch B, and deposit the cash. If you get mugged on the sidewalk between branches, Bank A has lost money, Bank B received nothing, and you have no record. This is a partial database commit without atomic transaction boundaries.
-2. **Spring `@Transactional`**: You invite a licensed **Certified Notary** into the vault. The notary locks the vault doors. Both Bank A's balance ledger and Bank B's balance ledger are laid out on the table simultaneously. You execute both debit and credit entries with an indelible pen. If anything goes wrong—if the pen runs out of ink, if Bank B's account is frozen, or if the fire alarm rings—the notary immediately stamps **VOID** across all paperwork and returns all money to its original state (**Rollback**). Only if both transfers are flawless does the notary stamp **APPROVED** and unlock the vault doors (**Commit**).
+2. **Spring `@Transactional`**: You invite a licensed **Certified Notary**into the vault. The notary locks the vault doors. Both Bank A's balance ledger and Bank B's balance ledger are laid out on the table simultaneously. You execute both debit and credit entries with an indelible pen. If anything goes wrong—if the pen runs out of ink, if Bank B's account is frozen, or if the fire alarm rings—the notary immediately stamps**VOID**across all paperwork and returns all money to its original state (**Rollback**). Only if both transfers are flawless does the notary stamp**APPROVED** and unlock the vault doors (**Commit**).
 
 ---
 
 ### 3.2 Step 1: The Raw JDBC Catastrophe (Manual Plumbing & Leak Hazards)
 Here is how transaction management was written in raw JDBC before Spring. Notice the dangerous resource leaks, missing exception propagation, and manual connection passing:
 
-```java
+```java`
 package com.enterprise.transactions.legacy;
 
 import javax.sql.DataSource;
@@ -135,10 +136,10 @@ public class RawJdbcOrderProcessor {
         try {
             // Step 1: Acquire raw physical connection from pool
             conn = dataSource.getConnection();
-            
+
             // Step 2: Disable auto-commit to begin physical transaction
             conn.setAutoCommit(false);
-            
+
             // Step 3: Execute Order Insert
             String insertOrderSql = "INSERT INTO orders (id, customer_id, total_amount, status) VALUES (?, ?, ?, 'PENDING')";
             try (PreparedStatement orderStmt = conn.prepareStatement(insertOrderSql)) {
@@ -156,7 +157,7 @@ public class RawJdbcOrderProcessor {
 
             // Step 6: Commit physical transaction
             conn.commit();
-            
+
         } catch (SQLException | RuntimeException ex) {
             // Step 7: Rollback on error
             if (conn != null) {
@@ -214,7 +215,7 @@ public class RawJdbcOrderProcessor {
 ### 3.3 Step 2: Programmatic Transaction Management with `TransactionTemplate`
 `TransactionTemplate` eliminates all connection-passing, try-catch boilerplate, and pool leak hazards while avoiding AOP proxy bypass traps:
 
-```java
+```java`
 package com.enterprise.transactions.programmatic;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -231,7 +232,7 @@ public class ProgrammaticOrderService {
 
     public ProgrammaticOrderService(JdbcTemplate jdbcTemplate, PlatformTransactionManager transactionManager) {
         this.jdbcTemplate = jdbcTemplate;
-        
+
         // Configure programmatic transaction template with specific isolation and propagation
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.transactionTemplate.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
@@ -296,7 +297,7 @@ public class ProgrammaticOrderService {
 ### 3.4 Step 3: Enterprise Declarative Management with `@Transactional`
 The modern declarative approach: pure domain logic, clean separation of concerns, and full declarative rollback control:
 
-```java
+```java`
 package com.enterprise.transactions.declarative;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -367,7 +368,7 @@ public class DeclarativeOrderService {
 ### 4.1 Spring Transaction Lifecycle Architecture
 The following sequence diagram details the full request lifecycle from the calling client through the AOP proxy, `TransactionInterceptor`, `PlatformTransactionManager`, `TransactionSynchronizationManager`, and the physical JDBC Connection:
 
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client as Caller Client / Controller
@@ -419,13 +420,13 @@ sequenceDiagram
 ### 4.2 Transaction Propagation Decision Matrix Architecture
 How Spring evaluates propagation rules when Method A calls Method B:
 
-```mermaid
+```mermaid`
 flowchart TD
     Start["Method A invokes Method B<br/>with Propagation rule"] --> CheckActive{"Active Transaction<br/>Exists on ThreadLocal?"}
-    
+
     CheckActive -- "NO" --> NoTx["No Active Transaction"]
     CheckActive -- "YES" --> HasTx["Active Transaction Exists"]
-    
+
     NoTx --> P_REQ1["REQUIRED: Create NEW physical transaction"]
     NoTx --> P_REQNEW1["REQUIRES_NEW: Create NEW physical transaction"]
     NoTx --> P_NEST1["NESTED: Create NEW physical transaction"]
@@ -456,7 +457,7 @@ flowchart TD
 ### 4.3 HikariCP Connection Pool Lock-Free Mechanics
 HikariCP achieves near-zero locking overhead using `ConcurrentBag` and thread-local caching:
 
-```mermaid
+```mermaid`
 flowchart LR
     Thread["Application Worker Thread<br/>(Requesting Connection)"] --> FastList["Step 1: Check ThreadLocal Cache<br/>(FastList: Recently returned conn)"]
     FastList -- "Hit (State = NOT_IN_USE)" --> Acquire1["CAS state to IN_USE<br/>(Zero lock contention!)"]
@@ -479,7 +480,7 @@ flowchart LR
 ### 5.1 The `PlatformTransactionManager` Class Hierarchy & SPI Contracts
 Spring's transaction management is decoupled from specific database drivers by the `PlatformTransactionManager` SPI:
 
-```java
+```java`
 // Spring Core Transaction SPI Contract
 public interface PlatformTransactionManager extends TransactionManager {
     TransactionStatus getTransaction(@Nullable TransactionDefinition definition) throws TransactionException;
@@ -507,7 +508,7 @@ The concrete class hierarchy:
 ### 5.2 Deep-Dive: How `TransactionSynchronizationManager` Binds Connections
 `TransactionSynchronizationManager` uses `NamedThreadLocal` variables to bind state to the current thread. Here is the architectural layout of its internal storage:
 
-```java
+```java`
 public abstract class TransactionSynchronizationManager {
     // ThreadLocal 1: Map of Resource Keys (DataSource) to Resource Holders (ConnectionHolder)
     private static final ThreadLocal<Map<Object, Object>> resources =
@@ -552,7 +553,7 @@ When `JdbcTemplate` executes `update()` or `query()`:
 ### 5.3 `DataSourceTransactionManager.doBegin()` Execution Disassembly
 Let us trace the exact Java execution path inside `DataSourceTransactionManager` when a transaction starts:
 
-```java
+```java`
 @Override
 protected void doBegin(Object transaction, TransactionDefinition definition) {
     DataSourceTransactionObject txObject = (DataSourceTransactionObject) transaction;
@@ -637,7 +638,7 @@ OrderService.createOrder(...)  [Original Target Method Execution]
 Because Spring AOP works via **proxies**, calling a `@Transactional` method from another method inside the *same class* bypasses the proxy entirely!
 
 #### ❌ The Buggy Code:
-```java
+```java`
 @Service
 public class OrderService {
 
@@ -658,7 +659,7 @@ public class OrderService {
 1. **Solution 1: Refactor to a Separate Delegate Service Bean (Recommended)**:
    Extract the transactional method into a dedicated component (`OrderPersistenceService`) and inject it into `OrderService`. Calls go through the Spring proxy.
 2. **Solution 2: Self-Injection via `@Lazy`**:
-   ```java
+   ```java`
    @Service
    public class OrderService {
        @Autowired @Lazy private OrderService self;
@@ -668,12 +669,12 @@ public class OrderService {
        }
    }
    ```
-3. **Solution 3: `AopContext.currentProxy()`**:
+1. **Solution 3: `AopContext.currentProxy()`**:
    Requires `@EnableAspectJAutoProxy(exposeProxy = true)`.
-   ```java
+   ```java`
    ((OrderService) AopContext.currentProxy()).saveOrderWithTx(order);
    ```
-4. **Solution 4: AspectJ Compile-Time / Load-Time Weaving (LTW)**:
+1. **Solution 4: AspectJ Compile-Time / Load-Time Weaving (LTW)**:
    Replaces proxy interception with bytecode manipulation directly inside the `.class` file. Works on `this`, private methods, and non-Spring objects.
 
 ---
@@ -720,12 +721,12 @@ Relational databases enforce isolation using locking or Multi-Version Concurrenc
 
 #### The 4 SQL-92 Isolation Levels & Allowed Anomalies:
 
-| Isolation Level | Dirty Read | Non-Repeatable Read | Phantom Read | Serialization Anomaly / Write Skew |
-| :--- | :---: | :---: | :---: | :---: |
-| **`READ UNCOMMITTED`** | **YES** | **YES** | **YES** | **YES** |
-| **`READ COMMITTED`**   | NO      | **YES** | **YES** | **YES** |
-| **`REPEATABLE READ`**  | NO      | NO      | DB-Dependent (MySQL: NO, PG: NO) | **YES (PostgreSQL / MySQL)** |
-| **`SERIALIZABLE`**     | NO      | NO      | NO | NO |
+| Isolation Level        | Dirty Read | Non-Repeatable Read | Phantom Read                     | Serialization Anomaly / Write Skew |
+| :--------------------- | :--------: | :-----------------: | :------------------------------: | :--------------------------------: |
+| **`READ UNCOMMITTED`**|**YES**|**YES**|**YES**|**YES**                            |
+| **`READ COMMITTED`**| NO         |**YES**|**YES**|**YES**                            |
+| **`REPEATABLE READ`**| NO         | NO                  | DB-Dependent (MySQL: NO, PG: NO) |**YES (PostgreSQL / MySQL)**       |
+| **`SERIALIZABLE`**     | NO         | NO                  | NO                               | NO                                 |
 
 #### Low-Level Engine Differences: PostgreSQL vs MySQL InnoDB
 * **PostgreSQL MVCC**:
@@ -759,16 +760,16 @@ Service A (@Transactional REQUIRED)
 3. Instead, it calls `TransactionStatus.setRollbackOnly()`.
 4. The exception bubbles up to Service A.
 5. If Service A contains a `try-catch` block that catches the exception and swallows it:
-   ```java
+   ```java`
    try {
        serviceB.doSomething();
    } catch (Exception ex) {
        log.warn("Service B failed, but continuing Service A...");
    }
    ```
-6. Service A finishes and reaches `commit()`.
-7. `DataSourceTransactionManager` inspects the transaction and discovers it was marked **rollback-only** by Service B!
-8. `DataSourceTransactionManager` rolls back the physical transaction and throws:
+1. Service A finishes and reaches `commit()`.
+2. `DataSourceTransactionManager` inspects the transaction and discovers it was marked **rollback-only** by Service B!
+3. `DataSourceTransactionManager` rolls back the physical transaction and throws:
    `org.springframework.transaction.UnexpectedRollbackException: Transaction silently rolled back because it has been marked as rollback-only`
 
 ---
@@ -785,7 +786,7 @@ HikariCP is the default connection pool in Spring Boot due to extreme performanc
 Traditional Two-Phase Commit (XA/2PC) across databases and message brokers coordinates via a transaction manager (e.g., Atomikos, Narayana):
 * **Phase 1 (Prepare)**: Coordinator asks all participants to prepare locks and write undo/redo logs. Participants return `PREPARED`.
 * **Phase 2 (Commit)**: Coordinator writes commit log and tells all participants to commit.
-* **The Heuristic Hazard**: If the coordinator crashes between Phase 1 and Phase 2, or if network partitions occur, participants are left hanging with locks held. Eventually, participants timeout and make a unilateral decision (**Heuristic Commit** or **Heuristic Rollback**), causing permanent data divergence!
+* **The Heuristic Hazard**: If the coordinator crashes between Phase 1 and Phase 2, or if network partitions occur, participants are left hanging with locks held. Eventually, participants timeout and make a unilateral decision (**Heuristic Commit**or**Heuristic Rollback**), causing permanent data divergence!
 * **The Cloud-Native Solution**: The **Transactional Outbox Pattern** with local database transactions and Change Data Capture (Debezium/Kafka) completely eliminates XA while providing guaranteed At-Least-Once delivery.
 
 ---
@@ -795,7 +796,7 @@ Traditional Two-Phase Commit (XA/2PC) across databases and message brokers coord
 ### Engine 1: Low-Level `TransactionSynchronizationManager` Resource Binder & Connection Tracker
 This engine provides low-level diagnostic insight and manual connection binding without violating Spring's transaction contracts:
 
-```java
+```java`
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -906,7 +907,7 @@ public class TransactionDiagnosticsEngine {
 ### Engine 2: Programmatic Resilient Engine with `TransactionTemplate` & Safe Fallbacks
 Engine providing bulletproof programmatic execution with fine-grained error isolation and fallback persistence:
 
-```java
+```java`
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -1001,7 +1002,7 @@ public class ResilientProgrammaticEngine {
 ### Engine 3: Dynamic Multi-Tenant `AbstractRoutingDataSource` with Transaction Context
 Enables seamless multi-tenant database routing where the target `DataSource` is selected per tenant while preserving transaction boundaries:
 
-```java
+```java`
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -1045,7 +1046,7 @@ public class TenantAwareRoutingDataSource extends AbstractRoutingDataSource {
 }
 ```
 
-```java
+```java`
 package com.enterprise.transactions.engines;
 
 import org.springframework.stereotype.Service;
@@ -1086,7 +1087,7 @@ public class MultiTenantOrderService {
 ### Engine 4: High-Throughput Batch Upsert Engine with `JdbcTemplate` & PostgreSQL `ON CONFLICT`
 Achieves 100,000+ records/sec bulk inserts using JDBC batching, statement rewriting, and atomic database-level upsert semantics:
 
-```java
+```java`
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -1131,7 +1132,7 @@ public class HighThroughputBatchEngine {
 
         for (int i = 0; i < items.size(); i += BATCH_SIZE) {
             List<InventoryItem> subList = items.subList(i, Math.min(i + BATCH_SIZE, items.size()));
-            
+
             jdbcTemplate.batchUpdate(sql, new BatchPreparedStatementSetter() {
                 @Override
                 public void setValues(PreparedStatement ps, int index) throws SQLException {
@@ -1161,7 +1162,7 @@ public class HighThroughputBatchEngine {
 ### Engine 5: Distributed Transactional Outbox Engine with `afterCommit` Synchronization
 Guarantees At-Least-Once event publishing without distributed 2PC XA transactions by persisting the outbox event in the same transaction, then triggering async broker publish only after commit:
 
-```java
+```java`
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -1202,7 +1203,7 @@ public class TransactionalOutboxEngine {
         // 2. Outbox mutation: Insert into outbox_events table in the SAME physical transaction!
         String eventId = UUID.randomUUID().toString();
         String payload = String.format("{\"orderId\":\"%s\",\"customerId\":\"%s\",\"amount\":%.2f}", orderId, customerId, totalAmount);
-        
+
         jdbcTemplate.update(
             "INSERT INTO outbox_events (id, aggregate_type, aggregate_id, event_type, payload, status, created_at) " +
             "VALUES (?, 'ORDER', ?, 'ORDER_CREATED', ?, 'PENDING', CURRENT_TIMESTAMP)",
@@ -1241,7 +1242,7 @@ public class TransactionalOutboxEngine {
 ### Engine 6: Resilient Deadlock & Lock Acquisition Retry Engine with Exponential Backoff
 Catches database lock acquisition timeouts and deadlock errors (PostgreSQL SQLState `40P01`, MySQL error `1213`) and executes retries with jitter:
 
-```java
+```java`
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -1311,7 +1312,7 @@ public class DeadlockRetryEngine {
 ### Engine 7: HikariCP Production Telemetry & Connection Leak Watchdog
 Monitors pool metrics and automatically captures thread dumps if connection checkout durations cross danger thresholds:
 
-```java
+```java`
 package com.enterprise.transactions.engines;
 
 import com.zaxxer.hikari.HikariDataSource;
@@ -1374,7 +1375,7 @@ public class HikariPoolTelemetryWatchdog {
 ### Engine 8: Dual-DataSource Saga Coordinator with Compensating Reversible Actions
 Coordinates mutations across two separate physical databases (e.g., Orders DB and Customer Accounts DB) using compensating transactions:
 
-```java
+```java`
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -1574,7 +1575,7 @@ public class DualDataSourceSagaCoordinator {
 #### Scenario 23: Programmatic Savepoints with `TransactionTemplate`
 * **Question**: How do you create and roll back to a savepoint programmatically in Spring?
 * **Answer**: Through `TransactionStatus`:
-  ```java
+  ```java`
   Object savepoint = status.createSavepoint();
   try {
       // attempt risky operation
@@ -1722,7 +1723,7 @@ public class DualDataSourceSagaCoordinator {
 * **Incident Summary**: An e-commerce system processed $1.2M in Black Friday transactions. Customers were billed, but inventory was not deducted. Investigation revealed that the audit logging method called an internal `@Transactional` payment method directly on `this`.
 * **💥 Root Cause**: In `OrderService`, method `checkout()` invoked `this.deductInventoryAndBill()`. Because `this` bypassed the Spring CGLIB proxy, `TransactionInterceptor` was never invoked. The operations ran in raw auto-commit mode without rollback protection. When the inventory step failed, the payment had already auto-committed!
 
-```java
+```java`
 // ❌ BUG: Self-invocation bypasses Spring AOP proxy!
 @Service
 public class OrderService {
@@ -1780,7 +1781,7 @@ public class OrderExecutionService {
 * **Incident Summary**: A high-frequency payment processing pipeline crashed during peak trading hours, generating 15,000 HTTP 500 errors.
 * **💥 Root Cause**: Service A called Service B. Service B had `@Transactional(propagation = Propagation.REQUIRED)` and threw a `CardDeclinedException` (`RuntimeException`). Service A caught `CardDeclinedException` in a `try-catch` block and attempted to record a decline reason and commit. However, Service B's failure had already marked the shared transaction as **rollback-only**. When Service A tried to commit, Spring threw `UnexpectedRollbackException`.
 
-```java
+```java`
 // ❌ BUG: Catching exception from REQUIRED inner method causes UnexpectedRollbackException
 @Service
 public class PaymentOrchestrator {
@@ -1819,17 +1820,17 @@ public class PaymentProcessor {
 * **Incident Summary**: An entire microservices cluster became unresponsive within 90 seconds of deploying a new feature. All CPU usage dropped to 2%, but all HTTP threads hung.
 * **💥 Root Cause**: A developer added a call to a third-party KYC validation REST API inside a `@Transactional` method. The KYC API experienced a 25-second latency spike. Because the method was `@Transactional`, each thread held an open HikariCP database connection while waiting for the HTTP response. Within 30 seconds, all 50 pool connections were exhausted, starving all other endpoints!
 
-```java
+```java`
 // ❌ BUG: Holding DB connection during slow external HTTP call!
 @Service
 public class UserRegistrationService {
     @Transactional(rollbackFor = Exception.class)
     public void registerUser(UserDto dto) {
         userDao.saveUser(dto); // Acquired DB connection!
-        
+
         // FATAL: Blocking HTTP call holds DB connection for up to 30 seconds!
         KycResponse kyc = restTemplate.postForObject("https://api.kyc-partner.com/verify", dto, KycResponse.class);
-        
+
         userDao.updateKycStatus(dto.getId(), kyc.getStatus());
     }
 }
@@ -1857,7 +1858,7 @@ public class UserRegistrationService {
 * **Incident Summary**: An automated payroll system double-paid 450 contractors during a file-export failure.
 * **💥 Root Cause**: Method `executePayroll()` threw `java.io.IOException` when writing the audit receipt file to an NFS mount. Because `IOException` is a **checked exception**, Spring's default rollback policy did not trigger! The transaction committed all salary transfers despite the thrown exception.
 
-```java
+```java`
 // ❌ BUG: Checked exceptions DO NOT trigger rollback by default!
 @Service
 public class PayrollService {
@@ -1891,7 +1892,7 @@ public class PayrollService {
 * **Incident Summary**: A batch ingestion job processing 100,000 sensor readings hung after 20 minutes, exhausting PostgreSQL shared memory.
 * **💥 Root Cause**: The batch loop used `Propagation.NESTED` on every single row to handle errors gracefully. In PostgreSQL, each savepoint allocates a subtransaction in the transaction's subxact buffer. Accumulating 100,000 savepoints in one transaction caused subtransaction buffer overflow, forcing PostgreSQL to scan on-disk transaction status pages, slowing down queries by 10,000x and locking the table.
 
-```java
+```java`
 // ❌ BUG: Accumulating thousands of NESTED savepoints in one transaction!
 @Service
 public class IngestionService {
@@ -1931,7 +1932,7 @@ public class IngestionService {
 * **Incident Summary**: Financial balances showed erratic calculation bugs under high load.
 * **💥 Root Cause**: A developer used `CompletableFuture.supplyAsync()` inside a `@Transactional` method to parallelize queries. The asynchronous tasks ran on `ForkJoinPool.commonPool()` threads where `TransactionSynchronizationManager` had no bound connection. Each task opened a separate connection in auto-commit mode, reading uncommitted or inconsistent snapshot states.
 
-```java
+```java`
 // ❌ BUG: Spawning threads inside @Transactional loses ThreadLocal connection!
 @Service
 public class FinancialReportService {
@@ -1968,7 +1969,7 @@ public class FinancialReportService {
 * **Incident Summary**: An order fulfillment microservice failed with `OrderNotFoundException` on 5% of all orders during peak sales.
 * **💥 Root Cause**: `OrderService` published an `OrderCreatedEvent` to RabbitMQ inside its `@Transactional` method before returning. The RabbitMQ message reached the consumer service in 2ms. The consumer immediately queried the database for the order. However, the producer's database transaction had not finished committing yet! The consumer read empty results and crashed.
 
-```java
+```java`
 // ❌ BUG: Publishing message before DB transaction commits!
 @Service
 public class OrderService {
@@ -1986,7 +1987,7 @@ public class OrderService {
     @Transactional(rollbackFor = Exception.class)
     public void createOrder(Order order) {
         orderDao.insert(order);
-        
+
         // Execute publish ONLY after physical DB commit succeeds!
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
@@ -2005,12 +2006,12 @@ public class OrderService {
 * **Incident Summary**: During a Black Friday flash sale, write queries were routed to the read-replica database, resulting in `ERROR: cannot execute INSERT in a read-only transaction`.
 * **💥 Root Cause**: A developer placed `@Transactional(readOnly = true)` at the class level on `CheckoutService`, and forgot to annotate the `processPayment()` method with `@Transactional(readOnly = false)`. The dynamic routing DataSource routed the payment insertion to the read replica.
 
-```java
+```java`
 // ❌ BUG: Class-level readOnly applies to all methods unless overridden!
 @Service
 @Transactional(readOnly = true) // Applies to entire class!
 public class CheckoutService {
-    
+
     // BUG: Missing @Transactional(readOnly = false)! Routed to Read-Replica!
     public void processPayment(Payment p) {
         paymentDao.insert(p); // Crashes with DB read-only error!
@@ -2036,7 +2037,7 @@ public class CheckoutService {
 * **Incident Summary**: In a medical dispatch system, two ambulances were dispatched to the same critical emergency simultaneously, leaving another emergency unanswered.
 * **💥 Root Cause**: The service checked if an emergency had an assigned ambulance (`SELECT ... WHERE status = 'UNASSIGNED'`). In `READ COMMITTED`, two concurrent dispatchers both read that the emergency was unassigned. Both updated the status, overwriting each other.
 
-```java
+```java`
 // ❌ BUG: Non-atomic read-then-write check!
 @Service
 public class DispatchService {
@@ -2070,7 +2071,7 @@ public class DispatchService {
 ### Incident 10: The Two-Phase Commit Prepared Orphan
 * **Incident Summary**: A cloud migration using XA/2PC hung the core banking database for 4 hours.
 * **💥 Root Cause**: An application pod running an Atomikos XA coordinator crashed due to an out-of-memory error precisely after sending `PREPARE` to the database. The database kept all table locks active in a `PREPARED` state. The replacement pod did not recover the transaction logs, leaving orphaned locks blocking all writes until DBAs executed manual `ROLLBACK PREPARED`.
-* **🛡️ Permanent Guardrail**: Completely ban distributed XA/2PC transactions in cloud architectures. Mandate the **Transactional Outbox Pattern** and **Saga Pattern** for all multi-system operations.
+* **🛡️ Permanent Guardrail**: Completely ban distributed XA/2PC transactions in cloud architectures. Mandate the **Transactional Outbox Pattern**and**Saga Pattern** for all multi-system operations.
 
 ---
 
@@ -2080,7 +2081,7 @@ public class DispatchService {
 * **Why it's fatal**: Holding a database connection while waiting on network I/O exhausts connection pools and causes cascade outages.
 * **Architectural Fix**: Perform network calls before or after the transactional boundary.
 
-```diff
+```diff`
  @Service
  public class OrderService {
 -    @Transactional
@@ -2103,7 +2104,7 @@ public class DispatchService {
 * **Why it's fatal**: Unhandled checked exceptions commit the transaction, leaving corrupt partial states.
 * **Architectural Fix**: Always specify `rollbackFor = Exception.class`.
 
-```diff
+```diff`
 -@Transactional
 +@Transactional(rollbackFor = Exception.class)
  public void processTransfer(TransferRequest req) throws InsufficientBalanceException {
@@ -2118,7 +2119,7 @@ public class DispatchService {
 * **Why it's fatal**: Bypasses the Spring AOP proxy; runs non-transactionally with zero rollback protection.
 * **Architectural Fix**: Refactor to a separate service bean or use self-injection.
 
-```diff
+```diff`
  @Service
  public class AccountService {
 +    @Autowired @Lazy private AccountService self;
@@ -2139,7 +2140,7 @@ public class DispatchService {
 * **Why it's fatal**: Triggers `UnexpectedRollbackException` on outer commit.
 * **Architectural Fix**: Use `Propagation.REQUIRES_NEW` or `NESTED` for recoverable sub-tasks.
 
-```diff
+```diff`
  @Transactional
  public void executeParent() {
      try {
@@ -2157,7 +2158,7 @@ public class DispatchService {
 * **Why it's fatal**: Overwhelms database CPU with context-switching, degrades throughput, and causes disk thrashing.
 * **Architectural Fix**: Size pools based on database CPU cores: `((cpu_cores * 2) + effective_spindle_count)`.
 
-```diff
+```diff`
  spring:
    datasource:
      hikari:
@@ -2173,7 +2174,7 @@ public class DispatchService {
 * **Why it's fatal**: Background threads lose `ThreadLocal` connection binding; queries execute non-transactionally or cause race conditions.
 * **Architectural Fix**: Run asynchronous orchestration at the controller/facade level, with transactions scoped inside each individual thread.
 
-```diff
+```diff`
 -@Transactional
  public void generateReports() {
 -    CompletableFuture.runAsync(() -> dao.update()); // ❌ THREADLOCAL LOST!
@@ -2187,7 +2188,7 @@ public class DispatchService {
 * **Why it's fatal**: Millions of individual inserts run in auto-commit mode, generating millions of independent commits and fsync disk flushes.
 * **Architectural Fix**: Group batch writes into explicit chunks using `TransactionTemplate` and `batchUpdate()`.
 
-```diff
+```diff`
  public void importUsers(List<User> users) {
 -    for (User u : users) {
 -        jdbcTemplate.update("INSERT INTO users ..."); // ❌ 100,000 DISK FSYNCS!
@@ -2210,33 +2211,33 @@ public class DispatchService {
 
 ### 10.1 The 25-Point Production Readiness Checklist
 
-| # | Inspection Category | Verification Item | Metric / Tool | Severity |
-| :-: | :--- | :--- | :--- | :---: |
-| 1 | **Rollback Integrity** | Does every `@Transactional` specify `rollbackFor = Exception.class`? | Static Analysis (Checkstyle/ArchUnit) | CRITICAL |
-| 2 | **Proxy Interception**| Are there zero self-invocation (`this.method()`) calls to `@Transactional`? | ArchUnit Proxy Verification | CRITICAL |
-| 3 | **Method Visibility** | Are all `@Transactional` methods declared `public`? | IDE / SonarQube | CRITICAL |
-| 4 | **Connection Leaks** | Is HikariCP `leakDetectionThreshold` set between 2000ms and 5000ms? | `application.yml` | CRITICAL |
-| 5 | **Network I/O Isolation**| Are all external HTTP / RPC / Kafka calls excluded from `@Transactional`? | Code Review / Span Analysis | CRITICAL |
-| 6 | **Pool Sizing** | Is HikariCP `maximumPoolSize` sized using `(cores * 2) + spindles`? | DB Metrics / Load Testing | HIGH |
-| 7 | **Pool Timeout** | Is `connectionTimeout` configured to 10000ms (not default 30000ms)? | `application.yml` | HIGH |
-| 8 | **Pool Keepalive** | Is `maxLifetime` set 2-3 minutes shorter than DB server connection timeout?| DB `wait_timeout` config | HIGH |
-| 9 | **Lazy Connections** | Is `LazyConnectionDataSourceProxy` configured for read-heavy flows? | Spring Context Inspection | MEDIUM |
-| 10 | **Outbox Synchronization**| Are messaging events published in `afterCommit` or via Transactional Outbox?| Code Review | CRITICAL |
-| 11 | **Isolation Level** | Is the isolation level explicitly chosen (`READ COMMITTED` or `REPEATABLE READ`)?| SQL / JPA Configuration | HIGH |
-| 12 | **Deadlock Retries** | Are database operations susceptible to deadlocks protected by retry templates?| Deadlock Simulation Tests | HIGH |
-| 13 | **Batch Statement Rewriting**| Is `rewriteBatchedStatements=true` (MySQL) or `reWriteBatchedInserts=true` (PG)?| JDBC Connection URL | HIGH |
-| 14 | **Read-Only Hinting**| Are read-only methods annotated with `@Transactional(readOnly = true)`? | Code Review | MEDIUM |
-| 15 | **Replica Routing** | Does `AbstractRoutingDataSource` verify transaction read-only flags properly?| Multi-DataSource Tests | HIGH |
-| 16 | **Socket Timeout** | Does the JDBC URL configure `socketTimeout` and `connectTimeout`? | JDBC URL Inspection | CRITICAL |
-| 17 | **DB Session Timeout**| Is `idle_in_transaction_session_timeout` set on PostgreSQL? | PostgreSQL `postgresql.conf` | HIGH |
-| 18 | **Savepoint Safety** | Is `Propagation.NESTED` restricted to small, single-operation methods? | Code Review | HIGH |
-| 19 | **Async Context** | Are `@Async` methods verified to have separate transaction boundaries? | Multi-Threading Audit | CRITICAL |
-| 20 | **Flyway / Liquibase**| Are schema migrations executed outside active application transaction pools?| CD Pipeline Scripts | HIGH |
-| 21 | **Transaction Timeout**| Is a global default or method-level `timeout` set on write operations? | `@Transactional(timeout = 5)` | MEDIUM |
-| 22 | **Loom Carrier Pinning**| Are JDBC drivers updated to versions that avoid carrier thread pinning? | Java 21 Flight Recorder (JFR) | CRITICAL |
-| 23 | **Statement Caching**| Is prepared statement caching enabled (`cachePrepStmts=true`)? | HikariCP DataSource Properties | MEDIUM |
-| 24 | **Actuator Telemetry**| Are HikariCP pool metrics exposed via Micrometer `/actuator/prometheus`?| Prometheus Scraping | HIGH |
-| 25 | **XA Protocol Ban** | Are distributed multi-DB operations using Sagas instead of 2PC/XA? | Architectural Architecture Review | CRITICAL |
+| #   | Inspection Category           | Verification Item                                                                 | Metric / Tool                         | Severity |
+| :-: | :---------------------------- | :-------------------------------------------------------------------------------- | :------------------------------------ | :------: |
+| 1   | **Rollback Integrity**        | Does every `@Transactional` specify `rollbackFor = Exception.class`?              | Static Analysis (Checkstyle/ArchUnit) | CRITICAL |
+| 2   | **Proxy Interception**        | Are there zero self-invocation (`this.method()`) calls to `@Transactional`?       | ArchUnit Proxy Verification           | CRITICAL |
+| 3   | **Method Visibility**         | Are all `@Transactional` methods declared `public`?                               | IDE / SonarQube                       | CRITICAL |
+| 4   | **Connection Leaks**          | Is HikariCP `leakDetectionThreshold` set between 2000ms and 5000ms?               | `application.yml`                     | CRITICAL |
+| 5   | **Network I/O Isolation**     | Are all external HTTP / RPC / Kafka calls excluded from `@Transactional`?         | Code Review / Span Analysis           | CRITICAL |
+| 6   | **Pool Sizing**               | Is HikariCP `maximumPoolSize` sized using `(cores * 2) + spindles`?               | DB Metrics / Load Testing             | HIGH     |
+| 7   | **Pool Timeout**              | Is `connectionTimeout` configured to 10000ms (not default 30000ms)?               | `application.yml`                     | HIGH     |
+| 8   | **Pool Keepalive**            | Is `maxLifetime` set 2-3 minutes shorter than DB server connection timeout?       | DB `wait_timeout` config              | HIGH     |
+| 9   | **Lazy Connections**          | Is `LazyConnectionDataSourceProxy` configured for read-heavy flows?               | Spring Context Inspection             | MEDIUM   |
+| 10  | **Outbox Synchronization**    | Are messaging events published in `afterCommit` or via Transactional Outbox?      | Code Review                           | CRITICAL |
+| 11  | **Isolation Level**           | Is the isolation level explicitly chosen (`READ COMMITTED` or `REPEATABLE READ`)? | SQL / JPA Configuration               | HIGH     |
+| 12  | **Deadlock Retries**          | Are database operations susceptible to deadlocks protected by retry templates?    | Deadlock Simulation Tests             | HIGH     |
+| 13  | **Batch Statement Rewriting** | Is `rewriteBatchedStatements=true` (MySQL) or `reWriteBatchedInserts=true` (PG)?  | JDBC Connection URL                   | HIGH     |
+| 14  | **Read-Only Hinting**         | Are read-only methods annotated with `@Transactional(readOnly = true)`?           | Code Review                           | MEDIUM   |
+| 15  | **Replica Routing**           | Does `AbstractRoutingDataSource` verify transaction read-only flags properly?     | Multi-DataSource Tests                | HIGH     |
+| 16  | **Socket Timeout**            | Does the JDBC URL configure `socketTimeout` and `connectTimeout`?                 | JDBC URL Inspection                   | CRITICAL |
+| 17  | **DB Session Timeout**        | Is `idle_in_transaction_session_timeout` set on PostgreSQL?                       | PostgreSQL `postgresql.conf`          | HIGH     |
+| 18  | **Savepoint Safety**          | Is `Propagation.NESTED` restricted to small, single-operation methods?            | Code Review                           | HIGH     |
+| 19  | **Async Context**             | Are `@Async` methods verified to have separate transaction boundaries?            | Multi-Threading Audit                 | CRITICAL |
+| 20  | **Flyway / Liquibase**        | Are schema migrations executed outside active application transaction pools?      | CD Pipeline Scripts                   | HIGH     |
+| 21  | **Transaction Timeout**       | Is a global default or method-level `timeout` set on write operations?            | `@Transactional(timeout = 5)`         | MEDIUM   |
+| 22  | **Loom Carrier Pinning**      | Are JDBC drivers updated to versions that avoid carrier thread pinning?           | Java 21 Flight Recorder (JFR)         | CRITICAL |
+| 23  | **Statement Caching**         | Is prepared statement caching enabled (`cachePrepStmts=true`)?                    | HikariCP DataSource Properties        | MEDIUM   |
+| 24  | **Actuator Telemetry**        | Are HikariCP pool metrics exposed via Micrometer `/actuator/prometheus`?          | Prometheus Scraping                   | HIGH     |
+| 25  | **XA Protocol Ban**           | Are distributed multi-DB operations using Sagas instead of 2PC/XA?                | Architectural Architecture Review     | CRITICAL |
 
 ---
 
@@ -2244,32 +2245,32 @@ public class DispatchService {
 
 #### Matrix 1: Propagation Behaviors Comparison Matrix
 
-| Propagation | Active Tx Exists? | Action Taken | Physical Connections Used | Rollback Impact |
-| :--- | :---: | :--- | :---: | :--- |
-| **`REQUIRED`** | No | Starts new physical transaction | 1 | Rolls back itself |
-| **`REQUIRED`** | Yes | Joins existing transaction | 1 | Rolls back **entire** outer transaction |
-| **`REQUIRES_NEW`**| No | Starts new physical transaction | 1 | Rolls back itself |
-| **`REQUIRES_NEW`**| Yes | Suspends outer, starts **new** physical tx| **2** | Rolls back inner only; outer can continue |
-| **`NESTED`** | No | Starts new physical transaction | 1 | Rolls back itself |
-| **`NESTED`** | Yes | Creates JDBC Savepoint | 1 | Rolls back to savepoint; outer can continue |
-| **`SUPPORTS`** | No | Executes non-transactionally | 1 (per statement) | No transaction rollback |
-| **`SUPPORTS`** | Yes | Joins existing transaction | 1 | Rolls back entire outer transaction |
-| **`NOT_SUPPORTED`**| Yes | Suspends outer, runs non-transactionally| 1 (suspended) + 1 | No rollback on suspended tx |
-| **`MANDATORY`** | No | **Throws `IllegalTransactionStateException`**| 0 | Exception thrown before execution |
-| **`MANDATORY`** | Yes | Joins existing transaction | 1 | Rolls back entire outer transaction |
-| **`NEVER`** | Yes | **Throws `IllegalTransactionStateException`**| 0 | Exception thrown before execution |
+| Propagation         | Active Tx Exists? | Action Taken                                  | Physical Connections Used | Rollback Impact                             |
+| :------------------ | :---------------: | :-------------------------------------------- | :-----------------------: | :------------------------------------------ |
+| **`REQUIRED`**      | No                | Starts new physical transaction               | 1                         | Rolls back itself                           |
+| **`REQUIRED`**      | Yes               | Joins existing transaction                    | 1                         | Rolls back**entire** outer transaction      |
+| **`REQUIRES_NEW`**  | No                | Starts new physical transaction               | 1                         | Rolls back itself                           |
+| **`REQUIRES_NEW`**| Yes               | Suspends outer, starts**new**physical tx      |**2**                     | Rolls back inner only; outer can continue   |
+| **`NESTED`**        | No                | Starts new physical transaction               | 1                         | Rolls back itself                           |
+| **`NESTED`**        | Yes               | Creates JDBC Savepoint                        | 1                         | Rolls back to savepoint; outer can continue |
+| **`SUPPORTS`**      | No                | Executes non-transactionally                  | 1 (per statement)         | No transaction rollback                     |
+| **`SUPPORTS`**      | Yes               | Joins existing transaction                    | 1                         | Rolls back entire outer transaction         |
+| **`NOT_SUPPORTED`** | Yes               | Suspends outer, runs non-transactionally      | 1 (suspended) + 1         | No rollback on suspended tx                 |
+| **`MANDATORY`**| No                |**Throws `IllegalTransactionStateException`** | 0                         | Exception thrown before execution           |
+| **`MANDATORY`**     | Yes               | Joins existing transaction                    | 1                         | Rolls back entire outer transaction         |
+| **`NEVER`**| Yes               |**Throws `IllegalTransactionStateException`** | 0                         | Exception thrown before execution           |
 
 ---
 
 #### Matrix 2: Database Isolation Levels & Anomaly Protection Matrix
 
-| Isolation Level | Dirty Read Protection | Non-Repeatable Read Protection | Phantom Read Protection | Write Skew Protection | Relative Performance |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **`READ UNCOMMITTED`** | ❌ NO | ❌ NO | ❌ NO | ❌ NO | 100% (Fastest) |
-| **`READ COMMITTED`** | ✅ YES | ❌ NO | ❌ NO | ❌ NO | ~95% (Standard) |
-| **`REPEATABLE READ` (MySQL)**| ✅ YES | ✅ YES | ✅ YES (Gap locks) | ❌ NO | ~85% |
-| **`REPEATABLE READ` (PG)**| ✅ YES | ✅ YES | ✅ YES (Snapshot) | ❌ NO | ~90% |
-| **`SERIALIZABLE`** | ✅ YES | ✅ YES | ✅ YES | ✅ YES | ~40–60% (High abort rate) |
+| Isolation Level               | Dirty Read Protection | Non-Repeatable Read Protection | Phantom Read Protection | Write Skew Protection | Relative Performance      |
+| :---------------------------- | :-------------------: | :----------------------------: | :---------------------: | :-------------------: | :-----------------------: |
+| **`READ UNCOMMITTED`**        | ❌ NO                  | ❌ NO                           | ❌ NO                    | ❌ NO                  | 100% (Fastest)            |
+| **`READ COMMITTED`**          | ✅ YES                 | ❌ NO                           | ❌ NO                    | ❌ NO                  | ~95% (Standard)           |
+| **`REPEATABLE READ` (MySQL)** | ✅ YES                 | ✅ YES                          | ✅ YES (Gap locks)       | ❌ NO                  | ~85%                      |
+| **`REPEATABLE READ` (PG)**    | ✅ YES                 | ✅ YES                          | ✅ YES (Snapshot)        | ❌ NO                  | ~90%                      |
+| **`SERIALIZABLE`**            | ✅ YES                 | ✅ YES                          | ✅ YES                   | ✅ YES                 | ~40–60% (High abort rate) |
 
 ---
 
@@ -2318,18 +2319,18 @@ public class DispatchService {
 
 ## 12. Enterprise SQL & Transaction Production Failure Mode & Defense Matrix
 
-| Failure Mode | Root Cause Architecture | Observability Signature | Primary Production Defense | Automated Guardrail |
-| :--- | :--- | :--- | :--- | :--- |
-| **Self-Invocation Proxy Bypass** | Calling `@Transactional` method on `this` directly inside same class | Method executes in auto-commit mode; no rollback on exception | Refactor to separate service bean or use self-injection | ArchUnit proxy call rule in CI/CD pipeline |
-| **Unchecked Checked Exception** | Method throws checked `Exception` without `rollbackFor` attribute | Transaction commits despite thrown business exception | Set `@Transactional(rollbackFor = Exception.class)` | SonarQube rule: enforce `rollbackFor` on all `@Transactional` |
-| **HikariCP Connection Pool Exhaustion** | Blocking external HTTP/gRPC call held inside `@Transactional` | `SQLTransientConnectionException: Connection is not available` | Move network calls outside transactional boundary | HikariCP `leakDetectionThreshold = 3000` |
-| **Silent Outer Rollback Explosion** | Swallowing exception from inner `Propagation.REQUIRED` method | `UnexpectedRollbackException: Transaction marked rollback-only` | Use `Propagation.REQUIRES_NEW` or `NESTED` for recoverable sub-tasks | Code review checklist & unit tests with exception catching |
-| **HikariCP Deadlock under `REQUIRES_NEW`** | Thread borrows Connection 1, then calls `REQUIRES_NEW` needing Connection 2 | All threads hung in `WAITING`; 100% active connections with 0 CPU | Ensure pool size > `(maxThreads * 2)` or avoid `REQUIRES_NEW` | Integration load testing under maximum thread concurrency |
-| **Virtual Thread Carrier Pinning** | Legacy JDBC driver using `synchronized` blocks inside socket reads | High OS carrier thread count; virtual threads fail to unmount | Upgrade to PostgreSQL JDBC 42.6.1+ or MySQL Connector/J 8.3+ | JDK Flight Recorder (JFR) event `jdk.VirtualThreadPinned` alert |
-| **PostgreSQL Write Skew Anomaly** | Concurrent transactions in `REPEATABLE READ` updating non-overlapping rows | Invariants violated (e.g., two on-call doctors log off simultaneously) | Use `SELECT ... FOR UPDATE` or `SERIALIZABLE` isolation | Automated concurrent integration test suites |
-| **Out-of-Order Message Queue Publishing**| Publishing message before physical database `COMMIT` executes | Downstream consumer receives message, queries DB, gets 404 | Use `TransactionSynchronization.afterCommit` or Outbox | Ban direct broker publishing inside `@Transactional` |
-| **PgBouncer Prepared Statement Crash** | Named prepared statements in PgBouncer `transaction` pooling mode | `ERROR: prepared statement "S_1" does not exist` | Configure JDBC URL with `prepareThreshold=0` | Staging verification with PgBouncer proxy |
-| **Savepoint Buffer Exhaustion** | Unbounded loop creating thousands of `Propagation.NESTED` savepoints | PostgreSQL subxact buffer overflow; queries slow down 10,000x | Use `TransactionTemplate` with chunk-oriented batch commits | Static analysis restricting `NESTED` in loops |
+| Failure Mode                               | Root Cause Architecture                                                     | Observability Signature                                                | Primary Production Defense                                           | Automated Guardrail                                             |
+| :----------------------------------------- | :-------------------------------------------------------------------------- | :--------------------------------------------------------------------- | :------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| **Self-Invocation Proxy Bypass**           | Calling `@Transactional` method on `this` directly inside same class        | Method executes in auto-commit mode; no rollback on exception          | Refactor to separate service bean or use self-injection              | ArchUnit proxy call rule in CI/CD pipeline                      |
+| **Unchecked Checked Exception**            | Method throws checked `Exception` without `rollbackFor` attribute           | Transaction commits despite thrown business exception                  | Set `@Transactional(rollbackFor = Exception.class)`                  | SonarQube rule: enforce `rollbackFor` on all `@Transactional`   |
+| **HikariCP Connection Pool Exhaustion**    | Blocking external HTTP/gRPC call held inside `@Transactional`               | `SQLTransientConnectionException: Connection is not available`         | Move network calls outside transactional boundary                    | HikariCP `leakDetectionThreshold = 3000`                        |
+| **Silent Outer Rollback Explosion**        | Swallowing exception from inner `Propagation.REQUIRED` method               | `UnexpectedRollbackException: Transaction marked rollback-only`        | Use `Propagation.REQUIRES_NEW` or `NESTED` for recoverable sub-tasks | Code review checklist & unit tests with exception catching      |
+| **HikariCP Deadlock under `REQUIRES_NEW`** | Thread borrows Connection 1, then calls `REQUIRES_NEW` needing Connection 2 | All threads hung in `WAITING`; 100% active connections with 0 CPU      | Ensure pool size > `(maxThreads * 2)` or avoid `REQUIRES_NEW`        | Integration load testing under maximum thread concurrency       |
+| **Virtual Thread Carrier Pinning**         | Legacy JDBC driver using `synchronized` blocks inside socket reads          | High OS carrier thread count; virtual threads fail to unmount          | Upgrade to PostgreSQL JDBC 42.6.1+ or MySQL Connector/J 8.3+         | JDK Flight Recorder (JFR) event `jdk.VirtualThreadPinned` alert |
+| **PostgreSQL Write Skew Anomaly**          | Concurrent transactions in `REPEATABLE READ` updating non-overlapping rows  | Invariants violated (e.g., two on-call doctors log off simultaneously) | Use `SELECT ... FOR UPDATE` or `SERIALIZABLE` isolation              | Automated concurrent integration test suites                    |
+| **Out-of-Order Message Queue Publishing**  | Publishing message before physical database `COMMIT` executes               | Downstream consumer receives message, queries DB, gets 404             | Use `TransactionSynchronization.afterCommit` or Outbox               | Ban direct broker publishing inside `@Transactional`            |
+| **PgBouncer Prepared Statement Crash**     | Named prepared statements in PgBouncer `transaction` pooling mode           | `ERROR: prepared statement "S_1" does not exist`                       | Configure JDBC URL with `prepareThreshold=0`                         | Staging verification with PgBouncer proxy                       |
+| **Savepoint Buffer Exhaustion**            | Unbounded loop creating thousands of `Propagation.NESTED` savepoints        | PostgreSQL subxact buffer overflow; queries slow down 10,000x          | Use `TransactionTemplate` with chunk-oriented batch commits          | Static analysis restricting `NESTED` in loops                   |
 
 ---
-*End of Master Guide. Designed and verified for Enterprise Production Resilience on Spring Framework 6.x & Java 21 LTS.*
+* End of Master Guide. Designed and verified for Enterprise Production Resilience on Spring Framework 6.x & Java 21 LTS.*

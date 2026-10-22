@@ -1,7 +1,8 @@
-[🏠 Back to Home](../README.md) | [☕ Core Java Internals](../java-core/java_interview_master_guide.md) | [🧩 LeetCode Patterns](leetcode_patterns.md) | [🐍 Python Master Guide](../systems-languages/python_master_guide.md) | [🦀 Rust Systems Guide](../systems-languages/rust_master_guide.md)
+| [🏠 Back to Home](../README.md) | [☕ Core Java Internals](../java-core/java_interview_master_guide.md) | [🧩 LeetCode Patterns](leetcode_patterns.md) | [🐍 Python Master Guide](../systems-languages/python_master_guide.md) | [🦀 Rust Systems Guide](../systems-languages/rust_master_guide.md) |
+| ------------------------------- | -------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------ |
 
 # 🚀 Master Data Structures, Algorithms & Scenario-Based Interview Guide 🎯
-
+## *(The Comprehensive Enterprise DSA & Low-Level Hardware Systems Handbook: L1/L2/L3 Cache Locality, Non-Blocking Concurrent Structures, Compressed Sparse Row, Self-Balancing Trees, 16 Sorting Architectures, Graph Flow Networks, Real-World Distributed System Scenarios, and Production Post-Mortems)*
 ### *(The Comprehensive Enterprise DSA & Low-Level Hardware Systems Handbook: L1/L2/L3 Cache Locality, Non-Blocking Concurrent Structures, Compressed Sparse Row, Self-Balancing Trees, 16 Sorting Architectures, Graph Flow Networks, Real-World Distributed System Scenarios, and Production Post-Mortems)*
 
 [![Java](https://img.shields.io/badge/Language-Java%2021-orange.svg?style=for-the-badge&logo=openjdk)](https://www.oracle.com/java/)
@@ -108,8 +109,8 @@ At the silicon hardware layer, modern superscalar CPUs (x86_64 and ARM64) do not
    $$\text{Effective Address}(i) = \text{Base Address} + (i \times \text{sizeof}(\text{Element}))$$
 2. **Spatial Locality & Hardware Prefetchers**:
    When the CPU core issues a load for `arr[0]`, the hardware memory controller fetches an entire **64-byte Cache Line** from DRAM into the L1 data cache. For 32-bit primitive integers (`sizeof(int) = 4` bytes), loading `arr[0]` automatically warms the cache with `arr[0]` through `arr[15]`.
-   - Subsequent accesses to `arr[1]...arr[15]` complete in **$1\text{ns}$ (L1 Cache Hit)** with **zero memory stalls**.
-   - Modern CPUs employ **Stream Prefetchers** and **Spatial Stride Detectors**: when monotonic forward traversal is detected ($i, i+1, i+2$), the prefetcher asynchronously streams the subsequent 64-byte cache line from L3/DRAM into L2/L1 before the CPU instruction pointer even reaches those indices!
+   - Subsequent accesses to `arr[1]...arr[15]` complete in **$1\text{ns}$ (L1 Cache Hit)**with**zero memory stalls**.
+   - Modern CPUs employ **Stream Prefetchers**and**Spatial Stride Detectors**: when monotonic forward traversal is detected ($i, i+1, i+2$), the prefetcher asynchronously streams the subsequent 64-byte cache line from L3/DRAM into L2/L1 before the CPU instruction pointer even reaches those indices!
 3. **The Penalty of Linked List Pointer Chasing**:
    In contrast, a standard Linked List stores individual node objects scattered arbitrarily across the heap. Each hop `curr = curr.next` dereferences an independent 64-bit reference pointer:
    - Defeats CPU hardware stream prefetchers (unpredictable heap memory strides).
@@ -124,39 +125,39 @@ Why is resizing an array considered **$O(1)$ Amortized Constant Time**, even tho
 
 We prove this rigorously using **Tarjan's Potential Method**:
 
-Let $D_i$ denote the state of the dynamic array after the $i$-th insertion. We define the **Potential Function** $\Phi(D_i)$ as:
-$$\Phi(D_i) = 2 \cdot \text{size}_i - \text{capacity}_i$$
+Let $D\_i$ denote the state of the dynamic array after the $i$-th insertion. We define the **Potential Function** $\Phi(D\_i)$ as:
+$$\Phi(D\_i) = 2 \cdot \text{size}\_i - \text{capacity}\_i$$
 
 #### Invariants of $\Phi$:
-1. Immediately following a doubling resize where $\text{capacity}_i = 2 \cdot \text{size}_i$, the potential resets to zero:
-   $$\Phi(D_i) = 2 \cdot \text{size}_i - 2 \cdot \text{size}_i = 0$$
-2. Immediately before a resize when the array is 100% saturated ($\text{size}_{i-1} = \text{capacity}_{i-1} = C$):
-   $$\Phi(D_{i-1}) = 2C - C = C$$
-3. For all states $i$, $\text{capacity}_i \le 2 \cdot \text{size}_i$, ensuring $\Phi(D_i) \ge 0 = \Phi(D_0)$.
+1. Immediately following a doubling resize where $\text{capacity}\_i = 2 \cdot \text{size}\_i$, the potential resets to zero:
+   $$\Phi(D\_i) = 2 \cdot \text{size}\_i - 2 \cdot \text{size}\_i = 0$$
+2. Immediately before a resize when the array is 100% saturated ($\text{size}\_{i-1} = \text{capacity}\_{i-1} = C$):
+   $$\Phi(D\_{i-1}) = 2C - C = C$$
+3. For all states $i$, $\text{capacity}\_i \le 2 \cdot \text{size}\_i$, ensuring $\Phi(D\_i) \ge 0 = \Phi(D\_0)$.
 
-#### Case A: Step $i$ Requires No Resize ($\text{size}_{i-1} < \text{capacity}_{i-1}$)
-- Actual Cost: $c_i = 1$ (single memory write).
-- $\Delta \Phi = \Phi(D_i) - \Phi(D_{i-1}) = [2(\text{size}_{i-1} + 1) - \text{cap}] - [2 \cdot \text{size}_{i-1} - \text{cap}] = 2$.
+#### Case A: Step $i$ Requires No Resize ($\text{size}\_{i-1} < \text{capacity}\_{i-1}$)
+- Actual Cost: $c\_i = 1$ (single memory write).
+- $\Delta \Phi = \Phi(D\_i) - \Phi(D\_{i-1}) = [2(\text{size}\_{i-1} + 1) - \text{cap}] - [2 \cdot \text{size}\_{i-1} - \text{cap}] = 2$.
 - Amortized Cost:
-  $$\hat{c}_i = c_i + \Delta \Phi = 1 + 2 = 3$$
+  $$\hat{c}\_i = c\_i + \Delta \Phi = 1 + 2 = 3$$
 
-#### Case B: Step $i$ Triggers Array Doubling ($\text{size}_{i-1} = \text{capacity}_{i-1} = C$)
-- Actual Cost: $c_i = C + 1$ ($C$ element copies into new buffer $+ 1$ new element write).
-- New capacity: $\text{capacity}_i = 2C$, new size: $\text{size}_i = C + 1$.
-- Prior potential: $\Phi(D_{i-1}) = 2C - C = C$.
-- New potential: $\Phi(D_i) = 2(C + 1) - 2C = 2$.
-- $\Delta \Phi = \Phi(D_i) - \Phi(D_{i-1}) = 2 - C$.
+#### Case B: Step $i$ Triggers Array Doubling ($\text{size}\_{i-1} = \text{capacity}\_{i-1} = C$)
+- Actual Cost: $c\_i = C + 1$ ($C$ element copies into new buffer $+ 1$ new element write).
+- New capacity: $\text{capacity}\_i = 2C$, new size: $\text{size}\_i = C + 1$.
+- Prior potential: $\Phi(D\_{i-1}) = 2C - C = C$.
+- New potential: $\Phi(D\_i) = 2(C + 1) - 2C = 2$.
+- $\Delta \Phi = \Phi(D\_i) - \Phi(D\_{i-1}) = 2 - C$.
 - Amortized Cost:
-  $$\hat{c}_i = c_i + \Delta \Phi = (C + 1) + (2 - C) = 3$$
+  $$\hat{c}\_i = c\_i + \Delta \Phi = (C + 1) + (2 - C) = 3$$
 
-$$\boxed{\hat{c}_i \le 3 = O(1) \quad \forall i \ge 1}$$
+$$\boxed{\hat{c}\_i \le 3 = O(1) \quad \forall i \ge 1}$$
 
 Every append operation pays for its own insertion ($1$ unit) plus stores $2$ units of potential credit to prepay the future reallocation and copying of both itself and an older element!
 
 > [!TIP]
 > **Why JDK Uses $1.5\times$ Growth (`oldCapacity + (oldCapacity >> 1)`) Instead of $2.0\times$**:
 > With a growth factor of $r = 2.0$, the $k$-th allocated chunk is strictly greater than the sum of all previously deallocated chunks:
-> $$2^k > \sum_{j=0}^{k-1} 2^j = 2^k - 1$$
+> $$2^k > \sum\_{j=0}^{k-1} 2^j = 2^k - 1$$
 > Consequently, the operating system memory allocator (e.g., glibc `ptmalloc`, `jemalloc`) can **never reuse previous memory blocks**, resulting in continuous heap expansion and fragmentation. With $r = 1.5$, older deallocated segments coalesce after several resizes, enabling the JVM to recycle contiguous memory in-place.
 
 ---
@@ -165,7 +166,7 @@ Every append operation pays for its own insertion ($1$ unit) plus stores $2$ uni
 
 Here is a complete, thread-safe-ready, generic dynamic array with detailed line-by-line annotations:
 
-```java
+```java`
 package com.dsa.core.arrays;
 
 import java.util.Arrays;
@@ -364,7 +365,7 @@ Search for Target = 22:
 
 ### 1.2.2 🔬 Deep Dive: Why Production Systems (Redis & Java) Choose Skip Lists over Red-Black Trees
 
-While balanced Binary Search Trees (AVL, Red-Black Trees) provide deterministic $O(\log N)$ operations, modern high-throughput databases like **Redis** (for `ZSET` Sorted Sets) and the JDK (`ConcurrentSkipListMap`) heavily favor **Skip Lists** for three fundamental architectural reasons:
+While balanced Binary Search Trees (AVL, Red-Black Trees) provide deterministic $O(\log N)$ operations, modern high-throughput databases like **Redis**(for `ZSET` Sorted Sets) and the JDK (`ConcurrentSkipListMap`) heavily favor**Skip Lists** for three fundamental architectural reasons:
 
 1. **Lock-Free Concurrency & Minimal Synchronization**:
    * In a Red-Black Tree, inserting or deleting a single element can trigger a cascading series of tree rotations (color flips and subtree pivots) that alter the structure all the way up to the root. In a concurrent multi-threaded environment, this requires locking entire large subtrees or using complex global tree-level locks.
@@ -390,13 +391,13 @@ When a new node is inserted into a Skip List with promotion probability $p = 0.5
 * Probability of reaching Level $k$: $P(\text{Level} \ge k) = p^{k-1}$
 
 The expected total number of forward pointers per node is the sum of a geometric series:
-$$E[\text{Pointers per Node}] = \sum_{k=1}^{\infty} p^{k-1} = 1 + \frac{1}{2} + \frac{1}{4} + \frac{1}{8} + \dots = \frac{1}{1 - p} = \frac{1}{1 - 0.5} = 2 \text{ pointers}$$
+$$E[\text{Pointers per Node}] = \sum\_{k=1}^{\infty} p^{k-1} = 1 + \frac{1}{2} + \frac{1}{4} + \frac{1}{8} + \dots = \frac{1}{1 - p} = \frac{1}{1 - 0.5} = 2 \text{ pointers}$$
 
 For $N$ total elements, the total number of forward pointer references across the entire Skip List is $2N$. Therefore, the total auxiliary memory consumption is strictly **$O(N)$ linear space**.
 
 #### 2. Expected Maximum Height ($O(\log N)$):
-The probability that a node reaches height $k$ is $p^{k-1} = (1/2)^{k-1}$. For a list of $N$ nodes, the expected number of nodes at height $k = \log_2 N$ is:
-$$E[\text{Nodes at height } \log_2 N] = N \times \left(\frac{1}{2}\right)^{\log_2 N} = N \times \frac{1}{N} = 1$$
+The probability that a node reaches height $k$ is $p^{k-1} = (1/2)^{k-1}$. For a list of $N$ nodes, the expected number of nodes at height $k = \log\_2 N$ is:
+$$E[\text{Nodes at height } \log\_2 N] = N \times \left(\frac{1}{2}\right)^{\log\_2 N} = N \times \frac{1}{N} = 1$$
 
 Thus, the expected maximum height of a Skip List with $N$ elements is $\Theta(\log N)$, guaranteeing that search, insertion, and deletion traversals take $O(\log N)$ expected time.
 
@@ -421,10 +422,10 @@ Imagine two runners on a circular running track. Runner A (Tortoise) runs at spe
 
 #### 📐 Mathematical Proof of Cycle Entrance:
 1. When Tortoise and Hare collide at the Meeting Point:
-   $$\text{Distance}_{\text{Tortoise}} = F + a$$
-   $$\text{Distance}_{\text{Hare}} = F + nC + a \quad (\text{where } n \ge 1 \text{ is the number of full laps})$$
+   $$\text{Distance}\_{\text{Tortoise}} = F + a$$
+   $$\text{Distance}\_{\text{Hare}} = F + nC + a \quad (\text{where } n \ge 1 \text{ is the number of full laps})$$
 2. Because Hare travels at twice the speed of Tortoise:
-   $$2 \times \text{Distance}_{\text{Tortoise}} = \text{Distance}_{\text{Hare}}$$
+   $$2 \times \text{Distance}\_{\text{Tortoise}} = \text{Distance}\_{\text{Hare}}$$
    $$2(F + a) = F + nC + a$$
    $$2F + 2a = F + nC + a$$
    $$F + a = nC \implies F = nC - a = (n - 1)C + (C - a)$$
@@ -435,7 +436,7 @@ Imagine two runners on a circular running track. Runner A (Tortoise) runs at spe
 
 ### 1.2.5 🛠️ Production-Grade Skip List Implementation in Java (Annotated)
 
-```java
+```java`
 package com.dsa.core.linkedlists;
 
 import java.util.Random;
@@ -594,7 +595,7 @@ public class SkipList<K extends Comparable<K>, V> {
 * **Queue (FIFO - First In First Out)**: A line of customers at a coffee shop register. The first person to arrive is the first served.
 * **Circular Ring Buffer**: **The Airport Baggage Carousel Analogy**:
   * Instead of shifting all luggage down a conveyor belt whenever one bag is picked up ($O(N)$ shift cost), the luggage carousel continuously rotates in a fixed circle.
-  * A **Head (Read)** pointer tracks which bag to unload next, and a **Tail (Write)** pointer tracks where the next bag from the plane is loaded.
+  * A **Head (Read)**pointer tracks which bag to unload next, and a**Tail (Write)** pointer tracks where the next bag from the plane is loaded.
   * When pointers reach index `capacity - 1`, they wrap around to index `0` using modular arithmetic (`(ptr + 1) % capacity`), achieving zero dynamic memory allocations and sub-nanosecond latency.
 
 ```
@@ -645,14 +646,14 @@ Input Array: [ 2, 1, 5, 6, 2, 3 ]
 
 #### 💡 The "Survival of the Fittest" Corporate Analogy:
 Imagine monitoring the best candidate in an age bracket over time:
-* When a new candidate arrives who is **younger** (more time left in the sliding window) AND **stronger** (higher value) than existing senior candidates, the senior candidates can **never possibly become the maximum of any future window**!
+* When a new candidate arrives who is **younger**(more time left in the sliding window) AND**stronger**(higher value) than existing senior candidates, the senior candidates can**never possibly become the maximum of any future window**!
 * Therefore, all smaller candidates at the back of the Deque are immediately ejected (`pollLast()`).
 * The front of the Deque (`peekFirst()`) always provides the maximum element of the current sliding window in strict **$O(1)$ time**!
 
 ---
 
 ### 1.3.4 🛠️ Production-Grade Thread-Safe Ring Buffer in Java
-```java
+```java`
 package com.dsa.core.queues;
 
 /**
@@ -724,7 +725,7 @@ public class RingBufferQueue<T> {
 ### 1.4.1 💡 Intuition & Real-World Analogy
 Imagine a huge library with 1,000,000 books:
 * Searching page-by-page through all shelves takes $O(N)$ hours.
-* A **Hash Table** acts like a master Dewey Decimal catalog. A mathematical **Hash Function** converts any Book Title (e.g., `"The Great Gatsby"`) into an exact Shelf Number in $O(1)$ time: `Bucket Index = Hash("The Great Gatsby") % 1000`.
+* A **Hash Table**acts like a master Dewey Decimal catalog. A mathematical**Hash Function** converts any Book Title (e.g., `"The Great Gatsby"`) into an exact Shelf Number in $O(1)$ time: `Bucket Index = Hash("The Great Gatsby") % 1000`.
 * When two different books hash to the exact same shelf (**Hash Collision**), we need a conflict resolution strategy:
   1. **Separate Chaining**: Put a mini bookshelf/box on that shelf where all colliding books are stacked in a linked list or red-black tree.
   2. **Linear Probing**: If shelf #42 is occupied, slide right and check shelf #43, then #44, until an empty slot is found.
@@ -751,7 +752,7 @@ Imagine a huge library with 1,000,000 books:
 #### 1. Primary Clustering in Linear Probing:
 In Linear Probing ($h(k, i) = (h(k) + i) \bmod N$), once a contiguous block of occupied slots forms (a "cluster"), the probability that a new key lands anywhere inside or at the boundary of the cluster increases proportional to the cluster's length!
 * This positive feedback loop causes clusters to merge into huge contiguous blocks, degrading average lookup time from $O(1)$ to $O(N)$.
-* **Quadratic Probing** ($h(k, i) = (h(k) + c_1 i + c_2 i^2) \bmod N$) and **Double Hashing** ($h(k, i) = (h_1(k) + i \cdot h_2(k)) \bmod N$) break up primary clustering by ensuring step sizes vary dynamically per key.
+* **Quadratic Probing**($h(k, i) = (h(k) + c\_1 i + c\_2 i^2) \bmod N$) and**Double Hashing** ($h(k, i) = (h\_1(k) + i \cdot h\_2(k)) \bmod N$) break up primary clustering by ensuring step sizes vary dynamically per key.
 
 #### 2. The $0.75$ Load Factor Trade-Off:
 The Load Factor $\alpha = \frac{\text{Number of Elements}}{\text{Total Bucket Capacity}}$ represents the balance between memory utilization and query latency:
@@ -765,16 +766,16 @@ The Load Factor $\alpha = \frac{\text{Number of Elements}}{\text{Total Bucket Ca
 1. **Initial Capacity**: $16$ (`1 << 4`), **Default Load Factor**: $0.75$.
 2. **Fast Bitwise Masking Index Calculation**:
    $$\text{index} = (N - 1) \ \& \ \text{hash}$$
-   *Because table length $N$ is always a power of 2, $(N - 1)$ is a bitmask of all 1s (e.g., $16 - 1 = 15 = 00001111_2$). Bitwise AND is $10\times$ faster than hardware modulo `%`!*
+   * Because table length $N$ is always a power of 2, $(N - 1)$ is a bitmask of all 1s (e.g., $16 - 1 = 15 = 00001111\_2$). Bitwise AND is $10\times$ faster than hardware modulo `%`!*
 3. **Hash Perturbation Defense**:
-   ```java
+   ```java`
    static final int hash(Object key) {
        int h;
        return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);
    }
    ```
-   *XORs the upper 16 bits with the lower 16 bits. This ensures high-order bits participate in index calculation even for small table sizes, preventing collisions from poorly distributed hash codes.*
-4. **Why `TREEIFY_THRESHOLD = 8`? (Poisson Distribution Probability)**:
+   * XORs the upper 16 bits with the lower 16 bits. This ensures high-order bits participate in index calculation even for small table sizes, preventing collisions from poorly distributed hash codes.*
+1. **Why `TREEIFY_THRESHOLD = 8`? (Poisson Distribution Probability)**:
    Under random uniform hashing, the probability of $k$ collisions in a single bucket follows a Poisson distribution:
    $$P(k) = \frac{e^{-\lambda} \lambda^k}{k!} \quad (\text{with } \lambda = 0.5)$$
    * Probability of 8 collisions $= 0.00000006$ (less than 1 in 10 million!).
@@ -813,7 +814,7 @@ $$\text{Balance Factor} = \text{height}(\text{left}) - \text{height}(\text{right
 ```
 
 #### 🛠️ Production-Grade AVL Tree in Java (Annotated)
-```java
+```java`
 package com.dsa.core.trees;
 
 /**
@@ -928,14 +929,14 @@ public class AVLTree<T extends Comparable<T>> {
 
 ### 1.5.2 ⚖️ AVL Trees vs. Red-Black Trees: Deep Architectural Trade-Offs
 
-| Feature | AVL Tree | Red-Black Tree |
-|---|---|---|
-| **Height Invariant** | Strictly balanced: $\|h_{\text{left}} - h_{\text{right}}\| \le 1$ | Relaxed balance: Longest path $\le 2 \times$ Shortest path |
-| **Max Tree Height** | $\approx 1.44 \log_2(N + 2)$ | $\le 2 \log_2(N + 1)$ |
-| **Lookup Speed** | **Faster (Strictly Shallower Height)** | Slightly Slower (Deeper tree) |
-| **Insertion Rotations** | At most 2 rotations | At most 2 rotations |
-| **Deletion Rotations** | $O(\log N)$ cascading rotations | **At most 3 rotations strictly** |
-| **Primary Real-World Usage** | Read-heavy databases, In-memory dictionaries, Lookup caches | Write-heavy environments: Java `TreeMap`, `TreeSet`, Linux Kernel `CFS` Scheduler |
+| Feature                      | AVL Tree                                                    | Red-Black Tree                                                                    | -      | -                                                          |
+| ---------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
+| **Height Invariant**         | Strictly balanced: $\                                       | h\_{\text{left}} - h\_{\text{right}}\                                             | \le 1$ | Relaxed balance: Longest path $\le 2 \times$ Shortest path |
+| **Max Tree Height**          | $\approx 1.44 \log\_2(N + 2)$                               | $\le 2 \log\_2(N + 1)$                                                            | -      | -                                                          |
+| **Lookup Speed**|**Faster (Strictly Shallower Height)**                      | Slightly Slower (Deeper tree)                                                     | -      | -                                                          |
+| **Insertion Rotations**      | At most 2 rotations                                         | At most 2 rotations                                                               | -      | -                                                          |
+| **Deletion Rotations**| $O(\log N)$ cascading rotations                             |**At most 3 rotations strictly**                                                  | -      | -                                                          |
+| **Primary Real-World Usage** | Read-heavy databases, In-memory dictionaries, Lookup caches | Write-heavy environments: Java `TreeMap`, `TreeSet`, Linux Kernel `CFS` Scheduler | -      | -                                                          |
 
 #### 💡 Core Takeaway for System Designers:
 * Choose **AVL Trees** when lookups dominate writes (e.g., $95\%$ reads, $5\%$ writes) because the shallower height yields fewer CPU pointer traversals.
@@ -951,7 +952,7 @@ Imagine a Multi-National Corporation with 1,000 retail stores:
 * A **Segment Tree** organizes stores into regional branches and divisions:
   * Leaves represent individual stores.
   * Parent nodes store pre-aggregated regional totals ($[0..500], [0..250], [251..500]$).
-  * Answering any range query only visits at most $2 \log_2 N$ precomputed subtrees!
+  * Answering any range query only visits at most $2 \log\_2 N$ precomputed subtrees!
 * **Lazy Propagation (Deferred Payroll Analogy)**:
   * If every store in Region A gets a $\$100$ bonus, instead of walking down to every single store immediately ($O(N)$ work), the regional manager writes a note in the regional ledger: `lazy = +100` ($O(\log N)$ work).
   * When a specific store is queried later, the bonus is lazily pushed down just in time.
@@ -971,7 +972,7 @@ Array: [ 1, 3, 5, 7, 9, 11 ] (Indices 0 to 5)
 ```
 
 #### 🛠️ Production-Grade Lazy Segment Tree in Java (Annotated)
-```java
+```java`
 package com.dsa.core.trees;
 
 /**
@@ -1092,7 +1093,7 @@ Index 8  (responsible for 8 elements): sum(arr[1..8])
 ```
 
 #### 🛠️ Production-Grade Fenwick Tree in Java (Annotated)
-```java
+```java`
 package com.dsa.core.trees;
 
 /**
@@ -1154,7 +1155,7 @@ Unlike Binary Search Trees which require separate heap-allocated Node objects co
   * **Left Child Index**: $2i + 1$
   * **Right Child Index**: $2i + 2$
 * **Hardware Cache Advantage**: Because nodes and their direct children are stored contiguously in adjacent array slots, traversing and sifting through the heap triggers hardware prefetchers, producing high L1 cache line hit rates compared to pointer-based trees.
-* **$D$-ary Heaps ($d = 4$)**: Increasing the branching factor to 4 reduces tree height by $50\%$ ($\log_4 N = \frac{1}{2}\log_2 N$). This drastically speeds up Dijkstra and graph algorithms by minimizing memory hops during `decreaseKey()` operations!
+* **$D$-ary Heaps ($d = 4$)**: Increasing the branching factor to 4 reduces tree height by $50\%$ ($\log\_4 N = \frac{1}{2}\log\_2 N$). This drastically speeds up Dijkstra and graph algorithms by minimizing memory hops during `decreaseKey()` operations!
 
 ---
 
@@ -1182,7 +1183,7 @@ Total Sift-Down Work = (N / 2) * 2 = O(N) Constant-proportional Linear Time!
 
 ### 1.7.1 🔬 Algorithmic Mechanics & Disjoint Forest Partitioning
 
-Disjoint Set Union (DSU) maintains a collection $\mathcal{S} = \{S_1, S_2, \dots, S_k\}$ of dynamic disjoint partitions over an element universe of size $N$. Each partition is represented as a rooted tree where the root node serves as the canonical representative.
+Disjoint Set Union (DSU) maintains a collection $\mathcal{S} = \{S\_1, S\_2, \dots, S\_k\}$ of dynamic disjoint partitions over an element universe of size $N$. Each partition is represented as a rooted tree where the root node serves as the canonical representative.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
@@ -1208,7 +1209,7 @@ Disjoint Set Union (DSU) maintains a collection $\mathcal{S} = \{S_1, S_2, \dots
 ```
 
 #### 📐 Mathematical Invariant: The Ackermann Inverse Bound $\alpha(N)$
-With both **Path Compression** and **Union by Rank** enabled, Robert Tarjan proved that any sequence of $M$ operations on $N$ elements executes in:
+With both **Path Compression**and**Union by Rank** enabled, Robert Tarjan proved that any sequence of $M$ operations on $N$ elements executes in:
 $$T(M, N) = O(M \cdot \alpha(N))$$
 Where $\alpha(N)$ is the **Inverse Ackermann Function**, defined as the value of $k$ for which $A(k, 1) \ge N$.
 - $A(1, 1) = 2$
@@ -1218,7 +1219,7 @@ Where $\alpha(N)$ is the **Inverse Ackermann Function**, defined as the value of
 Because $A(4, 1)$ far exceeds the number of subatomic particles in the observable universe ($\sim 10^{80}$), for all practical inputs:
 $$\boxed{\alpha(N) \le 4 \implies \text{Amortized Cost per Operation } \approx O(1)}$$
 
-```java
+```java`
 package com.dsa.core.dsu;
 
 /**
@@ -1310,13 +1311,13 @@ How a graph is stored in physical memory governs the performance of graph traver
 
 #### 📊 Architectural Trade-Off Matrix:
 
-| Metric | Adjacency Matrix | Standard Adjacency List | Compressed Sparse Row (CSR) |
-| :--- | :--- | :--- | :--- |
-| **Storage Complexity** | $\Theta(V^2)$ | $O(V + E)$ | $O(V + E)$ (Minimal Contiguous) |
-| **Edge Existence Query `hasEdge(u, v)`** | $O(1)$ | $O(\text{deg}(u))$ | $O(\log(\text{deg}(u)))$ via Binary Search |
-| **Neighbor Iteration `getNeighbors(u)`** | $\Theta(V)$ | $O(\text{deg}(u))$ | $O(\text{deg}(u))$ (L1 Streaming) |
-| **Java Object Allocation Overhead** | $1$ 2D Array | $V + E + 1$ Heap Objects | Exactly **3 Primitive Arrays** |
-| **Hardware Stream Prefetcher Friendly** | Moderate | ❌ Catastrophic (Pointer Chasing) | ✅ Maximum ($100\%$ Contiguous) |
+| Metric                                   | Adjacency Matrix | Standard Adjacency List          | Compressed Sparse Row (CSR)                |
+| :--------------------------------------- | :--------------- | :------------------------------- | :----------------------------------------- |
+| **Storage Complexity**                   | $\Theta(V^2)$    | $O(V + E)$                       | $O(V + E)$ (Minimal Contiguous)            |
+| **Edge Existence Query `hasEdge(u, v)`** | $O(1)$           | $O(\text{deg}(u))$               | $O(\log(\text{deg}(u)))$ via Binary Search |
+| **Neighbor Iteration `getNeighbors(u)`** | $\Theta(V)$      | $O(\text{deg}(u))$               | $O(\text{deg}(u))$ (L1 Streaming)          |
+| **Java Object Allocation Overhead**      | $1$ 2D Array     | $V + E + 1$ Heap Objects         | Exactly**3 Primitive Arrays**              |
+| **Hardware Stream Prefetcher Friendly**  | Moderate         | ❌ Catastrophic (Pointer Chasing) | ✅ Maximum ($100\%$ Contiguous)             |
 
 ---
 
@@ -1327,7 +1328,7 @@ The CSR format encodes a directed graph with $V$ vertices and $E$ edges using th
 2. `colIdx[E]`: Stores the target destination vertex ID for each edge.
 3. `weights[E]`: Stores the corresponding scalar edge weights.
 
-```java
+```java`
 package com.dsa.core.graphs;
 
 import java.util.Arrays;
@@ -1440,7 +1441,7 @@ When capacity is exceeded: Evict tail of minFrequency list (Node A) in O(1)!
 ```
 
 #### ⚡ Complete Compilable Java Implementation (LFU Cache $O(1)$)
-```java
+```java`
 package com.dsa.scenarios;
 
 import java.util.HashMap;
@@ -1569,9 +1570,9 @@ User types: "ap"
         'e'            't'
 ================================================================================
 ```
-
+### ⚡ Complete Compilable Java Implementation
 #### ⚡ Complete Compilable Java Implementation
-```java
+```java`
 package com.dsa.scenarios;
 
 import java.util.ArrayList;
@@ -1667,9 +1668,9 @@ Deque of User "Alice":
 Count in window = 5 requests (Limit reached! Reject incoming 6th request).
 =============================================================================
 ```
-
+### ⚡ Complete Compilable Java Implementation (Sliding Window Log & Token Bucket)
 #### ⚡ Complete Compilable Java Implementation (Sliding Window Log & Token Bucket)
-```java
+```java`
 package com.dsa.scenarios;
 
 import java.util.ArrayDeque;
@@ -1764,9 +1765,9 @@ Incoming BUY Order: Limit Price $100.55 (Qty: 75):
   * Remaining 25 qty placed into Bids at $100.55.
 ========================================================================
 ```
-
+### ⚡ Complete Compilable Java Implementation (Order Book Engine)
 #### ⚡ Complete Compilable Java Implementation (Order Book Engine)
-```java
+```java`
 package com.dsa.scenarios;
 
 import java.util.ArrayDeque;
@@ -1878,9 +1879,9 @@ public class OrderBookMatchingEngine {
                            NE1  NE2
 ==========================================================================
 ```
-
+### ⚡ Complete Compilable Java Implementation (QuadTree Range Search)
 #### ⚡ Complete Compilable Java Implementation (QuadTree Range Search)
-```java
+```java`
 package com.dsa.scenarios;
 
 import java.util.ArrayList;
@@ -2002,9 +2003,9 @@ Execution Flow:
 - On Tasks B & C completion: inDegree[D] becomes 0 -> Enqueue Task D.
 =============================================================================
 ```
-
+### ⚡ Complete Compilable Java Implementation (DAG Task Scheduler)
 #### ⚡ Complete Compilable Java Implementation (DAG Task Scheduler)
-```java
+```java`
 package com.dsa.scenarios;
 
 import java.util.ArrayList;
@@ -2127,9 +2128,9 @@ public class DistributedTaskScheduler {
                                   "app.log" (File, Content: "Error...")
 ===========================================================================
 ```
-
+### ⚡ Complete Compilable Java Implementation (Linux VFS Clone)
 #### ⚡ Complete Compilable Java Implementation (Linux VFS Clone)
-```java
+```java`
 package com.dsa.scenarios;
 
 import java.util.ArrayDeque;
@@ -2251,9 +2252,9 @@ Level 3 [8KB]:   [ 8KB:Alloc ] [ 8KB:Free ]
 When adjacent buddy blocks of equal size become free, they MERGE back into a larger block!
 ==================================================================================
 ```
-
+### ⚡ Complete Compilable Java Implementation
 #### ⚡ Complete Compilable Java Implementation
-```java
+```java`
 package com.dsa.scenarios;
 
 import java.util.ArrayList;
@@ -2394,9 +2395,9 @@ Link Failure / Congestion on (A -> C) updates edge weight from 5ms -> 50ms.
 Dynamic Dijkstra recalculates optimal packet delivery path instantly!
 =============================================================================
 ```
-
+### ⚡ Complete Compilable Java Implementation
 #### ⚡ Complete Compilable Java Implementation
-```java
+```java`
 package com.dsa.scenarios;
 
 import java.util.ArrayList;
@@ -2479,9 +2480,9 @@ Fenwick Tree:        Maintains frequency distribution for instant rank query:
                      Rank = Total Players with Score > 4500 + 1.
 ================================================================================
 ```
-
+### ⚡ Complete Compilable Java Implementation
 #### ⚡ Complete Compilable Java Implementation
-```java
+```java`
 package com.dsa.scenarios;
 
 import java.util.HashMap;
@@ -2549,9 +2550,9 @@ Rope Tree:     Splits and concatenates nodes by updating pointers in O(log N) ti
             "Hello_" (6)        "World_" (6)     "Engine" (6)
 =====================================================================================
 ```
-
+### ⚡ Complete Compilable Java Implementation (Rope String Tree)
 #### ⚡ Complete Compilable Java Implementation (Rope String Tree)
-```java
+```java`
 package com.dsa.scenarios;
 
 public class RopeDataStructure {
@@ -2626,9 +2627,9 @@ P95 & P99 STREAM ESTIMATOR:
   Maintains compressed histogram buckets (T-Digest / Quantile Sketch).
 ================================================================================
 ```
-
+### ⚡ Complete Compilable Java Implementation (Dual-Heap Streaming Median & Percentiles)
 #### ⚡ Complete Compilable Java Implementation (Dual-Heap Streaming Median & Percentiles)
-```java
+```java`
 package com.dsa.scenarios;
 
 import java.util.Collections;
@@ -2736,7 +2737,7 @@ Pass 3: Scans [1, 2, 4] -> No swaps made -> Terminate early in O(N)!
 ```
 
 #### 🛠️ Production-Grade Java Implementation (Annotated)
-```java
+```java`
 package com.dsa.algorithms.sorting;
 
 public class BubbleSort {
@@ -2777,7 +2778,7 @@ Selection sort partitions the array into a monotonically sorted prefix $[0 \dots
 - **Write-Minimization Invariant**: While comparison count remains strictly $\Theta(N^2)$, Selection Sort executes at most **$N - 1$ total memory writes** ($\Theta(N)$ writes). In embedded systems featuring EEPROM, flash memory, or Non-Volatile RAM (NVRAM) where cell write endurance causes physical hardware degradation, minimizing memory writes is critical.
 
 #### 🛠️ Production-Grade Java Implementation (Annotated)
-```java
+```java`
 package com.dsa.algorithms.sorting;
 
 public class SelectionSort {
@@ -2816,11 +2817,11 @@ public class SelectionSort {
 
 #### 🔬 Incremental Prefix Expansion & Adaptive Inversion Sensitivity
 Insertion sort builds a sorted prefix incrementally. For each element $A[i]$ at the frontier, elements in the sorted prefix $[0 \dots i-1]$ that exceed $A[i]$ are shifted rightward by one slot, creating a single hole into which $A[i]$ is inserted.
-- **Inversion-Adaptive Complexity**: Let $I$ denote the number of inversions ($\sum_{j < k} \mathbb{I}[A[j] > A[k]]$). Insertion sort executes in strictly $O(N + I)$ time. For presorted or partially ordered inputs ($I \ll N$), it executes in near-optimal $O(N)$ linear time.
+- **Inversion-Adaptive Complexity**: Let $I$ denote the number of inversions ($\sum\_{j < k} \mathbb{I}[A[j] > A[k]]$). Insertion sort executes in strictly $O(N + I)$ time. For presorted or partially ordered inputs ($I \ll N$), it executes in near-optimal $O(N)$ linear time.
 - **Cache Locality & Branch Predictor Friendliness**: Shifts occur across adjacent memory addresses within the same 64-byte cache line. Because of its minimal loop overhead and small memory footprint, insertion sort serves as the foundational base-case sort inside production hybrid sorting engines (e.g., Timsort, Introsort, Dual-Pivot QuickSort) whenever partition windows shrink below 16–32 elements.
 
 #### 🛠️ Production-Grade Java Implementation (Annotated)
-```java
+```java`
 package com.dsa.algorithms.sorting;
 
 public class InsertionSort {
@@ -2877,7 +2878,7 @@ Merge Sort implements the canonical divide-and-conquer paradigm governed by the 
 ```
 
 #### 🛠️ Production-Grade Java Implementation (Annotated)
-```java
+```java`
 package com.dsa.algorithms.sorting;
 
 public class MergeSort {
@@ -2938,10 +2939,10 @@ public class MergeSort {
 QuickSort selects a pivot element and partitions the array such that all elements strictly less than the pivot precede it, and all greater elements succeed it.
 - **Hoare vs Lomuto Schemes**: Lomuto's partition scheme uses a single forward pointer ($O(N)$ writes); Hoare's scheme scans bidirectionally from both boundaries inward, yielding $\sim 3\times$ fewer swaps and superior resilience on sorted sequences.
 - **3-Way Dutch National Flag Partitioning (Dijkstra)**: Partitions the array into three distinct contiguous intervals: $[< \text{Pivot} \mid == \text{Pivot} \mid > \text{Pivot}]$. By shrinking the recursion space to exclude all identical keys simultaneously, 3-Way QuickSort eliminates the pathological $O(N^2)$ degradation on inputs with heavy duplicate keys (reducing runtime to $O(N)$ when distinct keys $K = O(1)$).
-- **Dual-Pivot QuickSort (Yaroslavskiy)**: Uses two pivots ($P_1, P_2$) to partition the array into three sub-segments. Adopted by Java's `Arrays.sort(primitive[])` due to significantly fewer cache misses on modern hierarchical CPU architectures.
+- **Dual-Pivot QuickSort (Yaroslavskiy)**: Uses two pivots ($P\_1, P\_2$) to partition the array into three sub-segments. Adopted by Java's `Arrays.sort(primitive[])` due to significantly fewer cache misses on modern hierarchical CPU architectures.
 
 #### 🛠️ Production-Grade Java Implementation (3-Way Randomized QuickSort)
-```java
+```java`
 package com.dsa.algorithms.sorting;
 
 public class QuickSort3Way {
@@ -2990,12 +2991,12 @@ public class QuickSort3Way {
 
 #### 🔬 In-Place Array-Embedded Complete Binary Tree Mechanics
 HeapSort partitions memory implicitly without pointer indirection, embedding a complete binary max-heap directly into the indices of the input array ($2i + 1, 2i + 2$).
-- **Phase 1 (Bottom-Up Floyd Heapify)**: Converts the arbitrary array into a max-heap in linear $O(N)$ time by sifting down nodes from $\lfloor N/2 \rfloor - 1$ down to $0$ (proved via $\sum_{h=0}^{\log N} \frac{h}{2^h} \le 2$).
+- **Phase 1 (Bottom-Up Floyd Heapify)**: Converts the arbitrary array into a max-heap in linear $O(N)$ time by sifting down nodes from $\lfloor N/2 \rfloor - 1$ down to $0$ (proved via $\sum\_{h=0}^{\log N} \frac{h}{2^h} \le 2$).
 - **Phase 2 (In-Place Extraction & Shrinking Heap Window)**: Swaps the maximum element at `arr[0]` to `arr[i]`, then restores the heap property in the reduced prefix $[0 \dots i-1]$ via $O(\log N)$ sift-down operations.
 - **Hardware Architecture Trade-Off**: Although HeapSort guarantees $O(N \log N)$ worst-case time with strictly $O(1)$ auxiliary space, it exhibits poor L1/L2 cache locality compared to QuickSort and MergeSort: parent-to-child hops ($i \to 2i+1$) double the memory stride on every tree level, triggering frequent L1 cache misses when heap sizes exceed CPU cache capacities.
 
 #### 🛠️ Production-Grade Java Implementation (Annotated)
-```java
+```java`
 package com.dsa.algorithms.sorting;
 
 public class HeapSort {
@@ -3053,7 +3054,7 @@ Standard insertion sort moves elements strictly by unit strides ($h = 1$), requi
 - **Inversion Reduction Across Cache Lines**: Initial large gap strides ($h = 3h + 1$: $121, 40, 13, 4, 1$) resolve distant inversions rapidly. By the time the algorithm reaches the final $h = 1$ pass, the total inversion count $I$ is reduced to $O(N)$, enabling the final insertion pass to execute in near-linear time.
 
 #### 🛠️ Production-Grade Java Implementation (Knuth Gap Sequence)
-```java
+```java`
 package com.dsa.algorithms.sorting;
 
 public class ShellSort {
@@ -3094,7 +3095,7 @@ public class ShellSort {
 * **Production Deployment**: Standard sorting engine in the C++ Standard Library (`std::sort`) and Microsoft .NET runtime.
 * **Algorithmic State Machine**:
   1. **Phase 1 (QuickSort Core)**: Executes median-of-3 randomized QuickSort to leverage cache-line locality and instruction pipeline branch prediction.
-  2. **Phase 2 (Depth-Bounded HeapSort Fallback)**: Monitors recursion stack depth. If depth exceeds $2 \lfloor \log_2 N \rfloor$ (indicating pathological quadratic clustering or adversarial anti-quicksort payloads), execution immediately transitions to **HeapSort**, enforcing a rigid $O(N \log N)$ upper bound.
+  2. **Phase 2 (Depth-Bounded HeapSort Fallback)**: Monitors recursion stack depth. If depth exceeds $2 \lfloor \log\_2 N \rfloor$ (indicating pathological quadratic clustering or adversarial anti-quicksort payloads), execution immediately transitions to **HeapSort**, enforcing a rigid $O(N \log N)$ upper bound.
   3. **Phase 3 (Small Subarray Insertion Sort)**: Whenever partition sub-ranges shrink below $16$ elements, the algorithm switches to **InsertionSort** to eliminate recursive frame overhead and capitalize on L1 cache hits.
 
 ---
@@ -3121,7 +3122,7 @@ Counting Sort breaks the information-theoretic $\Omega(N \log N)$ comparison sor
   2. **Prefix Sum Integration**: Transforms counts into monotonic cumulative prefix sums, where `count[val] - 1` determines the exact final write index for value `val`.
   3. **Backward Stable Scatter**: Iterates backward from $N-1$ down to $0$, scattering elements into output positions while decrementing counts to maintain strictly stable relative order.
 
-```java
+```java`
 package com.dsa.algorithms.sorting;
 
 public class CountingSort {
@@ -3167,7 +3168,7 @@ Radix Sort partitions integer keys into $d$ digits or bitwise radix chunks (e.g.
 - **LSD (Least Significant Digit)**: Iteratively sorts across digit significance from $0$ up to $d-1$ using a stable sorting sub-routine (Counting Sort). Because stability preserves ordering established in prior passes, the final pass across the most significant digit produces a fully ordered array in $O(d \cdot (N + R))$ time.
 - **Bitwise SIMD Acceleration**: When implemented with powers of 2 ($R = 2^b$), digit extraction reduces to single-cycle bitwise masking and shifting (`(arr[i] >>> shift) & mask`), eliminating expensive integer division instructions.
 
-```java
+```java`
 package com.dsa.algorithms.sorting;
 
 public class RadixSortLSD {
@@ -3217,10 +3218,10 @@ public class RadixSortLSD {
 
 #### 🔬 Uniform Continuous Distribution Partitioning & In-Place Bucket Convergence
 Bucket Sort partitions uniformly distributed keys across $[0, 1)$ into $N$ distinct interval buckets.
-- **Mathematical Uniformity Invariant**: When inputs are independently and identically distributed (i.i.d.) uniformly at random, the expected number of elements mapped to each bucket $\mathbb{E}[n_i] = O(1)$, with variance $\text{Var}(n_i) = O(1)$.
-- **Linear Expected Complexity**: Sorting individual buckets via insertion sort incurs expected time $\sum_{i=0}^{N-1} O(\mathbb{E}[n_i^2]) = O(N)$, enabling $O(N)$ average sorting performance.
+- **Mathematical Uniformity Invariant**: When inputs are independently and identically distributed (i.i.d.) uniformly at random, the expected number of elements mapped to each bucket $\mathbb{E}[n\_i] = O(1)$, with variance $\text{Var}(n\_i) = O(1)$.
+- **Linear Expected Complexity**: Sorting individual buckets via insertion sort incurs expected time $\sum\_{i=0}^{N-1} O(\mathbb{E}[n\_i^2]) = O(N)$, enabling $O(N)$ average sorting performance.
 
-```java
+```java`
 package com.dsa.algorithms.sorting;
 
 import java.util.ArrayList;
@@ -3263,24 +3264,24 @@ public class BucketSort {
 
 ### 📊 Master Comparison Matrix of All 16 Sorting Algorithms
 
-| Algorithm | Best Time | Average Time | Worst Time | Space | Stable? | In-Place? | Primary Real-World Use Case |
-|---|---|---|---|---|---|---|---|
-| **Bubble Sort** | $O(N)$ | $O(N^2)$ | $O(N^2)$ | $O(1)$ | ✅ Yes | ✅ Yes | Educational / small almost-sorted arrays |
-| **Selection Sort** | $O(N^2)$ | $O(N^2)$ | $O(N^2)$ | $O(1)$ | ❌ No | ✅ Yes | Minimizing total write count ($O(N)$ swaps) |
-| **Insertion Sort** | $O(N)$ | $O(N^2)$ | $O(N^2)$ | $O(1)$ | ✅ Yes | ✅ Yes | Small arrays ($N < 16$) & nearly-sorted data |
-| **Merge Sort** | $O(N \log N)$ | $O(N \log N)$ | $O(N \log N)$ | $O(N)$ | ✅ Yes | ❌ No | Linked lists, External disk sorting, Stable guarantees |
-| **QuickSort (3-Way)** | $O(N \log N)$ | $O(N \log N)$ | $O(N^2)$ | $O(\log N)$ | ❌ No | ✅ Yes | General purpose in-memory primitive sorting |
-| **Dual-Pivot QuickSort**| $O(N \log N)$| $O(N \log N)$ | $O(N \log N)$| $O(\log N)$ | ❌ No | ✅ Yes | Java `Arrays.sort(int[])` standard |
-| **HeapSort** | $O(N \log N)$ | $O(N \log N)$ | $O(N \log N)$ | $O(1)$ | ❌ No | ✅ Yes | Embedded systems with strict $O(1)$ memory budgets |
-| **ShellSort** | $O(N \log N)$ | $O(N^{4/3})$ | $O(N^2)$ | $O(1)$ | ❌ No | ✅ Yes | Medium arrays in microcontrollers |
-| **TimSort** | $O(N)$ | $O(N \log N)$ | $O(N \log N)$ | $O(N)$ | ✅ Yes | ❌ No | Java `Arrays.sort(Object[])`, Python `list.sort()` |
-| **IntroSort** | $O(N \log N)$ | $O(N \log N)$ | $O(N \log N)$ | $O(\log N)$ | ❌ No | ✅ Yes | C++ standard library `std::sort` |
-| **Cycle Sort** | $O(N^2)$ | $O(N^2)$ | $O(N^2)$ | $O(1)$ | ❌ No | ✅ Yes | Flash memory / EEPROM wear reduction |
-| **Cocktail Shaker** | $O(N)$ | $O(N^2)$ | $O(N^2)$ | $O(1)$ | ✅ Yes | ✅ Yes | Bidirectional scanning, nearly-sorted streams |
-| **Comb Sort** | $O(N \log N)$ | $O(N^2 / 2^p)$| $O(N^2)$ | $O(1)$ | ❌ No | ✅ Yes | Faster alternative to Bubble sort |
-| **Counting Sort** | $O(N + K)$ | $O(N + K)$ | $O(N + K)$ | $O(K)$ | ✅ Yes | ❌ No | Small integer keys ($K \le 10^6$) |
-| **Radix Sort** | $O(d(N + K))$| $O(d(N + K))$ | $O(d(N + K))$| $O(N + K)$ | ✅ Yes | ❌ No | Fixed-width integers, IP addresses, strings |
-| **Bucket Sort** | $O(N + K)$ | $O(N + K)$ | $O(N^2)$ | $O(N + K)$ | ✅ Yes | ❌ No | Uniformly distributed floating point numbers in $[0, 1)$ |
+| Algorithm                | Best Time     | Average Time   | Worst Time    | Space       | Stable? | In-Place? | Primary Real-World Use Case                              |
+| ------------------------ | ------------- | -------------- | ------------- | ----------- | ------- | --------- | -------------------------------------------------------- |
+| **Bubble Sort**          | $O(N)$        | $O(N^2)$       | $O(N^2)$      | $O(1)$      | ✅ Yes   | ✅ Yes     | Educational / small almost-sorted arrays                 |
+| **Selection Sort**       | $O(N^2)$      | $O(N^2)$       | $O(N^2)$      | $O(1)$      | ❌ No    | ✅ Yes     | Minimizing total write count ($O(N)$ swaps)              |
+| **Insertion Sort**       | $O(N)$        | $O(N^2)$       | $O(N^2)$      | $O(1)$      | ✅ Yes   | ✅ Yes     | Small arrays ($N < 16$) & nearly-sorted data             |
+| **Merge Sort**           | $O(N \log N)$ | $O(N \log N)$  | $O(N \log N)$ | $O(N)$      | ✅ Yes   | ❌ No      | Linked lists, External disk sorting, Stable guarantees   |
+| **QuickSort (3-Way)**    | $O(N \log N)$ | $O(N \log N)$  | $O(N^2)$      | $O(\log N)$ | ❌ No    | ✅ Yes     | General purpose in-memory primitive sorting              |
+| **Dual-Pivot QuickSort** | $O(N \log N)$ | $O(N \log N)$  | $O(N \log N)$ | $O(\log N)$ | ❌ No    | ✅ Yes     | Java `Arrays.sort(int[])` standard                       |
+| **HeapSort**             | $O(N \log N)$ | $O(N \log N)$  | $O(N \log N)$ | $O(1)$      | ❌ No    | ✅ Yes     | Embedded systems with strict $O(1)$ memory budgets       |
+| **ShellSort**            | $O(N \log N)$ | $O(N^{4/3})$   | $O(N^2)$      | $O(1)$      | ❌ No    | ✅ Yes     | Medium arrays in microcontrollers                        |
+| **TimSort**              | $O(N)$        | $O(N \log N)$  | $O(N \log N)$ | $O(N)$      | ✅ Yes   | ❌ No      | Java `Arrays.sort(Object[])`, Python `list.sort()`       |
+| **IntroSort**            | $O(N \log N)$ | $O(N \log N)$  | $O(N \log N)$ | $O(\log N)$ | ❌ No    | ✅ Yes     | C++ standard library `std::sort`                         |
+| **Cycle Sort**           | $O(N^2)$      | $O(N^2)$       | $O(N^2)$      | $O(1)$      | ❌ No    | ✅ Yes     | Flash memory / EEPROM wear reduction                     |
+| **Cocktail Shaker**      | $O(N)$        | $O(N^2)$       | $O(N^2)$      | $O(1)$      | ✅ Yes   | ✅ Yes     | Bidirectional scanning, nearly-sorted streams            |
+| **Comb Sort**            | $O(N \log N)$ | $O(N^2 / 2^p)$ | $O(N^2)$      | $O(1)$      | ❌ No    | ✅ Yes     | Faster alternative to Bubble sort                        |
+| **Counting Sort**        | $O(N + K)$    | $O(N + K)$     | $O(N + K)$    | $O(K)$      | ✅ Yes   | ❌ No      | Small integer keys ($K \le 10^6$)                        |
+| **Radix Sort**           | $O(d(N + K))$ | $O(d(N + K))$  | $O(d(N + K))$ | $O(N + K)$  | ✅ Yes   | ❌ No      | Fixed-width integers, IP addresses, strings              |
+| **Bucket Sort**          | $O(N + K)$    | $O(N + K)$     | $O(N^2)$      | $O(N + K)$  | ✅ Yes   | ❌ No      | Uniformly distributed floating point numbers in $[0, 1)$ |
 
 ---
 
@@ -3306,7 +3307,7 @@ public class BucketSort {
 ### 3.2.1 🎯 1. Linear Search with Sentinel Optimization
 * **Sentinel Technique**: Replaces the last element with `target` to eliminate the loop boundary check `i < n` on every single iteration, reducing CPU branch predictor pressure.
 
-```java
+```java`
 package com.dsa.algorithms.searching;
 
 public class SentinelLinearSearch {
@@ -3337,7 +3338,7 @@ public class SentinelLinearSearch {
 * **Lower Bound (First Occurrence / Ceil Index)**: Finds smallest index `i` such that `arr[i] >= target`.
 * **Upper Bound (Last Occurrence / Floor Index)**: Finds largest index `i` such that `arr[i] <= target`.
 
-```java
+```java`
 package com.dsa.algorithms.searching;
 
 public class BinarySearchSuite {
@@ -3377,7 +3378,7 @@ public class BinarySearchSuite {
 ### 3.2.3 🦘 3. Jump Search ($O(\sqrt{N})$ Block Search)
 * **Intuition**: Jumps ahead by fixed steps $m = \lfloor \sqrt{N} \rfloor$ until `arr[m] >= target`, then performs a backward linear search within that block.
 
-```java
+```java`
 package com.dsa.algorithms.searching;
 
 public class JumpSearch {
@@ -3408,7 +3409,7 @@ public class JumpSearch {
 * **Intuition**: Probes positions via linear interpolation across the cumulative distribution function (CDF) slope, predicting the target index under uniform key distributions.
 $$\text{Probe Position} = \text{low} + \left\lfloor \frac{\text{target} - \text{arr}[\text{low}]}{\text{arr}[\text{high}] - \text{arr}[\text{low}]} \times (\text{high} - \text{low}) \right\rfloor$$
 
-```java
+```java`
 package com.dsa.algorithms.searching;
 
 public class InterpolationSearch {
@@ -3441,7 +3442,7 @@ public class InterpolationSearch {
 ### 3.2.5 🚀 5. Exponential Search ($O(\log N)$ for Unbounded / Streaming Arrays)
 * **Intuition**: Finds range $[2^{k-1}, 2^k]$ containing target by doubling $i = 1, 2, 4, 8, 16\dots$, then executes binary search within that bounded window. Ideal for searching infinite streams or unknown-length arrays.
 
-```java
+```java`
 package com.dsa.algorithms.searching;
 
 import java.util.Arrays;
@@ -3469,14 +3470,14 @@ public class ExponentialSearch {
 ---
 
 ### 3.2.6 📐 6. Ternary Search (Extrema in Unimodal Functions)
-* **Intuition**: Divides search space into **three equal parts** using two midpoints $m_1 = \text{low} + (\text{high}-\text{low})/3$ and $m_2 = \text{high} - (\text{high}-\text{low})/3$ to locate maximum/minimum peaks in $O(\log_3 N)$ time.
+* **Intuition**: Divides search space into **three equal parts** using two midpoints $m\_1 = \text{low} + (\text{high}-\text{low})/3$ and $m\_2 = \text{high} - (\text{high}-\text{low})/3$ to locate maximum/minimum peaks in $O(\log\_3 N)$ time.
 
 ---
 
 ### 3.2.7 ⚙️ 7. Binary Search on Answer Space (Monotonic Predicate Paradigm)
 * **Intuition**: When checking whether a value $X$ is feasible takes $O(N)$ time and the feasibility function $P(X)$ is monotonic (`FFFF...TTTT`), we can binary search the answer range $[1, \text{MaxPossible}]$ in $O(N \log(\text{Range}))$.
 
-```java
+```java`
 package com.dsa.algorithms.searching;
 
 public class CapacityToShipPackages {
@@ -3554,10 +3555,10 @@ Approach 4: Heuristics & Meta-heuristics (2-Opt, Christofides 1.5-approx) -> Pol
 Let $\text{mask}$ be a bitmask representing the subset of visited cities ($1 \le \text{mask} < 2^N$).
 Let $u$ be the last visited city in this subset.
 
-$$\text{DP}(\text{mask}, u) = \min_{v \in \text{mask}, v \neq u} \left[ \text{DP}(\text{mask} \setminus \{u\}, v) + \text{dist}[v][u] \right]$$
+$$\text{DP}(\text{mask}, u) = \min\_{v \in \text{mask}, v \neq u} \left[ \text{DP}(\text{mask} \setminus \{u\}, v) + \text{dist}[v][u] \right]$$
 
 * **Base Case**: $\text{DP}(1 \ll 0, 0) = 0$ (Starting at city 0 with mask `000...001`).
-* **Final Answer**: $\min_{u=1}^{N-1} \left[ \text{DP}((1 \ll N) - 1, u) + \text{dist}[u][0] \right]$.
+* **Final Answer**: $\min\_{u=1}^{N-1} \left[ \text{DP}((1 \ll N) - 1, u) + \text{dist}[u][0] \right]$.
 
 ```
 Bitmask State Representation for 4 Cities (Cities 0, 1, 2, 3):
@@ -3566,7 +3567,7 @@ mask = 1111 (Binary = 15) -> Visited ALL 4 Cities: { 0, 1, 2, 3 }
 ```
 
 #### ⚡ Complete Compilable Java Implementation (Held-Karp DP + Path Reconstruction)
-```java
+```java`
 package com.dsa.algorithms.tsp;
 
 import java.util.ArrayList;
@@ -3671,7 +3672,7 @@ Before 2-Opt (Crossing Edges):      After 2-Opt (Untangled Edges):
 =====================================================================
 ```
 
-```java
+```java`
 package com.dsa.algorithms.tsp;
 
 public class TwoOptTSP {
@@ -3740,10 +3741,10 @@ In unweighted graphs where all edge weights $w(e) = 1$, Breadth-First Search enf
 
 #### 🔬 Deque Double-Ended Monotonic Invariant
 In graphs where edge weights are restricted to $\{0, 1\}$, a standard Dijkstra priority queue introduces unnecessary $O(\log V)$ overhead per edge.
-- **Double-Ended Monotonic Invariant**: Utilizing an `ArrayDeque`, edges with weight $0$ are prepended to the **head** via `offerFirst()`, while edges with weight $1$ are appended to the **tail** via `offerLast()`.
+- **Double-Ended Monotonic Invariant**: Utilizing an `ArrayDeque`, edges with weight $0$ are prepended to the **head**via `offerFirst()`, while edges with weight $1$ are appended to the**tail** via `offerLast()`.
 - **Optimal Sorting Elimination**: The queue maintains monotonically non-decreasing distance ordering without comparison sorting, computing single-source shortest paths in optimal $O(V + E)$ linear time.
 
-```java
+```java`
 package com.dsa.algorithms.graphs;
 
 import java.util.ArrayDeque;
@@ -3806,7 +3807,7 @@ Bellman-Ford iteratively relaxes all edges in the graph:
 - **Path Length Invariant**: A simple shortest path in a graph with $V$ vertices contains at most $V - 1$ edges. By relaxing all $E$ directed edges $V - 1$ times, the algorithm guarantees discovery of the shortest path for all reachable nodes.
 - **Negative Cycle Detection Invariant**: If an additional ($V$-th) relaxation pass successfully decreases any vertex distance ($\text{dist}[u] + w(u, v) < \text{dist}[v]$), the graph contains at least one reachable negative-weight cycle, indicating unbounded $-\infty$ distances.
 
-```java
+```java`
 package com.dsa.algorithms.graphs;
 
 import java.util.Arrays;
@@ -3859,7 +3860,7 @@ $$DP^{(k)}[i][j] = \min\left( DP^{(k-1)}[i][j], \ DP^{(k-1)}[i][k] + DP^{(k-1)}[
 - **Outer Loop Requirement**: The $k$-loop **must be the outermost loop**. Swapping the loop order calculates paths using at most one intermediate vertex rather than all candidate subsets, violating the optimal substructure property.
 - **Negative Cycle Detection**: A negative diagonal value ($DP[i][i] < 0$) mathematically proves the presence of a negative-weight cycle reachable from vertex $i$.
 
-```java
+```java`
 package com.dsa.algorithms.graphs;
 
 import java.util.Arrays;
@@ -3936,9 +3937,9 @@ A* enhances Dijkstra by directing graph frontier expansion toward the goal state
 #### 🔬 Bidirectional Frontier Intersect & Exponential Volume Reduction
 Bidirectional search initiates two concurrent wavefronts: forward from source $s$ and backward from destination $t$.
 - **Search Volume Contraction**: For branching factor $b$ and distance $d$, standard forward search examines volume $O(b^d)$. Two simultaneous searches meeting at $d/2$ examine volume $O(2 \cdot b^{d/2})$, reducing search operations by orders of magnitude ($b^d \gg 2b^{d/2}$).
-- **Termination Invariant**: Traversal safely halts when $\min_{u \in \text{Frontier}_F} \text{dist}_F[u] + \min_{v \in \text{Frontier}_B} \text{dist}_B[v] \ge \mu$, where $\mu$ is the shortest known complete path length discovered via meeting vertices.
+- **Termination Invariant**: Traversal safely halts when $\min\_{u \in \text{Frontier}\_F} \text{dist}\_F[u] + \min\_{v \in \text{Frontier}\_B} \text{dist}\_B[v] \ge \mu$, where $\mu$ is the shortest known complete path length discovered via meeting vertices.
 
-```java
+```java`
 package com.dsa.algorithms.graphs;
 
 import java.util.Arrays;
@@ -4030,14 +4031,14 @@ public class BidirectionalDijkstra {
 
 ### 3.5.1 🌲 Minimum Spanning Tree: Kruskal’s vs Prim’s Algorithms
 
-| Feature | Kruskal's Algorithm | Prim's Algorithm |
-|---|---|---|
-| **Underlying Approach** | Greedy edge-centric selection + Disjoint Set Union (DSU) | Greedy vertex-centric expansion + Min-Heap PriorityQueue |
-| **Time Complexity** | $O(E \log E) = O(E \log V)$ (Dominated by sorting edges) | $O((V + E) \log V)$ (Binary Heap) / $O(E + V \log V)$ (Fibonacci Heap) |
-| **Best Suited For** | **Sparse Graphs** ($E \ll V^2$) | **Dense Graphs** ($E \approx V^2$) |
-| **Graph Disconnection** | Naturally constructs a Minimum Spanning Forest | Requires outer loop to handle disconnected components |
+| Feature                 | Kruskal's Algorithm                                      | Prim's Algorithm                                                       |
+| ----------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------- |
+| **Underlying Approach** | Greedy edge-centric selection + Disjoint Set Union (DSU) | Greedy vertex-centric expansion + Min-Heap PriorityQueue               |
+| **Time Complexity**     | $O(E \log E) = O(E \log V)$ (Dominated by sorting edges) | $O((V + E) \log V)$ (Binary Heap) / $O(E + V \log V)$ (Fibonacci Heap) |
+| **Best Suited For**|**Sparse Graphs**($E \ll V^2$)                           | **Dense Graphs** ($E \approx V^2$)                                     |
+| **Graph Disconnection** | Naturally constructs a Minimum Spanning Forest           | Requires outer loop to handle disconnected components                  |
 
-```java
+```java`
 package com.dsa.algorithms.graphs;
 
 import java.util.ArrayList;
@@ -4100,7 +4101,7 @@ public class KruskalMST {
 Real-world production failures under massive scale expose subtle algorithmic and hardware-mechanical defects that unit tests and staging benchmarks rarely uncover. The following post-mortems document actual SEV-1 engineering incidents, architectural root causes, and production remediations modeled after gold-standard enterprise incident engineering.
 
 ---
-
+## Incident 1: The L1 Cache Line False Sharing & Pointer Chasing Latency Cascade
 ### Incident 1: The L1 Cache Line False Sharing & Pointer Chasing Latency Cascade
 
 ```
@@ -4267,15 +4268,15 @@ Real-world production failures under massive scale expose subtle algorithmic and
 # 💼 Module 5: Tier-1 Tech Company Coding Interview Questions & Solutions
 
 ---
+## Interview Question 1: LRU Cache Implementation (LeetCode #146) - [Medium / Tier-1 Standard]
+### Interview Question 1: LRU Cache Implementation (LeetCode #146) - [Medium / Tier-1 Standard]
 
-#### Interview Question 1: LRU Cache Implementation (LeetCode #146) - [Medium / Tier-1 Standard]
-
-##### 1. 📋 Problem Statement & Constraints
+#### 1. 📋 Problem Statement & Constraints
 * **Problem**: Design a data structure that follows the constraints of a Least Recently Used (LRU) cache. Implement `get(key)` and `put(key, value)` in $O(1)$ time complexity.
 * **Constraints**: $1 \le \text{capacity} \le 3000$, up to $2 \times 10^5$ operations.
 
 ##### 2. ⚡ Optimal Solution ($O(1)$ HashMap + Doubly Linked List)
-```java
+```java`
 package com.dsa.interview;
 
 import java.util.HashMap;
@@ -4354,7 +4355,7 @@ public class LRUCache {
 * **Constraints**: Up to $5 \times 10^4$ operations.
 
 ##### 2. ⚡ Optimal Dual Heaps Solution
-```java
+```java`
 package com.dsa.interview;
 
 import java.util.Collections;
@@ -4398,7 +4399,7 @@ public class MedianFinder {
 * **Constraints**: $1 \le n \le 2 \times 10^4$.
 
 ##### 2. ⚡ Optimal Two Pointers Solution ($O(N)$ Time, $O(1)$ Space)
-```java
+```java`
 package com.dsa.interview;
 
 public class TrappingRainWater {
@@ -4442,7 +4443,7 @@ public class TrappingRainWater {
 * **Constraints**: $m, n \le 12$, $1 \le \text{words.length} \le 3 \times 10^4$.
 
 ##### 2. ⚡ Optimal Prefix Trie + Backtracking Solution
-```java
+```java`
 package com.dsa.interview;
 
 import java.util.ArrayList;
@@ -4512,7 +4513,7 @@ public class WordSearchII {
 * **Constraints**: $k \le 10^4$, total nodes $\le 10^4$.
 
 ##### 2. ⚡ Optimal Min-Heap Solution
-```java
+```java`
 package com.dsa.interview;
 
 import java.util.PriorityQueue;
@@ -4561,7 +4562,7 @@ public class MergeKSortedLists {
 * **Constraints**: $1 \le \text{nodes} \le 10^4$.
 
 ##### 2. ⚡ Optimal Pre-Order DFS Solution
-```java
+```java`
 package com.dsa.interview;
 
 import java.util.ArrayDeque;
@@ -4617,7 +4618,7 @@ public class Codec {
 * **Problem**: There is a new alien language that uses the English alphabet. Given a list of strings `words` sorted lexicographically according to alien language rules, return the unique characters in sorted order. If invalid, return `""`.
 
 ##### 2. ⚡ Optimal Kahn's Topological Sort Solution
-```java
+```java`
 package com.dsa.interview;
 
 import java.util.ArrayDeque;
@@ -4687,7 +4688,7 @@ public class AlienDictionary {
 * **Constraints**: $1 \le m, n \le 200$.
 
 ##### 2. ⚡ Optimal DFS + Memoization Solution
-```java
+```java`
 package com.dsa.interview;
 
 public class LongestIncreasingPath {
@@ -4734,7 +4735,7 @@ public class LongestIncreasingPath {
 * **Constraints**: $1 \le \text{courses.length} \le 10^4$.
 
 ##### 2. ⚡ Optimal Greedy + Max-Heap Solution
-```java
+```java`
 package com.dsa.interview;
 
 import java.util.Arrays;
@@ -4777,7 +4778,7 @@ public class CourseScheduleIII {
 * **Constraints**: $1 \le \text{s.length}, \text{t.length} \le 10^5$.
 
 ##### 2. ⚡ Optimal Sliding Window Solution
-```java
+```java`
 package com.dsa.interview;
 
 public class MinimumWindowSubstring {
@@ -4822,24 +4823,23 @@ public class MinimumWindowSubstring {
 
 ## 🏆 Comprehensive Master Big-O CheatSheet Table
 
-| Data Structure / Algorithm | Access / Search | Insertion | Deletion | Space Complexity |
-|---|---|---|---|---|
-| **Array** | $O(1)$ | $O(N)$ | $O(N)$ | $O(N)$ |
-| **Dynamic Array (ArrayList)** | $O(1)$ | $O(1)$ Amortized | $O(N)$ | $O(N)$ |
-| **Singly / Doubly Linked List** | $O(N)$ | $O(1)$ at head/tail | $O(1)$ with ref | $O(N)$ |
-| **Skip List** | $O(\log N)$ | $O(\log N)$ | $O(\log N)$ | $O(N)$ |
-| **Hash Table (HashMap)** | $O(1)$ Avg / $O(N)$ or $O(\log N)$ | $O(1)$ Avg | $O(1)$ Avg | $O(N)$ |
-| **Binary Search Tree (BST)** | $O(H) \to O(\log N)$ | $O(H)$ | $O(H)$ | $O(N)$ |
-| **AVL Tree (Self-Balancing)** | $O(\log N)$ | $O(\log N)$ | $O(\log N)$ | $O(N)$ |
-| **Red-Black Tree (TreeMap)** | $O(\log N)$ | $O(\log N)$ | $O(\log N)$ | $O(N)$ |
-| **Segment Tree** | $O(\log N)$ range query | $O(\log N)$ range update | $O(\log N)$ | $O(N)$ |
-| **Fenwick Tree (BIT)** | $O(\log N)$ prefix sum | $O(\log N)$ point update | N/A | $O(N)$ |
-| **Binary Heap (PriorityQueue)** | $O(1)$ peek | $O(\log N)$ offer | $O(\log N)$ poll | $O(N)$ |
-| **Disjoint Set Union (DSU)** | $O(\alpha(N)) \approx O(1)$ | $O(\alpha(N))$ union | N/A | $O(N)$ |
-| **Trie (Prefix Tree)** | $O(L)$ query length | $O(L)$ insertion | $O(L)$ | $O(N \cdot \Sigma)$ |
+| Data Structure / Algorithm      | Access / Search                    | Insertion                | Deletion         | Space Complexity    |
+| ------------------------------- | ---------------------------------- | ------------------------ | ---------------- | ------------------- |
+| **Array**                       | $O(1)$                             | $O(N)$                   | $O(N)$           | $O(N)$              |
+| **Dynamic Array (ArrayList)**   | $O(1)$                             | $O(1)$ Amortized         | $O(N)$           | $O(N)$              |
+| **Singly / Doubly Linked List** | $O(N)$                             | $O(1)$ at head/tail      | $O(1)$ with ref  | $O(N)$              |
+| **Skip List**                   | $O(\log N)$                        | $O(\log N)$              | $O(\log N)$      | $O(N)$              |
+| **Hash Table (HashMap)**        | $O(1)$ Avg / $O(N)$ or $O(\log N)$ | $O(1)$ Avg               | $O(1)$ Avg       | $O(N)$              |
+| **Binary Search Tree (BST)**    | $O(H) \to O(\log N)$               | $O(H)$                   | $O(H)$           | $O(N)$              |
+| **AVL Tree (Self-Balancing)**   | $O(\log N)$                        | $O(\log N)$              | $O(\log N)$      | $O(N)$              |
+| **Red-Black Tree (TreeMap)**    | $O(\log N)$                        | $O(\log N)$              | $O(\log N)$      | $O(N)$              |
+| **Segment Tree**                | $O(\log N)$ range query            | $O(\log N)$ range update | $O(\log N)$      | $O(N)$              |
+| **Fenwick Tree (BIT)**          | $O(\log N)$ prefix sum             | $O(\log N)$ point update | N/A              | $O(N)$              |
+| **Binary Heap (PriorityQueue)** | $O(1)$ peek                        | $O(\log N)$ offer        | $O(\log N)$ poll | $O(N)$              |
+| **Disjoint Set Union (DSU)**    | $O(\alpha(N)) \approx O(1)$        | $O(\alpha(N))$ union     | N/A              | $O(N)$              |
+| **Trie (Prefix Tree)**          | $O(L)$ query length                | $O(L)$ insertion         | $O(L)$           | $O(N \cdot \Sigma)$ |
 
 ---
 
-*Master Data Structures, Algorithms & Scenario-Based Interview Guide is complete with comprehensive compilable Java implementations, hardware cache mechanics, 12 production system scenario designs, and top-tier interview coding questions with visual execution traces.*
-
+* Master Data Structures, Algorithms & Scenario-Based Interview Guide is complete with comprehensive compilable Java implementations, hardware cache mechanics, 12 production system scenario designs, and top-tier interview coding questions with visual execution traces.*
 

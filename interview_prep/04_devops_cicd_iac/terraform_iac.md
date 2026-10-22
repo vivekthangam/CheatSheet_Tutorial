@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: Terraform State Architecture (`terraform.tfstate`) & Distributed Locking
+## Scenario 1: Terraform State Architecture (`terraform.tfstate`) & Distributed Locking
 **Interviewer Evaluation:** Assesses mechanical understanding of Terraform state mapping, real-world resource binding, metadata caching, and distributed locking mechanisms.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Terraform is not a direct API wrapper; it is a **state-driven declarator**:
 1. **The State File (`terraform.tfstate`)**:
    - Maps declared HCL configuration blocks to real-world cloud resource IDs (`aws_instance.web` $\to$ `i-09f82a123`).
@@ -53,7 +53,7 @@ Distributed State Locking Architecture:
 Engineer A completes ---> Writes state to S3 Bucket ---> Releases DynamoDB Lock
 ```
 
-```hcl
+```hcl`
 # Enterprise S3 Remote Backend Configuration:
 terraform {
   required_version = ">= 1.7.0"
@@ -74,8 +74,8 @@ terraform {
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What should you do if an engineer's CI build crashes midway and leaves a persistent DynamoDB state lock, blocking all future deployments?"
-*Answer:* First verify that no pipeline or process is actively modifying the infrastructure. Then execute `terraform force-unlock <LOCK-ID>`. Never manually delete records directly from the DynamoDB table, as doing so can leave corrupted lock metadata.
+* Trap:* "What should you do if an engineer's CI build crashes midway and leaves a persistent DynamoDB state lock, blocking all future deployments?"
+* Answer:* First verify that no pipeline or process is actively modifying the infrastructure. Then execute `terraform force-unlock <LOCK-ID>`. Never manually delete records directly from the DynamoDB table, as doing so can leave corrupted lock metadata.
 
 ---
 
@@ -108,10 +108,10 @@ Terraform Dependency DAG:
 
 ---
 
-### Scenario 3: Zero-Downtime Updates: `create_before_destroy` vs Default Behavior
+## Scenario 3: Zero-Downtime Updates: `create_before_destroy` vs Default Behavior
 **Interviewer Evaluation:** Assesses preventing service outages when mutating immutable cloud attributes that force resource re-creation.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 In cloud infrastructure, modifying immutable properties (e.g., changing an EC2 instance AMI or security group name) forces resource recreation:
 - **Default Behavior (Destroy-then-Create)**:
   1. Terminate old live instance $A$. (Traffic drops $\to$ **DOWNTIME!**)
@@ -122,7 +122,7 @@ In cloud infrastructure, modifying immutable properties (e.g., changing an EC2 i
   2. Wait for $B$ to become healthy and attach to Load Balancer.
   3. Terminate old instance $A$. **Zero downtime achieved!**
 
-```hcl
+```hcl`
 resource "aws_instance" "app_server" {
   ami           = var.latest_ami_id
   instance_type = "c5.xlarge"
@@ -162,14 +162,14 @@ When someone manually modifies a security group in the AWS Console:
 
 ---
 
-### Scenario 5: Terragrunt DRY Architecture for Multi-Environment Fleets
+## Scenario 5: Terragrunt DRY Architecture for Multi-Environment Fleets
 **Interviewer Evaluation:** Evaluates managing dev/stage/prod environments without duplicating backend and provider code across directories.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Standard Terraform forces duplicating `backend.tf` and provider configs across every environment folder. **Terragrunt** eliminates repetition (DRY):
 1. **Root `terragrunt.hcl`**:
    Declares remote state backend and AWS provider configurations once at the root:
-   ```hcl
+   ```hcl`
    remote_state {
      backend = "s3"
      config = {
@@ -180,9 +180,9 @@ Standard Terraform forces duplicating `backend.tf` and provider configs across e
      }
    }
    ```
-2. **Leaf Environments (`env/prod/vpc/terragrunt.hcl`)**:
+1. **Leaf Environments (`env/prod/vpc/terragrunt.hcl`)**:
    Inherits the root configuration and passes input parameters only:
-   ```hcl
+   ```hcl`
    include {
      path = find_in_parent_folders()
    }
@@ -200,10 +200,10 @@ Standard Terraform forces duplicating `backend.tf` and provider configs across e
 
 ---
 
-### Scenario 6: War Room: The Accidental Production RDS Database Drop
+## Scenario 6: War Room: The Accidental Production RDS Database Drop
 **Interviewer Evaluation:** Evaluates emergency disaster recovery and preventative engineering guards for stateful resources.
 
-#### Incident Scenario
+### Incident Scenario
 A junior engineer updated a database module. The database name parameter had an unnoticed character typo. Running `terraform apply` resulted in Terraform destroying the production PostgreSQL RDS instance containing 4TB of transactional data.
 
 #### Root Cause Analysis
@@ -213,7 +213,7 @@ A junior engineer updated a database module. The database name parameter had an 
 
 #### Remediation & Prevention
 - **Preventative Guards**:
-  ```hcl
+  ```hcl`
   resource "aws_db_instance" "production" {
     identifier = "corp-prod-db"
     deletion_protection = true # AWS API-level protection
@@ -233,7 +233,7 @@ A junior engineer updated a database module. The database name parameter had an 
 
 ---
 
-### Anti-Pattern 1: Committing State Files to Git Repositories
+## Anti-Pattern 1: Committing State Files to Git Repositories
 - ❌ **The Anti-Pattern**: Leaving state stored locally and checking `terraform.tfstate` into Git.
 - 💥 **Production Impact**: State files store database passwords, private keys, and cloud tokens in **unencrypted plaintext**. Furthermore, Git cannot provide distributed locking, leading to state file merge conflicts and corruption.
 - ✅ **The Fix**: Always configure encrypted remote backends (S3, GCS, Terraform Cloud) with distributed locking.
@@ -245,15 +245,15 @@ A junior engineer updated a database module. The database name parameter had an 
 
 ---
 
-### Critical Terraform CLI Commands & Sizing
+## Critical Terraform CLI Commands & Sizing
 
-| Command | Function | Production Best Practice |
-| :--- | :--- | :--- |
-| `terraform plan -out=tfplan` | Computes state diff and locks plan | Always save plan output in CI/CD pipelines |
-| `terraform apply tfplan` | Applies exact saved plan | Guarantees changes match reviewed plan |
-| `terraform state rm <resource>` | Stops managing resource without destroying it | Used during module refactorings |
-| `terraform import <res> <id>` | Adopts existing cloud resource into state | Migrating click-ops to IaC |
-| `terraform force-unlock <id>` | Breaks stuck distributed lock | Verify no active process is running first |
+| Command                         | Function                                      | Production Best Practice                   |
+| :------------------------------ | :-------------------------------------------- | :----------------------------------------- |
+| `terraform plan -out=tfplan`    | Computes state diff and locks plan            | Always save plan output in CI/CD pipelines |
+| `terraform apply tfplan`        | Applies exact saved plan                      | Guarantees changes match reviewed plan     |
+| `terraform state rm <resource>` | Stops managing resource without destroying it | Used during module refactorings            |
+| `terraform import <res> <id>`   | Adopts existing cloud resource into state     | Migrating click-ops to IaC                 |
+| `terraform force-unlock <id>`   | Breaks stuck distributed lock                 | Verify no active process is running first  |
 
 ---
 

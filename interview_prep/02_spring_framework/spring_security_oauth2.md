@@ -1,22 +1,24 @@
-[🏠 Back to Home](../../README.md) | [🍃 Spring Ecosystem](spring_core_ioc_boot.md) | [☕ Core Java Internals](../01_java_core/java_interview_master_guide.md) | [🛠️ Attached Project Cheatsheet](#-real-world-production-project--code-cheatsheet-zero-trust-fintech-auth-gateway)
+| [🏠 Back to Home](../../README.md) | [🍃 Spring Ecosystem](spring_core_ioc_boot.md) | [☕ Core Java Internals](../01_java_core/java_interview_master_guide.md) | [🛠️ Attached Project Cheatsheet](#-real-world-production-project--code-cheatsheet-zero-trust-fintech-auth-gateway) |
+| ---------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 
 # Spring Security 6, OAuth2.1 & Zero-Trust JWT Architecture: Enterprise Architecture & Production Masterclass
 
-> **Document Identity:** [`interview_prep/02_spring_framework/spring_security_oauth2.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_security_oauth2.md)  
-> **Topic Domain:** `SecurityFilterChain` Component Lifecycle, `DelegatingFilterProxy` & `FilterChainProxy`, Asymmetric JWT Verification & JWKS Rotation (`NimbusJwtDecoder`), Method-Level Security (`@PreAuthorize` / `MethodSecurityInterceptor`), RBAC vs ABAC Attributes, CORS/CSRF Defenses, Password Hashing (Argon2id vs BCrypt), Distributed Token Revocation, and Zero-Trust Edge Gateway Architecture (`S03`)  
-> **Target Framework / Runtime:** Spring Boot 3.3+, Spring Security 6.3+, OAuth 2.1 RFC Specification, OpenJDK HotSpot JVM 17/21 LTS  
-> **Architecture Level:** Principal / Staff+ Security Architect, Identity & Access Management (IAM) Specialist & DevSecOps Lead  
-> **Target Depth:** 50 Progressive Technical Scenarios, 10 SEV-1 Authentication Security Breach Post-Mortems, Cryptographic Bytecode Verification, and 5-Dimension Production Code Cheatsheet  
-> 🛠️ **Real-World Project Cheatsheet:** [Jump to Attached Fintech Zero-Trust Auth Cheatsheet](#-real-world-production-project--code-cheatsheet-zero-trust-fintech-auth-gateway) | [Companion IDE Project](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_security_oauth2/)
+> **Document Identity:** [`interview_prep/02_spring_framework/spring_security_oauth2.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_security_oauth2.md)
+> **Topic Domain:** `SecurityFilterChain` Component Lifecycle, `DelegatingFilterProxy` & `FilterChainProxy`, Asymmetric JWT Verification & JWKS Rotation (`NimbusJwtDecoder`), Method-Level Security (`@PreAuthorize` / `MethodSecurityInterceptor`), RBAC vs ABAC Attributes, CORS/CSRF Defenses, Password Hashing (Argon2id vs BCrypt), Distributed Token Revocation, and Zero-Trust Edge Gateway Architecture (`S03`)
+> **Target Framework / Runtime:** Spring Boot 3.3+, Spring Security 6.3+, OAuth 2.1 RFC Specification, OpenJDK HotSpot JVM 17/21 LTS
+> **Architecture Level:** Principal / Staff+ Security Architect, Identity & Access Management (IAM) Specialist & DevSecOps Lead
+> **Target Depth:** 50 Progressive Technical Scenarios, 10 SEV-1 Authentication Security Breach Post-Mortems, Cryptographic Bytecode Verification, and 5-Dimension Production Code Cheatsheet
+| > 🛠️ **Real-World Project Cheatsheet:** [Jump to Attached Fintech Zero-Trust Auth Cheatsheet](#-real-world-production-project--code-cheatsheet-zero-trust-fintech-auth-gateway) | [Companion IDE Project](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_security_oauth2/) |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into NimbusJwtDecoder public-key cryptographic parsing, DelegatingFilterProxy Servlet container bridge mechanics, SecurityContextHolder thread-local propagation across async task boundaries, and Argon2id memory-hard password verification, here is the essential high-level context: what Spring Security represents, why stateful session cookies collapsed in microservice meshes, and where Zero-Trust access control anchors modern enterprise applications.*
+* Before diving into NimbusJwtDecoder public-key cryptographic parsing, DelegatingFilterProxy Servlet container bridge mechanics, SecurityContextHolder thread-local propagation across async task boundaries, and Argon2id memory-hard password verification, here is the essential high-level context: what Spring Security represents, why stateful session cookies collapsed in microservice meshes, and where Zero-Trust access control anchors modern enterprise applications.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: **Spring Security** is a modular, declarative application security framework that provides comprehensive **Authentication** (verifying *who* the caller is) and **Authorization** (verifying *what* the caller is allowed to do) for Java applications. Operating as a sequential pipeline of intercepting HTTP filters (**The `SecurityFilterChain`**), it intercepts incoming web requests before they reach your controllers, authenticates credentials (JWT, OAuth2, SAML, session cookies, API keys), applies role and permission rules, and defends against common web vulnerabilities (CSRF, CORS, session fixation, clickjacking).
+* **Plain-English Definition**: **Spring Security**is a modular, declarative application security framework that provides comprehensive**Authentication**(verifying *who* the caller is) and**Authorization** (verifying *what* the caller is allowed to do) for Java applications. Operating as a sequential pipeline of intercepting HTTP filters (**The `SecurityFilterChain`**), it intercepts incoming web requests before they reach your controllers, authenticates credentials (JWT, OAuth2, SAML, session cookies, API keys), applies role and permission rules, and defends against common web vulnerabilities (CSRF, CORS, session fixation, clickjacking).
 * **Everyday Analogy**: Imagine passing through an international commercial airport terminal:
   - **Unprotected Web Application**: No airport security checkpoints, customs officers, or locked boarding doors. Anyone can walk straight off the street into the cockpit of a Boeing 777 and push buttons (**Unrestricted Access**).
   - **Spring Security (`SecurityFilterChain`)**: A strict, sequential series of security checkpoints:
@@ -25,10 +27,13 @@
     - **Filter 11 (`AuthorizationFilter` / Gate Attendant)**: The gate boarding agent: verifies that your boarding pass explicitly lists "First Class" before allowing you into the First Class lounge (`@PreAuthorize("hasRole('VIP')")`). If your ticket says "Economy", you are turned away with HTTP 403 Forbidden.
 * **Architectural Tier Placement**: Operates at the **Edge Gateway & Cross-Cutting Application Security Tier**. Positioned directly in front of the Spring Web MVC / WebFlux `DispatcherServlet`, ensuring unauthorized or unauthenticated requests are rejected before consuming application compute resources.
 
+| --- | --- | --- |
+| --- | --- | --- |
 ### 1.2 Why Does It Exist? (The Pain Point Before It Existed)
 * **The Stateful Session Clustering Nightmare**: In traditional monolithic web applications, user logins were tied to stateful HTTP sessions stored in server memory (`JSESSIONID`). When enterprise systems decomposed into 100+ Kubernetes microservices, clustering and replicating gigabytes of HTTP session state across 500 pods caused massive network storms, memory leaks, and session loss during pod restarts.
 * **The Concrete Headaches in Enterprise Production**:
-  - 💥 **Headache 1: The "Swiss Cheese" Security Antipattern**: Without a centralized security filter pipeline, developers manually sprinkled `if (user == null || !user.isAdmin())` checks into individual controller methods. Inevitably, an engineer forgot the check on a new billing endpoint, creating catastrophic data breach vulnerabilities (Broken Object Level Authorization - BOLA / IDOR).
+| - 💥 **Headache 1: The "Swiss Cheese" Security Antipattern**: Without a centralized security filter pipeline, developers manually sprinkled `if (user == null` |     | !user.isAdmin())` checks into individual controller methods. Inevitably, an engineer forgot the check on a new billing endpoint, creating catastrophic data breach vulnerabilities (Broken Object Level Authorization - BOLA / IDOR).` |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
   - 💥 **Headache 2: Cryptographic Token Forgery (The "None" Algorithm Flaw)**: Naive homegrown JWT parsers failed to enforce strict signature verification, allowing malicious hackers to modify claims, set `"alg": "none"`, and forge administrative tokens.
   - 💥 **Headache 3: The Cross-Site Request Forgery (CSRF) Exploitation**: Stateless REST APIs with cookie-based authentication allowed malicious third-party websites to silently trigger state-changing requests (e.g. fund transfers) on behalf of logged-in victims.
 * **The Turning Point**: The industry-wide adoption of OAuth 2.0 / 2.1 (RFC 6749/6750) and JSON Web Tokens (RFC 7519) established standardized, stateless, asymmetric token authorization that decoupled identity providers (Keycloak, Okta, Auth0) from resource servers, which Spring Security 6 codified into standard architectural patterns.
@@ -49,12 +54,12 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Identity Architecture | Mechanism | Statelessness & Scalability | Revocation Speed | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **Stateless JWT (Asymmetric RS256)** | Cryptographic signature verified via public JWKS | Maximum (Zero shared state; microservice local verify) | Eventual (Tied to short token expiration e.g., 15m) | High-scale distributed microservices, public mobile APIs |
-| **Opaque Token + Introspection** | Random UUID token; validated via `/introspect` RPC | Low-Medium (Requires network call to IdP per request) | Instant (Token revoked immediately at IdP) | High-security banking, regulatory zero-trust operations |
-| **Stateful Server Session** | Server-side session store (Redis / Spring Session) | Medium (Tied to distributed Redis cache cluster) | Instant (Delete session key in Redis) | Traditional server-rendered web portals, admin consoles |
-| **Mutual TLS (mTLS)** | X.509 client certificate verified at TCP handshake | Maximum (Hardware/OS layer cryptographic verification) | Certificate revocation list (CRL / OCSP) | Service-to-service internal mesh, Kubernetes pod security |
+| Identity Architecture                | Mechanism                                          | Statelessness & Scalability                            | Revocation Speed                                    | Best Enterprise Fit                                       |
+| :----------------------------------- | :------------------------------------------------- | :----------------------------------------------------- | :-------------------------------------------------- | :-------------------------------------------------------- |
+| **Stateless JWT (Asymmetric RS256)** | Cryptographic signature verified via public JWKS   | Maximum (Zero shared state; microservice local verify) | Eventual (Tied to short token expiration e.g., 15m) | High-scale distributed microservices, public mobile APIs  |
+| **Opaque Token + Introspection**     | Random UUID token; validated via `/introspect` RPC | Low-Medium (Requires network call to IdP per request)  | Instant (Token revoked immediately at IdP)          | High-security banking, regulatory zero-trust operations   |
+| **Stateful Server Session**          | Server-side session store (Redis / Spring Session) | Medium (Tied to distributed Redis cache cluster)       | Instant (Delete session key in Redis)               | Traditional server-rendered web portals, admin consoles   |
+| **Mutual TLS (mTLS)**                | X.509 client certificate verified at TCP handshake | Maximum (Hardware/OS layer cryptographic verification) | Certificate revocation list (CRL / OCSP)            | Service-to-service internal mesh, Kubernetes pod security |
 
 ---
 
@@ -63,30 +68,37 @@
 > **Spring Security Request Lifecycle Pipeline**:
 > `[Client Request (HTTP/1.1 / HTTP/2)]` ──► `[Servlet Container (Tomcat / Jetty)]` ──► `[DelegatingFilterProxy]` ──► `[FilterChainProxy ("springSecurityFilterChain")]` ──► `[SecurityFilterChain (Ordered Filter Cascade)]` ──► `[DispatcherServlet (@RestController)]`
 
-| Execution Order | Filter Component | Subsystem Responsibility & Wire Protocol Invariant | Security Boundary & Failure Action |
-|:---:|---|---|---|
-| **Entrypoint** | `DelegatingFilterProxy` & `FilterChainProxy` | Bridges raw Servlet container lifecycle to Spring `ApplicationContext`; resolves matching `SecurityFilterChain` beans based on `RequestMatcher`. | Passes request to the appropriate virtual filter chain or bypasses security entirely if matched to `ignoring()`. |
-| **Filter 1** | `CorsFilter` | Evaluates HTTP `OPTIONS` preflight requests, parses `Origin`, `Access-Control-Request-Method`, and `Access-Control-Request-Headers`. | Terminates unpermitted cross-origin preflight requests immediately with HTTP 403 Forbidden before reaching authentication. |
-| **Filter 2** | `HeaderWriterFilter` | Injects defensive HTTP security headers: `Strict-Transport-Security` (HSTS), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy` (CSP). | Protects client browsers against clickjacking, MIME-sniffing, and XSS vulnerabilities. |
-| **Filter 3** | `CsrfFilter` | Validates synchronized CSRF tokens for stateful browser sessions using `CsrfTokenRepository` (typically disabled for stateless JWT REST APIs). | Rejects missing or mutated CSRF tokens on mutating HTTP methods (`POST`, `PUT`, `DELETE`, `PATCH`) with HTTP 403. |
-| **Filter 4** | `LogoutFilter` | Intercepts configured logout URLs (e.g. `POST /logout`), invalidates HTTP sessions, clears cookies, and invokes `LogoutHandler` instances. | Clears `SecurityContext` in `SecurityContextHolder` and redirects or returns HTTP 204 No Content. |
-| **Filter 5** | `SecurityContextHolderFilter` | Loads the existing `SecurityContext` from `SecurityContextRepository` (HTTP Session, distributed cache, or thread-local storage) into `SecurityContextHolder`. | Ensures downstream filters have access to existing principal identities. |
-| **Filter 6** | `BearerTokenAuthenticationFilter` | Extracts RFC 6750 Bearer JWT from `Authorization: Bearer <token>`, invokes `AuthenticationManager` (`JwtAuthenticationProvider`) to parse cryptographic signature and claims. | If invalid or expired, sets `AuthenticationException` in request and delegates to `AuthenticationEntryPoint`. |
-| **Filter 7** | `UsernamePasswordAuthenticationFilter` | Intercepts form logins (`POST /login`), extracts username/password, and creates `UsernamePasswordAuthenticationToken`. | Authenticates against `DaoAuthenticationProvider` or configured user store; generates session/token on success. |
-| **Filter 8** | `RequestCacheAwareFilter` | Reconstructs and replays saved HTTP requests cached prior to authentication redirects. | Allows transparent resumption of deep links after user completes authentication challenge. |
-| **Filter 9** | `AnonymousAuthenticationFilter` | Detects absence of authentication in `SecurityContextHolder` and populates an `AnonymousAuthenticationToken` with role `ROLE_ANONYMOUS`. | Prevents null pointers in downstream security expressions, enabling consistent authorization checks. |
-| **Filter 10** | `ExceptionTranslationFilter` | Catches `AuthenticationException` and `AccessDeniedException` propagated up from downstream filters. | Translates `AuthenticationException` into HTTP 401 Unauthorized (`AuthenticationEntryPoint`) and `AccessDeniedException` into HTTP 403 Forbidden (`AccessDeniedHandler`). |
-| **Filter 11** | `AuthorizationFilter` | Evaluates request URL matching against authorization rules (`hasRole`, `hasAuthority`, SpEL, `@AuthorizeHttpRequests`). | Invokes `AuthorizationManager`; throws `AccessDeniedException` if authorization fails; otherwise invokes `filterChain.doFilter()`. |
-| **Downstream** | `DispatcherServlet` | Dispatches authenticated, authorized request to Spring MVC `@Controller` / `@RestController` handlers. | Reached only if all security filters successfully evaluate and permit execution. |
+| Execution Order | Filter Component                             | Subsystem Responsibility & Wire Protocol Invariant                                                                                                                            | Security Boundary & Failure Action                                                                                                                                        |
+| :-------------: | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Entrypoint**  | `DelegatingFilterProxy` & `FilterChainProxy` | Bridges raw Servlet container lifecycle to Spring `ApplicationContext`; resolves matching `SecurityFilterChain` beans based on `RequestMatcher`.                              | Passes request to the appropriate virtual filter chain or bypasses security entirely if matched to `ignoring()`.                                                          |
+| **Filter 1**    | `CorsFilter`                                 | Evaluates HTTP `OPTIONS` preflight requests, parses `Origin`, `Access-Control-Request-Method`, and `Access-Control-Request-Headers`.                                          | Terminates unpermitted cross-origin preflight requests immediately with HTTP 403 Forbidden before reaching authentication.                                                |
+| **Filter 2**    | `HeaderWriterFilter`                         | Injects defensive HTTP security headers: `Strict-Transport-Security` (HSTS), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy` (CSP).     | Protects client browsers against clickjacking, MIME-sniffing, and XSS vulnerabilities.                                                                                    |
+| **Filter 3**    | `CsrfFilter`                                 | Validates synchronized CSRF tokens for stateful browser sessions using `CsrfTokenRepository` (typically disabled for stateless JWT REST APIs).                                | Rejects missing or mutated CSRF tokens on mutating HTTP methods (`POST`, `PUT`, `DELETE`, `PATCH`) with HTTP 403.                                                         |
+| **Filter 4**    | `LogoutFilter`                               | Intercepts configured logout URLs (e.g. `POST /logout`), invalidates HTTP sessions, clears cookies, and invokes `LogoutHandler` instances.                                    | Clears `SecurityContext` in `SecurityContextHolder` and redirects or returns HTTP 204 No Content.                                                                         |
+| **Filter 5**    | `SecurityContextHolderFilter`                | Loads the existing `SecurityContext` from `SecurityContextRepository` (HTTP Session, distributed cache, or thread-local storage) into `SecurityContextHolder`.                | Ensures downstream filters have access to existing principal identities.                                                                                                  |
+| **Filter 6**    | `BearerTokenAuthenticationFilter`            | Extracts RFC 6750 Bearer JWT from `Authorization: Bearer <token>`, invokes `AuthenticationManager` (`JwtAuthenticationProvider`) to parse cryptographic signature and claims. | If invalid or expired, sets `AuthenticationException` in request and delegates to `AuthenticationEntryPoint`.                                                             |
+| **Filter 7**    | `UsernamePasswordAuthenticationFilter`       | Intercepts form logins (`POST /login`), extracts username/password, and creates `UsernamePasswordAuthenticationToken`.                                                        | Authenticates against `DaoAuthenticationProvider` or configured user store; generates session/token on success.                                                           |
+| **Filter 8**    | `RequestCacheAwareFilter`                    | Reconstructs and replays saved HTTP requests cached prior to authentication redirects.                                                                                        | Allows transparent resumption of deep links after user completes authentication challenge.                                                                                |
+| **Filter 9**    | `AnonymousAuthenticationFilter`              | Detects absence of authentication in `SecurityContextHolder` and populates an `AnonymousAuthenticationToken` with role `ROLE_ANONYMOUS`.                                      | Prevents null pointers in downstream security expressions, enabling consistent authorization checks.                                                                      |
+| **Filter 10**   | `ExceptionTranslationFilter`                 | Catches `AuthenticationException` and `AccessDeniedException` propagated up from downstream filters.                                                                          | Translates `AuthenticationException` into HTTP 401 Unauthorized (`AuthenticationEntryPoint`) and `AccessDeniedException` into HTTP 403 Forbidden (`AccessDeniedHandler`). |
+| **Filter 11**   | `AuthorizationFilter`                        | Evaluates request URL matching against authorization rules (`hasRole`, `hasAuthority`, SpEL, `@AuthorizeHttpRequests`).                                                       | Invokes `AuthorizationManager`; throws `AccessDeniedException` if authorization fails; otherwise invokes `filterChain.doFilter()`.                                        |
+| **Downstream**  | `DispatcherServlet`                          | Dispatches authenticated, authorized request to Spring MVC `@Controller` / `@RestController` handlers.                                                                        | Reached only if all security filters successfully evaluate and permit execution.                                                                                          |
 
 
 ---
+| --- | --- | --- | --- |
+| --- | --- | --- | --- |
 
+| --- | --- | --- | --- |
+| --- | --- | --- | --- |
+| --- | --- | --- | --- |
 ## 🛠️ Real-World Production Project & Code Cheatsheet: Zero-Trust Fintech Auth Gateway
 
-> **Attached Domain Project:** `Zero-Trust Fintech Auth Gateway & Distributed Token Engine` (`com.cheatsheet.security`)  
-> **Target Framework:** Spring Boot 3.3+ | Spring Security 6.3+ | Java 21 LTS | Nimbus JOSE JWT 9.37+  
-> **Companion Code Mirror:** [`code/02_spring_framework/spring_security_oauth2/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_security_oauth2/)  
+| --- | --- | --- | --- |
+| --- | --- | --- | --- |
+> **Attached Domain Project:** `Zero-Trust Fintech Auth Gateway & Distributed Token Engine` (`com.cheatsheet.security`)
+| > **Target Framework:** Spring Boot 3.3+ | Spring Security 6.3+ | Java 21 LTS | Nimbus JOSE JWT 9.37+ |
+> **Companion Code Mirror:** [`code/02_spring_framework/spring_security_oauth2/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_security_oauth2/)
 > **Key Technologies Demonstrated:** `SecurityFilterChain`, RSA/Ed25519 JWKS Validation, Custom `JwtAuthenticationConverter`, Distributed Token Blacklist, ABAC Attribute Security, CORS/CSRF Defense, Custom RFC 7807 `AuthenticationEntryPoint` & `AccessDeniedHandler`.
 
 ---
@@ -95,7 +107,7 @@
 
 The following production-grade security architecture implements a zero-trust financial authentication gateway with dual-tier JWT validation, dynamic scope-to-authority mapping, tenant context propagation, and distributed token revocation:
 
-```java
+```java`
 package com.cheatsheet.security.engine;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -268,7 +280,7 @@ public class FintechSecurityConfig {
         http
             // 1. Enforce pure stateless REST session policy
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            
+
             // 2. Disable CSRF for stateless Bearer tokens, or enable CookieCsrfTokenRepository if browser clients
             .csrf(csrf -> csrf.disable())
 
@@ -384,7 +396,7 @@ public class FinancialTransferController {
     public TransferResponse executeTransfer(
             @RequestBody TransferRequest request,
             @org.springframework.security.core.annotation.AuthenticationPrincipal Jwt jwt) {
-        
+
         // Tenant boundary invariant check
         String tokenTenant = jwt.getClaimAsString("tenant_id");
         if (tokenTenant == null || !tokenTenant.equals("FINTECH_CORP")) {
@@ -404,13 +416,13 @@ public class FinancialTransferController {
 
 ### 2. Positive vs Negative Execution Paths (Failure Boundaries)
 
-| Lifecycle Stage | Positive Path (Staff-Grade Standard) | Negative Path (Chaos & Malicious Injection) | Detection & Automated Recovery Mechanism |
-| :--- | :--- | :--- | :--- |
-| **Token Verification** | Valid RSA-256 signature from JWKS with active issuer & audience match. | Client presents forged token signed with `alg: none` or expired timestamp. | `JwtDecoder` fails cryptographic check; `AuthenticationEntryPoint` logs audit alarm and returns RFC 7807 HTTP 401. |
-| **Token Revocation** | `jti` verified against in-memory/Redis distributed blacklist in $< 1\text{ms}$. | Revoked or stolen administrative credential presented within active expiry window. | `JwtRevocationCheckFilter` intercepts before dispatcher, terminates request with HTTP 401 and invalidates context. |
-| **Method Security (ABAC)** | Pre-authenticated principal matches role, scope, and amount threshold ($\le \$1\text{M}$). | Principal attempts transfer exceeding authorized threshold ($\$5\text{M}$) or cross-tenant account ID. | `@PreAuthorize` SpEL triggers `AccessDeniedException`; `AccessDeniedHandler` emits audit alert and returns HTTP 403. |
-| **CORS Preflight** | HTTP `OPTIONS` from whitelisted origin `https://portal.fintech.bank` returns allowed headers. | Arbitrary browser origin `https://attacker.evil` sends preflight request with credentials. | `CorsFilter` evaluates origin predicate, fails match, and responds with HTTP 403 without invoking filter chain. |
-| **Security Context Isolation** | Security context isolated to current thread and automatically cleared after request completes. | Asynchronous thread pool or virtual thread spawns child tasks without security propagation. | Security boundary rejects calls in spawned thread or uses `DelegatingSecurityContextAsyncTaskExecutor` explicitly. |
+| Lifecycle Stage                | Positive Path (Staff-Grade Standard)                                                           | Negative Path (Chaos & Malicious Injection)                                                            | Detection & Automated Recovery Mechanism                                                                             |
+| :----------------------------- | :--------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| **Token Verification**         | Valid RSA-256 signature from JWKS with active issuer & audience match.                         | Client presents forged token signed with `alg: none` or expired timestamp.                             | `JwtDecoder` fails cryptographic check; `AuthenticationEntryPoint` logs audit alarm and returns RFC 7807 HTTP 401.   |
+| **Token Revocation**           | `jti` verified against in-memory/Redis distributed blacklist in $< 1\text{ms}$.                | Revoked or stolen administrative credential presented within active expiry window.                     | `JwtRevocationCheckFilter` intercepts before dispatcher, terminates request with HTTP 401 and invalidates context.   |
+| **Method Security (ABAC)**     | Pre-authenticated principal matches role, scope, and amount threshold ($\le \$1\text{M}$).     | Principal attempts transfer exceeding authorized threshold ($\$5\text{M}$) or cross-tenant account ID. | `@PreAuthorize` SpEL triggers `AccessDeniedException`; `AccessDeniedHandler` emits audit alert and returns HTTP 403. |
+| **CORS Preflight**             | HTTP `OPTIONS` from whitelisted origin `https://portal.fintech.bank` returns allowed headers.  | Arbitrary browser origin `https://attacker.evil` sends preflight request with credentials.             | `CorsFilter` evaluates origin predicate, fails match, and responds with HTTP 403 without invoking filter chain.      |
+| **Security Context Isolation** | Security context isolated to current thread and automatically cleared after request completes. | Asynchronous thread pool or virtual thread spawns child tasks without security propagation.            | Security boundary rejects calls in spawned thread or uses `DelegatingSecurityContextAsyncTaskExecutor` explicitly.   |
 
 ---
 
@@ -418,9 +430,9 @@ public class FinancialTransferController {
 
 #### Bug 1: Missing `ROLE_` Prefix in `hasRole()` Causing Total Administrative Lockout
 * **Outage Incident**: Following a Spring Security 6 migration, all customer service agents and administrators received HTTP 403 Forbidden on every endpoint.
-* **Root Cause**: The JWT claims contained `"roles": ["ADMIN", "SUPPORT"]`. The developer configured `authorizeHttpRequests(auth -> auth.requestMatchers("/admin/**").hasRole("ADMIN"))`. Spring's `hasRole("ADMIN")` automatically prepends `ROLE_` and looks for authority `ROLE_ADMIN`. Because the converter registered authority as `ADMIN`, the match failed permanently.
+* **Root Cause**: The JWT claims contained `"roles": ["ADMIN", "SUPPORT"]`. The developer configured `authorizeHttpRequests(auth -> auth.requestMatchers("/admin/**").hasRole("ADMIN"))`. Spring's `hasRole("ADMIN")` automatically prepends `ROLE_` and looks for authority `ROLE_ADMIN`. Because the converter registered authority as `ADMIN`, the match failed permanently.**
 
-```java
+```java`
 // ❌ BUG: Converter creates authorities without "ROLE_" prefix; hasRole("ADMIN") permanently fails
 public class FlawedJwtConverter implements Converter<Jwt, AbstractAuthenticationToken> {
     public AbstractAuthenticationToken convert(Jwt jwt) {
@@ -453,7 +465,7 @@ public class HardenedJwtConverter implements Converter<Jwt, AbstractAuthenticati
 * **Outage Incident**: Production background task failed with `NullPointerException` when fetching current user ID for audit logging, corrupting compliance audit tables.
 * **Root Cause**: `SecurityContextHolder` defaults to `MODE_THREADLOCAL`. Asynchronous methods annotated with `@Async` run on a worker thread pool where `SecurityContextHolder.getContext()` returns an empty context.
 
-```java
+```java`
 // ❌ BUG: Default ThreadLocal SecurityContext does NOT propagate into @Async worker threads
 @Service
 public class AuditService {
@@ -486,7 +498,7 @@ public class AsyncSecurityConfig {
 * **Outage Incident**: Health check `/actuator/health` returned HTTP 500 across all Kubernetes pods during a rolling restart, causing cluster-wide pod eviction.
 * **Root Cause**: A custom API Key filter was registered before `AuthorizationFilter`. While `/actuator/health` had `.permitAll()`, the custom filter threw an unhandled exception if the `X-Api-Key` header was missing, failing requests before Spring's authorization logic could permit them.
 
-```java
+```java`
 // ❌ BUG: Custom filter throws exception before permitAll() authorization filter is reached
 public class ApiKeyFilter extends OncePerRequestFilter {
     @Override
@@ -529,7 +541,7 @@ public class ApiKeyFilter extends OncePerRequestFilter {
 #### Sec 1: JWT Algorithm Confusion & `alg: none` Vulnerability
 * **Vulnerability Vector**: An attacker crafts a JWT header with `{"alg": "none"}` or manipulates an RSA public key to verify an HMAC-SHA256 signature, tricking weak decoders into accepting forged administrator tokens.
 
-```java
+```java`
 // 🚨 VULNERABILITY: Permitting arbitrary JWS algorithms without strict algorithm whitelisting
 @Bean
 public JwtDecoder vulnerableDecoder() {
@@ -559,7 +571,7 @@ public JwtDecoder secureJwtDecoder() {
 #### Sec 2: Insecure Direct Object Reference (IDOR) with Broken Object-Level Authorization
 * **Vulnerability Vector**: Authenticated User A (`customer_123`) supplies another user's `accountId` (`customer_999`) in the request body. If the application only checks `isAuthenticated()`, User A drains User B's funds.
 
-```java
+```java`
 // 🚨 VULNERABILITY: Controller checks role but neglects ownership binding between token and resource
 @PostMapping("/accounts/{accountId}/withdraw")
 @PreAuthorize("hasRole('USER')") // 💥 Anyone with USER role can withdraw from ANY account!
@@ -596,7 +608,7 @@ public class AccountSecurityGuard {
 #### Sec 3: Permissive CORS Configuration Allowing Credential Theft
 * **Vulnerability Vector**: Setting `allowedOrigins("*")` combined with `allowCredentials(true)` exposes authenticated endpoints to cross-origin malicious scripts running on arbitrary domains.
 
-```java
+```java`
 // 🚨 VULNERABILITY: Wildcard origin with credential sharing
 @Bean
 public CorsConfigurationSource dangerousCorsSource() {
@@ -633,7 +645,7 @@ public CorsConfigurationSource hardenedCorsSource() {
 #### Arch 1: The Monolithic Security Filter God-Class
 * **Anti-Pattern**: Implementing authentication, IP filtering, request throttling, JSON parsing, and auditing inside a single 800-line custom `GenericFilterBean`.
 
-```java
+```java`
 // ⚠️ ANTI-PATTERN: Monolithic Filter mixing authentication, rate limiting, auditing, and business logic
 public class OmniSecurityFilter extends GenericFilterBean {
     public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain) throws IOException, ServletException {
@@ -664,7 +676,7 @@ public class ModularSecurityConfig {
 #### Arch 2: Synchronous Remote Token Introspection Bottleneck
 * **Anti-Pattern**: Validating every incoming request by making a synchronous HTTP call to an external identity provider (`/oauth2/introspect`).
 
-```java
+```java`
 // ⚠️ ANTI-PATTERN: Remote opaque token introspection on every HTTP request creates latency bottleneck
 @Bean
 public OpaqueTokenIntrospector introspector() {
@@ -707,7 +719,7 @@ When `spring-boot-starter-security` is present on the classpath, Spring Boot aut
 4. If no authentication header or session is present, `AnonymousAuthenticationFilter` assigns an `AnonymousAuthenticationToken`. When `AuthorizationFilter` executes, it verifies that the principal is not anonymous. Because it is anonymous, it throws `AccessDeniedException`.
 5. `ExceptionTranslationFilter` catches this exception and sends an HTTP 401 Unauthorized or redirects to the auto-generated `/login` page.
 
-```java
+```java`
 @Configuration
 @EnableWebSecurity
 public class ProductionSecurityConfig {
@@ -741,14 +753,14 @@ public class ProductionSecurityConfig {
 A frontend engineer reports: "When a user logs in with an expired JWT, they receive 403 Forbidden. When they access an admin endpoint with a valid user token, they also receive 403 Forbidden." Explain the RFC 7235 semantic difference between 401 and 403, and show how to configure `AuthenticationEntryPoint` and `AccessDeniedHandler` to return standardized RFC 7807 Problem Details.
 
 ##### 2. What the Interviewer Evaluates
-- Differentiating between **Authentication** (401 Unauthorized — Identity not established/expired) and **Authorization** (403 Forbidden — Identity verified, but insufficient privileges).
+- Differentiating between **Authentication**(401 Unauthorized — Identity not established/expired) and**Authorization** (403 Forbidden — Identity verified, but insufficient privileges).
 - Configuring custom `AuthenticationEntryPoint` (for 401) and `AccessDeniedHandler` (for 403).
 
 ##### 3. Standout Technical Answer
 - **HTTP 401 Unauthorized**: "I do not know who you are (missing, invalid, or expired credentials). Provide valid credentials."
 - **HTTP 403 Forbidden**: "I know who you are, but you do not have permission to access this resource."
 
-```java
+```java`
 @Component
 public class SecurityExceptionHandlerConfig {
 
@@ -757,14 +769,14 @@ public class SecurityExceptionHandlerConfig {
         return (request, response, authException) -> {
             response.setStatus(HttpStatus.UNAUTHORIZED.value());
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-            
+
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.UNAUTHORIZED, 
                 "Authentication required or token expired: " + authException.getMessage()
             );
             problem.setTitle("Unauthorized");
             problem.setType(URI.create("https://api.enterprise.com/errors/unauthorized"));
-            
+
             response.getWriter().write(mapper.writeValueAsString(problem));
         };
     }
@@ -774,14 +786,14 @@ public class SecurityExceptionHandlerConfig {
         return (request, response, accessDeniedException) -> {
             response.setStatus(HttpStatus.FORBIDDEN.value());
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-            
+
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.FORBIDDEN, 
                 "Insufficient privileges: " + accessDeniedException.getMessage()
             );
             problem.setTitle("Forbidden");
             problem.setType(URI.create("https://api.enterprise.com/errors/forbidden"));
-            
+
             response.getWriter().write(mapper.writeValueAsString(problem));
         };
     }
@@ -805,7 +817,7 @@ Your application has financial service methods that should only allow managers o
 - Enabling method security via `@EnableMethodSecurity`.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Configuration
 @EnableMethodSecurity(
     prePostEnabled = true, // Enables @PreAuthorize / @PostAuthorize (Default in Spring Security 6)
@@ -837,12 +849,12 @@ public class AccountService {
 }
 ```
 
-| Annotation | Supports SpEL? | Evaluated When | Inspects Return Value? | Standard |
-|---|---|---|---|---|
-| `@PreAuthorize` | ✅ Yes | Before method | ❌ No | Spring Security |
-| `@PostAuthorize` | ✅ Yes | After method | ✅ Yes (`returnObject`) | Spring Security |
-| `@Secured` | ❌ No | Before method | ❌ No | Legacy Spring |
-| `@RolesAllowed` | ❌ No | Before method | ❌ No | JSR-250 / Java EE |
+| Annotation       | Supports SpEL? | Evaluated When | Inspects Return Value? | Standard          |
+| ---------------- | -------------- | -------------- | ---------------------- | ----------------- |
+| `@PreAuthorize`  | ✅ Yes          | Before method  | ❌ No                   | Spring Security   |
+| `@PostAuthorize` | ✅ Yes          | After method   | ✅ Yes (`returnObject`) | Spring Security   |
+| `@Secured`       | ❌ No           | Before method  | ❌ No                   | Legacy Spring     |
+| `@RolesAllowed`  | ❌ No           | Before method  | ❌ No                   | JSR-250 / Java EE |
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "If `@PostAuthorize` denies access, was the method already executed, and were database updates committed?"
@@ -865,7 +877,7 @@ In Spring Security 6:
 1. **Removal of Adapter**: `WebSecurityConfigurerAdapter` encouraged tight coupling and multiple configuration overrides. It is replaced by standalone `@Bean` methods returning `SecurityFilterChain`.
 2. **`antMatchers()` Vulnerability & Deprecation**: `antMatchers()` used raw path string patterns that frequently desynchronized with Spring MVC's path matching (e.g. `/admin` vs `/admin/` or path extensions). A path could bypass Spring Security's `antMatcher` while still reaching Spring MVC's `@GetMapping("/admin")`. `requestMatchers()` unifies URL resolution using the application's active `HandlerMappingIntrospector`.
 
-```java
+```java`
 // Spring Security 6 Production Standard (Lambda DSL)
 @Configuration
 @EnableWebSecurity
@@ -907,7 +919,7 @@ A CSRF attack occurs when a victim visits a malicious site (`attacker.com`) whil
 1. **Cookie-Based Vulnerability**: The malicious site contains `<form action="https://bank.com/transfer" method="POST">`. When submitted, the browser **automatically attaches `bank.com` session cookies**. The bank server assumes the request was intentional.
 2. **Bearer Token Immunity**: Modern SPAs store JWTs in memory or JavaScript storage and send them via `Authorization: Bearer <JWT>`. Browsers **NEVER** automatically attach the `Authorization` header on cross-origin form submissions or image tags. An attacker on `attacker.com` has no access to the client's in-memory token due to the Same-Origin Policy (SOP). Therefore, CSRF is impossible.
 
-```java
+```java`
 // When cookies ARE used (e.g. BFF - Backend for Frontend):
 @Bean
 public SecurityFilterChain cookieSessionSecurity(HttpSecurity http) throws Exception {
@@ -949,14 +961,14 @@ In the **Implicit Flow**, access tokens were returned directly in the redirect U
 6. **Verification**: The Auth Server hashes the received `code_verifier` using SHA-256 and verifies it matches the previously stored `code_challenge`. If an attacker intercepted the authorization code, they cannot exchange it for a token because they do not know the `code_verifier`!
 > [!NOTE]
 > **OAuth 2.1 PKCE (Proof Key for Code Exchange) Cryptographic Handshake Pipeline**:
-> `[SPA / Mobile Public Client]` ➔ **Step 1: Cryptographic Challenge Ingestion** `[/authorize?code_challenge=XYZ&code_challenge_method=S256]` ➔ `[Authorization Server (Caches Challenge)]` ➔ **Step 2: Authorization Grant** `[Redirects with ?code=ABC]` ➔ **Step 3: Verification & Token Exchange** `[/token?code=ABC&code_verifier=123]` ➔ `[Auth Server verifies SHA-256(123) == XYZ]` ➔ **Step 4: Cryptographic Token Emission** `[Returns Access & Refresh Tokens]`
+> `[SPA / Mobile Public Client]` ➔ **Step 1: Cryptographic Challenge Ingestion**`[/authorize?code_challenge=XYZ&code_challenge_method=S256]` ➔ `[Authorization Server (Caches Challenge)]` ➔**Step 2: Authorization Grant**`[Redirects with ?code=ABC]` ➔**Step 3: Verification & Token Exchange**`[/token?code=ABC&code_verifier=123]` ➔ `[Auth Server verifies SHA-256(123) == XYZ]` ➔**Step 4: Cryptographic Token Emission** `[Returns Access & Refresh Tokens]`
 
-| Handshake Step | Origin / Channel | Target Endpoint | Cryptographic Payloads & Headers | Validation Semantics | Threat Mitigated |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **1. Authorization & Challenge** | SPA Client via User-Agent Browser | `/oauth2/v1/authorize` | `client_id`, `redirect_uri`, `code_challenge = BASE64URL(SHA256(verifier))`, `method = S256` | Auth Server authenticates Resource Owner, persists `code_challenge` against authorization session. | Insecure static secrets; public client cannot securely hold `client_secret`. |
-| **2. Auth Code Emission** | Auth Server via HTTP 302 Redirect | SPA Client `redirect_uri` | `?code=ABC`, `state` | Short-lived single-use authorization code ($< 60\text{s}$ TTL) bound to authorization request. | Prevents token interception directly in browser history or referrer headers. |
-| **3. Token & Verifier Exchange** | SPA Client via Direct Back-Channel TLS | `/oauth2/v1/token` | `POST` body: `grant_type=authorization_code`, `code=ABC`, `code_verifier=123`, `client_id` | Auth Server computes `SHA-256(code_verifier)` and verifies byte-for-byte match with stored challenge. | **Authorization Code Interception Attack**: Attacker with intercepted `code` lacks dynamic `verifier`. |
-| **4. Token Grant Emission** | Auth Server to SPA Client | Back-Channel JSON Response | Payload: `access_token` (JWT), `refresh_token` (Rotated), `expires_in`, `token_type=Bearer` | Validates client identity cryptographically; invalidates authorization code immediately. | Mitigates replay attacks and replay of intercepted codes. |
+| Handshake Step                   | Origin / Channel                       | Target Endpoint            | Cryptographic Payloads & Headers                                                             | Validation Semantics                                                                                  | Threat Mitigated                                                                                       |
+| :------------------------------- | :------------------------------------- | :------------------------- | :------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
+| **1. Authorization & Challenge** | SPA Client via User-Agent Browser      | `/oauth2/v1/authorize`     | `client_id`, `redirect_uri`, `code_challenge = BASE64URL(SHA256(verifier))`, `method = S256` | Auth Server authenticates Resource Owner, persists `code_challenge` against authorization session.    | Insecure static secrets; public client cannot securely hold `client_secret`.                           |
+| **2. Auth Code Emission**        | Auth Server via HTTP 302 Redirect      | SPA Client `redirect_uri`  | `?code=ABC`, `state`                                                                         | Short-lived single-use authorization code ($< 60\text{s}$ TTL) bound to authorization request.        | Prevents token interception directly in browser history or referrer headers.                           |
+| **3. Token & Verifier Exchange**| SPA Client via Direct Back-Channel TLS | `/oauth2/v1/token`         | `POST` body: `grant_type=authorization_code`, `code=ABC`, `code_verifier=123`, `client_id`   | Auth Server computes `SHA-256(code_verifier)` and verifies byte-for-byte match with stored challenge. |**Authorization Code Interception Attack**: Attacker with intercepted `code` lacks dynamic `verifier`. |
+| **4. Token Grant Emission**      | Auth Server to SPA Client              | Back-Channel JSON Response | Payload: `access_token` (JWT), `refresh_token` (Rotated), `expires_in`, `token_type=Bearer`  | Validates client identity cryptographically; invalidates authorization code immediately.              | Mitigates replay attacks and replay of intercepted codes.                                              |
 
 
 ##### 4. Follow-Up Trap Question & Winning Answer
@@ -980,7 +992,7 @@ When verifying an asymmetric JWT (e.g. RS256), the Resource Server needs the Ide
 
 Spring Security's `NimbusJwtDecoder` uses a thread-safe, in-memory **LRU cache** with a default TTL (typically 5 to 15 minutes) to cache public keys.
 
-```java
+```java`
 @Configuration
 public class JwtSecurityConfig {
 
@@ -1008,7 +1020,7 @@ public class JwtSecurityConfig {
 }
 ```
 
-*Key Rotation Mechanics:*
+* Key Rotation Mechanics:*
 When Okta rotates keys, incoming tokens contain a new `kid` not present in the local cache. `NimbusJwtDecoder` detects the cache miss for that specific `kid` and immediately executes a single non-blocking refresh to the JWKS endpoint to fetch the new key, ensuring zero-downtime key rotation.
 
 ##### 4. Follow-Up Trap Question & Winning Answer
@@ -1038,7 +1050,7 @@ Opaque Token (Token Introspection RFC 7662):
 Advantage: Immediate revocation! Disadvantage: Network round-trip on EVERY request.
 ```
 
-```java
+```java`
 // Spring Security Opaque Token Resource Server Configuration:
 @Bean
 public SecurityFilterChain opaqueTokenFilterChain(HttpSecurity http) throws Exception {
@@ -1054,16 +1066,16 @@ public SecurityFilterChain opaqueTokenFilterChain(HttpSecurity http) throws Exce
 }
 ```
 
-| Dimension | Self-Contained JWT | Opaque Token (Introspection) |
-|---|---|---|
-| Verification | Pure in-memory cryptographic check | Remote HTTP call to Identity Provider |
-| Latency | < 1 ms | 10 ms – 50 ms (Network hop) |
-| Revocation Speed | Delayed (Until `exp` passes, e.g. 15m) | **Instant (< 1 second)** |
-| IdP Availability Dependency | Zero (Decentralized) | High (If IdP fails, all microservices fail) |
+| Dimension                   | Self-Contained JWT                     | Opaque Token (Introspection)                |
+| --------------------------- | -------------------------------------- | ------------------------------------------- |
+| Verification                | Pure in-memory cryptographic check     | Remote HTTP call to Identity Provider       |
+| Latency                     | < 1 ms                                 | 10 ms – 50 ms (Network hop)                 |
+| Revocation Speed            | Delayed (Until `exp` passes, e.g. 15m) | **Instant (< 1 second)**                    |
+| IdP Availability Dependency | Zero (Decentralized)                   | High (If IdP fails, all microservices fail) |
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "How can you achieve instant revocation while keeping the high performance of stateless JWTs?"
-- **Winning Answer**: "Use **Short-Lived JWTs** (5-minute TTL) paired with a **Distributed Revocation Blacklist in Redis**. Microservices validate the JWT signature locally, and perform an O(1) in-memory Redis check only for tokens marked as revoked. When a user is fired, their `userId` or token `jti` is pushed to Redis with a TTL matching the token's remaining lifetime."
+- **Winning Answer**: "Use **Short-Lived JWTs**(5-minute TTL) paired with a**Distributed Revocation Blacklist in Redis**. Microservices validate the JWT signature locally, and perform an O(1) in-memory Redis check only for tokens marked as revoked. When a user is fired, their `userId` or token `jti` is pushed to Redis with a TTL matching the token's remaining lifetime."
 
 ---
 
@@ -1078,7 +1090,7 @@ You are implementing an enterprise login flow where employees enter username, pa
 - Managing `BadCredentialsException` without leaking account existence.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 // 1. Custom Authentication Token carrying username, password, and TOTP code
 public class MfaAuthenticationToken extends UsernamePasswordAuthenticationToken {
     private final String totpCode;
@@ -1168,7 +1180,7 @@ By default, Spring Security uses `SecurityContextHolder.MODE_THREADLOCAL`, which
 - Thread 1 processes Request A for User Alice and returns to the pool.
 - Thread 1 is reused for Request B for User Bob. If context is inherited, User Bob can execute operations under Alice's identity!
 
-```java
+```java`
 // ✅ PRODUCTION STANDARD: Explicit Context Propagation via DelegatingSecurityContextExecutor
 @Configuration
 @EnableAsync
@@ -1205,7 +1217,7 @@ You are writing integration tests for a controller protected by `@PreAuthorize("
 - Testing OAuth2 JWT Resource Servers with mock JWT tokens.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @WebMvcTest(OrderController.class)
 class OrderControllerSecurityTest {
 
@@ -1237,11 +1249,11 @@ class OrderControllerSecurityTest {
 }
 ```
 
-| Test Annotation / PostProcessor | Context Created | Database Access | Best Used For |
-|---|---|---|---|
-| `@WithMockUser` | Synthetic `UsernamePasswordAuthenticationToken` | None | Simple unit tests checking `@PreAuthorize("hasRole(...)")` |
-| `@WithUserDetails` | Custom `UserDetails` loaded via `UserDetailsService` | Loads from DB / Mock | Testing custom principal domain methods (`user.getId()`) |
-| `jwt().jwt(...)` | Real `JwtAuthenticationToken` with claims | None | OAuth2 Resource Server testing |
+| Test Annotation / PostProcessor | Context Created                                      | Database Access      | Best Used For                                              |
+| ------------------------------- | ---------------------------------------------------- | -------------------- | ---------------------------------------------------------- |
+| `@WithMockUser`                 | Synthetic `UsernamePasswordAuthenticationToken`      | None                 | Simple unit tests checking `@PreAuthorize("hasRole(...)")` |
+| `@WithUserDetails`              | Custom `UserDetails` loaded via `UserDetailsService` | Loads from DB / Mock | Testing custom principal domain methods (`user.getId()`)   |
+| `jwt().jwt(...)`                | Real `JwtAuthenticationToken` with claims            | None                 | OAuth2 Resource Server testing                             |
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "Why will `@WithMockUser(roles = \"ADMIN\")` fail if your controller checks `@PreAuthorize(\"hasAuthority('ADMIN')\")`?"
@@ -1260,7 +1272,7 @@ Your application experiences a credential-stuffing attack: bots send 10,000 logi
 - Preventing memory leaks from stale IP keys.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Component
 public class LoginRateLimiterFilter extends OncePerRequestFilter {
 
@@ -1324,9 +1336,9 @@ In a healthcare application, a Doctor role (RBAC) is insufficient: a doctor must
 
 ##### 3. Standout Technical Answer
 - **RBAC (Role-Based Access Control)**: Permissions are mapped to static roles (`ROLE_DOCTOR`). It cannot express dynamic relationships between the subject (Doctor) and the resource (Patient). Trying to solve this with RBAC causes "Role Explosion" (`ROLE_DOCTOR_ON_DUTY_WARD_4`).
-- **ABAC (Attribute-Based Access Control)**: Evaluates attributes of the **Subject** (Department, Shift), **Resource** (Assigned Doctor, Sensitivity), and **Environment** (Time, IP location).
+- **ABAC (Attribute-Based Access Control)**: Evaluates attributes of the **Subject**(Department, Shift),**Resource**(Assigned Doctor, Sensitivity), and**Environment** (Time, IP location).
 
-```java
+```java`
 @Component("medicalAbacValidator")
 public class MedicalAbacValidator {
 
@@ -1385,7 +1397,7 @@ You are building a multi-tenant SaaS API where each customer company has their o
 - Whitelisting trusted issuer domains to prevent SSRF.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Configuration
 @EnableWebSecurity
 public class MultiTenantSecurityConfig {
@@ -1448,7 +1460,7 @@ Password hashing requires **slow, salted, iterative, and memory-hard algorithms*
 1. **BCrypt**: CPU-hard algorithm based on Blowfish. Computationally expensive, but has low memory footprint (~4KB), making it vulnerable to custom ASIC mining hardware.
 2. **Argon2 (Argon2id)**: Winner of the Password Hashing Competition. It is **memory-hard**, requiring hundreds of megabytes of RAM per hash. This defeats GPU and ASIC parallel cracking rigs because memory bus bandwidth becomes the bottleneck.
 
-```java
+```java`
 @Configuration
 public class PasswordEncoderConfig {
 
@@ -1466,12 +1478,12 @@ public class PasswordEncoderConfig {
 }
 ```
 
-| Algorithm | Hardness Type | ASIC/GPU Resistance | OWASP Recommended? |
-|---|---|---|---|
-| SHA-256 / SHA-512 | None (Fast) | ❌ Zero (Billions/sec) | ❌ Broken / Banned |
-| BCrypt | CPU-hard | ⚠️ Medium | ✅ Acceptable (work factor 12) |
-| PBKDF2 | CPU-hard | ⚠️ Medium | ✅ Acceptable (600,000 iterations) |
-| **Argon2id** | **Memory + CPU Hard** | ✅ **Highest (Industry Standard)** | ✅ **Top Recommendation** |
+| Algorithm         | Hardness Type         | ASIC/GPU Resistance              | OWASP Recommended?                |
+| ----------------- | --------------------- | -------------------------------- | --------------------------------- |
+| SHA-256 / SHA-512 | None (Fast)           | ❌ Zero (Billions/sec)            | ❌ Broken / Banned                 |
+| BCrypt            | CPU-hard              | ⚠️ Medium                        | ✅ Acceptable (work factor 12)     |
+| PBKDF2            | CPU-hard              | ⚠️ Medium                        | ✅ Acceptable (600,000 iterations) |
+| **Argon2id**|**Memory + CPU Hard** | ✅**Highest (Industry Standard)** | ✅**Top Recommendation**           |
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "If you increase BCrypt work factor from 10 to 15, what will happen to your login API throughput?"
@@ -1497,7 +1509,7 @@ The enterprise standard is **Persistent Token Authentication** (Sliding Tokens):
 - Every time the user visits with the cookie, a **new `token` is generated**, while the `series` stays constant.
 - **Theft Detection**: If an attacker steals the cookie and uses it, the `token` changes on the server. When the real user returns with the old `token` but valid `series`, the server detects token reuse, invalidates all sessions for that user, and forces an immediate re-login!
 
-```sql
+```sql`
 -- PostgreSQL Persistent Logins Table
 CREATE TABLE persistent_logins (
     username VARCHAR(64) NOT NULL,
@@ -1507,7 +1519,7 @@ CREATE TABLE persistent_logins (
 );
 ```
 
-```java
+```java`
 @Configuration
 public class RememberMeSecurityConfig {
 
@@ -1559,7 +1571,7 @@ Keycloak emits JWT tokens with roles nested inside a custom JSON claim: `realm_a
 - Merging OAuth2 scopes with Keycloak realm roles.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 public class KeycloakJwtGrantedAuthoritiesConverter implements Converter<Jwt, Collection<GrantedAuthority>> {
 
     @Override
@@ -1623,7 +1635,7 @@ A standard Redis key lookup (`GET / EXISTS`) incurs a network TCP round-trip and
    - If Bloom Filter returns `false`: Token is **guaranteed 100% NOT revoked**. Proceed immediately without hitting Redis storage!
    - If Bloom Filter returns `true`: There is a small probability (~0.1%) of a false positive. **Only in this rare case** does the service execute a direct `redis.get("blacklist:" + jti)` query to confirm revocation!
 
-```java
+```java`
 @Component
 public class TokenRevocationValidator {
 
@@ -1660,7 +1672,7 @@ Your enterprise must host its own OpenID Connect (OIDC) compliant Identity Provi
 - Exposing standard endpoints (`/oauth2/authorize`, `/oauth2/token`, `/.well-known/openid-configuration`).
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Configuration
 public class AuthorizationServerConfig {
 
@@ -1736,14 +1748,14 @@ Explain how an attacker executes a **Session Fixation Attack**. How does Spring 
 **Spring Security Protection:**
 Upon successful authentication, Spring Security invokes `SessionFixationProtectionStrategy`. By default, it uses `changeSessionId()` (preserving session attributes while issuing a new random session ID to the browser).
 
-```java
+```java`
 @Bean
 public SecurityFilterChain sessionManagementFilterChain(HttpSecurity http) throws Exception {
     return http
         .sessionManagement(session -> session
             // 1. Session Fixation Defense
             .sessionFixation(SessionManagementConfigurer.SessionFixationConfigurer::changeSessionId)
-            
+
             // 2. Limit user to max 1 concurrent session
             .maximumSessions(1)
             // If true: rejects 2nd login attempt; If false: kicks out 1st user
@@ -1782,7 +1794,7 @@ In a real-time trading application using Spring WebSockets and STOMP over SockJS
 - Authenticating JWTs passed in STOMP `CONNECT` headers.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketSecurityConfig implements WebSocketMessageBrokerConfigurer {
@@ -1842,7 +1854,7 @@ public class WebSocketSecurityConfig implements WebSocketMessageBrokerConfigurer
 
 ##### 1. Exact Scenario & Question
 A developer writes a custom WebFilter in Spring WebFlux:
-```java
+```java`
 SecurityContext context = SecurityContextHolder.getContext();
 ```
 In production, `context.getAuthentication()` is intermittently `null` or returns another user's authentication. Explain how `ReactiveSecurityContextHolder` uses Project Reactor's subscriber `Context` and write a non-blocking security filter.
@@ -1857,7 +1869,7 @@ In Spring WebFlux, a single HTTP request hops between different Netty EventLoop 
 
 Spring Security Reactive solves this by storing the `SecurityContext` in the immutable **Reactor `Context`**:
 
-```java
+```java`
 @Configuration
 @EnableWebFluxSecurity
 public class ReactiveSecurityConfiguration {
@@ -1906,7 +1918,7 @@ Your enterprise penetration test fails with vulnerabilities: (1) Missing Content
 - Restricting script injection via `Content-Security-Policy`.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Bean
 public SecurityFilterChain securityHeadersFilterChain(HttpSecurity http) throws Exception {
     return http
@@ -1919,10 +1931,10 @@ public SecurityFilterChain securityHeadersFilterChain(HttpSecurity http) throws 
             )
             // 2. Prevent Clickjacking
             .frameOptions(HeadersConfigurer.FrameOptionsConfig::deny)
-            
+
             // 3. Prevent MIME-sniffing
             .contentTypeOptions(Customizer.withDefaults())
-            
+
             // 4. Content Security Policy (CSP)
             .contentSecurityPolicy(csp -> csp
                 .policyDirectives("default-src 'self'; script-src 'self' https://trustedscripts.com; frame-ancestors 'none';")
@@ -1936,12 +1948,12 @@ public SecurityFilterChain securityHeadersFilterChain(HttpSecurity http) throws 
 }
 ```
 
-| Security Header | Value Generated | Protection Provided |
-|---|---|---|
-| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains; preload` | Prevents SSL Stripping attacks |
-| `X-Frame-Options` | `DENY` | Prevents Clickjacking |
-| `X-Content-Type-Options` | `nosniff` | Prevents browser MIME-type sniffing |
-| `Content-Security-Policy` | `default-src 'self'; ...` | Prevents XSS, injection, data exfiltration |
+| Security Header             | Value Generated                                | Protection Provided                        |
+| --------------------------- | ---------------------------------------------- | ------------------------------------------ |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains; preload` | Prevents SSL Stripping attacks             |
+| `X-Frame-Options`           | `DENY`                                         | Prevents Clickjacking                      |
+| `X-Content-Type-Options`    | `nosniff`                                      | Prevents browser MIME-type sniffing        |
+| `Content-Security-Policy`   | `default-src 'self'; ...`                      | Prevents XSS, injection, data exfiltration |
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "Why is `X-Frame-Options: DENY` superseded by CSP `frame-ancestors 'none'` in modern browsers?"
@@ -1960,7 +1972,7 @@ You are securing inter-service communications in a high-security banking network
 - Mapping certificate Subject Distinguished Name (DN) to Spring `UserDetails`.
 
 ##### 3. Standout Technical Answer
-```yaml
+```yaml`
 # application.yml: Configure Embedded Tomcat / Netty for mTLS
 server:
   port: 8443
@@ -1973,7 +1985,7 @@ server:
     trust-store-password: trustPassword
 ```
 
-```java
+```java`
 @Configuration
 @EnableWebSecurity
 public class MtlsSecurityConfig {
@@ -2026,7 +2038,7 @@ Your company standardizes on Open Policy Agent (OPA) with Rego policies for unif
 - Passing principal, method, path, and payload context to Rego.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Component
 public class OpaAuthorizationManager implements AuthorizationManager<RequestAuthorizationContext> {
 
@@ -2089,7 +2101,7 @@ A penetration test reveals that `/actuator/env` and `/actuator/heapdump` are pub
 - Sanitizing sensitive environment properties.
 
 ##### 3. Standout Technical Answer
-```yaml
+```yaml`
 # application.yml: Port Isolation & Endpoint Exposure
 management:
   server:
@@ -2105,7 +2117,7 @@ management:
     show-values: NEVER # Mask all passwords and secret keys
 ```
 
-```java
+```java`
 @Configuration
 public class ActuatorSecurityConfig {
 
@@ -2142,7 +2154,7 @@ A backend cron job microservice must call a third-party billing API every hour w
 - Attaching `ServletOAuth2AuthorizedClientExchangeFilterFunction` to `WebClient`.
 
 ##### 3. Standout Technical Answer
-```yaml
+```yaml`
 # application.yml: OAuth2 Client Registration
 spring:
   security:
@@ -2159,7 +2171,7 @@ spring:
             token-uri: https://auth.enterprise.com/oauth2/token
 ```
 
-```java
+```java`
 @Configuration
 public class OAuth2WebClientConfig {
 
@@ -2167,7 +2179,7 @@ public class OAuth2WebClientConfig {
     public WebClient billingWebClient(OAuth2AuthorizedClientManager authorizedClientManager) {
         ServletOAuth2AuthorizedClientExchangeFilterFunction oauth2Filter =
             new ServletOAuth2AuthorizedClientExchangeFilterFunction(authorizedClientManager);
-        
+
         // Default to billing-client registration
         oauth2Filter.setDefaultClientRegistrationId("billing-client");
 
@@ -2220,11 +2232,11 @@ In classic OAuth2, a refresh token was static and long-lived. If stolen, an atta
 1. Every time a client exchanges a refresh token for an access token, the Authorization Server **invalidates the old refresh token and issues a brand new one** (Sliding Window).
 2. **Automatic Reuse Detection**:
    - Each refresh token belongs to a **Token Family**.
-   - If an attacker intercepts Token $R_1$ and exchanges it, the server issues Token $R_2$ to the attacker.
-   - When the legitimate mobile app attempts to exchange Token $R_1$, the server detects that Token $R_1$ was **already used**!
+   - If an attacker intercepts Token $R\_1$ and exchanges it, the server issues Token $R\_2$ to the attacker.
+   - When the legitimate mobile app attempts to exchange Token $R\_1$, the server detects that Token $R\_1$ was **already used**!
    - The server immediately flags the entire Token Family as compromised and **revokes all access tokens and refresh tokens across all devices** for that user, forcing a full credential re-authentication.
 
-```java
+```java`
 // Spring Authorization Server Configuration:
 TokenSettings.builder()
     .accessTokenTimeToLive(Duration.ofMinutes(15))
@@ -2256,14 +2268,14 @@ Spring Security does **NOT** automatically sanitize incoming JSON or form parame
 **The 3-Layer Enterprise XSS Defense Architecture:**
 1. **Layer 1 (Browser Mitigation - Spring Security)**:
    - Configure a strict Content Security Policy (CSP):
-     ```java
+     ```java`
      headers.contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self';"));
      ```
-2. **Layer 2 (Output Encoding - Frontend / Template)**:
+1. **Layer 2 (Output Encoding - Frontend / Template)**:
    - Modern frontend frameworks (React, Angular) automatically escape HTML data expressions (`{userInput}`).
-3. **Layer 3 (Input Sanitization - Backend Jackson Deserializer)**:
+2. **Layer 3 (Input Sanitization - Backend Jackson Deserializer)**:
    - Sanitize rich-text input using OWASP Java HTML Sanitizer:
-     ```java
+     ```java`
      public class XssSanitizerDeserializer extends JsonDeserializer<String> {
          private final PolicyFactory policy = Sanitizers.FORMATTING.and(Sanitizers.LINKS);
          @Override
@@ -2300,7 +2312,7 @@ In **OIDC Back-Channel Logout**:
    - `events: { "http://schemas.openid.net/event/backchannel-logout": {} }`
 3. Spring Security validates the `logout_token` signature against the IdP's JWKS and invalidates the local session matching that `sid` in the `SessionRegistry`.
 
-```java
+```java`
 @Configuration
 public class OidcLogoutSecurityConfig {
 
@@ -2333,7 +2345,7 @@ Your microservice verifies symmetric HMAC-SHA256 tokens (`HS256`) signed with a 
 - Rolling deployments during secret updates.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Configuration
 public class DualKeyJwtDecoderConfig {
 
@@ -2374,7 +2386,7 @@ public class DualKeyJwtDecoderConfig {
 
 ##### 1. Exact Scenario & Question
 A developer writes:
-```java
+```java`
 @Async
 public void sendSecurityNotification() {
     String user = SecurityContextHolder.getContext().getAuthentication().getName(); // NullPointerException!
@@ -2390,7 +2402,7 @@ Why is the SecurityContext null inside `@Async` methods, and how do you configur
 ##### 3. Standout Technical Answer
 `@Async` executes tasks on a separate thread pool managed by Spring's `TaskExecutor`. Because `SecurityContextHolder` uses a standard `ThreadLocal`, the new worker thread starts with an empty context.
 
-```java
+```java`
 @Configuration
 @EnableAsync
 public class AsyncSecurityConfig implements AsyncConfigurer {
@@ -2426,7 +2438,7 @@ In a microservices architecture using Spring Cloud Gateway and Spring Boot backe
 - Stripping sensitive client credentials at the gateway.
 
 ##### 3. Standout Technical Answer
-```yaml
+```yaml`
 # Spring Cloud Gateway application.yml Configuration
 spring:
   cloud:
@@ -2443,7 +2455,7 @@ spring:
             - RemoveRequestHeader=Cookie # Strip external cookies before forwarding
 ```
 
-```java
+```java`
 // Downstream Microservice: Simple OAuth2 Resource Server
 @Bean
 public SecurityFilterChain internalServiceSecurity(HttpSecurity http) throws Exception {
@@ -2471,7 +2483,7 @@ Static database passwords in `application.yml` violate enterprise compliance. Ho
 - Rotating database connection pools in HikariCP dynamically.
 
 ##### 3. Standout Technical Answer
-```yaml
+```yaml`
 # bootstrap.yml: Spring Cloud Vault Configuration
 spring:
   cloud:
@@ -2484,7 +2496,7 @@ spring:
         backend: database
 ```
 
-*How Dynamic Rotation Works:*
+* How Dynamic Rotation Works:*
 1. At application startup, Spring Cloud Vault authenticates via the Kubernetes Service Account token.
 2. Vault generates a unique, temporary database username and password in PostgreSQL: `v-kub-order-ser-xyz123` with a 1-hour TTL.
 3. Spring Cloud Vault injects these credentials into HikariCP.
@@ -2546,7 +2558,7 @@ Explain two of the most infamous cryptographic vulnerabilities in naive JWT impl
    - The attacker changes the token header to symmetric `{"alg": "HS256"}` and signs the token using the server's **Public RSA Key as the HMAC secret key**!
    - Vulnerable servers look up the verification key (the public key), treat it as an HMAC byte array, and verify the attacker's signature successfully!
    - **Defense**: Spring Security strictly enforces algorithm pre-configuration:
-     ```java
+     ```java`
      NimbusJwtDecoder.withJwkSetUri(jwksUri)
          .jwsAlgorithm(SignatureAlgorithm.RS256) // ONLY permits RS256; rejects HS256!
          .build();
@@ -2569,7 +2581,7 @@ During a distributed denial-of-service attack, attackers send millions of reques
 - Configuring connection throttling at the servlet container layer.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 // Early Guard Filter placed BEFORE BearerTokenAuthenticationFilter:
 @Component
 public class PreAuthenticationDdosGuardFilter extends OncePerRequestFilter {
@@ -2595,7 +2607,7 @@ public class PreAuthenticationDdosGuardFilter extends OncePerRequestFilter {
 }
 ```
 
-```yaml
+```yaml`
 # application.yml: Enforce Tomcat Header Limits
 server:
   max-http-request-header-size: 8KB
@@ -2618,7 +2630,7 @@ An enterprise client requires Single Sign-On (SSO) using their legacy corporate 
 - Handling XML signature wrapping (XSW) attacks.
 
 ##### 3. Standout Technical Answer
-```yaml
+```yaml`
 # application.yml: Spring Security SAML 2.0 Configuration
 spring:
   security:
@@ -2634,7 +2646,7 @@ spring:
               metadata-uri: https://adfs.enterprise.com/FederationMetadata/2007-06/FederationMetadata.xml
 ```
 
-```java
+```java`
 @Bean
 public SecurityFilterChain samlFilterChain(HttpSecurity http) throws Exception {
     return http
@@ -2670,7 +2682,7 @@ Spring Security ACL provides database-backed, row-level permissions for domain o
 3. `acl_object_identity`: Represents the specific domain object instance (ID = 402).
 4. `acl_entry`: Individual bitmask permission grants (`READ = 1`, `WRITE = 2`, `DELETE = 4`).
 
-```java
+```java`
 @Service
 public class DocumentService {
 
@@ -2705,7 +2717,7 @@ In an HSM/KMS architecture, the private key never leaves the tamper-proof hardwa
 3. AWS KMS performs the cryptographic signing inside the hardware boundary and returns the raw signature bytes.
 4. The application appends the signature to the JWT.
 
-```java
+```java`
 public class AwsKmsRsaSigner implements JWSSigner {
 
     private final KmsClient kmsClient;
@@ -2751,7 +2763,7 @@ An authorization server and resource server reside in different AWS regions. Due
 - Mitigating `nbf` (Not Before) and `exp` (Expiration) race conditions.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Bean
 public JwtDecoder jwtDecoderWithClockSkew() {
     NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
@@ -2810,14 +2822,14 @@ You are conducting a formal STRIDE threat model on a new Spring Boot microservic
 - Senior architect level security posture.
 
 ##### 3. Standout Technical Answer
-| STRIDE Category | Threat Description | Spring Security 6 Production Mitigation Architecture | Enterprise Defense Verification |
-|:---:|---|---|---|
-| **S** | **Spoofing Identity** | RFC 7519 JWT validation, mTLS client certificates, OAuth2 PKCE (`S256`), and Argon2id/BCrypt password hashing. | Strict JWKS validation; revocation checks via Redis bloom filter; enforcement of client-bound tokens. |
-| **T** | **Tampering with Data** | HMAC-SHA256 / Asymmetric Digital Signatures (RS256, ES256); encrypted request bodies; payload integrity checks. | Rejects tokens with `alg: "none"`; cryptographically validates token signatures against trusted identity provider JWKS. |
-| **R** | **Repudiation** | Spring Security Audit Events, `SecurityContext` MDC logging, and Hibernate Envers immutable audit trails. | Emits `AuthorizationFailureEvent` and `AuthenticationSuccessEvent` to distributed append-only SIEM logs with IP and user identity. |
-| **I** | **Information Disclosure** | Enforced TLS 1.3, internal management port isolation (Actuator on 8081), CSP headers, and sanitized error payloads. | Strips stack traces from JSON error responses (`server.error.include-stacktrace=never`); masks PII in logs. |
-| **D** | **Denial of Service (DoS)** | Bucket4j distributed token bucket rate limiting; HTTP header caps (8KB max header size); bounded thread pools. | Drops burst requests with HTTP 429 Too Many Requests; isolates auth endpoints from general API pools. |
-| **E** | **Elevation of Privilege** | Method-level security (`@PreAuthorize`), Attribute-Based Access Control (ABAC), and strict domain ownership checks. | Enforces resource-level tenant isolation expressions (e.g. `#order.tenantId == principal.tenantId`) to defeat BOLA/IDOR. |
+| STRIDE Category | Threat Description          | Spring Security 6 Production Mitigation Architecture                                                                | Enterprise Defense Verification                                                                                                    |
+| :-------------: | --------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **S**|**Spoofing Identity**       | RFC 7519 JWT validation, mTLS client certificates, OAuth2 PKCE (`S256`), and Argon2id/BCrypt password hashing.      | Strict JWKS validation; revocation checks via Redis bloom filter; enforcement of client-bound tokens.                              |
+| **T**|**Tampering with Data**     | HMAC-SHA256 / Asymmetric Digital Signatures (RS256, ES256); encrypted request bodies; payload integrity checks.     | Rejects tokens with `alg: "none"`; cryptographically validates token signatures against trusted identity provider JWKS.            |
+| **R**|**Repudiation**             | Spring Security Audit Events, `SecurityContext` MDC logging, and Hibernate Envers immutable audit trails.           | Emits `AuthorizationFailureEvent` and `AuthenticationSuccessEvent` to distributed append-only SIEM logs with IP and user identity. |
+| **I**|**Information Disclosure**  | Enforced TLS 1.3, internal management port isolation (Actuator on 8081), CSP headers, and sanitized error payloads. | Strips stack traces from JSON error responses (`server.error.include-stacktrace=never`); masks PII in logs.                        |
+| **D**|**Denial of Service (DoS)** | Bucket4j distributed token bucket rate limiting; HTTP header caps (8KB max header size); bounded thread pools.      | Drops burst requests with HTTP 429 Too Many Requests; isolates auth endpoints from general API pools.                              |
+| **E**|**Elevation of Privilege**  | Method-level security (`@PreAuthorize`), Attribute-Based Access Control (ABAC), and strict domain ownership checks. | Enforces resource-level tenant isolation expressions (e.g. `#order.tenantId == principal.tenantId`) to defeat BOLA/IDOR.           |
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "Which STRIDE category does a Broken Object Level Authorization (BOLA / IDOR) vulnerability belong to?"
@@ -2836,7 +2848,7 @@ An attacker uses a compromised database dump from another website to automate 1,
 - Defending against denial-of-service via malicious lockouts.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Component
 public class LoginAttemptService implements ApplicationListener<AbstractAuthenticationEvent> {
 
@@ -2883,7 +2895,7 @@ Compliance mandates that all successful logins, failed attempts, and authorizati
 - Asynchronous non-blocking audit logging.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Component
 public class SecurityAuditLogger {
 
@@ -2932,7 +2944,7 @@ Customer support representatives need to "impersonate" a user to troubleshoot co
 - Inspecting `SwitchUserGrantedAuthority` to log real identity.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Configuration
 public class ImpersonationSecurityConfig {
 
@@ -2966,8 +2978,8 @@ public class ImpersonationSecurityConfig {
 }
 ```
 
-*Extracting Original User in Audit Logs:*
-```java
+* Extracting Original User in Audit Logs:*
+```java`
 public String getRealAuthenticatedUser(Authentication auth) {
     for (GrantedAuthority authority : auth.getAuthorities()) {
         if (authority instanceof SwitchUserGrantedAuthority switchAuth) {
@@ -2995,7 +3007,7 @@ You are implementing an enterprise document management system where permissions 
 - Handling target domain object resolution vs ID resolution.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Component
 public class CustomDatabasePermissionEvaluator implements PermissionEvaluator {
 
@@ -3053,7 +3065,7 @@ Your application supports login via Google, GitHub, and email/password. A user c
 - Preventing account takeover when a social provider does not verify emails.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Service
 public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
@@ -3097,7 +3109,7 @@ Your microservice cluster handles 500,000 requests/sec. Profiling shows that 45%
 - Enforcing expiration checks on cached results.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 @Component
 public class SignatureCachedJwtDecoder implements JwtDecoder {
 
@@ -3153,18 +3165,18 @@ You are the Chief Information Security Officer (CISO) conducting the final secur
 ##### 3. Standout Technical Answer
 To certify a Spring Security application for enterprise production, it must pass this **10-Point Security Gate**:
 
-| Gate # | Security Gate | Production Standard Requirement | Failure Consequence & Latent Vulnerability Risk |
-|:---:|---|---|---|
-| **1** | **Zero Default Passwords** | Default passwords disabled; credentials injected via HashiCorp Vault / AWS Secrets Manager | Prevents automated credential scraping and default-password takeover attacks. |
-| **2** | **CSRF Policy Verified** | Disabled for stateless Bearer token APIs; strictly enabled for browser cookie-based applications | Prevents cross-site request forgery attacks on browser sessions while avoiding unnecessary token validation on pure REST APIs. |
-| **3** | **Algorithm Restrictions** | `alg: "none"` strictly banned; cryptographic algorithms restricted to RS256, ES256, or Ed25519 | Blocks signature evasion exploits where attackers forge unsigned JWT tokens with `alg: "none"`. |
-| **4** | **Session Fixation Protection** | `sessionManagement().sessionFixation().changeSessionId()` enforced; concurrent sessions capped | Prevents session hijacking where an attacker fixes a victim's session ID prior to authentication. |
-| **5** | **Password Hashing Sized** | Argon2id (memory 64MB, iterations 3) or BCrypt (cost factor 12) verified | Resists GPU/ASIC offline dictionary and brute-force attacks against compromised credential databases. |
-| **6** | **Security Headers Enforced** | HSTS (max-age=31536000; includeSubDomains), CSP (`frame-ancestors 'none'`), `X-Content-Type-Options: nosniff` | Defends user agents against man-in-the-middle SSL stripping, clickjacking, and MIME-type confusion attacks. |
-| **7** | **Actuator Port Isolation** | Management endpoints bound strictly to internal private network port (e.g. `management.server.port=8081`) | Prevents public internet access to sensitive diagnostic data (`/env`, `/heapdump`, `/beans`). |
-| **8** | **Rate Limiting & DoS Guard** | Token bucket rate limiting applied to auth endpoints; maximum HTTP header size capped at 8KB | Thwarts distributed brute-force credential stuffing and slowloris header flooding attacks. |
-| **9** | **Method Security Boundaries** | `@EnableMethodSecurity(prePostEnabled = true)` active; all SpEL expressions validated | Enforces defense-in-depth authorization directly at business layer, preventing bypasses from rogue controller routes. |
-| **10** | **Audit Logging Active** | Asynchronous listeners recording all auth failures, source IP, user agent, and timestamp | Ensures forensic auditability for SOC teams during incident response and compliance certifications (SOC2, PCI-DSS). |
+| Gate # | Security Gate                   | Production Standard Requirement                                                                               | Failure Consequence & Latent Vulnerability Risk                                                                                |
+| :----: | ------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **1**|**Zero Default Passwords**      | Default passwords disabled; credentials injected via HashiCorp Vault / AWS Secrets Manager                    | Prevents automated credential scraping and default-password takeover attacks.                                                  |
+| **2**|**CSRF Policy Verified**        | Disabled for stateless Bearer token APIs; strictly enabled for browser cookie-based applications              | Prevents cross-site request forgery attacks on browser sessions while avoiding unnecessary token validation on pure REST APIs. |
+| **3**|**Algorithm Restrictions**      | `alg: "none"` strictly banned; cryptographic algorithms restricted to RS256, ES256, or Ed25519                | Blocks signature evasion exploits where attackers forge unsigned JWT tokens with `alg: "none"`.                                |
+| **4**|**Session Fixation Protection** | `sessionManagement().sessionFixation().changeSessionId()` enforced; concurrent sessions capped                | Prevents session hijacking where an attacker fixes a victim's session ID prior to authentication.                              |
+| **5**|**Password Hashing Sized**      | Argon2id (memory 64MB, iterations 3) or BCrypt (cost factor 12) verified                                      | Resists GPU/ASIC offline dictionary and brute-force attacks against compromised credential databases.                          |
+| **6**|**Security Headers Enforced**   | HSTS (max-age=31536000; includeSubDomains), CSP (`frame-ancestors 'none'`), `X-Content-Type-Options: nosniff` | Defends user agents against man-in-the-middle SSL stripping, clickjacking, and MIME-type confusion attacks.                    |
+| **7**|**Actuator Port Isolation**     | Management endpoints bound strictly to internal private network port (e.g. `management.server.port=8081`)     | Prevents public internet access to sensitive diagnostic data (`/env`, `/heapdump`, `/beans`).                                  |
+| **8**|**Rate Limiting & DoS Guard**   | Token bucket rate limiting applied to auth endpoints; maximum HTTP header size capped at 8KB                  | Thwarts distributed brute-force credential stuffing and slowloris header flooding attacks.                                     |
+| **9**|**Method Security Boundaries**  | `@EnableMethodSecurity(prePostEnabled = true)` active; all SpEL expressions validated                         | Enforces defense-in-depth authorization directly at business layer, preventing bypasses from rogue controller routes.          |
+| **10**|**Audit Logging Active**        | Asynchronous listeners recording all auth failures, source IP, user agent, and timestamp                      | Ensures forensic auditability for SOC teams during incident response and compliance certifications (SOC2, PCI-DSS).            |
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "If an application passes all 10 gates, what runtime threat can still compromise the application?"
@@ -3175,12 +3187,12 @@ To certify a Spring Security application for enterprise production, it must pass
 ## Section 2: Beginner Mistakes & Anti-Patterns (7 Critical Traps)
 
 ### ❌ Mistake 1: Using `hasRole('ADMIN')` when JWT Has Authority `'ADMIN'`
-```java
+```java`
 // ❌ WRONG: hasRole expects ROLE_ADMIN!
 .requestMatchers("/admin/**").hasRole("ADMIN")
 ```
 💥 **Why It Fails:** `hasRole("ADMIN")` automatically prepends `ROLE_`, checking for `ROLE_ADMIN`. If your JWT emits `"ADMIN"`, the check fails with a 403 Forbidden.
-```java
+```java`
 // ✅ FIX: Use hasAuthority or configure JwtAuthenticationConverter
 .requestMatchers("/admin/**").hasAuthority("ADMIN")
 ```
@@ -3189,12 +3201,12 @@ To certify a Spring Security application for enterprise production, it must pass
 ---
 
 ### ❌ Mistake 2: Storing Passwords with Raw SHA-256 or MD5
-```java
+```java`
 // ❌ WRONG: Fast hashing algorithms can be cracked in seconds via GPUs
 MessageDigest.getInstance("SHA-256").digest(password.getBytes());
 ```
 💥 **Why It Fails:** GPUs can calculate 10 billion SHA-256 hashes per second, allowing rainbow table cracking.
-```java
+```java`
 // ✅ FIX: Use Argon2id or BCrypt
 @Bean
 public PasswordEncoder passwordEncoder() {
@@ -3206,12 +3218,12 @@ public PasswordEncoder passwordEncoder() {
 ---
 
 ### ❌ Mistake 3: Disabling CSRF on Cookie-Based Session Applications
-```java
+```java`
 // ❌ WRONG: Disabling CSRF on an application using cookies
 http.csrf(AbstractHttpConfigurer::disable);
 ```
 💥 **Why It Fails:** If your application uses browser cookies for session authentication, an attacker can trick the user into submitting unauthorized cross-origin requests.
-```java
+```java`
 // ✅ FIX: Keep CSRF enabled for cookie-based apps
 http.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()));
 ```
@@ -3220,13 +3232,13 @@ http.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnl
 ---
 
 ### ❌ Mistake 4: Permitting CORS `*` with `AllowCredentials(true)`
-```java
+```java`
 // ❌ WRONG: Illegal W3C CORS combination
 corsConfig.addAllowedOrigin("*");
 corsConfig.setAllowCredentials(true);
 ```
 💥 **Why It Fails:** Modern browsers reject responses with an error when wildcard origins are combined with credentials.
-```java
+```java`
 // ✅ FIX: Specify explicit origins
 corsConfig.setAllowedOrigins(List.of("https://app.enterprise.com"));
 corsConfig.setAllowCredentials(true);
@@ -3236,12 +3248,12 @@ corsConfig.setAllowCredentials(true);
 ---
 
 ### ❌ Mistake 5: Hardcoding Keys and Secrets in Source Code
-```java
+```java`
 // ❌ WRONG: Secret checked into Git repository
 String secret = "my-secret-key-12345678901234567890";
 ```
 💥 **Why It Fails:** Exposed secrets in version control lead to credential leakage.
-```java
+```java`
 // ✅ FIX: Inject from Vault or Environment
 @Value("${security.jwt.secret}")
 private String secret;
@@ -3251,7 +3263,7 @@ private String secret;
 ---
 
 ### ❌ Mistake 6: Assuming `@Async` Inherits SecurityContext Automatically
-```java
+```java`
 // ❌ WRONG: Background thread has empty SecurityContext
 @Async
 public void sendEmail() {
@@ -3259,7 +3271,7 @@ public void sendEmail() {
 }
 ```
 💥 **Why It Fails:** `@Async` runs on a separate worker thread. `ThreadLocal` does not propagate to existing pooled threads.
-```java
+```java`
 // ✅ FIX: Wrap task executor with DelegatingSecurityContextAsyncTaskExecutor
 ```
 🧠 **The Lesson:** Explicitly configure security context propagation on asynchronous executors.
@@ -3267,12 +3279,12 @@ public void sendEmail() {
 ---
 
 ### ❌ Mistake 7: Placing CORS Filters AFTER Spring Security
-```java
+```java`
 // ❌ WRONG: Security filter blocks preflight OPTIONS before CORS filter executes
 .addFilterAfter(new CorsFilter(...), UsernamePasswordAuthenticationFilter.class);
 ```
 💥 **Why It Fails:** Preflight `OPTIONS` requests carry no authorization headers and get rejected with 401/403.
-```java
+```java`
 // ✅ FIX: Configure CORS directly in HttpSecurity or at HIGHEST_PRECEDENCE
 http.cors(Customizer.withDefaults());
 ```
@@ -3286,7 +3298,7 @@ http.cors(Customizer.withDefaults());
 - **The Incident**: After upgrading to Spring Boot 3.1 / Spring Security 6.1, a major retail API rejected 100% of frontend Single Page Application requests with HTTP 403 Forbidden on preflight `OPTIONS` calls.
 - **Root Cause Analysis**: Spring Security 6.1 adjusted filter precedence. The authorization filter ran before the CORS handler, rejecting unauthenticated `OPTIONS` requests.
 - **The War Room Fix**:
-  ```java
+  ```java`
   @Bean
   public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
       return http
@@ -3339,12 +3351,12 @@ http.cors(Customizer.withDefaults());
 
 ## Section 4: Pros, Cons & Decision Matrix
 
-| Mechanism | Security Strength | Performance | Revocation Capability | Best Suited For |
-|---|---|---|---|---|
-| **Stateless JWT (RS256)** | High (Cryptographic proof) | **Fastest (Local verification)** | Delayed (Until token expires) | Distributed Microservices, Mobile APIs |
-| **Opaque Token (Introspection)** | High | Slower (Network hop per call) | **Instant (< 1 second)** | High-security banking, sensitive portals |
-| **HttpOnly Session Cookies** | High (Immune to XSS token theft) | Fast | **Instant (Session invalidate)** | Traditional Web Apps, Server-Rendered Views |
-| **mTLS (X.509 Certificates)** | **Highest (Hardware backed)** | Fast (Hardware accelerated) | Instant (CRL / OCSP) | Service-to-Service Zero Trust, Banking cores |
+| Mechanism                        | Security Strength                | Performance                      | Revocation Capability            | Best Suited For                              |
+| -------------------------------- | -------------------------------- | -------------------------------- | -------------------------------- | -------------------------------------------- |
+| **Stateless JWT (RS256)**| High (Cryptographic proof)       |**Fastest (Local verification)** | Delayed (Until token expires)    | Distributed Microservices, Mobile APIs       |
+| **Opaque Token (Introspection)**| High                             | Slower (Network hop per call)    |**Instant (< 1 second)**         | High-security banking, sensitive portals     |
+| **HttpOnly Session Cookies**| High (Immune to XSS token theft) | Fast                             |**Instant (Session invalidate)** | Traditional Web Apps, Server-Rendered Views  |
+| **mTLS (X.509 Certificates)**|**Highest (Hardware backed)**    | Fast (Hardware accelerated)      | Instant (CRL / OCSP)             | Service-to-Service Zero Trust, Banking cores |
 
 ---
 

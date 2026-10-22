@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🎨 Design Patterns Hub](ai-algorithms/design_patterns/README.md) | [🧠 DSA Master Guide](ai-algorithms/dsa_master_guide.md) | [🏛️ SQL Scenarios Master Guide](sql_scenarios_master_guide.md)
+| [🏠 Back to Home](README.md) | [🎨 Design Patterns Hub](ai-algorithms/design_patterns/README.md) | [🧠 DSA Master Guide](ai-algorithms/dsa_master_guide.md) | [🏛️ SQL Scenarios Master Guide](sql_scenarios_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------- |
 
 # 🎨 Enterprise Design Patterns: 200+ Production Interview Scenarios Master Guide
 
@@ -7,7 +8,7 @@
 [![Distributed Patterns](https://img.shields.io/badge/Cloud%20Native-Saga%20%7C%20Outbox%20%7C%20CQRS-brightgreen.svg?style=for-the-badge)](https://microservices.io/)
 [![Level](https://img.shields.io/badge/Tier-1%20Panels-Staff%20%2F%20Principal-red.svg?style=for-the-badge)](https://github.com/)
 
-An exhaustive, battle-tested compilation of **real-world production interview scenarios** covering software architecture, Gang of Four (GoF) design patterns, and modern distributed systems: **Double-Checked Locking physics, CPU instruction reordering, thread-safe Singletons, Factory Method vs Abstract Factory in multi-cloud SDKs, Builder validation invariants, Prototype & deep memory cloning, Decorator vs Dynamic Proxy bytecode weaving, Composite tree hierarchies, Strategy with Spring dependency injection, State machines vs switch-case spaghetti, Observer memory leaks, and distributed Saga, Outbox, and CQRS patterns**.
+An exhaustive, battle-tested compilation of **real-world production interview scenarios**covering software architecture, Gang of Four (GoF) design patterns, and modern distributed systems:**Double-Checked Locking physics, CPU instruction reordering, thread-safe Singletons, Factory Method vs Abstract Factory in multi-cloud SDKs, Builder validation invariants, Prototype & deep memory cloning, Decorator vs Dynamic Proxy bytecode weaving, Composite tree hierarchies, Strategy with Spring dependency injection, State machines vs switch-case spaghetti, Observer memory leaks, and distributed Saga, Outbox, and CQRS patterns**.
 
 Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**:
 1. **Exact Question Asked by Tier-1 Product Panels (with detailed scenario context)**
@@ -32,7 +33,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: Creational Patterns & Hardware Concurrency
-
+## Q1: Why does Double-Checked Locking in the Singleton Pattern cause intermittent `NullPointerException` without the `volatile` keyword at the CPU instruction level?
 ### Q1: Why does Double-Checked Locking in the Singleton Pattern cause intermittent `NullPointerException` without the `volatile` keyword at the CPU instruction level?
 - **Scenario Context:** In a high-throughput payment processing engine, an engineer implements lazy initialization of a shared crypto key manager using Double-Checked Locking. Under load testing with 500 concurrent threads, worker threads intermittently crash with `NullPointerException` while accessing initialized fields inside the singleton object.
 - **What the Interviewer Evaluates:** Java Memory Model (JMM), Out-of-Order Execution (OOOE), CPU memory barriers (`LoadStore`, `StoreStore`), instruction reordering during bytecode compilation, and the JVM object creation lifecycle.
@@ -60,7 +61,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Verify thread-safety across concurrent threads using `CountDownLatch`.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.creational;
 
 public class KeyManagerDCL {
@@ -109,7 +110,7 @@ class KeyManagerHolder {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:00:00.010Z INFO [Thread-1] KeyManagerDCL : Initialized singleton with masterKey: AES_SEC_KEY_1789274210
 2026-09-13T10:00:00.012Z INFO [Thread-2] KeyManagerDCL : Returned already-initialized singleton. Zero memory reordering hazard.
 2026-09-13T10:00:00.015Z INFO [Thread-3] KeyManagerHolder : Holder idiom verified. Instance hash: 0x7fa281b
@@ -122,7 +123,7 @@ All 500 concurrent threads accessed fully-initialized instance with zero NPEs.
 - **Scenario Context:** An enterprise platform orchestrates blob storage and message queuing across AWS, GCP, and Azure. When migrating from AWS S3 to Google Cloud Storage (GCS), client services had hardcoded `S3Client` instantiations scattered across 200 classes, requiring months of refactoring.
 - **What the Interviewer Evaluates:** Abstract Factory vs Factory Method, decoupling clients from vendor concrete classes, families of related products, and dynamic service provider registration (SPI).
 - **Standout Technical Answer:**
-  - The **Abstract Factory Pattern** provides an interface for creating **families of related or dependent objects** (e.g. `BlobStorage` and `QueueService`) without specifying their concrete classes.
+  - The **Abstract Factory Pattern**provides an interface for creating**families of related or dependent objects** (e.g. `BlobStorage` and `QueueService`) without specifying their concrete classes.
   - **Architectural Structure:**
     - Abstract Factory: `CloudInfrastructureFactory` declaring `createStorage()` and `createQueue()`.
     - Concrete Factories: `AwsInfrastructureFactory`, `GcpInfrastructureFactory`, `AzureInfrastructureFactory`.
@@ -132,7 +133,7 @@ All 500 concurrent threads accessed fully-initialized instance with zero NPEs.
     - Client code interacts strictly with `CloudInfrastructureFactory`, `BlobStorageService`, and `MessageQueueService`.
     - Adding a 4th provider (e.g. Oracle Cloud `OciInfrastructureFactory`) requires zero modifications to existing business logic—only registering the new factory implementation via dependency injection or `ServiceLoader` (SPI).
 - **Follow-Up Trap:** *"What is the difference between Factory Method and Abstract Factory?"*
-  - *Winning Answer:* "Factory Method uses inheritance and relies on a derived class to implement a single factory method creating **one product** (`StorageService`). Abstract Factory uses object composition and provides an interface with multiple factory methods to create **a whole family of distinct products** (`StorageService`, `QueueService`, `ComputeService`) that must work together."
+  - *Winning Answer:* "Factory Method uses inheritance and relies on a derived class to implement a single factory method creating **one product**(`StorageService`). Abstract Factory uses object composition and provides an interface with multiple factory methods to create**a whole family of distinct products** (`StorageService`, `QueueService`, `ComputeService`) that must work together."
 
 #### Production Code Example - Q2: Multi-Cloud Abstract Factory with SPI Registration
 
@@ -142,7 +143,7 @@ All 500 concurrent threads accessed fully-initialized instance with zero NPEs.
   3. Define `CloudFactory` and client runner demonstrating seamless cloud swapping via configuration.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.abstractfactory;
 
 // Abstract Products
@@ -183,7 +184,7 @@ class GcpInfrastructureFactory implements CloudInfrastructureFactory {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Configured Provider: GCP
 2026-09-13T10:05:00.010Z INFO [main] CloudBootstrap : Instantiated GcpInfrastructureFactory
 [GCP GCS] Uploaded backup_20260913.tar.gz
@@ -215,7 +216,7 @@ Cloud provider swapped from AWS to GCP with ZERO modifications to business orche
   3. Validate invariants in `build()` and enforce defensive collection copying.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.builder;
 
 import java.math.BigDecimal;
@@ -273,7 +274,7 @@ public final class PurchaseOrder {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Attempting invalid build: totalAmount = -50.00
 Result: IllegalStateException: totalAmount must be strictly positive
 
@@ -288,7 +289,7 @@ Attempting to mutate items: UnsupportedOperationException: Collection is immutab
 - **Scenario Context:** In a gaming or high-frequency simulation engine, creating a complex `GameWorldMap` object graph requires querying 50 database tables and computing mesh coordinates, taking 850ms per instance. Spawning 100 concurrent player sessions freezes the server.
 - **What the Interviewer Evaluates:** Prototype Pattern, `Cloneable` interface flaws, shallow copy pointer sharing hazards, copy constructors, and high-performance serialization cloning.
 - **Standout Technical Answer:**
-  - The **Prototype Pattern** delegates object creation to the objects themselves. Instead of instantiating an expensive object from scratch via constructors and database queries, the application keeps an initialized **master prototype instance** in memory and produces new instances by **cloning** it in microseconds.
+  - The **Prototype Pattern**delegates object creation to the objects themselves. Instead of instantiating an expensive object from scratch via constructors and database queries, the application keeps an initialized**master prototype instance**in memory and produces new instances by**cloning** it in microseconds.
   - **The Shallow Copy Hazard (`Object.clone()`):**
     - Default Java `clone()` performs a **shallow copy**: it copies primitive fields by value, but copies object references **by reference pointer**.
     - If `GameWorldMap` contains a `List<Coordinate> obstacles`, both the cloned instance and the master prototype point to the **exact same `List` in heap memory**!
@@ -306,7 +307,7 @@ Attempting to mutate items: UnsupportedOperationException: Collection is immutab
   3. Verify that mutating the cloned instance does not alter the master prototype.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.prototype;
 
 import java.util.ArrayList;
@@ -334,7 +335,7 @@ public class GameMapPrototype {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:10:00.010Z INFO [main] PrototypeRegistry : Master GameMap initialized in 840ms.
 2026-09-13T10:10:00.011Z INFO [main] PrototypeRegistry : Cloned session 1 in 0.02ms.
 2026-09-13T10:10:00.012Z INFO [main] PrototypeRegistry : Cloned session 2 in 0.01ms.
@@ -345,7 +346,7 @@ Master prototype entities: [CASTLE, FOREST] (Unmutated, zero pointer bleed!)
 ---
 
 # Category 2: Structural Patterns, Proxies & Bytecode Weaving
-
+## Q5: How do the Decorator Pattern and the Proxy Pattern differ architecturally if both wrap an underlying target interface?
 ### Q5: How do the Decorator Pattern and the Proxy Pattern differ architecturally if both wrap an underlying target interface?
 - **Scenario Context:** An enterprise HTTP client requires both distributed authentication token injection and exponential backoff retries with metrics. A developer argues that Decorator and Proxy are identical because both implement the same interface and wrap a delegate.
 - **What the Interviewer Evaluates:** Intent difference between Structural patterns, compile-time composition vs runtime access control, and dynamic bytecode weaving.
@@ -371,7 +372,7 @@ Master prototype entities: [CASTLE, FOREST] (Unmutated, zero pointer bleed!)
   3. Implement Security Proxy guarding execution against unauthorized users.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.structural;
 
 public interface PaymentProcessor {
@@ -416,7 +417,7 @@ class SecurityPaymentProxy implements PaymentProcessor {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Client calls through Security Proxy:
 Attempt by 'GUEST': SecurityException: Access Denied: Requires FINANCE_ADMIN role!
 
@@ -440,7 +441,7 @@ Architectural boundary verified.
     3. Translates the legacy XML response back into a clean domain entity (`PaymentResult`).
   - **Object Adapter (Preferred)**: Uses object composition (holds an instance of the Adaptee), which is more flexible than Class Adapter (which requires multiple inheritance, illegal in Java).
 - **Follow-Up Trap:** *"How does the Adapter Pattern differ from the Facade Pattern?"*
-  - *Winning Answer:* "An Adapter makes an existing incompatible interface **match a required target interface** (1-to-1 conversion). A Facade defines a **brand new simplified interface** over an entire complex subsystem of multiple classes (1-to-many simplification)."
+  - *Winning Answer:* "An Adapter makes an existing incompatible interface **match a required target interface**(1-to-1 conversion). A Facade defines a**brand new simplified interface** over an entire complex subsystem of multiple classes (1-to-many simplification)."
 
 #### Production Code Example - Q6: Modern REST to Legacy SOAP Anti-Corruption Adapter
 
@@ -450,7 +451,7 @@ Architectural boundary verified.
   3. Seamlessly convert JSON domain model to legacy SOAP XML and parse responses.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.adapter;
 
 public record ModernPaymentRequest(String transactionId, String iban, double amount) {}
@@ -494,7 +495,7 @@ public class SoapToRestPaymentAdapter implements PaymentGateway {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Incoming REST DTO: ModernPaymentRequest[transactionId=TXN-101, iban=DE8937040044, amount=1250.0]
 [LEGACY-MAINFRAME-TCP] Transmitting: <ClearingReq><Txn>TXN-101</Txn><Amt>1250.00</Amt></ClearingReq>
 Adapted Output: ModernPaymentResponse[isSuccess=true, clearanceCode=CLR-99120]
@@ -507,7 +508,7 @@ Legacy protocol adapted cleanly with zero leak into modern business layers.
 - **Scenario Context:** In an enterprise IAM (Identity & Access Management) platform, permissions can be assigned to individual `Users` (leaf nodes) or nested `UserGroups` (composite nodes) containing subgroups and users. Calculating effective permissions for an employee crashes the JVM pod with `java.lang.StackOverflowError`.
 - **What the Interviewer Evaluates:** Composite Pattern tree traversal, Component interface uniformity, cyclic graph recursion hazards, and iterative stack traversal.
 - **Standout Technical Answer:**
-  - The **Composite Pattern** composes objects into tree structures to represent part-whole hierarchies. It lets clients treat individual objects (`Leaf`) and compositions of objects (`Composite`) **uniformly**.
+  - The **Composite Pattern**composes objects into tree structures to represent part-whole hierarchies. It lets clients treat individual objects (`Leaf`) and compositions of objects (`Composite`)**uniformly**.
   - **The Architecture:**
     - Component: `PermissionNode` declaring `boolean hasPermission(String permission)`.
     - Leaf: `UserPermission` representing direct individual grants.
@@ -519,7 +520,7 @@ Legacy protocol adapted cleanly with zero leak into modern business layers.
     1. **Cycle Detection**: Enforce acyclic graph constraints during group membership assignment.
     2. **Iterative Traversal**: Replace recursive method calls with an explicit in-memory heap stack (`Deque<PermissionNode>`) or a `Set<PermissionNode> visited` tracker.
 - **Follow-Up Trap:** *"Should the `add(Component)` and `remove(Component)` methods be declared in the Component base interface or only in the Composite class?"*
-  - *Winning Answer:* "Declaring them in the base Component interface maximizes **Transparency** (clients treat leaves and composites completely identically), but sacrifices **Type Safety** (calling `add()` on a leaf must throw `UnsupportedOperationException`). Declaring them only in Composite maximizes safety but requires casting."
+  - *Winning Answer:* "Declaring them in the base Component interface maximizes **Transparency**(clients treat leaves and composites completely identically), but sacrifices**Type Safety** (calling `add()` on a leaf must throw `UnsupportedOperationException`). Declaring them only in Composite maximizes safety but requires casting."
 
 #### Production Code Example - Q7: Acyclic Iterative Composite Permission Evaluator
 
@@ -529,7 +530,7 @@ Legacy protocol adapted cleanly with zero leak into modern business layers.
   3. Implement iterative traversal with visited set to guarantee safety against cycles and stack overflow.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.composite;
 
 import java.util.*;
@@ -586,7 +587,7 @@ class UserGroupComposite implements PermissionComponent {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Building Hierarchy: SuperAdmins -> RegionalAdmins -> StoreManagers -> Alice
 Simulating accidental cyclic link: RegionalAdmins added to StoreManagers!
 Evaluating permission 'AUDIT_REFUND':
@@ -615,7 +616,7 @@ Result: true (Resolved safely with ZERO StackOverflowError).
        - Maintains a cache (e.g. `ConcurrentHashMap`) of unique intrinsic objects.
        - If a flyweight for `"EUR/USD"` already exists, returns the cached reference.
   - **Memory Reduction:**
-    Instead of 50,000,000 separate `MarketMetadata` instances consuming 4GB+ of heap, the system allocates exactly **100 shared Flyweights** consuming $<10\text{KB}$, slashing heap consumption by **95%**!
+    Instead of 50,000,000 separate `MarketMetadata` instances consuming 4GB+ of heap, the system allocates exactly **100 shared Flyweights**consuming $<10\text{KB}$, slashing heap consumption by**95%**!
 - **Follow-Up Trap:** *"How does Java's `Integer.valueOf(int)` or `String.intern()` implement the Flyweight Pattern under the hood?"*
   - *Winning Answer:* "`Integer.valueOf()` maintains an internal `IntegerCache` for numbers between `-128` and `127`. Calling `Integer.valueOf(42)` returns the exact same shared cached instance. Similarly, `String.intern()` consults the native JVM String Pool to return canonical flyweight references."
 
@@ -627,7 +628,7 @@ Result: true (Resolved safely with ZERO StackOverflowError).
   3. Create 1,000,000 orders referencing shared flyweights and observe near-zero heap overhead.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.flyweight;
 
 import java.util.Map;
@@ -652,7 +653,7 @@ public class InstrumentFlyweightFactory {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Creating 1,000,000 limit orders for symbols [AAPL, MSFT, GOOG, NVDA] on NASDAQ...
 Allocated 1,000,000 TradeOrders.
 Total shared InstrumentDetails instances in memory: 4 (Memory footprint: ~192 bytes!)
@@ -662,7 +663,7 @@ Heap savings: 99.98% compared to unshared allocations.
 ---
 
 # Category 3: Behavioral Patterns: Strategy, State & Chain of Responsibility
-
+## Q9: How do you eliminate massive `if-else` / `switch-case` payment routing logic using the Strategy Pattern paired with Spring Dependency Injection?
 ### Q9: How do you eliminate massive `if-else` / `switch-case` payment routing logic using the Strategy Pattern paired with Spring Dependency Injection?
 - **Scenario Context:** In an enterprise e-commerce gateway, a `processPayment()` method contains a 250-line `switch(paymentType)` statement handling PayPal, Stripe, ApplePay, Crypto, and Klarna. Every time a new payment method is added, the class is modified, violating the Open/Closed Principle and causing regressions.
 - **What the Interviewer Evaluates:** Strategy Pattern, Open/Closed Principle (OCP), Spring dynamic strategy resolution via `Map<String, Strategy>`, and enum dispatchers.
@@ -686,7 +687,7 @@ Heap savings: 99.98% compared to unshared allocations.
   3. Implement `PaymentContext` dispatching via autowired `Map<String, PaymentStrategy>`.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.strategy;
 
 import org.springframework.stereotype.Component;
@@ -737,7 +738,7 @@ public class PaymentRouterService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:15:00.010Z INFO [main] PaymentRouterService : Autowired 2 payment strategies: [STRIPE, PAYPAL]
 Dispatching STRIPE: [STRIPE] Charged $120.0
 Dispatching PAYPAL: [PAYPAL] Charged $55.0
@@ -771,7 +772,7 @@ Zero if-else statements executed. 100% OCP compliant.
   3. Execute transitions and verify that post-shipping cancellation is rejected.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.state;
 
 public interface OrderState {
@@ -831,7 +832,7 @@ public class OrderContext {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Order Created.
 Calling pay(): [STATE] Order marked PAID.
 Calling ship(): [STATE] Order SHIPPED.
@@ -866,7 +867,7 @@ State machine guaranteed zero unauthorized refunds.
   3. Execute requests verifying clean short-circuiting on unauthorized tokens.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.cor;
 
 import java.util.List;
@@ -919,7 +920,7 @@ class AuthFilter implements PipelineFilter {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Executing with Invalid Token:
 [RATE-LIMIT] Passed.
 [AUTH] 401 Unauthorized. Short-circuiting!
@@ -957,7 +958,7 @@ Executing with Valid Token:
   3. Guarantee schema validation runs unconditionally across all vendor implementations.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.templatemethod;
 
 public abstract class AbstractEtlPipeline {
@@ -1000,7 +1001,7 @@ class VendorCsvPipeline extends AbstractEtlPipeline {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:20:00.010Z INFO [main] VendorCsvPipeline : Starting ETL run...
 Step 1: Downloading raw data from s3://vendor-feed/inbox.csv
 Step 2: Mandatory Global Security & Schema Validation
@@ -1013,7 +1014,7 @@ Validation strictly enforced. Subclasses cannot bypass security checks.
 ---
 
 # Category 4: Behavioral Coordination: Observer, Command & Visitor
-
+## Q13: What causes Memory Leaks in the Observer Pattern ("Lapsed Listener Problem"), and how do `WeakReference` or Event Busses fix it?
 ### Q13: What causes Memory Leaks in the Observer Pattern ("Lapsed Listener Problem"), and how do `WeakReference` or Event Busses fix it?
 - **Scenario Context:** In a desktop or long-lived server application, a UI component or short-lived request worker registers as a listener on a singleton `GlobalEventRegistry`. After closing the window, JVM heap memory grows continuously, eventually crashing with `OutOfMemoryError: Java heap space`.
 - **What the Interviewer Evaluates:** Lapsed Listener problem, strong vs weak reference reachability in HotSpot GC, and unregistration lifecycles.
@@ -1037,7 +1038,7 @@ Validation strictly enforced. Subclasses cannot bypass security checks.
   3. Force `System.gc()` and prove that dead listeners are reclaimed automatically.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.observer;
 
 import java.util.Collections;
@@ -1068,7 +1069,7 @@ public class LeakFreePricePublisher {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Registered 10,000 short-lived StockPriceListeners.
 Active listener count: 10000
 Discarding strong references to listeners and invoking System.gc()...
@@ -1091,7 +1092,7 @@ Active listener count: 0 (Zero memory leak!)
     - Because commands are serializable objects, they can be queued in Kafka, logged to a write-ahead log (WAL), or persisted to an Outbox table.
     - If a downstream service crashes midway through a distributed business process, the orchestrator traverses the completed command stack in reverse, invoking `undo()` (compensating actions) to achieve eventual consistency.
 - **Follow-Up Trap:** *"What is the difference between a Command and an Event in Event-Driven Architecture?"*
-  - *Winning Answer:* "A **Command** represents an *intent* to perform an action in the future (`CreateOrderCommand`), directed to a single receiver, and can be rejected. An **Event** represents a *fact* that has already occurred in the past (`OrderCreatedEvent`), is published to multiple subscribers, and cannot be rejected or cancelled."
+  - *Winning Answer:* "A **Command**represents an *intent* to perform an action in the future (`CreateOrderCommand`), directed to a single receiver, and can be rejected. An**Event** represents a *fact* that has already occurred in the past (`OrderCreatedEvent`), is published to multiple subscribers, and cannot be rejected or cancelled."
 
 #### Production Code Example - Q14: Undoable Command Stack Engine
 
@@ -1101,7 +1102,7 @@ Active listener count: 0 (Zero memory leak!)
   3. Demonstrate execution, undo, and redo operations with exact text reconstruction.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.command;
 
 import java.util.ArrayDeque;
@@ -1165,7 +1166,7 @@ public class CommandInvoker {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Execute: Append "Hello " -> Document: "Hello "
 Execute: Append "World!" -> Document: "Hello World!"
 Invoking Undo: Document: "Hello "
@@ -1198,7 +1199,7 @@ Exact state restored via Command encapsulation.
   3. Implement `EvaluatorVisitor` and `PrettyPrintVisitor` computing outputs without modifying node classes.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.visitor;
 
 public interface AstVisitor {
@@ -1235,7 +1236,7 @@ public class EvaluatorVisitor implements AstVisitor {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 AST Expression: (5 + 10)
 2026-09-13T10:30:00.010Z DEBUG [main] EvaluatorVisitor : Evaluating AddNode
 Result computed via Double Dispatch: 15
@@ -1245,7 +1246,7 @@ Zero changes made to AST node data structures.
 ---
 
 # Category 5: Modern Distributed Patterns: Saga, Outbox & CQRS
-
+## Q16: How does the Saga Pattern (Orchestration vs Choreography) manage distributed transactions across microservices without 2-Phase Commit (2PC)?
 ### Q16: How does the Saga Pattern (Orchestration vs Choreography) manage distributed transactions across microservices without 2-Phase Commit (2PC)?
 - **Scenario Context:** In a travel booking system, reserving a trip requires calling: `FlightService.book()`, `HotelService.reserve()`, and `PaymentService.charge()`. Distributed 2-Phase Commit (XA transactions) locks database tables across network partitions, destroying availability and causing cascading timeouts.
 - **What the Interviewer Evaluates:** CAP Theorem, eventual consistency, ACID vs BASE, Saga Compensating Transactions, Orchestration vs Choreography.
@@ -1269,7 +1270,7 @@ Zero changes made to AST node data structures.
   3. Simulate downstream payment failure and verify automated reverse compensation execution.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.saga;
 
 import java.util.ArrayDeque;
@@ -1311,7 +1312,7 @@ public class BookingSagaOrchestrator {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 [SAGA-STEP] Executing: BookFlightStep -> Success
 [SAGA-STEP] Executing: ReserveHotelStep -> Success
 [SAGA-STEP] Executing: ChargePaymentStep -> FAILED: Insufficient Funds!
@@ -1330,7 +1331,7 @@ Distributed consistency restored.
   - You **cannot atomically write to two separate distributed storage systems** (PostgreSQL + Kafka) without distributed transactions.
   - **The Transactional Outbox Architecture:**
     1. In the application database, create an **`outbox` table**.
-    2. When business state changes, the application writes the business record (`orders`) **AND** inserts an event record into the `outbox` table **within the EXACT same local database transaction**:
+    2. When business state changes, the application writes the business record (`orders`) **AND**inserts an event record into the `outbox` table**within the EXACT same local database transaction**:
        `BEGIN; INSERT INTO orders ...; INSERT INTO outbox ...; COMMIT;`
     3. Because both writes occur in the same local ACID transaction, either **both succeed or both roll back atomically**.
     4. An asynchronous background process (such as a polling worker or **Debezium CDC** tailing PostgreSQL WAL logs) reads the `outbox` table and publishes events to Kafka with at-least-once delivery guarantees.
@@ -1345,7 +1346,7 @@ Distributed consistency restored.
   3. Validate zero dual-write window under network faults.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.outbox;
 
 import java.time.Instant;
@@ -1385,7 +1386,7 @@ class MockDatabase {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 [DB] BEGIN TRANSACTION
 [DB] Inserted Outbox Record: 88102
 [DB] COMMIT TRANSACTION
@@ -1427,7 +1428,7 @@ Debezium CDC tails PostgreSQL WAL and pushes to Kafka with zero dual-write risk.
   3. Implement Query Handler reading from denormalized read projection cache.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.cqrs;
 
 import java.util.Map;
@@ -1465,7 +1466,7 @@ public class CqrsUserService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Dispatching Command: CreateUserCommand[userId=usr-1, email=alice@ent.com, name=Alice]
 Write side committed in 1.2ms.
 Read side projection updated asynchronously.
@@ -1476,7 +1477,7 @@ Zero database joins required during read dispatch.
 ---
 
 # Category 6: Architectural Anti-Patterns & Refactoring
-
+## Q19: Why is the "Service Locator" considered an Anti-Pattern compared to Dependency Injection?
 ### Q19: Why is the "Service Locator" considered an Anti-Pattern compared to Dependency Injection?
 - **Scenario Context:** In a large microservice repository, classes look up dependencies dynamically: `DataSource ds = ServiceLocator.getService(DataSource.class);`. Unit tests require complex mocking of the static global locator, and circular dependency bugs are hidden until runtime.
 - **What the Interviewer Evaluates:** Inversion of Control (IoC), Dependency Injection (DI) vs Service Locator, temporal coupling, testability, and hidden dependencies.
@@ -1500,7 +1501,7 @@ Zero database joins required during read dispatch.
   3. Validate clean, zero-boilerplate unit testing using simple mock injection.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.antipatterns;
 
 // Anti-Pattern: Service Locator hides dependencies
@@ -1534,7 +1535,7 @@ interface DatabaseService { void save(); }
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Unit Test Execution:
 CleanOrderService test = new CleanOrderService(() -> System.out.println("[TEST-MOCK] Saved"));
 test.processOrder();
@@ -1570,7 +1571,7 @@ Zero static global state, 100% test isolation.
   3. Validate that each collaborator has exactly one single responsibility.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.patterns.antipatterns;
 
 // Cohesive Domain Collaborators
@@ -1604,7 +1605,7 @@ public class PaymentOrchestratorFacade {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:35:00.010Z INFO [main] PaymentOrchestratorFacade : Executing payment for user 'alice'
 [LEDGER] Committed $98.0 (Fee: $2.0 deducted)
 [ALERT] Receipt sent to alice
@@ -1634,21 +1635,23 @@ Decomposed from 14,000-line blob into 4 isolated, testable domain classes.
 
 ## ⚖️ Production Design Pattern Diagnostic Matrix
 
-| Architectural Challenge | Recommended Design Pattern | Key Production Rule / Hazard |
-| :--- | :--- | :--- |
-| **Lazy, Thread-Safe Singleton** | **Holder Idiom / Enum** | Never use DCL without `volatile`; Holder idiom is 100% lock-free |
-| **Multi-Family Cloud SDK Creation** | **Abstract Factory** | Decouple client from concrete classes; register via SPI |
-| **Complex Object Creation with Invariants** | **Builder Pattern** | Validate inside `build()`; create defensive copies (`List.copyOf`) |
-| **Expensive Object Initialization ($>500\text{ms}$)** | **Prototype Pattern** | Use Deep-Copy Constructors; avoid broken `Cloneable` |
-| **Enhancing Behavior Dynamically** | **Decorator Pattern** | Wrap target dynamically; distinct from access-control Proxy |
-| **Eliminating Massive `switch-case` Logic** | **Strategy Pattern** | Autowire via Spring `Map<Type, Strategy>`; guard missing keys |
-| **Enforcing Invariant State Transitions** | **State Pattern** | Ensure concrete state instances are 100% stateless |
-| **Sequential Pre/Post Filter Pipelines** | **Chain of Responsibility** | Guarantee `next.proceed()` is called or short-circuit cleanly |
-| **Decoupling Event Senders & Receivers** | **Observer Pattern** | Use `WeakReference` / `WeakHashMap` to prevent Lapsed Listener leaks |
-| **Distributed Multi-Service Transactions** | **Saga Pattern** | Use Orchestrator for complex flows; define semantic compensations |
-| **Dual-Write Atomicity (DB + Kafka)** | **Transactional Outbox** | Insert outbox record in same local DB transaction; tail via CDC |
-| **Read-Heavy Query Bottlenecks** | **CQRS Pattern** | Separate write commands from denormalized read projections |
+| Architectural Challenge                               | Recommended Design Pattern  | Key Production Rule / Hazard                                         |
+| :---------------------------------------------------- | :-------------------------- | :------------------------------------------------------------------- |
+| **Lazy, Thread-Safe Singleton**|**Holder Idiom / Enum**     | Never use DCL without `volatile`; Holder idiom is 100% lock-free     |
+| **Multi-Family Cloud SDK Creation**|**Abstract Factory**        | Decouple client from concrete classes; register via SPI              |
+| **Complex Object Creation with Invariants**|**Builder Pattern**         | Validate inside `build()`; create defensive copies (`List.copyOf`)   |
+| **Expensive Object Initialization ($>500\text{ms}$)**|**Prototype Pattern**       | Use Deep-Copy Constructors; avoid broken `Cloneable`                 |
+| **Enhancing Behavior Dynamically**|**Decorator Pattern**       | Wrap target dynamically; distinct from access-control Proxy          |
+| **Eliminating Massive `switch-case` Logic**|**Strategy Pattern**        | Autowire via Spring `Map<Type, Strategy>`; guard missing keys        |
+| **Enforcing Invariant State Transitions**|**State Pattern**           | Ensure concrete state instances are 100% stateless                   |
+| **Sequential Pre/Post Filter Pipelines**|**Chain of Responsibility** | Guarantee `next.proceed()` is called or short-circuit cleanly        |
+| **Decoupling Event Senders & Receivers**|**Observer Pattern**        | Use `WeakReference` / `WeakHashMap` to prevent Lapsed Listener leaks |
+| **Distributed Multi-Service Transactions**|**Saga Pattern**            | Use Orchestrator for complex flows; define semantic compensations    |
+| **Dual-Write Atomicity (DB + Kafka)**|**Transactional Outbox**    | Insert outbox record in same local DB transaction; tail via CDC      |
+| **Read-Heavy Query Bottlenecks**|**CQRS Pattern**            | Separate write commands from denormalized read projections           |
 
 ---
 
-[🏠 Back to Home](README.md) | [🎨 Design Patterns Hub](ai-algorithms/design_patterns/README.md) | [🧠 DSA Master Guide](ai-algorithms/dsa_master_guide.md) | [🏛️ SQL Scenarios Master Guide](sql_scenarios_master_guide.md)
+| ---------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------- |
+| --- | --- | --- | --- |
+| [🏠 Back to Home](README.md) | [🎨 Design Patterns Hub](ai-algorithms/design_patterns/README.md) | [🧠 DSA Master Guide](ai-algorithms/dsa_master_guide.md) | [🏛️ SQL Scenarios Master Guide](sql_scenarios_master_guide.md) |

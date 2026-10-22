@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [🛡️ Spring Security Guide](spring_security.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [🛡️ Spring Security Guide](spring_security.md) |
+| ---------------------------- | ----------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
 
 # 🧪 Spring Boot Testing, Testcontainers & Quality Engineering Master Guide
 
@@ -47,11 +48,11 @@ Before engineering test suites in Spring Boot 3, developers must master context 
 - **Sliced Testing (Testing the Dashboard Electronics):** You connect the car dashboard to a test battery. You press the speedometer button to verify the needle moves, without starting the real gas engine.
 - **Integration Testing with Testcontainers (The Crash Test Track):** You put the entire assembled car on a real road track, fill the tank with real gasoline (real Dockerized PostgreSQL database), and verify that pressing the brake pedal actually brings the car to a safe stop.
 
-| Tier | Test Layer | Framework Tooling & Annotations | Execution Latency | Context Footprint | Production Fidelity | Primary Focus & Verification Scope |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Tier 3 (Top 10%)** | **Full Integration Tests** | `@SpringBootTest`, Testcontainers, `@ServiceConnection` | Slow ($3\text{s} - 10\text{s}$) | Complete `ApplicationContext` + Docker containers (PostgreSQL, Kafka, Redis) | **Highest (100%)** | End-to-end user transactions, cross-service workflows, real database schema constraints, wire-level protocol serialization. |
-| **Tier 2 (Mid 20%)** | **Sliced Context Tests** | `@WebMvcTest`, `@DataJpaTest`, `@JsonTest`, MockMvc | Fast ($200\text{ms} - 800\text{ms}$) | Targeted slice only (e.g., Controllers + Security filters, or JPA Repositories + EntityManager) | **Medium (High for targeted slice)** | HTTP request routing, input validation, serialization/deserialization, query generation, SQL dialect execution. |
-| **Tier 1 (Base 70%)** | **Pure Unit Tests** | Plain JUnit 5 (`@ExtendWith(MockitoExtension.class)`), AssertJ | Instant ($<1\text{ms} - 10\text{ms}$) | Zero Spring context; pure JVM heap allocation | **Isolated** | Business domain algorithms, math calculation, branching logic, boundary conditions, edge cases without I/O overhead. |
+| Tier                  | Test Layer                 | Framework Tooling & Annotations                                | Execution Latency                     | Context Footprint                                                                               | Production Fidelity                  | Primary Focus & Verification Scope                                                                                          |
+| :-------------------- | :------------------------- | :------------------------------------------------------------- | :------------------------------------ | :---------------------------------------------------------------------------------------------- | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| **Tier 3 (Top 10%)**|**Full Integration Tests**| `@SpringBootTest`, Testcontainers, `@ServiceConnection`        | Slow ($3\text{s} - 10\text{s}$)       | Complete `ApplicationContext` + Docker containers (PostgreSQL, Kafka, Redis)                    |**Highest (100%)**                   | End-to-end user transactions, cross-service workflows, real database schema constraints, wire-level protocol serialization. |
+| **Tier 2 (Mid 20%)**|**Sliced Context Tests**| `@WebMvcTest`, `@DataJpaTest`, `@JsonTest`, MockMvc            | Fast ($200\text{ms} - 800\text{ms}$)  | Targeted slice only (e.g., Controllers + Security filters, or JPA Repositories + EntityManager) |**Medium (High for targeted slice)** | HTTP request routing, input validation, serialization/deserialization, query generation, SQL dialect execution.             |
+| **Tier 1 (Base 70%)**|**Pure Unit Tests**| Plain JUnit 5 (`@ExtendWith(MockitoExtension.class)`), AssertJ | Instant ($<1\text{ms} - 10\text{ms}$) | Zero Spring context; pure JVM heap allocation                                                   |**Isolated**                         | Business domain algorithms, math calculation, branching logic, boundary conditions, edge cases without I/O overhead.        |
 
 > [!NOTE]
 > **Execution Flow Pipeline:**
@@ -61,20 +62,20 @@ Before engineering test suites in Spring Boot 3, developers must master context 
 
 ## 2. The 5 Core Building Blocks
 
-| Term | What It Means | Real-World Analogy |
-| :--- | :--- | :--- |
-| **`@SpringBootTest`** | Boots the entire Spring application context for full end-to-end integration tests. | Starting the complete engine and driving the car out of the factory. |
-| **`@WebMvcTest`** | Boots only the web layer (Controllers, Security, Filters, Jackson) without loading databases. | Testing the car's steering wheel and radio without assembling the engine. |
-| **`@DataJpaTest`** | Boots only the persistence layer (Repositories, Entities, DataSource) and rolls back transactions after each test. | Testing the fuel injection system on an isolated test bench. |
-| **`@ServiceConnection`** | Spring Boot 3.1+ feature that automatically configures datasources from Testcontainers without boilerplate properties. | Plugging a universal power adapter into a wall socket. |
-| **`WireMock`** | Mocks external HTTP microservices by running a local HTTP server that returns canned JSON responses. | A recorded automated telephone message answering external phone calls. |
+| Term                     | What It Means                                                                                                          | Real-World Analogy                                                        |
+| :----------------------- | :--------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| **`@SpringBootTest`**    | Boots the entire Spring application context for full end-to-end integration tests.                                     | Starting the complete engine and driving the car out of the factory.      |
+| **`@WebMvcTest`**        | Boots only the web layer (Controllers, Security, Filters, Jackson) without loading databases.                          | Testing the car's steering wheel and radio without assembling the engine. |
+| **`@DataJpaTest`**       | Boots only the persistence layer (Repositories, Entities, DataSource) and rolls back transactions after each test.     | Testing the fuel injection system on an isolated test bench.              |
+| **`@ServiceConnection`** | Spring Boot 3.1+ feature that automatically configures datasources from Testcontainers without boilerplate properties. | Plugging a universal power adapter into a wall socket.                    |
+| **`WireMock`**           | Mocks external HTTP microservices by running a local HTTP server that returns canned JSON responses.                   | A recorded automated telephone message answering external phone calls.    |
 
 ---
 
 ## 3. Beginner Code Walkthrough: Pure Unit Test vs Sliced WebMvc Test
 
 ### 3.1 Fast Pure Unit Test (JUnit 5 + Mockito)
-```java
+```java`
 package com.example.testing.unit;
 
 import org.junit.jupiter.api.Test;
@@ -159,18 +160,18 @@ class OrderServiceUnitTest {
 
 ## Master Testing Strategy Decision Matrix
 
-| Strategy | Spring Context Booted? | Database Used | Speed (per test) | Best Used For | Anti-Pattern For |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **JUnit 5 + Mockito** | **No** (Zero overhead) | None (Mocked) | $<5\text{ms}$ | Complex business logic, calculation engines | Testing database queries or HTTP endpoints |
-| **`@WebMvcTest`** | Sliced (Web layer only)| None (Mocked service) | $200\text{ms}$ | HTTP controllers, validation, security, JSON mapping | Testing database transaction rollback |
-| **`@DataJpaTest`** | Sliced (JPA layer only)| Testcontainers PostgreSQL | $500\text{ms}$ | Custom repository queries, JPA mapping, DB constraints| Testing REST controller serialization |
-| **`@SpringBootTest`** | **Full Context** | Testcontainers All | $2\text{s} - 5\text{s}$ | End-to-end integration flows, Kafka event pipelines | Unit testing simple helper methods |
-| **WireMock** | Optional | None (HTTP stub) | $<10\text{ms}$ | Third-party payment gateways, external partner APIs | Mocking internal database calls |
-| **Awaitility** | Depends on test | Real/Container | Variable | Event-driven eventually consistent Kafka consumers | Synchronous REST endpoints |
-| **EmbeddedKafka** | Context-bound | In-Memory Broker | $1\text{s}$ | Fast local queue routing tests | Realistic multi-partition rebalance tests |
-| **Contract (Pact)** | Sliced/Unit | None | $<50\text{ms}$ | Consumer-driven API contract validation across teams | Heavy performance load testing |
-| **`@Sql` Cleaners** | Integrated | Testcontainers DB | $20\text{ms}$ | Deterministic dataset seeding before complex tests | Unit tests with zero database requirements |
-| **Parallel Execution**| Engine-level | Isolated containers | $4\times$ Speedup | Mass CI test suites with $>500$ test classes | Shared mutable static singleton state |
+| Strategy               | Spring Context Booted?  | Database Used             | Speed (per test)        | Best Used For                                          | Anti-Pattern For                           |
+| :--------------------- | :---------------------- | :------------------------ | :---------------------- | :----------------------------------------------------- | :----------------------------------------- |
+| **JUnit 5 + Mockito**|**No** (Zero overhead)  | None (Mocked)             | $<5\text{ms}$           | Complex business logic, calculation engines            | Testing database queries or HTTP endpoints |
+| **`@WebMvcTest`**      | Sliced (Web layer only) | None (Mocked service)     | $200\text{ms}$          | HTTP controllers, validation, security, JSON mapping   | Testing database transaction rollback      |
+| **`@DataJpaTest`**     | Sliced (JPA layer only) | Testcontainers PostgreSQL | $500\text{ms}$          | Custom repository queries, JPA mapping, DB constraints | Testing REST controller serialization      |
+| **`@SpringBootTest`**|**Full Context**        | Testcontainers All        | $2\text{s} - 5\text{s}$ | End-to-end integration flows, Kafka event pipelines    | Unit testing simple helper methods         |
+| **WireMock**           | Optional                | None (HTTP stub)          | $<10\text{ms}$          | Third-party payment gateways, external partner APIs    | Mocking internal database calls            |
+| **Awaitility**         | Depends on test         | Real/Container            | Variable                | Event-driven eventually consistent Kafka consumers     | Synchronous REST endpoints                 |
+| **EmbeddedKafka**      | Context-bound           | In-Memory Broker          | $1\text{s}$             | Fast local queue routing tests                         | Realistic multi-partition rebalance tests  |
+| **Contract (Pact)**    | Sliced/Unit             | None                      | $<50\text{ms}$          | Consumer-driven API contract validation across teams   | Heavy performance load testing             |
+| **`@Sql` Cleaners**    | Integrated              | Testcontainers DB         | $20\text{ms}$           | Deterministic dataset seeding before complex tests     | Unit tests with zero database requirements |
+| **Parallel Execution** | Engine-level            | Isolated containers       | $4\times$ Speedup       | Mass CI test suites with $>500$ test classes           | Shared mutable static singleton state      |
 
 ---
 
@@ -181,7 +182,7 @@ class OrderServiceUnitTest {
    - Automatically inspects the container image (e.g. `postgres:16-alpine`), extracts JDBC URL, credentials, and driver class, and injects them directly into the Spring environment.
 
 2. **Production Blueprint**:
-   ```java
+   ```java`
    @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
    @Testcontainers
    class OrderIntegrationTest {
@@ -210,7 +211,7 @@ class OrderServiceUnitTest {
 
 1. **Architectural Overview & Purpose**:
    - Boots only the web layer (`DispatcherServlet`, `@Controller`, `@ControllerAdvice`, `SecurityFilterChain`, Jackson converters) without loading database connections or service implementations:
-   ```java
+   ```java`
    @WebMvcTest(OrderController.class)
    class OrderControllerTest {
 
@@ -242,7 +243,7 @@ class OrderServiceUnitTest {
 1. **Architectural Overview & Purpose**:
    - Boots only `@Entity` classes and Spring Data JPA repositories.
    - Automatically wraps each `@Test` method in an atomic database transaction that is **automatically rolled back** upon completion, ensuring zero test data pollution.
-   ```java
+   ```java`
    @DataJpaTest
    @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE) // Uses real Testcontainers DB
    @Testcontainers
@@ -270,7 +271,7 @@ class OrderServiceUnitTest {
 
 1. **Architectural Overview & Purpose**:
    - Tests HTTP client integrations (`RestClient`, `WebClient`) against a local mock HTTP server that simulates real network responses, timeouts, and HTTP 5xx errors:
-   ```java
+   ```java`
    @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
    @WireMockTest(httpPort = 8089)
    class PaymentGatewayClientTest {
@@ -302,7 +303,7 @@ class OrderServiceUnitTest {
 1. **Architectural Overview & Purpose**:
    - In distributed event-driven systems (Kafka/RabbitMQ), assertions fail if executed immediately because message consumption is asynchronous.
    - **Awaitility** polls the condition periodically until it evaluates to true or times out:
-   ```java
+   ```java`
    @Test
    void shouldProcessKafkaEventEventually() {
        kafkaProducer.send("orders", new OrderEvent("ORD-500"));
@@ -332,7 +333,7 @@ class OrderServiceUnitTest {
 
 1. **Architectural Overview**:
    - Custom annotations like `@WithMockCustomUser` inject realistic user identities, tenant IDs, and permissions directly into `SecurityContextHolder`:
-   ```java
+   ```java`
    @Retention(RetentionPolicy.RUNTIME)
    @WithSecurityContext(factory = WithMockCustomUserSecurityContextFactory.class)
    public @interface WithMockCustomUser {
@@ -354,7 +355,7 @@ class OrderServiceUnitTest {
 ## 2.9 Test Data Management with `@Sql` Scripts
 
 1. **Deterministic Dataset Seeding**:
-   ```java
+   ```java`
    @Test
    @Sql(scripts = "/test-data/seed-high-value-customers.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
    @Sql(scripts = "/test-data/cleanup.sql", executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
@@ -369,7 +370,7 @@ class OrderServiceUnitTest {
 ## 2.10 Parallel Test Execution & CI Suite Acceleration
 
 1. **JUnit 5 Parallel Execution Configuration (`junit-platform.properties`)**:
-   ```properties
+   ```properties`
    junit.jupiter.execution.parallel.enabled = true
    junit.jupiter.execution.parallel.mode.default = concurrent
    junit.jupiter.execution.parallel.mode.classes.default = concurrent
@@ -384,19 +385,20 @@ class OrderServiceUnitTest {
 
 ## 3.1 Spring TestContext Framework Lifecycle
 
-| Lifecycle Phase | Engine Component | Operational Mechanics & Responsibilities | Cache State & Thread Safety | Latency Impact |
-| :--- | :--- | :--- | :--- | :--- |
-| **1. Class Loading** | `TestContextManager` | Instantiated per test class. Coordinates test execution listeners, prepares test instance, and registers test context lifecycle callbacks. | Thread-safe test runner coordinator | Negligible ($<1\text{ms}$) |
-| **2. Key Generation** | `MergedContextConfiguration` | Synthesizes test class annotations, `@ContextConfiguration`, `@ActiveProfiles`, property overrides, and bean overriding configurations into an immutable cache key. | Computes deterministic hash code across profiles, initializers, and locations | Microseconds ($<0.5\text{ms}$) |
-| **3. Cache Lookup** | `ContextCache` (`LruCache`) | Checks the static concurrent in-memory `ContextCache` map using the `MergedContextConfiguration` key. | Concurrent read lock on internal LRU cache map (default max 32 contexts) | Instant ($<0.1\text{ms}$) |
-| **4a. Cache HIT** | `ApplicationContext` Reuse | If an active `ApplicationContext` matching the key already exists, it is retrieved and reused directly for the test suite without re-initialization. | Reuses existing JVM singleton beans and connection pools across test classes | **Zero boot cost** ($<2\text{ms}$) |
-| **4b. Cache MISS** | Cold Boot & Registration | Cold boots a brand new `ApplicationContext`, executes all `BeanFactoryPostProcessor` and `BeanPostProcessor` beans, and registers the context in `ContextCache`. | Synchronized write lock into static `ContextCache` map | **High boot penalty** ($2\text{s} - 8\text{s}$) |
-| **5. Test Execution** | `TestExecutionListener` Chain | Triggers `beforeTestMethod`, injects autowired test fields, executes `@Test` method, and executes `afterTestMethod`. | Invokes rollback on `@Transactional` test methods | Test logic bound |
-| **6. Context Eviction** | Invalidation Handler | If `@DirtiesContext` is annotated or an unrecoverable failure occurs, evicts the context from `ContextCache` and shuts down bean destruction callbacks. | Context destroyed; JVM garbage collector reclaims memory | High subsequent cost (forces cold reboot on next class) |
+| Lifecycle Phase         | Engine Component              | Operational Mechanics & Responsibilities                                                                                                                            | Cache State & Thread Safety                                                   | Latency Impact                                          |
+| :---------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------- | :------------------------------------------------------ |
+| **1. Class Loading**    | `TestContextManager`          | Instantiated per test class. Coordinates test execution listeners, prepares test instance, and registers test context lifecycle callbacks.                          | Thread-safe test runner coordinator                                           | Negligible ($<1\text{ms}$)                              |
+| **2. Key Generation**   | `MergedContextConfiguration`  | Synthesizes test class annotations, `@ContextConfiguration`, `@ActiveProfiles`, property overrides, and bean overriding configurations into an immutable cache key. | Computes deterministic hash code across profiles, initializers, and locations | Microseconds ($<0.5\text{ms}$)                          |
+| **3. Cache Lookup**     | `ContextCache` (`LruCache`)   | Checks the static concurrent in-memory `ContextCache` map using the `MergedContextConfiguration` key.                                                               | Concurrent read lock on internal LRU cache map (default max 32 contexts)      | Instant ($<0.1\text{ms}$)                               |
+| **4a. Cache HIT**| `ApplicationContext` Reuse    | If an active `ApplicationContext` matching the key already exists, it is retrieved and reused directly for the test suite without re-initialization.                | Reuses existing JVM singleton beans and connection pools across test classes  |**Zero boot cost** ($<2\text{ms}$)                      |
+| **4b. Cache MISS**| Cold Boot & Registration      | Cold boots a brand new `ApplicationContext`, executes all `BeanFactoryPostProcessor` and `BeanPostProcessor` beans, and registers the context in `ContextCache`.    | Synchronized write lock into static `ContextCache` map                        |**High boot penalty** ($2\text{s} - 8\text{s}$)         |
+| **5. Test Execution**   | `TestExecutionListener` Chain | Triggers `beforeTestMethod`, injects autowired test fields, executes `@Test` method, and executes `afterTestMethod`.                                                | Invokes rollback on `@Transactional` test methods                             | Test logic bound                                        |
+| **6. Context Eviction** | Invalidation Handler          | If `@DirtiesContext` is annotated or an unrecoverable failure occurs, evicts the context from `ContextCache` and shuts down bean destruction callbacks.             | Context destroyed; JVM garbage collector reclaims memory                      | High subsequent cost (forces cold reboot on next class) |
 
 > [!IMPORTANT]
 > **TestContext Execution Pipeline:**
-> `Test Class Loaded` ──► `TestContextManager` ──► `MergedContextConfiguration Key Computed` ──► `ContextCache Lookup` ──► `[Cache HIT: Reuse Active Context | Cache MISS: Bootstrap New Context & Store]` ──► `TestExecutionListeners (Before -> Run -> After)`
+| > `Test Class Loaded` ──► `TestContextManager` ──► `MergedContextConfiguration Key Computed` ──► `ContextCache Lookup` ──► `[Cache HIT: Reuse Active Context` | Cache MISS: Bootstrap New Context & Store]` ──► `TestExecutionListeners (Before -> Run -> After)`` |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 
 ---
 
@@ -406,7 +408,7 @@ class OrderServiceUnitTest {
 
 Instead of spinning up a new PostgreSQL container for every test class, declare a singleton base class:
 
-```java
+```java`
 public abstract class AbstractIntegrationTest {
 
     static final PostgreSQLContainer<?> POSTGRES;
@@ -441,10 +443,10 @@ public abstract class AbstractIntegrationTest {
   2. Inherited test classes from `AbstractIntegrationTest`, reducing context boots back to 1.
 
 ---
-
+## 1. How does `@MockBean` impact Spring Test context caching?
 # TRACK 6: CRACK-THE-INTERVIEW QUESTION BANK (SENIOR & STAFF+ LEVEL)
 
-### 1. How does `@MockBean` impact Spring Test context caching?
+## 1. How does `@MockBean` impact Spring Test context caching?
 Each time `@MockBean` is introduced, it alters the bean definitions of the target context. The `MergedContextConfiguration` uses bean definition overrides as part of its cache key. If Test Class A mocks Service 1 and Test Class B mocks Service 2, Spring cannot reuse the context, forcing a cold boot for each class.
 
 ### 2. What is the difference between `@SpringBootTest` and `@WebMvcTest`?
@@ -454,15 +456,18 @@ Each time `@MockBean` is introduced, it alters the bean definitions of the targe
 
 ## ⚖️ Spring Testing Master Cheat Sheet
 
-| Testing Need | Production Annotation / Tool |
-| :--- | :--- |
-| **Pure Unit Test** | `@ExtendWith(MockitoExtension.class)` |
-| **Web Sliced Test** | `@WebMvcTest(MyController.class)` |
-| **JPA Sliced Test** | `@DataJpaTest` + `@AutoConfigureTestDatabase(replace = NONE)` |
-| **Real Database** | Testcontainers `@ServiceConnection` |
-| **External REST Mock**| WireMock `@WireMockTest` |
-| **Async Event Test** | `await().atMost(5, SECONDS).untilAsserted(...)` |
-| **Security User** | `@WithMockUser(username = "admin", roles = {"ADMIN"})` |
+| Testing Need           | Production Annotation / Tool                                  |
+| :--------------------- | :------------------------------------------------------------ |
+| **Pure Unit Test**     | `@ExtendWith(MockitoExtension.class)`                         |
+| **Web Sliced Test**    | `@WebMvcTest(MyController.class)`                             |
+| **JPA Sliced Test**    | `@DataJpaTest` + `@AutoConfigureTestDatabase(replace = NONE)` |
+| **Real Database**      | Testcontainers `@ServiceConnection`                           |
+| **External REST Mock** | WireMock `@WireMockTest`                                      |
+| **Async Event Test**   | `await().atMost(5, SECONDS).untilAsserted(...)`               |
+| **Security User**      | `@WithMockUser(username = "admin", roles = {"ADMIN"})`        |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) |
+| --- | --- | --- |

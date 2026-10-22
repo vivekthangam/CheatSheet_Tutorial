@@ -1,6 +1,7 @@
 # 🟨 Modern JavaScript (ES2024/ES2025) & V8 Engine Architecture Master Guide
 
-[🏠 Back to Home](../README.md) | [🚀 Tier-1 V8/React/TS Bible](v8_react_ts_core_internals_interview_master_guide.md) | [🟨 JS Scenarios](../scenarios/javascript_scenarios_master_guide.md) | [📘 TypeScript Master Guide](typescript_master_guide.md) | [⚛️ React Master Guide](react_master_guide.md) | [🎨 CSS & Sass Master Guide](css_sass_master_guide.md)
+| [🏠 Back to Home](../README.md) | [🚀 Tier-1 V8/React/TS Bible](v8_react_ts_core_internals_interview_master_guide.md) | [🟨 JS Scenarios](../scenarios/javascript_scenarios_master_guide.md) | [📘 TypeScript Master Guide](typescript_master_guide.md) | [⚛️ React Master Guide](react_master_guide.md) | [🎨 CSS & Sass Master Guide](css_sass_master_guide.md) |
+| ------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------ |
 
 A battle-tested engineering handbook and architectural reference for mastering modern JavaScript (ES6 through ES2024/ES2025) and V8 runtime engine internals. Engineered for Senior Software Engineers, Principal Frontend Architects, and Tech Leads building high-throughput, low-latency applications across modern browser runtimes, Node.js, and edge environments (Deno, Bun, Cloudflare Workers).
 
@@ -135,7 +136,7 @@ Every V8 JSObject consists of:
 3. **Elements**: Points to a `FixedArray` for indexed array elements (e.g., `obj[0]`).
 4. **In-Object Properties**: The first few properties (typically 4–10) are allocated directly inside the object's contiguous memory block for lightning-fast cache locality.
 
-```javascript
+```javascript`
 // Hidden Class Transition Demonstration:
 function Point(x, y) {
   // 1. New object created: points to Initial Map M0
@@ -161,7 +162,7 @@ When V8 executes `obj.x`:
 2. **Polymorphic (2 to 4 Shapes - Fast)**: The call site has seen between 2 and 4 different hidden classes. V8 executes a small linear switch-case check across the known shapes.
 3. **Megamorphic (5+ Shapes - Catastrophic Slowness)**: The call site has seen 5 or more different hidden classes. V8 gives up inline caching and falls back to an expensive global hash table lookup, degrading performance by up to **30x**.
 
-```javascript
+```javascript`
 // Monomorphic vs Megamorphic Benchmark Reality:
 function readX(obj) {
   return obj.x; // Inline Cache site
@@ -209,7 +210,7 @@ V8 Heap Memory Architecture:
    - Manages the Young Generation (semi-spaces: `From Space` and `To Space`).
    - Newly allocated objects enter `From Space`.
    - When `From Space` fills, Minor GC triggers: surviving live objects are evacuated (copied) to `To Space`. The roles of `From` and `To` flip.
-   - Objects that survive **two consecutive Minor GCs** are promoted to the **Old Generation**.
+   - Objects that survive **two consecutive Minor GCs**are promoted to the**Old Generation**.
 2. **Major GC (Mark-Sweep-Compact)**:
    - Manages long-lived objects in Old Space.
    - **Marking**: Traverses roots (window/global, call stack, DOM) using a **Tri-color marking algorithm** (White = unvisited, Grey = visited but children uninspected, Black = live and retained).
@@ -248,7 +249,7 @@ Single Iteration of the Browser Event Loop:
 ### Part F: The Step-by-Step Nanosecond Trace: The Life of an Async Fetch
 
 What actually happens when you run:
-```javascript
+```javascript`
 console.log('1');
 setTimeout(() => console.log('2'), 0);
 fetch('/api/data').then(() => console.log('3'));
@@ -284,7 +285,7 @@ Final Output Order: 1 -> 6 -> 4 -> 5 -> 2 -> 3
 
 Below is a fully functional, specification-compliant implementation of the Promise/A+ microtask architecture in ~75 lines of pure vanilla JavaScript:
 
-```javascript
+```javascript`
 // ============================================================================
 // Zero-Dependency Mini-Promise & Microtask Scheduler
 // ============================================================================
@@ -416,7 +417,7 @@ Execution Context Structure:
 
 Below is a robust, production-grade JavaScript class demonstrating modern asynchronous iteration (`for await...of`), abortable network requests via `AbortController`, structured cloning, and private state encapsulation:
 
-```javascript
+```javascript`
 export class TelemetryPipeline {
   // Private class fields (Enforced at V8 engine level)
   #endpoint;
@@ -498,7 +499,7 @@ export class TelemetryPipeline {
 
 ### Trap 1: Loose Equality (`==`) vs Strict Equality (`===`)
 - **Root Cause**: `==` performs implicit type coercion using the complex ECMAScript Abstract Equality Comparison algorithm (e.g. `[] == ![]` evaluates to `true` because `![]` becomes `false`, then `[]` coerces to `""`, then both coerce to `0`).
-```javascript
+```javascript`
 // BAD: Unpredictable type coercion
 if (userRole == 0) grantAccess(); // Matches '', false, null, undefined, [0]!
 
@@ -508,7 +509,7 @@ if (userRole === 0) grantAccess();
 
 ### Trap 2: Floating Point Precision Drift (IEEE 754 Math)
 - **Root Cause**: JavaScript numbers are 64-bit IEEE 754 double-precision binary floats. Fractions like `0.1` and `0.2` cannot be represented precisely in base-2 binary, yielding `0.30000000000000004`.
-```javascript
+```javascript`
 // BAD: Financial billing error
 const balance = 0.1 + 0.2;
 if (balance === 0.3) executeTrade(); // NEVER EXECUTES!
@@ -520,7 +521,7 @@ if (cents === 30) executeTrade();
 
 ### Trap 3: Dangling Closures & Memory Leaks in Event Listeners
 - **Root Cause**: Inner functions retain outer scope references. Attaching an event listener retaining a massive array keeps that entire array alive in V8 heap indefinitely.
-```javascript
+```javascript`
 // BAD: 50MB retained in V8 heap forever!
 function setupChart() {
   const hugePayload = new Array(5_000_000).fill('data');
@@ -542,7 +543,7 @@ function setupChartClean() {
 
 ### Trap 4: Silent Error Swallowing in `Promise` Chains
 - **Root Cause**: Unhandled Promise rejections do not halt synchronous execution. Without `.catch()`, network or database failures fail silently.
-```javascript
+```javascript`
 // BAD: Silent failure
 fetch('/api/payment', { method: 'POST' })
   .then(res => res.json())
@@ -560,7 +561,7 @@ fetch('/api/payment', { method: 'POST' })
 
 ### Trap 5: `this` Context Loss in Callbacks
 - **Root Cause**: In standard functions, `this` is bound at runtime invocation time, not definition time. Passing an object method as a callback detaches `this` from the object instance.
-```javascript
+```javascript`
 // BAD: `this` becomes undefined in strict mode or window in loose mode
 class OrderService {
   discount = 0.15;
@@ -591,7 +592,7 @@ class OrderServiceFixed {
 
 ### Q3: What is Event Delegation and how does it work?
 - **ELI5**: Instead of putting a security guard at every single office door, you put one security guard at the main building entrance who checks everyone passing by.
-- **Staff+ Answer**: Event delegation leverages DOM **Event Bubbling**. When an event fires on a child element, it propagates upward through its ancestors (`target` $\to$ `currentTarget`). By attaching a single listener to a common parent (e.g. `<ul>`) and inspecting `e.target`, you handle events for hundreds of child nodes (`<li>`), slashing memory consumption and supporting dynamically added elements without re-binding.
+- **Staff+ Answer**: Event delegation leverages DOM **Event Bubbling**. When an event fires on a child element, it propagates upward through its ancestors (`target` $\to$ `currentTarget`). By attaching a single listener to a common parent (e.g. <ul>) and inspecting `e.target`, you handle events for hundreds of child nodes (`<li>`), slashing memory consumption and supporting dynamically added elements without re-binding.
 
 ### Q4: What is the difference between `.call()`, `.apply()`, and `.bind()`?
 - **ELI5**: `.call()` and `.apply()` run the function right now with a custom badge (`this`). `.call()` takes arguments separated by commas; `.apply()` takes arguments packed in a suitcase (array). `.bind()` gives you a copy of the function with the badge glued on to use later.
@@ -627,14 +628,14 @@ class OrderServiceFixed {
 
 ## Modern JavaScript (ES2020 - ES2025) Capabilities
 
-| Feature & Specification | Core Purpose | Production Pros | Architectural Gotchas |
-| :--- | :--- | :--- | :--- |
-| **`structuredClone()`** | Native deep object cloning | Clones cyclic graphs, `Date`, `RegExp`, `Map`, `Set`, `ArrayBuffer` without JSON serialization overhead. | Throws `DataCloneError` on Functions, DOM nodes, Error instances, and Symbols. |
-| **`WeakRef` & `FinalizationRegistry`** | Memory-safe object referencing | Holds weak references allowing garbage collection; registers cleanup callbacks. | GC timing is non-deterministic; never use for core business state logic. |
-| **`AbortSignal.timeout()` / `.any()`** | Request & task cancellation | Unifies timeout and manual cancellation triggers across `fetch()`, timers, and workers. | Browser compatibility in legacy environments requires polyfilling. |
-| **`Promise.allSettled()`** | Resilient batch execution | Never short-circuits on failure; returns status and values for all promises. | Must manually filter `{ status: 'rejected' }` records. |
-| **`Symbol.dispose` / `using` (Explicit Resource Management)** | Deterministic resource cleanup | Automatically frees file handles, database connections, and memory upon exiting scope. | Requires TypeScript 5.2+ or modern transpilation target. |
-| **`Array.prototype.toSorted()` / `toReversed()`** | Immutable array transforms | Returns a new array copy without mutating the original array in-place. | Performs shallow copy; nested object elements remain shared references. |
+| Feature & Specification                                       | Core Purpose                   | Production Pros                                                                                          | Architectural Gotchas                                                          |
+| :------------------------------------------------------------ | :----------------------------- | :------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| **`structuredClone()`**                                       | Native deep object cloning     | Clones cyclic graphs, `Date`, `RegExp`, `Map`, `Set`, `ArrayBuffer` without JSON serialization overhead. | Throws `DataCloneError` on Functions, DOM nodes, Error instances, and Symbols. |
+| **`WeakRef` & `FinalizationRegistry`**                        | Memory-safe object referencing | Holds weak references allowing garbage collection; registers cleanup callbacks.                          | GC timing is non-deterministic; never use for core business state logic.       |
+| **`AbortSignal.timeout()` / `.any()`**                        | Request & task cancellation    | Unifies timeout and manual cancellation triggers across `fetch()`, timers, and workers.                  | Browser compatibility in legacy environments requires polyfilling.             |
+| **`Promise.allSettled()`**                                    | Resilient batch execution      | Never short-circuits on failure; returns status and values for all promises.                             | Must manually filter `{ status: 'rejected' }` records.                         |
+| **`Symbol.dispose` / `using` (Explicit Resource Management)** | Deterministic resource cleanup | Automatically frees file handles, database connections, and memory upon exiting scope.                   | Requires TypeScript 5.2+ or modern transpilation target.                       |
+| **`Array.prototype.toSorted()` / `toReversed()`**             | Immutable array transforms     | Returns a new array copy without mutating the original array in-place.                                   | Performs shallow copy; nested object elements remain shared references.        |
 
 ---
 
@@ -664,7 +665,7 @@ class OrderServiceFixed {
 
 While JavaScript is single-threaded in its primary execution context, modern web and Node.js runtimes support true CPU-parallel multi-threading via **Web Workers** or `worker_threads`.
 
-Traditionally, inter-thread communication uses `postMessage()`, which requires **structured cloning** (serializing and deserializing data, incurring $O(N)$ CPU memory copies). To achieve true zero-copy multi-threading, JavaScript provides **`SharedArrayBuffer`** and the **`Atomics` API**:
+Traditionally, inter-thread communication uses `postMessage()`, which requires **structured cloning**(serializing and deserializing data, incurring $O(N)$ CPU memory copies). To achieve true zero-copy multi-threading, JavaScript provides**`SharedArrayBuffer`**and the**`Atomics` API**:
 
 ```
 Zero-Copy Shared Memory Architecture:
@@ -694,7 +695,7 @@ Because `SharedArrayBuffer` enables nanosecond-resolution timing attacks (Spectr
 
 ## Blueprint 1: Production High-Throughput Event Emitter with WeakRef Memory Leak Protection
 
-```javascript
+```javascript`
 // ============================================================================
 // Memory-Safe Enterprise Event Emitter with WeakRef Auto-Pruning
 // ============================================================================
@@ -764,7 +765,7 @@ export class WeakEventEmitter {
 
 ## Blueprint 2: Lock-Free Single-Producer Single-Consumer (SPSC) Ring Buffer over `SharedArrayBuffer`
 
-```javascript
+```javascript`
 // ============================================================================
 // Lock-Free SPSC Ring Buffer Queue for Ultra-Low Latency Audio/Trading Feeds
 // ============================================================================
@@ -842,7 +843,7 @@ Engineers inspected CPU flame graphs using Linux `perf` and Node `--perf-prof`. 
 
 ### The Permanent Engineering Remediation
 The team introduced an object normalization factory enforcing a single, immutable Hidden Class structure:
-```javascript
+```javascript`
 // PERMANENT FIX: Canonical Factory enforcing identical Hidden Class M0 -> M1 -> M2
 class NormalizedOrder {
   constructor(symbol, price, amount, type, id = null) {
@@ -865,7 +866,7 @@ During a bulk data export of 500,000 records in a SaaS web app, the browser tab 
 
 ### The Outage & War Room Triage
 Profiling with Chrome DevTools Performance panel showed a single continuous Long Task lasting 18,000ms:
-```javascript
+```javascript`
 // FLAWED CODE: Microtask recursion starving the event loop
 function processBatch(records) {
   if (records.length === 0) return;
@@ -879,7 +880,7 @@ Because `Promise.then` schedules a **Microtask**, the event loop drained the mic
 
 ### The Permanent Engineering Remediation
 Yield control back to the **Macrotask Queue** or use modern `scheduler.yield()`:
-```javascript
+```javascript`
 // PERMANENT FIX: Yielding to browser rendering frame via scheduler.yield() or setTimeout
 async function processBatchClean(records) {
   while (records.length > 0) {
@@ -970,7 +971,7 @@ According to the HTML5 event loop processing model, once a task finishes, the en
 When a microtask recursively schedules another microtask via `queueMicrotask()` or `Promise.resolve().then()`, new microtasks are appended to the queue faster than they are consumed. The event loop is permanently trapped in the microtask checkpoint. Rendering is starved, input events are blocked, and the process eventually crashes.
 
 To fix this, the task must yield control to the **Task Queue (Macrotask)**:
-```javascript
+```javascript`
 // Cooperative Task Chunking with scheduler.yield() fallback
 async function executeLongRunningTask(items, processItem) {
   let lastYield = performance.now();
@@ -1011,7 +1012,7 @@ async function executeLongRunningTask(items, processItem) {
 
 #### 3. Standout Technical Answer
 A production GC-safe cache with primitive keys requires combining a `Map<string, WeakRef<Canvas>>` with a `FinalizationRegistry`:
-```javascript
+```javascript`
 export class AutoPruningCanvasCache {
   #cache = new Map();
   #registry;
@@ -1061,7 +1062,7 @@ export class AutoPruningCanvasCache {
 - Clean resource management and memory leak prevention.
 
 #### 3. Standout Technical Answer
-```javascript
+```javascript`
 export async function fetchWithResilience(url, options = {}, userSignal = null) {
   const { maxRetries = 3, baseDelayMs = 200, maxDelayMs = 2000, requestTimeoutMs = 2000, overallTimeoutMs = 5000 } = options;
 
@@ -1107,59 +1108,61 @@ export async function fetchWithResilience(url, options = {}, userSignal = null) 
 
 ## Part 2: Master Quick-Reference Table (Scenarios 1–50)
 
-| # | Architecture / Failure Scenario | Core Technical Bottleneck | Staff+ Production Solution |
-| :--- | :--- | :--- | :--- |
-| **1** | **V8 Megamorphic IC Deopt** | 5+ distinct object shapes passed to hot call site | Enforce canonical class constructor; preserve property initialization order |
-| **2** | **4K Canvas Worker Transfer Lag** | Structured cloning 30MB buffer takes 45ms per frame | Use Transferable Objects `[buffer]` or `SharedArrayBuffer` + `Atomics` |
-| **3** | **Microtask Queue UI Freezing** | Recursive `queueMicrotask` starves rendering pass | Yield control via `scheduler.yield()` or `MessageChannel.postMessage()` |
-| **4** | **Unbounded Cache Memory Leak** | Retaining large objects in long-lived Map caches | Combine `Map<string, WeakRef<T>>` with `FinalizationRegistry` |
-| **5** | **Thundering Herd Network Retries** | Synchronized client retries hammering backend | Implement exponential backoff with Full Jitter and `AbortSignal.any()` |
-| **6** | **Floating Point Billing Drift** | IEEE 754 precision loss (`0.1 + 0.2 !== 0.3`) | Scale currency values to integer cents or use `BigInt` / Decimal libraries |
-| **7** | **Detached DOM Tree Heap Retention** | Closures retaining references to removed DOM nodes | Nullify outer scope references; bind event listeners via `AbortSignal` |
-| **8** | **Prototype Pollution Vulnerability** | Unsanitized deep merges mutating `Object.prototype` | Use `Object.create(null)`, `Map`, or validate keys against `__proto__` |
-| **9** | **Nested Timer 4ms Clamping** | Browser clamps `setTimeout` to 4ms after depth 5 | Use `MessageChannel` or Web Workers for sub-millisecond timer loops |
-| **10** | **Proxy Trap CPU Overhead** | `Proxy` handler traps intercepting hot array loops | Avoid proxies in high-frequency tight loops; use direct method calls |
-| **11** | **Deep Object Clone Serialization** | `JSON.parse(JSON.stringify())` drops dates & symbols | Use native `structuredClone()` with circular reference tracking |
-| **12** | **AsyncLocalStorage Context Loss** | Callback-based native APIs losing trace context | Wrap un-instrumented callbacks with `asyncLocalStorage.run()` |
-| **13** | **Atomics Memory Race Condition** | Concurrent thread writes corrupting shared RAM | Use `Atomics.compareExchange()` and hardware memory barriers |
-| **14** | **Event Emitter Zombie Listeners** | Components unmounting without removing listeners | Implement `WeakEventEmitter` or bind listeners using `AbortController` |
-| **15** | **Array Mutation vs Immutability** | `sort()` and `reverse()` mutating source arrays | Use modern immutable methods: `toSorted()`, `toReversed()`, `toSpliced()` |
-| **16** | **Uncaught Promise Rejection Crash** | Node.js process crashing on unhandled promise | Register `process.on('unhandledRejection')` and validate stream errors |
-| **17** | **Regex Catastrophic Backtracking** | Exponential $O(2^N)$ regex evaluation freezing CPU | Avoid nested quantifiers `(a+)+`; use atomic groups or RE2 engine |
-| **18** | **Long-Running Web Worker Leaks** | Workers retaining heavy state after task finish | Terminate idle workers or implement a bounded `Piscina` worker pool |
-| **19** | **Cross-Tab State Desynchronization** | Multiple open browser tabs with out-of-sync data | Use `BroadcastChannel` or `SharedWorker` for unified cross-tab events |
-| **20** | **Large JSON Parsing Main Thread Lag** | `JSON.parse()` on 50MB payload blocking UI for 200ms | Parse off-thread in a Web Worker via Transferable `ArrayBuffer` |
-| **21** | **`this` Binding Loss in Callbacks** | Method passed as callback loses object context | Use arrow class fields or bind explicitly in constructor |
-| **22** | **Module Circular Dependency Crash** | Two ES modules importing each other returning `undefined` | Decouple shared types/state into a third independent leaf module |
-| **23** | **Generator Memory Leak in Streams** | `yield` holding large buffer references across ticks | Clean up resources in `try...finally` block inside generator |
-| **24** | **BigInt Serialization Failure** | `JSON.stringify()` throws `TypeError` on BigInt | Implement custom `.toJSON()` serializer or custom replacer function |
-| **25** | **Symbol Collision across Runtimes** | Symbols created via `Symbol()` differing across iframes | Use global symbol registry via `Symbol.for(key)` |
-| **26** | **High-Frequency Scroll Event Jitter** | Raw scroll listener firing 200 times per second | Throttle via `requestAnimationFrame` or use `IntersectionObserver` |
-| **27** | **Dynamic Script Injection XSS** | Injecting untrusted URLs into script tags | Enforce Strict CSP with dynamic nonces and W3C Trusted Types |
-| **28** | **Array Hole Optimization Deopt** | Deleting array elements (`delete arr[2]`) creating holes | Use `arr.splice()` or create packed arrays to retain V8 fast elements |
-| **29** | **WeakMap Key Garbage Collection** | Developers expecting primitive string keys in WeakMap | Use standard `Map` with `WeakRef` wrappers for primitive key lookups |
-| **30** | **Unbounded Fetch Stream Buffering** | Accumulating chunks in memory causing client OOM | Process streaming data incrementally via `ReadableStreamDefaultReader` |
-| **31** | **Async Function Error Swallowing** | Returning a rejected promise without `await` inside try | Always use `return await promise` when catching errors in `try/catch` |
-| **32** | **IndexedDB Transaction Auto-Closing** | Microtask gap causing IndexedDB transaction to commit | Keep all operations within the same microtask tick without intervening `fetch` |
-| **33** | **Temporal Dead Zone ReferenceError** | Accessing `let`/`const` variable before declaration line | Move variable usage strictly after its initialization point |
-| **34** | **Subtle Memory Leak in DOM Clones** | Cloning elements retaining event listeners and expandos | Use `cloneNode(false)` and bind event listeners declaratively |
-| **35** | **Worker Concurrency Limit Crash** | Spawning 100 Web Workers exhausting OS threads | Limit worker pool size to `navigator.hardwareConcurrency` |
-| **36** | **Object Property Iteration Order** | Expecting non-integer keys to sort alphabetically | ECMAScript guarantees: integer keys first (asc), then insertion order |
-| **37** | **MutationObserver Infinite Loop** | Observer callback mutating observed DOM attributes | Filter mutation records by attribute name and disconnect during writes |
-| **38** | **Top-Level Await Blocking Bundles** | Slow network top-level await blocking module graph | Isolate top-level await to leaf modules or lazy load via dynamic `import()` |
-| **39** | **Strict Mode Silent Failure Alert** | Assignment to read-only property failing silently | Always enable `'use strict'` (default in ES modules) to throw runtime errors |
-| **40** | **ArrayBuffer Slice Memory Bloat** | `arr.slice()` creating shallow view retaining huge buffer | Use `arr.slice().buffer` with explicit memory copy to free parent buffer |
-| **41** | **AbortSignal Listener Leak** | Attaching thousands of listeners to a global abort signal | Pass `{ once: true }` and remove listener upon task completion |
-| **42** | **Double Destruction with Dispose** | Explicit resource management disposing twice | Track `#disposed` boolean flag in `[Symbol.dispose]()` |
-| **43** | **ServiceWorker Cache Storage Quota** | ServiceWorker caching full videos filling origin quota | Implement LRU cache eviction and verify `navigator.storage.estimate()` |
-| **44** | **Custom Error Stack Trace Loss** | Subclassing `Error` losing proper prototype and stack | Call `super(message)` and `Error.captureStackTrace(this, CustomError)` |
-| **45** | **Tail Call Optimization Non-Support** | Recursion overflowing call stack in V8/Node.js | V8 does not support TCO; rewrite deep recursion as iterative loops |
-| **46** | **Intl NumberFormat Performance Hit** | Creating `new Intl.NumberFormat()` inside loop | Instantiate formatter once globally and reuse across format operations |
-| **47** | **Async Generator Backpressure Loss** | Producer pushing items faster than consumer reads | Use bounded queue with `Promise` signal to throttle generator pushes |
-| **48** | **Object.assign Prototype Pollution** | Shallow merging nested objects overwriting siblings | Use deep merge with prototype guard or modern `structuredClone` |
-| **49** | **Web Audio Context Autoplay Block** | AudioContext failing to start on page load | Resume `AudioContext` only after explicit user interaction gesture |
-| **50** | **Fetch Stream Cancellation Failure** | Closing modal without canceling HTTP streaming body | Call `reader.cancel()` and abort the associated `AbortController` |
+| #      | Architecture / Failure Scenario        | Core Technical Bottleneck                                 | Staff+ Production Solution                                                     |
+| :----- | :------------------------------------- | :-------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| **1**|**V8 Megamorphic IC Deopt**            | 5+ distinct object shapes passed to hot call site         | Enforce canonical class constructor; preserve property initialization order    |
+| **2**|**4K Canvas Worker Transfer Lag**      | Structured cloning 30MB buffer takes 45ms per frame       | Use Transferable Objects `[buffer]` or `SharedArrayBuffer` + `Atomics`         |
+| **3**|**Microtask Queue UI Freezing**        | Recursive `queueMicrotask` starves rendering pass         | Yield control via `scheduler.yield()` or `MessageChannel.postMessage()`        |
+| **4**|**Unbounded Cache Memory Leak**        | Retaining large objects in long-lived Map caches          | Combine `Map<string, WeakRef<T>>` with `FinalizationRegistry`                  |
+| **5**|**Thundering Herd Network Retries**    | Synchronized client retries hammering backend             | Implement exponential backoff with Full Jitter and `AbortSignal.any()`         |
+| **6**|**Floating Point Billing Drift**       | IEEE 754 precision loss (`0.1 + 0.2 !== 0.3`)             | Scale currency values to integer cents or use `BigInt` / Decimal libraries     |
+| **7**|**Detached DOM Tree Heap Retention**   | Closures retaining references to removed DOM nodes        | Nullify outer scope references; bind event listeners via `AbortSignal`         |
+| **8**|**Prototype Pollution Vulnerability**  | Unsanitized deep merges mutating `Object.prototype`       | Use `Object.create(null)`, `Map`, or validate keys against `__proto__`         |
+| **9**|**Nested Timer 4ms Clamping**          | Browser clamps `setTimeout` to 4ms after depth 5          | Use `MessageChannel` or Web Workers for sub-millisecond timer loops            |
+| **10**|**Proxy Trap CPU Overhead**            | `Proxy` handler traps intercepting hot array loops        | Avoid proxies in high-frequency tight loops; use direct method calls           |
+| **11**|**Deep Object Clone Serialization**    | `JSON.parse(JSON.stringify())` drops dates & symbols      | Use native `structuredClone()` with circular reference tracking                |
+| **12**|**AsyncLocalStorage Context Loss**     | Callback-based native APIs losing trace context           | Wrap un-instrumented callbacks with `asyncLocalStorage.run()`                  |
+| **13**|**Atomics Memory Race Condition**      | Concurrent thread writes corrupting shared RAM            | Use `Atomics.compareExchange()` and hardware memory barriers                   |
+| **14**|**Event Emitter Zombie Listeners**     | Components unmounting without removing listeners          | Implement `WeakEventEmitter` or bind listeners using `AbortController`         |
+| **15**|**Array Mutation vs Immutability**     | `sort()` and `reverse()` mutating source arrays           | Use modern immutable methods: `toSorted()`, `toReversed()`, `toSpliced()`      |
+| **16**|**Uncaught Promise Rejection Crash**   | Node.js process crashing on unhandled promise             | Register `process.on('unhandledRejection')` and validate stream errors         |
+| **17**|**Regex Catastrophic Backtracking**    | Exponential $O(2^N)$ regex evaluation freezing CPU        | Avoid nested quantifiers `(a+)+`; use atomic groups or RE2 engine              |
+| **18**|**Long-Running Web Worker Leaks**      | Workers retaining heavy state after task finish           | Terminate idle workers or implement a bounded `Piscina` worker pool            |
+| **19**|**Cross-Tab State Desynchronization**  | Multiple open browser tabs with out-of-sync data          | Use `BroadcastChannel` or `SharedWorker` for unified cross-tab events          |
+| **20**|**Large JSON Parsing Main Thread Lag** | `JSON.parse()` on 50MB payload blocking UI for 200ms      | Parse off-thread in a Web Worker via Transferable `ArrayBuffer`                |
+| **21**|**`this` Binding Loss in Callbacks**   | Method passed as callback loses object context            | Use arrow class fields or bind explicitly in constructor                       |
+| **22**|**Module Circular Dependency Crash**   | Two ES modules importing each other returning `undefined` | Decouple shared types/state into a third independent leaf module               |
+| **23**|**Generator Memory Leak in Streams**   | `yield` holding large buffer references across ticks      | Clean up resources in `try...finally` block inside generator                   |
+| **24**|**BigInt Serialization Failure**       | `JSON.stringify()` throws `TypeError` on BigInt           | Implement custom `.toJSON()` serializer or custom replacer function            |
+| **25**|**Symbol Collision across Runtimes**   | Symbols created via `Symbol()` differing across iframes   | Use global symbol registry via `Symbol.for(key)`                               |
+| **26**|**High-Frequency Scroll Event Jitter** | Raw scroll listener firing 200 times per second           | Throttle via `requestAnimationFrame` or use `IntersectionObserver`             |
+| **27**|**Dynamic Script Injection XSS**       | Injecting untrusted URLs into script tags                 | Enforce Strict CSP with dynamic nonces and W3C Trusted Types                   |
+| **28**|**Array Hole Optimization Deopt**      | Deleting array elements (`delete arr[2]`) creating holes  | Use `arr.splice()` or create packed arrays to retain V8 fast elements          |
+| **29**|**WeakMap Key Garbage Collection**     | Developers expecting primitive string keys in WeakMap     | Use standard `Map` with `WeakRef` wrappers for primitive key lookups           |
+| **30**|**Unbounded Fetch Stream Buffering**   | Accumulating chunks in memory causing client OOM          | Process streaming data incrementally via `ReadableStreamDefaultReader`         |
+| **31**|**Async Function Error Swallowing**    | Returning a rejected promise without `await` inside try   | Always use `return await promise` when catching errors in `try/catch`          |
+| **32**|**IndexedDB Transaction Auto-Closing** | Microtask gap causing IndexedDB transaction to commit     | Keep all operations within the same microtask tick without intervening `fetch` |
+| **33**|**Temporal Dead Zone ReferenceError**  | Accessing `let`/`const` variable before declaration line  | Move variable usage strictly after its initialization point                    |
+| **34**|**Subtle Memory Leak in DOM Clones**   | Cloning elements retaining event listeners and expandos   | Use `cloneNode(false)` and bind event listeners declaratively                  |
+| **35**|**Worker Concurrency Limit Crash**     | Spawning 100 Web Workers exhausting OS threads            | Limit worker pool size to `navigator.hardwareConcurrency`                      |
+| **36**|**Object Property Iteration Order**    | Expecting non-integer keys to sort alphabetically         | ECMAScript guarantees: integer keys first (asc), then insertion order          |
+| **37**|**MutationObserver Infinite Loop**     | Observer callback mutating observed DOM attributes        | Filter mutation records by attribute name and disconnect during writes         |
+| **38**|**Top-Level Await Blocking Bundles**   | Slow network top-level await blocking module graph        | Isolate top-level await to leaf modules or lazy load via dynamic `import()`    |
+| **39**|**Strict Mode Silent Failure Alert**   | Assignment to read-only property failing silently         | Always enable `'use strict'` (default in ES modules) to throw runtime errors   |
+| **40**|**ArrayBuffer Slice Memory Bloat**     | `arr.slice()` creating shallow view retaining huge buffer | Use `arr.slice().buffer` with explicit memory copy to free parent buffer       |
+| **41**|**AbortSignal Listener Leak**          | Attaching thousands of listeners to a global abort signal | Pass `{ once: true }` and remove listener upon task completion                 |
+| **42**|**Double Destruction with Dispose**    | Explicit resource management disposing twice              | Track `#disposed` boolean flag in `[Symbol.dispose](#)`                        |
+| **43**|**ServiceWorker Cache Storage Quota**  | ServiceWorker caching full videos filling origin quota    | Implement LRU cache eviction and verify `navigator.storage.estimate()`         |
+| **44**|**Custom Error Stack Trace Loss**      | Subclassing `Error` losing proper prototype and stack     | Call `super(message)` and `Error.captureStackTrace(this, CustomError)`         |
+| **45**|**Tail Call Optimization Non-Support** | Recursion overflowing call stack in V8/Node.js            | V8 does not support TCO; rewrite deep recursion as iterative loops             |
+| **46**|**Intl NumberFormat Performance Hit**  | Creating `new Intl.NumberFormat()` inside loop            | Instantiate formatter once globally and reuse across format operations         |
+| **47**|**Async Generator Backpressure Loss**  | Producer pushing items faster than consumer reads         | Use bounded queue with `Promise` signal to throttle generator pushes           |
+| **48**|**Object.assign Prototype Pollution**  | Shallow merging nested objects overwriting siblings       | Use deep merge with prototype guard or modern `structuredClone`                |
+| **49**|**Web Audio Context Autoplay Block**   | AudioContext failing to start on page load                | Resume `AudioContext` only after explicit user interaction gesture             |
+| **50**|**Fetch Stream Cancellation Failure**  | Closing modal without canceling HTTP streaming body       | Call `reader.cancel()` and abort the associated `AbortController`              |
 
 ---
 
-[🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [⚛️ React Master Guide](react_master_guide.md) | [🅰️ Angular Master Guide](angular_master_guide.md) | [📘 TypeScript Master Guide](typescript_master_guide.md) | [🎨 CSS & Sass Master Guide](css_sass_master_guide.md)
+| ---------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------ |
+| --- | --- | --- | --- | --- | --- |
+| [🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [⚛️ React Master Guide](react_master_guide.md) | [🅰️ Angular Master Guide](angular_master_guide.md) | [📘 TypeScript Master Guide](typescript_master_guide.md) | [🎨 CSS & Sass Master Guide](css_sass_master_guide.md) |

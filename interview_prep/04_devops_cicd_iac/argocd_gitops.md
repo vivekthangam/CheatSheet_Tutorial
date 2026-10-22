@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: The Four Principles of GitOps & Pull vs Push Delivery Models
+## Scenario 1: The Four Principles of GitOps & Pull vs Push Delivery Models
 **Interviewer Evaluation:** Assesses comprehension of OpenGitOps standards, security advantages of pull-based continuous delivery over CI push models, and declarative reconciliation.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **The 4 OpenGitOps Principles**:
    - **Declarative**: The entire system state must be described declaratively (YAML/Kustomize/Helm).
    - **Versioned & Immutable**: Desired state is stored in Git, maintaining a complete audit trail.
@@ -87,16 +87,16 @@ ArgoCD Component Architecture:
 
 ---
 
-### Scenario 3: ApplicationSet Generators for Multi-Cluster Fleet Management
+## Scenario 3: ApplicationSet Generators for Multi-Cluster Fleet Management
 **Interviewer Evaluation:** Tests managing hundreds of Kubernetes clusters dynamically without writing duplicate Application manifests.
 
-#### Technical Deep Dive
-An **ApplicationSet** automatically generates ArgoCD `Application` resources across multiple clusters and environments using **Generators**:
+### Technical Deep Dive
+An **ApplicationSet**automatically generates ArgoCD `Application` resources across multiple clusters and environments using**Generators**:
 1. **Cluster Generator**: Targets all registered Kubernetes clusters matching specific labels (e.g., `environment: production`).
 2. **Git Generator**: Scans Git directories or files (`apps/*/config.json`) and instantiates an application per folder.
 3. **Matrix Generator**: Combines multiple generators (e.g., Deploy every app found by Git Generator across every cluster found by Cluster Generator).
 
-```yaml
+```yaml`
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -138,10 +138,10 @@ spec:
 
 ---
 
-### Scenario 4: Sync Waves & Pre/Post-Sync Hooks
+## Scenario 4: Sync Waves & Pre/Post-Sync Hooks
 **Interviewer Evaluation:** Assesses ordering deployment sequences (e.g., Database migration runs *before* Application Deployment starts).
 
-#### Technical Deep Dive
+### Technical Deep Dive
 By default, `kubectl apply` deploys manifests in random order. ArgoCD provides **Sync Waves** to guarantee deterministic order:
 - Resources are annotated with `argocd.argoproj.io/sync-wave: "<number>"`.
 - Lower waves execute first (can be negative: $-5, 0, 1, 5$).
@@ -151,7 +151,7 @@ By default, `kubectl apply` deploys manifests in random order. ArgoCD provides *
   - `SyncFail`: Sends Slack alert if rollout crashes.
   - `PostSync`: Runs smoke test verification suites.
 
-```yaml
+```yaml`
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -184,7 +184,7 @@ Standard Kubernetes Deployments only support basic RollingUpdate. **Argo Rollout
      $$\text{Error Rate} = \frac{\text{sum}(\text{rate}(\text{http\_requests\_total}\{\text{status}=\sim"5.."\}))}{\text{sum}(\text{rate}(\text{http\_requests\_total}))}$$
    - If error rate exceeds 1%, the rollout **automatically aborts and rolls back to stable** in under 5 seconds with zero human intervention!
 
-```yaml
+```yaml`
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:
@@ -214,10 +214,10 @@ spec:
 
 ---
 
-### Scenario 6: Secrets in GitOps: External Secrets Operator vs Sealed Secrets
+## Scenario 6: Secrets in GitOps: External Secrets Operator vs Sealed Secrets
 **Interviewer Evaluation:** Assesses resolving the core GitOps dilemma: "How do you store secrets in public/private Git repositories safely?"
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Never commit plaintext Kubernetes `Secret` YAMLs into Git.
 1. **Bitnami Sealed Secrets (Asymmetric Encryption)**:
    - Encrypt secret offline using cluster's public key (`kubeseal`).
@@ -227,7 +227,7 @@ Never commit plaintext Kubernetes `Secret` YAMLs into Git.
    - Git contains an `ExternalSecret` manifest referencing a path in an external secret manager (AWS Secrets Manager, HashiCorp Vault, Azure Key Vault).
    - ESO controller polls the cloud vault, retrieves the secret value, and syncs it into a native Kubernetes `Secret`.
 
-```yaml
+```yaml`
 apiVersion: external-secrets.io/v1beta1
 kind: ExternalSecret
 metadata:
@@ -252,10 +252,10 @@ spec:
 
 ---
 
-### Scenario 7: War Room: The Cascading Auto-Prune Production Outage
+## Scenario 7: War Room: The Cascading Auto-Prune Production Outage
 **Interviewer Evaluation:** Evaluates diagnosing catastrophic cluster resource deletion caused by bad Git commits combined with `prune: true`.
 
-#### Incident Scenario
+### Incident Scenario
 A developer accidentally deleted the `deployment.yaml` file from the production Git repository and pushed to `main`. Within 30 seconds, ArgoCD reconciled the change and immediately deleted the live production payment microservice deployment, dropping all customer checkouts.
 
 #### Root Cause Analysis
@@ -265,7 +265,7 @@ A developer accidentally deleted the `deployment.yaml` file from the production 
 
 #### Remediation & Prevention
 - **Sync Options Safeguards**:
-  ```yaml
+  ```yaml`
   syncPolicy:
     syncOptions:
       - PrunePropagationPolicy=foreground
@@ -279,7 +279,7 @@ A developer accidentally deleted the `deployment.yaml` file from the production 
 
 ---
 
-### Anti-Pattern 1: Manual `kubectl edit` in GitOps Clusters
+## Anti-Pattern 1: Manual `kubectl edit` in GitOps Clusters
 - ❌ **The Anti-Pattern**: Running `kubectl edit deployment` directly in a production cluster managed by ArgoCD.
 - 💥 **Production Impact**: If `selfHeal: true` is enabled, ArgoCD detects manual drift and immediately overwrites your changes within seconds. If `selfHeal` is disabled, the cluster state silently drifts from Git.
 - ✅ **The Fix**: Always commit changes to Git. Treat Git as the single source of truth.
@@ -291,7 +291,7 @@ A developer accidentally deleted the `deployment.yaml` file from the production 
 
 ---
 
-### Incident 1: Monzo Bank Staging Cluster Drift Cascade (2020)
+## Incident 1: Monzo Bank Staging Cluster Drift Cascade (2020)
 - 🚨 **The Incident**: Automated synchronization across staging clusters failed due to malformed Helm templates, leaving microservices in mixed, incompatible version states for 12 hours.
 - 🔍 **Root Cause**: Helm templates contained dynamic timestamps evaluated on every reconciliation pass, causing ArgoCD to detect continuous perpetual drift and enter an infinite sync loop.
 - 🛠️ **Remediation**: Replaced dynamic template variables with deterministic values and added pre-commit linting gates for all Helm charts.
@@ -303,14 +303,14 @@ A developer accidentally deleted the `deployment.yaml` file from the production 
 
 ---
 
-### ArgoCD Essential Annotations Reference
+## ArgoCD Essential Annotations Reference
 
-| Annotation | Purpose | Example Value |
-| :--- | :--- | :--- |
-| `argocd.argoproj.io/sync-wave` | Determines deployment order | `"-1"`, `"0"`, `"5"` |
-| `argocd.argoproj.io/hook` | Resource lifecycle execution | `PreSync`, `PostSync`, `SyncFail` |
-| `argocd.argoproj.io/hook-delete-policy` | Clean up hook jobs | `HookSucceeded`, `BeforeHookCreation` |
-| `argocd.argoproj.io/compare-options` | Ignore specific dynamic fields | `IgnoreExtraneous` |
+| Annotation                              | Purpose                        | Example Value                         |
+| :-------------------------------------- | :----------------------------- | :------------------------------------ |
+| `argocd.argoproj.io/sync-wave`          | Determines deployment order    | `"-1"`, `"0"`, `"5"`                  |
+| `argocd.argoproj.io/hook`               | Resource lifecycle execution   | `PreSync`, `PostSync`, `SyncFail`     |
+| `argocd.argoproj.io/hook-delete-policy` | Clean up hook jobs             | `HookSucceeded`, `BeforeHookCreation` |
+| `argocd.argoproj.io/compare-options`    | Ignore specific dynamic fields | `IgnoreExtraneous`                    |
 
 ---
 

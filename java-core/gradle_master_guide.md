@@ -1,4 +1,5 @@
-[🏠 Back to Home](../README.md) | [📦 Maven Master Guide](maven_master_guide.md) | [☕ JVM & GC](jvm_gc_profiling_master_guide.md) | [🧵 Java Concurrency](java_thread.md) | [🍃 Spring Master Guide](../spring-framework/spring_master_guide.md)
+| [🏠 Back to Home](../README.md) | [📦 Maven Master Guide](maven_master_guide.md) | [☕ JVM & GC](jvm_gc_profiling_master_guide.md) | [🧵 Java Concurrency](java_thread.md) | [🍃 Spring Master Guide](../spring-framework/spring_master_guide.md) |
+| ------------------------------- | ---------------------------------------------- | ---------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------- |
 
 # 🐘 Gradle Build Automation Enterprise Master Guide
 
@@ -23,11 +24,11 @@ A production-grade engineering handbook covering the **Gradle Build Engine**, **
 
 ## 🧠 The Smart Construction Crew
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph Gradle_Task_DAG["Gradle Directed Acyclic Graph (DAG) Execution Topology"]
         direction TB
-        
+
         subgraph Main_Sources["Main Source Compilation Pipeline"]
             CJ["compileJava<br/><code>Compiles src/main/java</code>"]
             PR["processResources<br/><code>Copies src/main/resources</code>"]
@@ -46,7 +47,7 @@ flowchart TD
             PTR["processTestResources<br/><code>Copies src/test/resources</code>"]
             TCLS["testClasses<br/><code>Test Lifecycle Aggregator</code>"]
             TEST["test<br/><code>Executes JUnit Platform Tests</code>"]
-            
+
             CLS --> CTJ
             CTJ --> TCLS
             PTR --> TCLS
@@ -64,7 +65,7 @@ flowchart TD
     class CLS,TCLS agg;
     class TEST verify;
 ```
-
+### Architectural Breakdown of the Task DAG Construction
 #### Architectural Breakdown of the Task DAG Construction
 
 ##### 1. Visual Architecture & Component Topology
@@ -91,13 +92,13 @@ flowchart TD
   - *Symptom*: Build produces stale bytecode despite code changes, or incorrectly marks a task `UP-TO-DATE`.
   - *Root Cause*: Task reads untracked system properties or local timestamps without declaring them via `@Input`.
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Dry-run build to print the exact calculated task DAG without executing actions
   ./gradlew test --dry-run
-  
+
   # Trace task execution decisions and reasons why a task was not UP-TO-DATE
   ./gradlew test --info | grep -E "(UP-TO-DATE|Executing task)"
-  
+
   # Generate full Develocity build scan profiling task graph execution bottlenecks
   ./gradlew build --scan
   ```
@@ -128,7 +129,7 @@ Unlike Maven's fixed sequential lifecycle, Gradle is built on a **task-based exe
 
 ### 1. The Gradle Wrapper (`gradlew`)
 The Gradle Wrapper (`gradlew` on Linux/macOS, `gradlew.bat` on Windows) guarantees that every developer and CI agent uses the exact pinned distribution specified in `gradle/wrapper/gradle-wrapper.properties`:
-```properties
+```properties`
 distributionBase=GRADLE_USER_HOME
 distributionPath=wrapper/dists
 distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip
@@ -149,7 +150,7 @@ distributionSha256Sum=544c35d6bd849ae8a5ed07ec1734679d14f0744971216e5374d1841a01
 
 Every Gradle invocation executes through **three strictly separated phases**:
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph Phase1["1. INITIALIZATION PHASE"]
         direction TB
@@ -183,7 +184,7 @@ flowchart TD
     class ConfWarn warn;
     class Exec1,Exec2,Exec3 p3;
 ```
-
+### Architectural Breakdown of the 3-Phase Build Lifecycle
 #### Architectural Breakdown of the 3-Phase Build Lifecycle
 
 ##### 1. Visual Architecture & Component Topology
@@ -210,10 +211,10 @@ flowchart TD
   - *Symptom*: Running `./gradlew help` or `./gradlew tasks` takes 45 seconds to respond.
   - *Root Cause*: A build engineer placed HTTP requests, database calls, or `git rev-parse` shell commands inside the top-level script body instead of inside a task action (`doLast {}`).
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Profile time spent across Initialization, Configuration, and Execution phases
   ./gradlew build --profile
-  
+
   # Fail build if any Configuration Phase code violates caching rules
   ./gradlew build --configuration-cache --configuration-cache-problems=fail
   ```
@@ -251,7 +252,8 @@ flowchart TD
 
 > [!CAUTION]
 > **The Configuration-Phase Trap**: Any code placed directly inside a task definition outside a `doFirst` or `doLast` block executes during the **Configuration Phase** on *every single build*, even if you only run `./gradlew help`!
-> ```kotlin
+>
+```kotlin`
 > // ❌ FATAL ANTI-PATTERN: Executes during CONFIGURATION on EVERY build!
 > tasks.register("deployArtifact") {
 >     println("Deploying to AWS...") // Runs even if you run ./gradlew test!
@@ -270,7 +272,7 @@ flowchart TD
 ---
 
 ## 1.2 Task Configuration Avoidance API
-Modern Gradle strictly distinguishes between **Task Creation (`create`)** and **Task Registration (`register`)**:
+Modern Gradle strictly distinguishes between **Task Creation (`create`)**and**Task Registration (`register`)**:
 - `tasks.create("myTask")`: Eagerly creates and configures the task object immediately during the Configuration Phase, wasting CPU and memory.
 - `tasks.register("myTask")`: Lazily registers the task. The task configuration block is **never executed** unless the task is explicitly requested on the command line or required as a dependency by another task!
 
@@ -282,21 +284,21 @@ Modern Gradle strictly distinguishes between **Task Creation (`create`)** and **
 
 The Java Library plugin (`java-library`) introduces `api` and `implementation` configurations to strictly manage the **Application Binary Interface (ABI)** boundary and prevent cascading recompilations:
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph Multi_Project_Hierarchy["Multi-Project Dependency Graph"]
         direction LR
         ModA["Module A<br/><code>Consumer Microservice</code>"]
         ModB["Module B<br/><code>Library / Shared Service</code>"]
         LibC["Lib C: Guava 33.0<br/><code>Transitive Dependency</code>"]
-        
+
         ModA ==>|dependsOn| ModB
         ModB -.->|api vs implementation| LibC
     end
 
     subgraph Compile_Classpath_Behavior["Compile Avoidance Mechanics"]
         direction TB
-        
+
         subgraph Mode_API["Mode 1: api('guava') — ABI Leakage"]
             API_CP["Module A Compile Classpath:<br/><b>INCLUDES Guava</b>"]
             API_Result["💥 When Guava version bumps:<br/><b>Module A MUST Recompile</b>"]
@@ -323,7 +325,7 @@ flowchart TD
     class API_CP,API_Result leak;
     class Impl_CP,Impl_Result fast;
 ```
-
+### Architectural Breakdown of Compile Avoidance
 #### Architectural Breakdown of Compile Avoidance
 
 ##### 1. Visual Architecture & Component Topology
@@ -351,10 +353,10 @@ flowchart TD
   - *Root Cause*: Module B declared the library as `implementation` instead of `api`, correctly preventing downstream leakage.
   - *Solution*: Module A must explicitly declare direct dependencies on the libraries it imports.
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Inspect exact compile classpath for a module to verify absence of leaked libraries
   ./gradlew :services:order-service:dependencies --configuration compileClasspath
-  
+
   # Inspect runtime classpath to verify transitive availability of implementation dependencies
   ./gradlew :services:order-service:dependencies --configuration runtimeClasspath
   ```
@@ -369,12 +371,12 @@ Scenario:
 
 </details>
 
-| Configuration | Leakage to Downstream Classpath? | When Lib C Changes, does Module A Recompile? |
-| :--- | :--- | :--- |
-| **`api`** | **Yes (Transitive)**: Lib C is exposed on Module A's compile classpath. | **YES**: Module A must be recompiled. |
-| **`implementation`** | **No (Internal)**: Lib C is hidden from Module A's compile classpath. | **NO**: Module A skips compilation completely (**Compile Avoidance**)! |
+| Configuration        | Leakage to Downstream Classpath?                                        | When Lib C Changes, does Module A Recompile?                           |
+| :------------------- | :---------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| **`api`**|**Yes (Transitive)**: Lib C is exposed on Module A's compile classpath. | **YES**: Module A must be recompiled.                                  |
+| **`implementation`**|**No (Internal)**: Lib C is hidden from Module A's compile classpath.   | **NO**: Module A skips compilation completely (**Compile Avoidance**)! |
 
-```kotlin
+```kotlin`
 // In Module B's build.gradle.kts:
 plugins {
     `java-library`
@@ -394,17 +396,17 @@ dependencies {
 ## 2.2 Dependency Resolution: "Highest Version Wins"
 Unlike Maven's "Nearest Definition Wins", Gradle defaults to selecting the **highest semantic version** among all requested transitive versions:
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph Dependency_Tree["Gradle Dependency Resolution Graph"]
         App["App Root Project"]
-        
+
         subgraph BranchA["Branch A (Shallow Depth 1)"]
             LibA["Lib A"]
             JackOld["Jackson-Core: 2.9<br/><i>Candidate Version</i>"]
             LibA --> JackOld
         end
-        
+
         subgraph BranchB["Branch B (Deep Depth 3)"]
             LibB["Lib B"]
             LibC["Lib C"]
@@ -412,7 +414,7 @@ flowchart TD
             LibB --> LibC
             LibC --> JackNew
         end
-        
+
         App --> LibA
         App --> LibB
     end
@@ -444,7 +446,7 @@ flowchart TD
     class Winner,Success winner;
     class Classpath node;
 ```
-
+### Architectural Breakdown of "Highest Version Wins" Resolution
 #### Architectural Breakdown of "Highest Version Wins" Resolution
 
 ##### 1. Visual Architecture & Component Topology
@@ -470,10 +472,10 @@ flowchart TD
   - *Root Cause*: Gradle's optimistic "Highest Version Wins" can introduce breaking semantic changes if libraries violate SemVer.
   - *Mitigation*: Enable `failOnVersionConflict()` to reject ambiguous upgrades, or lock versions using `strictly()`.
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Interrogate exactly why a specific version was selected and which paths requested it
   ./gradlew :app:dependencyInsight --dependency jackson-core --configuration runtimeClasspath
-  
+
   # Audit full dependency tree with upgrade markers
   ./gradlew :app:dependencies --configuration runtimeClasspath
   ```
@@ -492,12 +494,12 @@ Gradle Resolution: Selects Jackson-Core: 2.15 (Highest version wins!)
 </details>
 
 ### Enforcing Strict Resolution:
-```kotlin
+```kotlin`
 configurations.all {
     resolutionStrategy {
         // Fail the build immediately if any transitive version differs
         failOnVersionConflict()
-        
+
         // Force a specific version globally
         force("com.fasterxml.jackson.core:jackson-core:2.15.3")
     }
@@ -509,7 +511,7 @@ configurations.all {
 ## 2.3 Rich Version Constraints: `strictly`, `require`, `prefer`, `reject`
 Gradle allows declarative, multi-dimensional version constraints:
 
-```kotlin
+```kotlin`
 dependencies {
     implementation("org.apache.logging.log4j:log4j-core") {
         version {
@@ -527,7 +529,7 @@ dependencies {
 
 Gradle's standard for enterprise dependency management is the **TOML Version Catalog** (located at `gradle/libs.versions.toml`):
 
-```toml
+```toml`
 [versions]
 springBoot = "3.2.4"
 kotlin = "1.9.23"
@@ -549,7 +551,7 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ```
 
 ### Type-Safe Usage in `build.gradle.kts`:
-```kotlin
+```kotlin`
 plugins {
     alias(libs.plugins.spring.boot)
     alias(libs.plugins.kotlin.jvm)
@@ -572,7 +574,7 @@ Every Gradle task declares its inputs and outputs:
 - **Inputs**: Source files, properties, compiler flags, JVM arguments.
 - **Outputs**: Generated `.class` files, JAR archives, test reports.
 
-```kotlin
+```kotlin`
 abstract class CodeGeneratorTask : DefaultTask() {
 
     @get:InputDirectory
@@ -590,7 +592,7 @@ abstract class CodeGeneratorTask : DefaultTask() {
     }
 }
 ```
-Before executing a task, Gradle computes a **cryptographic SHA-256 fingerprint** of all `@Input` properties and checks the output directory. If neither has changed since the last execution, Gradle skips the task entirely and marks it **`UP-TO-DATE`** (0 milliseconds duration!).
+Before executing a task, Gradle computes a **cryptographic SHA-256 fingerprint**of all `@Input` properties and checks the output directory. If neither has changed since the last execution, Gradle skips the task entirely and marks it**`UP-TO-DATE`** (0 milliseconds duration!).
 
 ---
 
@@ -599,7 +601,7 @@ Before executing a task, Gradle computes a **cryptographic SHA-256 fingerprint**
 In large multi-project builds with 200 modules, evaluating build scripts during the Configuration Phase can take 30 to 60 seconds *before a single task runs*!
 The **Configuration Cache** serializes the calculated Task Execution Graph to disk:
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph Cold_Run["First Run: Configuration Cache Miss (Graph Computation & Serialization)"]
         direction LR
@@ -624,7 +626,7 @@ flowchart TD
     class Serialize,FP,Deserialize storage;
     class ExecWarm warm;
 ```
-
+### Architectural Breakdown of the Configuration Cache
 #### Architectural Breakdown of the Configuration Cache
 
 ##### 1. Visual Architecture & Component Topology
@@ -654,10 +656,10 @@ flowchart TD
   - *Root Cause*: Task accesses `project.version` or `project.rootDir` inside `doLast {}`.
   - *Fix*: Replace dynamic project access with Gradle `Provider<T>` or `ValueSource` APIs.
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Enable configuration cache and fail on any non-compliant plugins
   ./gradlew test --configuration-cache --configuration-cache-problems=fail
-  
+
   # Inspect generated HTML report detailing all configuration cache problems
   # Location: build/reports/configuration-cache/<hash>/configuration-cache-report.html
   ```
@@ -678,11 +680,11 @@ Subsequent Runs (Cache Hit):
 
 ### Enabling Configuration Cache:
 In `gradle.properties`:
-```properties
+```properties`
 org.gradle.configuration-cache=true
 org.gradle.configuration-cache.problems=fail
 ```
-*Rule: Tasks must not access mutable shared state, `Project` instances, or environment variables at execution time.*
+* Rule: Tasks must not access mutable shared state, `Project` instances, or environment variables at execution time.*
 
 ---
 
@@ -691,7 +693,7 @@ org.gradle.configuration-cache.problems=fail
 - **Incremental Build (`UP-TO-DATE`)**: Works only on your local machine when outputs exist in `build/`.
 - **Build Cache (`FROM-CACHE`)**: Stores task outputs indexed by task input SHA-256 fingerprints in a local directory (`~/.gradle/caches/build-cache-1`) or a **Shared Remote HTTP Server** (Develocity / Artifactory).
 
-```kotlin
+```kotlin`
 // In settings.gradle.kts:
 buildCache {
     local {
@@ -719,7 +721,7 @@ The Gradle Daemon is a long-lived background JVM process:
 - When you run `./gradlew`, a tiny CLI client connects to the daemon via local socket IPC, transmits arguments, and displays terminal output.
 
 ### Tuning Daemon in `gradle.properties`:
-```properties
+```properties`
 org.gradle.daemon=true
 org.gradle.jvmargs=-Xmx4g -XX:+UseG1GC -XX:MaxMetaspaceSize=1g
 org.gradle.vfs.watch=true # OS-level inotify / fsevents file system watcher
@@ -730,7 +732,7 @@ org.gradle.vfs.watch=true # OS-level inotify / fsevents file system watcher
 # TRACK 4: MULTI-PROJECT, COMPOSITE BUILDS & CONVENTION PLUGINS
 
 ## 4.1 Multi-Project Structure & `settings.gradle.kts`
-```kotlin
+```kotlin`
 // settings.gradle.kts
 rootProject.name = "enterprise-platform"
 
@@ -740,7 +742,7 @@ include(":services:order-service")
 include(":services:payment-service")
 ```
 
-```kotlin
+```kotlin`
 // services/order-service/build.gradle.kts
 dependencies {
     implementation(project(":common:model"))
@@ -760,7 +762,7 @@ Traditionally, testing a change in `company-auth-sdk` requires:
 4. Rebuild.
 
 With **Composite Builds**, you link the two repos locally:
-```kotlin
+```kotlin`
 // In order-service/settings.gradle.kts:
 rootProject.name = "order-service"
 
@@ -774,19 +776,19 @@ Gradle automatically detects that `company-auth-sdk` provides `com.company:auth-
 
 The modern replacement for messy `allprojects {}` and `subprojects {}` blocks is **Convention Plugins** defined in a composite `build-logic` folder:
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph CompositeBuild["📦 Composite Build: build-logic/"]
         direction TB
         BL_Settings["settings.gradle.kts<br/><i>(Standalone build root)</i>"]
         BL_Build["build.gradle.kts<br/><i>(plugins { `kotlin-dsl` })</i>"]
-        
+
         subgraph ConventionsSource["src/main/kotlin/"]
             P1["company.java-conventions.gradle.kts<br/><b>Java 21 Toolchain + JUnit 5</b>"]
             P2["company.spring-conventions.gradle.kts<br/><b>Spring Boot + Dep Management</b>"]
             P3["company.quality-conventions.gradle.kts<br/><b>Checkstyle + SpotBugs + JaCoCo</b>"]
         end
-        
+
         BL_Settings --> BL_Build
         BL_Build --> ConventionsSource
     end
@@ -800,15 +802,15 @@ flowchart TD
     subgraph RootProject["🏢 Root Enterprise Project: root-project/"]
         direction TB
         Root_Settings["settings.gradle.kts<br/><b>pluginManagement { includeBuild('build-logic') }</b><br/><b>include(':order-service', ':payment-service')</b>"]
-        
+
         subgraph SubprojectOrder["services/order-service/build.gradle.kts"]
             OrderApp["plugins {<br/>&nbsp;&nbsp;id('company.java-conventions')<br/>&nbsp;&nbsp;id('company.spring-conventions')<br/>}"]
         end
-        
+
         subgraph SubprojectPayment["services/payment-service/build.gradle.kts"]
             PaymentApp["plugins {<br/>&nbsp;&nbsp;id('company.java-conventions')<br/>&nbsp;&nbsp;id('company.quality-conventions')<br/>}"]
         end
-        
+
         Root_Settings -.-> SubprojectOrder
         Root_Settings -.-> SubprojectPayment
     end
@@ -828,8 +830,8 @@ flowchart TD
     class SubprojectOrder,SubprojectPayment,OrderApp,PaymentApp consumer;
     class BuildClasspath,Artifact,BL_Engine resolver;
 ```
-
-##### 1. Visual Architecture & Composite Plugin Topology
+### 1. Visual Architecture & Composite Plugin Topology
+#### 1. Visual Architecture & Composite Plugin Topology
 - **Composite Build Isolation (`build-logic/`)**:
   - `build-logic` operates as a distinct, self-contained Gradle project nested inside the root directory. It contains its own `settings.gradle.kts` and build definition.
   - Isolates plugin dependencies and compilation logic from the business logic builds, ensuring that build-tool dependencies (e.g., Checkstyle, SonarQube, Kotlin compiler plugins) do not pollute application dependency graphs.
@@ -840,7 +842,7 @@ flowchart TD
   - Consumer subprojects (`order-service`, `payment-service`) apply corporate standards declaratively via `plugins { id(...) }` without runtime scripting or imperative logic.
 
 ##### 2. Execution Flow & Lifecycle State Transitions
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant CLI as gradlew CLI Client
@@ -879,13 +881,13 @@ sequenceDiagram
   - *Symptom*: `Circular dependency between projects found when evaluating settings`.
   - *Root Cause*: `build-logic` inadvertently imports or references a subproject from the main build.
 - **SRE Triaging Commands**:
-  ```bash
+  ```bash`
   # Inspect composite build inclusion and build classpath dependencies
   ./gradlew buildEnvironment
-  
+
   # Independently compile and test convention plugins in isolation
   ./gradlew :build-logic:testClasses
-  
+
   # Run build with configuration cache to verify convention plugin compliance
   ./gradlew build --configuration-cache
   ```
@@ -905,7 +907,7 @@ root-project/
 
 </details>
 
-```kotlin
+```kotlin`
 // build-logic/src/main/kotlin/company.java-conventions.gradle.kts
 plugins {
     java
@@ -924,7 +926,7 @@ tasks.withType<Test> {
 ```
 
 Any subproject simply applies:
-```kotlin
+```kotlin`
 plugins {
     id("company.java-conventions")
 }
@@ -956,9 +958,9 @@ plugins {
 ---
 
 # TRACK 6: BEGINNER ANTI-PATTERNS & FATAL ENGINEERING TRAPS
-
+## ❌ Anti-Pattern 1: Performing Network / Disk I/O in the Configuration Phase
 ### ❌ Anti-Pattern 1: Performing Network / Disk I/O in the Configuration Phase
-```kotlin
+```kotlin`
 // ❌ FATAL ANTI-PATTERN: Runs on EVERY gradle command (including ./gradlew tasks)
 val latestToken = URL("https://auth.company.com/token").readText()
 ```
@@ -973,14 +975,14 @@ Tasks must be strictly isolated. Modifying shared static variables across tasks 
 ---
 
 # TRACK 7: CRACK-THE-INTERVIEW QUESTION BANK (SENIOR & STAFF+ LEVEL)
-
+## Q1: Exactly how does Gradle's Incremental Build Engine determine if a task is `UP-TO-DATE`?
 ### Q1: Exactly how does Gradle's Incremental Build Engine determine if a task is `UP-TO-DATE`?
 **Answer:** Gradle calculates cryptographic SHA-256 fingerprints of all task inputs (input files, properties, compiler arguments) and outputs. Before task execution, it compares the current input/output fingerprints against historical snapshots stored in `.gradle/`. If all hashes match and outputs are intact on disk, Gradle skips task action execution and marks the task `UP-TO-DATE`.
 
 ---
 
 ### Q2: What is the mechanical difference between `api` and `implementation`?
-**Answer:** `api` exports the dependency to the compile classpath of consumers, meaning changes to the library will force all downstream consumers to recompile. `implementation` keeps the dependency internal; it is present on the runtime classpath but hidden from downstream compile classpaths. This enables **Compile Avoidance**, drastically reducing multi-project build times.
+**Answer:**`api` exports the dependency to the compile classpath of consumers, meaning changes to the library will force all downstream consumers to recompile. `implementation` keeps the dependency internal; it is present on the runtime classpath but hidden from downstream compile classpaths. This enables**Compile Avoidance**, drastically reducing multi-project build times.
 
 ---
 
@@ -1001,15 +1003,18 @@ Tasks must be strictly isolated. Modifying shared static variables across tasks 
 
 # ⚖️ MASTER GRADLE KOTLIN DSL CHEAT SHEET & DECISION MATRIX
 
-| Command / Flag | Engine Operation |
-| :--- | :--- |
-| **`./gradlew build`** | Assembles outputs and executes all verification checks/tests. |
-| **`./gradlew test --continuous`** | Continuous testing: watches files and re-executes tests on save! |
-| **`./gradlew build --build-cache`** | Enables local and remote build caching (`FROM-CACHE`). |
-| **`./gradlew build --configuration-cache`** | Caches the task execution graph, bypassing configuration phase. |
-| **`./gradlew build --scan`** | Generates a deep web-based build performance report (Develocity). |
-| **`./gradlew dependencies --configuration runtimeClasspath`** | Displays tree of dependencies for specific configuration. |
-| **`./gradlew --stop`** | Terminates all running Gradle Daemon processes to release memory. |
+| Command / Flag                                                | Engine Operation                                                  |
+| :------------------------------------------------------------ | :---------------------------------------------------------------- |
+| **`./gradlew build`**                                         | Assembles outputs and executes all verification checks/tests.     |
+| **`./gradlew test --continuous`**                             | Continuous testing: watches files and re-executes tests on save!  |
+| **`./gradlew build --build-cache`**                           | Enables local and remote build caching (`FROM-CACHE`).            |
+| **`./gradlew build --configuration-cache`**                   | Caches the task execution graph, bypassing configuration phase.   |
+| **`./gradlew build --scan`**                                  | Generates a deep web-based build performance report (Develocity). |
+| **`./gradlew dependencies --configuration runtimeClasspath`** | Displays tree of dependencies for specific configuration.         |
+| **`./gradlew --stop`**                                        | Terminates all running Gradle Daemon processes to release memory. |
 
+| --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | --- |
 ---
-[🏠 Back to Home](../README.md) | [📦 Maven Master Guide](maven_master_guide.md) | [☕ JVM & GC](jvm_gc_profiling_master_guide.md) | [🧵 Java Concurrency](java_thread.md) | [🍃 Spring Master Guide](../spring-framework/spring_master_guide.md)
+| [🏠 Back to Home](../README.md) | [📦 Maven Master Guide](maven_master_guide.md) | [☕ JVM & GC](jvm_gc_profiling_master_guide.md) | [🧵 Java Concurrency](java_thread.md) | [🍃 Spring Master Guide](../spring-framework/spring_master_guide.md) |
+| --- | --- | --- | --- | --- |

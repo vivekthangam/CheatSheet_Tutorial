@@ -1,21 +1,22 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Testing](../02_spring_framework/spring_testing_testcontainers.md) | [🛠️ Concurrency Guide](java_threads_concurrency.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Testing](../02_spring_framework/spring_testing_testcontainers.md) | [🛠️ Concurrency Guide](java_threads_concurrency.md) |
+| --- | --- | --- | --- |
 
 # Modern Java Testing & QA Architecture: JUnit 5 Jupiter, Mockito ByteBuddy & ArchUnit Masterclass
 
-> **Document Identity:** [`interview_prep/01_java_core/java_testing_junit5_mockito_archunit.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_testing_junit5_mockito_archunit.md)  
-> **Topic Domain:** JUnit 5 Architecture (Platform vs Jupiter vs Vintage), Extension Lifecycle SPI, Mockito Dynamic Mocking (ByteBuddy Inline Mock Maker & Class Redefinition), Mockito Stubbing/Verification Mechanics, AssertJ Fluent Assertions, ArchUnit Architectural Fitness Testing (Hexagonal/Clean Architecture Rule Enforcement), Testcontainers Ephemeral Docker Orchestration, and Parallel Test Execution Deadlock Defense (`J11`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, JUnit 5.10+, Mockito 5.11+, ArchUnit 1.3+  
-> **Architecture Level:** Principal / Staff+ QA Architect, Test Infrastructure Lead & JVM Reliability Specialist  
-> **Target Depth:** 50 Senior Technical Scenarios, 10 SEV-1 Test Suite Flakiness/Leak Outages, ByteBuddy JVM Agent Disassembly, and Production Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/java_testing_junit5_mockito_archunit.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_testing_junit5_mockito_archunit.md)
+> **Topic Domain:** JUnit 5 Architecture (Platform vs Jupiter vs Vintage), Extension Lifecycle SPI, Mockito Dynamic Mocking (ByteBuddy Inline Mock Maker & Class Redefinition), Mockito Stubbing/Verification Mechanics, AssertJ Fluent Assertions, ArchUnit Architectural Fitness Testing (Hexagonal/Clean Architecture Rule Enforcement), Testcontainers Ephemeral Docker Orchestration, and Parallel Test Execution Deadlock Defense (`J11`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, JUnit 5.10+, Mockito 5.11+, ArchUnit 1.3+
+> **Architecture Level:** Principal / Staff+ QA Architect, Test Infrastructure Lead & JVM Reliability Specialist
+> **Target Depth:** 50 Senior Technical Scenarios, 10 SEV-1 Test Suite Flakiness/Leak Outages, ByteBuddy JVM Agent Disassembly, and Production Runbooks
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into JUnit 5 ExtensionContext recursive hierarchies, Mockito ByteBuddy Java instrumentation agent byte-patching, ArchUnit ASM bytecode classgraph analysis, and ForkJoinPool concurrent test isolation, here is the essential high-level context: what automated test architecture represents, why naive testing collapses under enterprise scale, and where automated fitness functions anchor evolvable architectures.*
+* Before diving into JUnit 5 ExtensionContext recursive hierarchies, Mockito ByteBuddy Java instrumentation agent byte-patching, ArchUnit ASM bytecode classgraph analysis, and ForkJoinPool concurrent test isolation, here is the essential high-level context: what automated test architecture represents, why naive testing collapses under enterprise scale, and where automated fitness functions anchor evolvable architectures.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: **Modern Java Testing & Quality Assurance Architecture** is the engineering discipline and toolchain used to verify the functional correctness, architectural integrity, and performance characteristics of Java software. Anchored by **JUnit 5** (the testing runtime platform and declarative lifecycle engine), **Mockito** (the dynamic test double library leveraging ByteBuddy to intercept and stub method calls), and **ArchUnit** (the static bytecode analysis library enforcing architectural fitness rules as standard unit tests), it ensures software can be changed, refactored, and deployed to production with mathematical confidence.
+* **Plain-English Definition**: **Modern Java Testing & Quality Assurance Architecture**is the engineering discipline and toolchain used to verify the functional correctness, architectural integrity, and performance characteristics of Java software. Anchored by**JUnit 5**(the testing runtime platform and declarative lifecycle engine),**Mockito**(the dynamic test double library leveraging ByteBuddy to intercept and stub method calls), and**ArchUnit** (the static bytecode analysis library enforcing architectural fitness rules as standard unit tests), it ensures software can be changed, refactored, and deployed to production with mathematical confidence.
 * **Everyday Analogy**: Imagine building and stress-testing high-performance commercial aircraft:
   - **Unit Testing with JUnit 5 & Mockito (The Component Test Bench)**: You build a newly designed jet fuel pump. You do *not* weld it into an actual Boeing 777 and fly across the Atlantic just to see if the valve opens! Instead, you mount the pump on an isolated testing bench (**JUnit 5 `@Test`**). You plug in a synthetic sensor simulator that pretends to send 50 PSI of fuel pressure (**Mockito Mock & Stubbing via ByteBuddy**), and verify that the valve opens within 10 milliseconds (**AssertJ Assertion**).
   - **Architectural Testing with ArchUnit (The Aircraft Structural Blueprint Inspector)**: An automated robotic laser scanner inspects the aircraft CAD blueprints before metal is cut. It verifies that electrical wiring never runs through high-heat hydraulic fuel lines (**Layer Isolation Rule**), and that no engineer accidentally bypassed safety bulkheads (**Cyclic Dependency & Package Boundary Enforcement**).
@@ -46,18 +47,18 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Testing Level | Primary Technology | Execution Latency | Environment Isolation | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **Pure Unit Test** | JUnit 5 + Mockito + AssertJ | Sub-millisecond (<5ms per test) | Complete (In-memory POJO + mocks) | Pure domain business rules, utility classes, algorithms |
-| **Architectural Fitness Test** | ArchUnit | Fast (~100ms for entire codebase) | Static bytecode scan | Enforcing layered architecture, package cycles, naming conventions |
-| **Slice Integration Test** | `@WebMvcTest` / `@DataJpaTest` | Medium (~500ms–2s) | Focused Spring context slice | Controller serialization, Spring Data repository queries |
-| **Real Infrastructure Test** | Testcontainers + Docker | Slow (~5s–20s setup per suite) | Real containerized database / broker | Complex SQL queries, Kafka consumers, Flyway migrations |
+| Testing Level                  | Primary Technology             | Execution Latency                 | Environment Isolation                | Best Enterprise Fit                                                |
+| :----------------------------- | :----------------------------- | :-------------------------------- | :----------------------------------- | :----------------------------------------------------------------- |
+| **Pure Unit Test**             | JUnit 5 + Mockito + AssertJ    | Sub-millisecond (<5ms per test)   | Complete (In-memory POJO + mocks)    | Pure domain business rules, utility classes, algorithms            |
+| **Architectural Fitness Test** | ArchUnit                       | Fast (~100ms for entire codebase) | Static bytecode scan                 | Enforcing layered architecture, package cycles, naming conventions |
+| **Slice Integration Test**     | `@WebMvcTest` / `@DataJpaTest` | Medium (~500ms–2s)                | Focused Spring context slice         | Controller serialization, Spring Data repository queries           |
+| **Real Infrastructure Test**   | Testcontainers + Docker        | Slow (~5s–20s setup per suite)    | Real containerized database / broker | Complex SQL queries, Kafka consumers, Flyway migrations            |
 
 ---
 
 ## 2. 🧭 Visual System Topology & The Testing Architecture
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph TestExecution["JUnit 5 Architecture (Platform vs Engines)"]
         Launcher["JUnit Platform Launcher (CLI / Maven / Gradle / IDE)"]
@@ -113,7 +114,7 @@ flowchart TD
   * **Integration Test**: Testing the fully assembled car on a test track with real wheels, transmission, and gasoline. Slower (seconds), but verifies that the components actually work together.
 * **🔍 How It Works in Java**: A Unit Test isolates a single Java class by replacing all collaborator dependencies (DAOs, HTTP clients, queues) with in-memory mocks. An Integration Test (`@SpringBootTest`, Testcontainers) spins up the Spring container, real embedded databases, or Docker containers to verify end-to-end component wiring.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   // Fast, isolated Unit Test
   @Test
   void shouldCalculateDiscount() {
@@ -139,7 +140,7 @@ flowchart TD
   * **Spy**: `Mockito.spy(realService)` (invokes real methods unless explicitly stubbed, while tracking invocations)
   * **Mock**: `Mockito.mock(PaymentGateway.class)` (empty shell with verification: `verify(gateway).charge(any())`)
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   // Stubbing behavior vs Verifying interaction
   PaymentService mockService = mock(PaymentService.class);
   when(mockService.charge(50)).thenReturn(true); // Stub
@@ -154,13 +155,13 @@ flowchart TD
 
 ### Concept 3: The JUnit 5 Platform vs Jupiter vs Vintage
 * **In Plain Words**: JUnit Platform is the gaming console; Jupiter is the modern game cartridge, and Vintage is the backwards-compatible adapter playing retro games.
-* **🏠 Real-World Mental Picture**: Think of a Sony PlayStation 5. The console itself is the **Platform** (it launches games, connects to controllers, handles power). The PS5 games you buy are **Jupiter** (uses modern graphics and features). If you want to play an old PS3 game, you plug in a backwards-compatibility engine called **Vintage**.
+* **🏠 Real-World Mental Picture**: Think of a Sony PlayStation 5. The console itself is the **Platform**(it launches games, connects to controllers, handles power). The PS5 games you buy are**Jupiter**(uses modern graphics and features). If you want to play an old PS3 game, you plug in a backwards-compatibility engine called**Vintage**.
 * **🔍 How It Works in Java**:
   * `junit-platform-launcher`: Public API discovered by Maven Surefire, Gradle, and IntelliJ to discover and execute tests.
   * `junit-jupiter-engine`: The native execution engine for modern `@Test`, `@BeforeEach`, `@ExtendWith` tests.
   * `junit-vintage-engine`: Adapter that executes legacy JUnit 3 and JUnit 4 `@org.junit.Test` suites.
 * **💻 Quick Code Example**:
-  ```xml
+  ```xml`
   <!-- Maven dependency for modern JUnit 5 -->
   <dependency>
       <groupId>org.junit.jupiter</groupId>
@@ -178,7 +179,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: A cooking competition where each contestant gets a brand-new, sanitized kitchen counter for each dish. If contestant 1 spills vinegar on the counter, contestant 2 doesn't taste vinegar in their cake.
 * **🔍 How It Works in Java**: By default, JUnit creates a **fresh instance of the test class for every single `@Test` method** (`@TestInstance(Lifecycle.PER_METHOD)`). Any non-static instance fields reset to their default initial state between tests.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   public class OrderTest {
       private int counter = 0; // Reset to 0 for EVERY @Test method!
 
@@ -204,12 +205,12 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: Before you enter an operating room, an automatic air shower turns on to sanitize you (**BeforeEachCallback**). After the surgery, the room's UV sterilizer activates (**AfterEachCallback**). The surgeon doesn't manage the UV lights; the room's infrastructure handles it automatically.
 * **🔍 How It Works in Java**: Replaces JUnit 4's clunky `@Rule` and `@ClassRule` with a single composable extension model via `@ExtendWith`. Extensions hook into lifecycle events, parameter resolution, condition evaluation, and exception handling.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   @ExtendWith(MockitoExtension.class)
   public class UserServiceTest {
       @Mock private UserRepository repo;
       @InjectMocks private UserService service;
-      
+
       @Test
       void shouldFindUser() { ... }
   }
@@ -225,12 +226,12 @@ flowchart TD
   * **Inline Mocking (ByteBuddy Agent)**: It injects a microscopic chip directly into `Dog.class` in memory. Even if `Dog` is `final`, or `bark()` is `static`, the chip intercepts the neural impulse before it executes!
 * **🔍 How It Works in Java**: Mockito 2.7+ introduced `mock-maker-inline`. It uses the Java Instrumentation API and ByteBuddy to transform the bytecode of existing classes on the fly in memory. Since Mockito 5.0+, the inline mock maker is the **default**.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   // Mocking a final class and static method seamlessly!
   try (MockedStatic<UUID> mockedUuid = mockStatic(UUID.class)) {
       UUID fixed = UUID.fromString("00000000-0000-0000-0000-000000000000");
       mockedUuid.when(UUID::randomUUID).thenReturn(fixed);
-      
+
       assertEquals(fixed, UUID.randomUUID());
   }
   ```
@@ -243,7 +244,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: You drop an envelope in a mailbox. The postal inspector opens the box, takes out the exact letter you mailed, and reads the address and postage stamp to ensure you didn't commit mail fraud.
 * **🔍 How It Works in Java**: `ArgumentCaptor<T>` records the actual argument passed into a mock method during execution so you can run detailed assertions on complex nested objects, generated timestamps, or encrypted payloads.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   ArgumentCaptor<EmailMessage> captor = ArgumentCaptor.forClass(EmailMessage.class);
   verify(emailGateway).send(captor.capture());
 
@@ -260,7 +261,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: A grammar teacher grading an essay. Standard assertions stop reading on line 1 if you misspelled a word. Soft assertions read the entire essay, highlight all 5 spelling errors in red, and return the paper with all corrections at once.
 * **🔍 How It Works in Java**: AssertJ provides fluent, readable assertions (`assertThat(x).isEqualTo(y)`). Soft assertions (`SoftAssertions.assertSoftly(...)`) evaluate multiple assertions in a single test without halting execution on the first failure.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   SoftAssertions.assertSoftly(softly -> {
       softly.assertThat(user.getAge()).isGreaterThanOrEqualTo(18);
       softly.assertThat(user.getEmail()).contains("@");
@@ -276,7 +277,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: A security guard at a hospital surgical ward who inspects everyone's shoes. If someone walks in wearing dirty street shoes (e.g. database access code inside a UI controller), the alarm screams and the doors lock.
 * **🔍 How It Works in Java**: ArchUnit is a Java testing library that parses compiled bytecode (`.class` files) into an in-memory graph. You write unit tests in pure Java that assert architectural rules (e.g. "Services must never depend on Controllers", "No circular package dependencies").
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   @ArchTest
   public static final ArchRule NO_CYCLIC_DEPENDENCIES = 
       slices().matching("com.company.(*)..")
@@ -291,7 +292,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: Instead of having a communal whiteboard that 50 students scribble on and erase all day, each student is handed an iPad that completely factory-resets the moment they finish their assignment.
 * **🔍 How It Works in Java**: Testcontainers is a Java library that communicates with the local Docker daemon to spin up real instances of PostgreSQL, Redis, or Kafka for the duration of a test suite and automatically tears them down using a sidecar container called **Ryuk**.
 * **💻 Quick Code Example**:
-  ```java
+  ```java`
   @Container
   static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
@@ -332,15 +333,15 @@ flowchart TD
 
 ### Feature Comparison Matrix
 
-| Capability / Attribute | JUnit 4 | JUnit 5 Jupiter | TestNG | Spock Framework |
-| :--- | :--- | :--- | :--- | :--- |
-| **Java Platform Baseline** | Java 5+ | **Java 8+ (Java 21 optimized)** | Java 8+ | Groovy runtime required |
-| **Architecture** | Monolithic jar | **Platform / Jupiter / Vintage**| Monolithic | Monolithic AST engine |
-| **Extensibility** | `@Rule`, `@ClassRule` | **Composable `@ExtendWith`** | Listeners | Spock Extensions |
-| **Parameterized Tests** | `@Parameterized` (clunky)| **`@MethodSource`, `@CsvSource`** | `@DataProvider` | Data tables (`where: a \| b`) |
-| **Parallel Execution** | Limited (Thread count) | **Native ForkJoin / `@ResourceLock`** | Suite / Method XML | Spock parallel runner |
-| **Dynamic Tests** | ❌ None | ✅ **`@TestFactory` (Runtime graphs)** | ❌ None | ❌ None |
-| **Display Names & Nesting** | ❌ None | ✅ **`@DisplayName`, `@Nested`** | Limited | Method name strings |
+| Capability / Attribute      | JUnit 4                   | JUnit 5 Jupiter                       | TestNG             | Spock Framework            | -    | -   |
+| :-------------------------- | :------------------------ | :------------------------------------ | :----------------- | :------------------------- | ---- | --- |
+| **Java Platform Baseline**| Java 5+                   |**Java 8+ (Java 21 optimized)**       | Java 8+            | Groovy runtime required    | -    | -   |
+| **Architecture**| Monolithic jar            |**Platform / Jupiter / Vintage**      | Monolithic         | Monolithic AST engine      | -    | -   |
+| **Extensibility**| `@Rule`, `@ClassRule`     |**Composable `@ExtendWith`**          | Listeners          | Spock Extensions           | -    | -   |
+| **Parameterized Tests**| `@Parameterized` (clunky) |**`@MethodSource`, `@CsvSource`**     | `@DataProvider`    | Data tables (`where: a \`` | b`)` | ``  |
+| **Parallel Execution**| Limited (Thread count)    |**Native ForkJoin / `@ResourceLock`** | Suite / Method XML | Spock parallel runner      | -    | -   |
+| **Dynamic Tests**           | ❌ None                    | ✅**`@TestFactory` (Runtime graphs)**  | ❌ None             | ❌ None                     | -    | -   |
+| **Display Names & Nesting** | ❌ None                    | ✅**`@DisplayName`, `@Nested`**        | Limited            | Method name strings        | -    | -   |
 
 ---
 
@@ -351,7 +352,7 @@ flowchart TD
 Running tests serially in massive enterprise codebases with 15,000 unit tests results in 45-minute CI build times. JUnit 5 provides built-in parallel test execution powered by the Java `ForkJoinPool`.
 
 #### Configuring Parallel Execution in `src/test/resources/junit-platform.properties`:
-```properties
+```properties`
 # Enable parallel test execution
 junit.jupiter.execution.parallel.enabled = true
 
@@ -367,7 +368,7 @@ junit.jupiter.execution.parallel.config.dynamic.factor = 1.0
 #### Synchronizing Shared Resources with `@ResourceLock`:
 When two tests must read/write to a shared JVM resource (e.g., system properties, files, or static caches), using `@ResourceLock` ensures mutual exclusion without disabling global parallelism:
 
-```java
+```java`
 package com.vortex.testing.core;
 
 import org.junit.jupiter.api.Test;
@@ -410,7 +411,7 @@ This approach suffered from **three critical limitations**:
 1. **Java Agent Attachment**: Mockito attaches a ByteBuddy JVM agent using the `VirtualMachine.attach()` API or the `-javaagent` command-line flag.
 2. **Class Retransformation**: When `Mockito.mock(FinalClass.class)` is called, the ByteBuddy agent invokes `Instrumentation.retransformClasses(FinalClass.class)`.
 3. **Bytecode Interception**: ByteBuddy modifies the original compiled bytecode in memory, inserting an interception trampoline at the very top of each method:
-   ```java
+   ```java`
    // Injected bytecode trampoline conceptually looks like this:
    public final String getSecretToken() {
        MockHandler handler = MockitoMockDispatcher.getHandler(this);
@@ -429,7 +430,7 @@ Below is an enterprise-grade testing harness demonstrating:
 * A custom JUnit 5 Extension that profiles test execution times, captures memory allocation deltas, and aborts slow tests.
 * A production-ready **ArchUnit Architecture Verification Suite** enforcing DDD domain isolation, banning circular dependencies, banning raw `URL.equals()`, and enforcing immutability.
 
-```java
+```java`
 package com.vortex.testing.harness;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -562,7 +563,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * **`@Mock`**: Creates a completely empty synthetic shell. By default, every method call returns safe defaults (null for objects, 0 for primitives, false for booleans, empty collections). Zero real code is executed.
   * **`@Spy`**: Wraps a **real instance** of the object. Method calls execute the actual implementation code unless an explicit stub (`doReturn().when(spy)...`) overrides that specific method. It tracks invocations and arguments on real methods.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   List<String> mockList = mock(List.class);
   List<String> spyList = spy(new ArrayList<>());
 
@@ -582,7 +583,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Historically, Mockito's `mock-maker-subclass` relied on generating subclasses. With Java 17 and Java 21 introducing sealed classes (`sealed interface / permits`), records, and extensive use of `final` classes in modern JDK libraries, subclass-based mocking failed on standard language constructs.
   Mockito 5 made `mock-maker-inline` the default because it uses ByteBuddy Java Agent instrumentation to mock final classes, final methods, and enums directly without requiring subclasses.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public final class FinalSecurityValidator {
       public final boolean isValid(String token) {
           return "SECRET".equals(token);
@@ -607,7 +608,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   `Mockito.mockStatic(Target.class)` uses ByteBuddy to intercept static methods on the target class in Metaspace. Because static methods belong to the class definition itself, failing to deregister the mock leaves the static method permanently intercepted across the entire JVM lifecycle.
   `mockStatic()` returns a `MockedStatic<T>` that implements `AutoCloseable`. It **must** be wrapped in a `try-with-resources` block to guarantee the bytecode interception is removed immediately when the test completes.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldMockStaticClock() {
       Instant fixedInstant = Instant.parse("2026-10-08T12:00:00Z");
@@ -633,7 +634,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * **`@BeforeEach`**: Executes before **every individual `@Test` method**. It runs on the newly instantiated test instance.
   * **`@BeforeAll`**: Executes once before **any test method in the class runs**. By default, it must be declared `static` because the test class instance does not exist yet unless `@TestInstance(Lifecycle.PER_CLASS)` is configured.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public class LifecycleDemoTest {
 
       @BeforeAll
@@ -659,7 +660,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Instead of writing 10 nearly identical test methods for different input/output combinations (which breeds copy-paste errors), `@ParameterizedTest` with `@MethodSource` executes a single test method multiple times against a stream of test arguments.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public class TaxCalculatorTest {
 
       @ParameterizedTest(name = "Income {0} in state {1} should yield tax {2}")
@@ -692,7 +693,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   1. If the code held a synchronization lock, database connection, or `ThreadLocal` value, it may abandon the resource in an inconsistent, poisoned state.
   2. Spring transactional rollbacks or `try-finally` cleanup blocks may be skipped or aborted mid-execution.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // RISKY: Can leave threads or locks leaked in background
   assertTimeoutPreemptively(Duration.ofMillis(200), () -> {
       heavyConcurrentTask();
@@ -713,7 +714,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   When testing methods that construct internal objects (such as audit logs, emails, or database entities with generated UUIDs and timestamps), you cannot use simple `eq()` matchers because the internal IDs are generated at runtime.
   `ArgumentCaptor` intercepts the actual object passed to the mock during execution, allowing comprehensive AssertJ assertions on internal fields.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldPublishOrderCreatedEvent() {
       OrderService service = new OrderService(eventPublisher);
@@ -738,7 +739,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Standard JUnit assertions (`assertEquals`) fail fast: if assertion #1 fails, execution halts immediately, and assertions #2 through #10 are never evaluated. When validating a DTO with 10 fields, you have to run the test 10 times to fix each field individually.
   AssertJ's `SoftAssertions` records all assertion failures in a batch and outputs a comprehensive diagnostic report showing all mismatched fields at once.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldMapAllUserDtoFields() {
       UserDto dto = userMapper.toDto(userEntity);
@@ -758,9 +759,9 @@ Each scenario follows the strict 4-part architectural breakdown:
 
 ### Scenario 9: How does ArchUnit enforce Hexagonal / Clean Architecture boundaries?
 * **Architectural Answer**:
-  Clean/Hexagonal architecture dictates that the **Domain Core** must never depend on the **Application** or **Infrastructure/Web** layers. ArchUnit reads compiled `.class` files via the ASM bytecode library and builds a directed graph of all class dependencies, failing the build if an invalid import or dependency is detected.
+  Clean/Hexagonal architecture dictates that the **Domain Core**must never depend on the**Application**or**Infrastructure/Web** layers. ArchUnit reads compiled `.class` files via the ASM bytecode library and builds a directed graph of all class dependencies, failing the build if an invalid import or dependency is detected.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @ArchTest
   public static final ArchRule DOMAIN_MUST_NOT_DEPEND_ON_INFRASTRUCTURE =
       noClasses()
@@ -778,7 +779,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Spring Test caches the `ApplicationContext` across test classes to save startup time. However, Spring keys the cache by the exact set of configured beans. Every time a test class declares a different `@MockBean`, Spring considers it a distinct configuration, invalidating the cache and spinning up a **brand-new ApplicationContext**!
   In a suite of 100 integration tests, this spawns 100 distinct Spring containers, causing build times to balloon to 30+ minutes and triggering `OutOfMemoryError: Metaspace`.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // SOLUTION: Group mock definitions into a shared Base Integration Test class:
   @SpringBootTest
   public abstract class BaseIntegrationTest {
@@ -797,7 +798,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   When legacy or third-party code instantiates dependencies directly using `new MyService()` instead of dependency injection, standard `@Mock` cannot intercept the call. Mockito's `mockConstruction()` intercepts class instantiation on the current thread, supplying a mock instance whenever `new Target()` is invoked.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldMockConstructorInvocation() {
       // Intercept any 'new PaymentClient()' call inside the try block
@@ -825,7 +826,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   When a Java test suite executes with Testcontainers, it spins up a special sidecar container named **Ryuk** (`testcontainers/ryuk`). Testcontainers opens a TCP connection to Ryuk and registers every container, network, and volume created during the session.
   If the JVM process crashes, is killed via `SIGKILL`, or the CI pipeline aborts abruptly, Ryuk detects the closed TCP socket and immediately purges all registered Docker containers and volumes, preventing leaked containers from filling up CI disk space.
 * **Production Code / Verification**:
-  ```bash
+  ```bash`
   # Check running containers during test execution:
   docker ps
   # Output will show your test database AND 'testcontainers/ryuk:0.5.1'
@@ -839,7 +840,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   While `@Test` methods are declared statically at compile time, `@TestFactory` generates a dynamic graph of test cases (`DynamicTest` or `DynamicContainer`) at runtime from streams, collections, or external data sources (e.g. JSON schemas, OpenAPI specifications).
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public class DynamicApiContractTest {
 
       @TestFactory
@@ -866,7 +867,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Standard `verify(mock).method()` only asserts that a method was called, regardless of when it happened. In security-sensitive or transactional workflows (e.g. locking must precede reading, or deducting inventory must precede charging a card), `InOrder` asserts the strict sequential ordering of calls across one or more mocks.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldExecuteStepsInStrictOrder() {
       AuditLogger logger = mock(AuditLogger.class);
@@ -891,7 +892,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Mocking low-level `HttpClient` or `RestTemplate` beans using Mockito doesn't test JSON serialization, HTTP headers, TLS negotiation, or timeout behaviors.
   **WireMock** runs an in-process HTTP server that binds to a local port. You configure your application to point its base URL to WireMock (`http://localhost:${wiremock.port}`), testing real HTTP client wire exchanges.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldHandleDownstreamHttp500() {
       WireMockServer wireMock = new WireMockServer(WireMockConfiguration.wireMockConfig().dynamicPort());
@@ -921,7 +922,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Code coverage tools (JaCoCo) only measure whether a line of code was executed during a test; they do **not** measure whether the test actually asserted anything! A test with zero assertions can achieve 100% code coverage.
   **Mutation Testing (Pitest)** modifies your compiled bytecode intentionally (e.g. changing `>` to `<`, replacing `+` with `-`, returning `null` instead of true). If your test suite still passes when the code is broken, the mutation survived! A high mutation score proves your tests actually detect bugs.
 * **Production Code / Verification**:
-  ```xml
+  ```xml`
   <!-- Maven Pitest Plugin -->
   <plugin>
       <groupId>org.pitest</groupId>
@@ -943,7 +944,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Mocking static methods like `LocalDateTime.now()` or `System.currentTimeMillis()` requires heavy ByteBuddy agent bytecode instrumentation.
   The clean architectural solution is to inject `java.time.Clock` into your domain services. In production, inject `Clock.systemUTC()`. In unit tests, inject `Clock.fixed(instant, zone)` to test time-dependent behaviors (expiration, grace periods, leap years) with zero mocking frameworks.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public class TokenService {
       private final Clock clock;
       public TokenService(Clock clock) { this.clock = clock; }
@@ -973,7 +974,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Direct console printing bypasses production log aggregators (Elasticsearch, Datadog), cannot be formatted as structured JSON, and can lock the JVM stdout stream under high concurrency. ArchUnit can statically detect calls to `PrintStream` inside compiled bytecode.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @ArchTest
   public static final ArchRule NO_SYSTEM_OUT_PRINTLN =
       GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS
@@ -994,7 +995,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   In Project Reactor or reactive streams, methods return `Mono<T>` or `Flux<T>`. Calling `.block()` inside tests ruins reactive stream testing by hiding backpressure, cancellation, and error signals.
   **`StepVerifier`** subscribes to the reactive publisher and verifies expectations sequentially, including assertion of data elements, virtual time advancement, and completion signals.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldStreamUserProfiles() {
       Flux<String> stream = Flux.just("Alice", "Bob", "Charlie");
@@ -1017,7 +1018,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Virtual Threads are lightweight, but if legacy code synchronizes on monitors (`synchronized(lock)`) or executes native calls during socket I/O, the Virtual Thread becomes **pinned** to its OS carrier thread, negating the scalability benefits of Project Loom.
   You can verify in unit tests that asynchronous workflows do not pin carrier threads by running with `-Djdk.tracePinnedThreads=full` or using `JFR` (Java Flight Recorder) test assertions.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldExecuteOnVirtualThreadWithoutPinning() throws Exception {
       AtomicBoolean completed = new AtomicBoolean();
@@ -1048,7 +1049,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   In Domain-Driven Design (DDD), Value Objects must be strictly immutable to guarantee thread-safety and prevent unintended side effects. Java Records enforce shallow immutability (final fields), but can still contain mutable collection references (e.g. `List<String>` instead of `List.copyOf()`).
   ArchUnit can verify at the bytecode level that all fields of classes in the `..domain.values..` package are `private final` and do not expose setter methods.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @ArchTest
   public static final ArchRule VALUE_OBJECTS_MUST_BE_IMMUTABLE =
       classes()
@@ -1065,9 +1066,9 @@ Each scenario follows the strict 4-part architectural breakdown:
 ### Scenario 22: How does Property-Based Testing (`jqwik`) discover edge cases that manual unit tests miss?
 * **Architectural Answer**:
   Example-based unit tests test only the specific input values the developer thought of (e.g. `2 + 2 = 4`). Edge cases involving integer overflow (`Integer.MAX_VALUE`), negative zero (`-0.0`), null characters (`\u0000`), or surrogate Unicode pairs are often missed.
-  **Property-Based Testing (jqwik / QuickTheories)** generates thousands of randomized, pseudo-arbitrary inputs to verify universal mathematical and algorithmic invariants (e.g. `reverse(reverse(list)) == list`). When a failure occurs, it **shrinks** the input to the smallest reproducible failure case.
+  **Property-Based Testing (jqwik / QuickTheories)**generates thousands of randomized, pseudo-arbitrary inputs to verify universal mathematical and algorithmic invariants (e.g. `reverse(reverse(list)) == list`). When a failure occurs, it**shrinks** the input to the smallest reproducible failure case.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public class StringCompressionPropertyTest {
 
       @Property
@@ -1086,9 +1087,9 @@ Each scenario follows the strict 4-part architectural breakdown:
 ### Scenario 23: How do you reliably test multi-threaded race conditions in unit tests?
 * **Architectural Answer**:
   Spawning threads and calling `Thread.sleep(100)` is non-deterministic and creates flaky tests that fail under CI CPU contention.
-  To reliably test concurrent code, use **`CountDownLatch`** or **`CyclicBarrier`** to align all worker threads at a precise starting gate, releasing them simultaneously to maximize lock contention and race condition exposure.
+  To reliably test concurrent code, use **`CountDownLatch`**or**`CyclicBarrier`** to align all worker threads at a precise starting gate, releasing them simultaneously to maximize lock contention and race condition exposure.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldHandleConcurrentAccountWithdrawals() throws Exception {
       int threads = 10;
@@ -1132,7 +1133,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   2. It tightly couples the test to the deep internal object navigation path. If `getAddress()` is refactored into a value object, dozens of unrelated tests break.
   3. It allocates multiple hidden synthetic proxy mocks, inflating Metaspace memory.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // LETHAL ANTI-PATTERN:
   Order order = mock(Order.class, RETURNS_DEEP_STUBS);
   when(order.getCustomer().getPaymentProfile().getCreditCard().isExpired()).thenReturn(false);
@@ -1155,7 +1156,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   2. It often indicates that the test class is too large and testing too many unrelated concerns.
   3. In parallel test execution, resetting a shared mock while another test thread is actively asserting against it causes unpredictable race conditions.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // ANTI-PATTERN:
   @AfterEach
   void tearDown() {
@@ -1174,7 +1175,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Flat test classes with 30 methods become unreadable. JUnit 5's `@Nested` allows hierarchical structuring of tests mimicking BDD specifications (**Given-When-Then**).
   Inner nested classes can maintain their own `@BeforeEach` setup blocks that execute in cumulative order from outer class to inner class.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @DisplayName("Order Service State Machine")
   public class OrderWorkflowTest {
 
@@ -1225,7 +1226,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   1. Hibernate/JPA flushes SQL statements to the database only at transaction commit. Because the test rolls back, dirty checking and SQL constraints (e.g. `NOT NULL`, foreign keys, duplicate unique keys) are **never executed against the database**!
   2. Transactional boundaries in real production code (such as `@Transactional(propagation = Propagation.REQUIRES_NEW)`) behave completely differently when enclosed in an outer test transaction.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // RISKY: May pass even if SQL syntax or foreign key constraints are violated!
   @Test
   @Transactional
@@ -1251,7 +1252,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Running Linux-specific tests (such as epoll networking or Unix Domain Sockets) on developer Windows or macOS workstations will cause build failures.
   JUnit 5 provides conditional execution annotations: `@EnabledOnOs`, `@DisabledOnOs`, `@EnabledOnJre`, and `@EnabledIfSystemProperty`.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public class PlatformSpecificNetworkingTest {
 
       @Test
@@ -1279,7 +1280,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Due to Java generic type erasure, creating an `ArgumentCaptor` for a parameterized type like `List<UserProfile>` via `ArgumentCaptor.forClass(List.class)` yields unchecked cast compiler warnings.
   Mockito provides `ArgumentCaptor.forClass((Class) List.class)` or `@Captor ArgumentCaptor<List<UserProfile>>` which leverages reflection to retain type safety cleanly.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @ExtendWith(MockitoExtension.class)
   public class BatchNotificationTest {
 
@@ -1312,7 +1313,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Senior Remedy**:
   Extract the complex private method into a separate collaborator class (package-private or public) with its own public API and inject it as a dependency.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // SMELL: Complex algorithm hidden inside private method
   public class OrderPricingService {
       public BigDecimal price(Order o) { return computeComplexTax(o); }
@@ -1337,7 +1338,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * `doNothing().when(mock).voidMethod()`
   * `doAnswer(invocation -> { ... }).when(mock).voidMethod()`
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldHandleCachePurgeFailure() {
       CacheManager mockCache = mock(CacheManager.class);
@@ -1358,7 +1359,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   In distributed microservices, end-to-end integration testing across 50 services is slow, brittle, and expensive.
   **Consumer-Driven Contract Testing (Pact)** allows the client (Consumer) to define the exact JSON request/response schema it requires in a "Pact file". The provider runs this Pact file as a unit test against its controllers without spinning up the consumer. If the provider renames a field, the build fails immediately before deploying to production.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // Consumer defines contract expectation:
   @Pact(consumer = "OrderService", provider = "UserService")
   public V4Pact userExistsPact(PactDslWithProvider builder) {
@@ -1386,7 +1387,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   3. Shared state across tests (static fields, dirty database tables).
   4. Timezone / Locale dependencies.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // Use @RepeatedTest to expose non-deterministic race conditions locally:
   @RepeatedTest(value = 100, name = "Iteration {currentRepetition}/{totalRepetitions}")
   void stressTestConcurrentQueue() {
@@ -1407,7 +1408,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   3. It prevents making dependencies `final` (breaking immutability).
   Senior architectures mandate **Constructor Injection**.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @ArchTest
   public static final ArchRule NO_FIELD_INJECTION =
       noFields()
@@ -1425,10 +1426,10 @@ Each scenario follows the strict 4-part architectural breakdown:
   Mockito's inline mock maker retransforms classes using the ByteBuddy Java agent. Each mocked class accumulates invocation data, interceptors, and WeakReferences in Metaspace and the JVM heap.
   In large suites running 10,000+ unit tests without restarting the JVM, class metadata and retained mock state can fill Metaspace, causing `OutOfMemoryError: Metaspace` or triggering expensive Full GC cycles that slow down CI build times.
 * **Production Code / Verification**:
-  ```bash
+  ```bash`
   # Increase Metaspace for Maven Surefire in pom.xml:
   <argLine>-Xmx2048m -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError</argLine>
-  
+
   # Fork new JVM process every 2,500 tests to reclaim Metaspace:
   <forkCount>2</forkCount>
   <reuseForks>true</reuseForks>
@@ -1443,17 +1444,17 @@ Each scenario follows the strict 4-part architectural breakdown:
   Developers should not wait 15 minutes for integration tests to run when making a 1-line code change locally.
   Using JUnit 5 `@Tag("unit")` and `@Tag("integration")`, developers can execute fast unit tests on every save/commit (< 5 seconds), while running slow container tests only on pull requests or nightly builds.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Tag("unit")
   class FastOrderMathTest { ... }
 
   @Tag("integration")
   class HeavyDatabaseOrderTest { ... }
   ```
-  ```bash
+  ```bash`
   # Run only fast unit tests locally:
   mvn test -Dgroups="unit"
-  
+
   # Exclude slow integration tests:
   mvn test -DexcludedGroups="integration"
   ```
@@ -1467,7 +1468,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Production code often records business metrics (`Counter.increment()`, `Timer.record()`). Testing metrics ensures production dashboards won't break silently after a refactor.
   Use **`SimpleMeterRegistry`** (an in-memory Micrometer registry) to assert metrics without publishing to Prometheus or Datadog.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldIncrementPaymentFailureCounter() {
       SimpleMeterRegistry registry = new SimpleMeterRegistry();
@@ -1494,7 +1495,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   1. Capturing automated screenshots or heap metrics on unexpected failures.
   2. Masking or converting specific environmental errors (e.g. external third-party API outage) into test skips (`TestAbortedException`).
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public class DiagnosticExceptionHandlerExtension implements TestExecutionExceptionHandler {
       @Override
       public void handleTestExecutionException(ExtensionContext context, Throwable throwable) throws Throwable {
@@ -1519,7 +1520,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Testing shutdown hooks is tricky because invoking `System.exit()` kills the test JVM runner!
   Instead of hardcoding `Runtime.getRuntime()`, wrap the shutdown registrar in an interface and assert that the hook executes its cleanup logic cleanly when invoked manually.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   public class GracefulShutdownManager {
       private final Runnable cleanupTask;
       public GracefulShutdownManager(Runnable cleanup) { this.cleanupTask = cleanup; }
@@ -1548,7 +1549,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Testing JSON serialization by comparing raw strings (`assertEquals("{\"a\":1}", json)`) is fragile: whitespace differences, key ordering variations, and field formatting cause false test failures.
   Use **`JsonAssert`** or Spring's `JacksonTester` to perform semantic JSON comparison ignoring key ordering and whitespace.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldSerializeMoneyWithCurrencyCode() throws Exception {
       ObjectMapper mapper = new ObjectMapper();
@@ -1570,7 +1571,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Tests that parse dates without explicit time zones (e.g. `LocalDate.parse("2026-10-08")`) use the host machine's default timezone (`ZoneId.systemDefault()`). A test that passes in London (UTC) will fail on a CI server in San Francisco (PST) or Tokyo (JST).
 * **Production Code / Verification**:
-  ```java
+  ```java`
   // ALWAYS specify explicit ZoneId when parsing or formatting dates:
   @Test
   void shouldFormatTimestampDeterministically() {
@@ -1592,7 +1593,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Testing distributed locks using in-memory mocks doesn't test real Redis network timeouts, lease renewals, or Lua script atomicity.
   Use Testcontainers to spin up a real lightweight Redis container and test Redisson distributed locking behavior across parallel threads.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Testcontainers
   public class RedisDistributedLockTest {
 
@@ -1628,7 +1629,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   In Kafka messaging, verifying that messages are processed and committed requires testing real Kafka broker interactions, partition assignments, and consumer rebalancing.
   Using `ConfluentKafkaContainer` or `KafkaContainer` from Testcontainers allows testing at-least-once delivery and dead-letter queues.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Testcontainers
   public class KafkaConsumerIntegrationTest {
 
@@ -1675,7 +1676,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   2. Circuit transitions to `OPEN` when failure threshold is breached.
   3. Requests fast-fail without calling downstream services while open.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldTripCircuitBreakerAfterRepeatedFailures() {
       CircuitBreakerConfig config = CircuitBreakerConfig.custom()
@@ -1711,7 +1712,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   2. **Security Leaks**: Password hashes or internal audit columns accidentally exposed in JSON output.
   3. **Tight Coupling**: Database schema changes break external public API contracts.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @ArchTest
   public static final ArchRule CONTROLLERS_MUST_NOT_RETURN_ENTITIES =
       methods()
@@ -1728,7 +1729,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Standardizing repository design patterns improves code navigability and prevents accidental re-implementations of standard data access operations.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @ArchTest
   public static final ArchRule REPOSITORY_CONVENTIONS =
       classes()
@@ -1746,7 +1747,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Custom ClassLoaders (used in plugin systems or bytecode hot-reloading) load classes dynamically. Testing requires verifying that the custom loader isolates classes from the parent loader and enforces delegation properly.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldLoadClassInIsolatedClassLoader() throws Exception {
       URL classDir = Path.of("target/test-classes").toUri().toURL();
@@ -1768,7 +1769,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   To test that an object cache or listener registration does not leak memory, wrap the object in a `WeakReference`, clear the strong reference, invoke `System.gc()`, and assert that the weak reference becomes null.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldGarbageCollectEvictedCacheEntries() {
       Object largeObject = new byte[10 * 1024 * 1024]; // 10 MB
@@ -1793,9 +1794,9 @@ Each scenario follows the strict 4-part architectural breakdown:
 ### Scenario 49: How do you test gRPC services using `InProcessServer` without opening network ports?
 * **Architectural Answer**:
   Testing gRPC services over real TCP sockets slows down tests and risks port conflicts in parallel CI runners.
-  gRPC provides **`InProcessServerBuilder`** and **`InProcessChannelBuilder`**, which execute full protobuf serialization, interceptors, and RPC dispatching in-memory on direct memory queues without touching the network stack.
+  gRPC provides **`InProcessServerBuilder`**and**`InProcessChannelBuilder`**, which execute full protobuf serialization, interceptors, and RPC dispatching in-memory on direct memory queues without touching the network stack.
 * **Production Code / Verification**:
-  ```java
+  ```java`
   @Test
   void shouldExecuteGrpcCallInMemory() throws Exception {
       String serverName = InProcessServerBuilder.generateName();
@@ -1947,16 +1948,16 @@ Each scenario follows the strict 4-part architectural breakdown:
 
 ## Track 6: 8 Fatal Junior Anti-Patterns
 
-| Anti-Pattern | Bad Code | Why It Fails in Production | Clean Senior Solution |
-| :--- | :--- | :--- | :--- |
-| **1. Unclosed `mockStatic`** | `mockStatic(UUID.class);` without try-block | Leaks static mock into all subsequent tests across the entire JVM. | Always use `try (MockedStatic<T> m = mockStatic(...))`. |
-| **2. Calling Real Method on Spy Stub**| `when(spy.calc()).thenReturn(x);` | Calls real `calc()` during stubbing, triggering unwanted side-effects or NPE. | Always use `doReturn(x).when(spy).calc()`. |
-| **3. Asserting on Unordered Collections**| `assertEquals("[A, B]", set.toString());` | `HashSet` order is non-deterministic and can vary between JDK vendors. | Use AssertJ: `assertThat(set).containsExactlyInAnyOrder("A", "B")`. |
-| **4. Preemptive Timeout in Tests** | `assertTimeoutPreemptively(dur, task);` | Abruptly kills thread, leaking locks, transactions, and resources. | Use `assertTimeout(dur, task)` or awaitility. |
-| **5. Testing Implementation Details** | `verify(service, times(3)).helperMethod();`| Breaks tests whenever internal private refactoring occurs without contract change. | Verify public state changes and external collaborator outputs. |
-| **6. Mutable Static Test State** | `private static int counter = 0;` in test | Contaminates state across tests, causing flaky failures under parallel runs. | Use `@TestInstance(PER_METHOD)` with non-static fields. |
-| **7. Field Injection in Services** | `@Autowired private Dao dao;` | Prevents pure unit testing without reflection or Spring container startup. | Use Constructor Injection (`public Service(Dao dao)`). |
-| **8. SoftAssertions without `assertAll`** | `SoftAssertions s = new SoftAssertions();` | Test passes 100% green even when all assertions fail! | Use `SoftAssertions.assertSoftly(s -> { ... })`. |
+| Anti-Pattern                              | Bad Code                                    | Why It Fails in Production                                                         | Clean Senior Solution                                               |
+| :---------------------------------------- | :------------------------------------------ | :--------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| **1. Unclosed `mockStatic`**              | `mockStatic(UUID.class);` without try-block | Leaks static mock into all subsequent tests across the entire JVM.                 | Always use `try (MockedStatic<T> m = mockStatic(...))`.             |
+| **2. Calling Real Method on Spy Stub**    | `when(spy.calc()).thenReturn(x);`           | Calls real `calc()` during stubbing, triggering unwanted side-effects or NPE.      | Always use `doReturn(x).when(spy).calc()`.                          |
+| **3. Asserting on Unordered Collections** | `assertEquals("[A, B]", set.toString());`   | `HashSet` order is non-deterministic and can vary between JDK vendors.             | Use AssertJ: `assertThat(set).containsExactlyInAnyOrder("A", "B")`. |
+| **4. Preemptive Timeout in Tests**        | `assertTimeoutPreemptively(dur, task);`     | Abruptly kills thread, leaking locks, transactions, and resources.                 | Use `assertTimeout(dur, task)` or awaitility.                       |
+| **5. Testing Implementation Details**     | `verify(service, times(3)).helperMethod();` | Breaks tests whenever internal private refactoring occurs without contract change. | Verify public state changes and external collaborator outputs.      |
+| **6. Mutable Static Test State**          | `private static int counter = 0;` in test   | Contaminates state across tests, causing flaky failures under parallel runs.       | Use `@TestInstance(PER_METHOD)` with non-static fields.             |
+| **7. Field Injection in Services**        | `@Autowired private Dao dao;`               | Prevents pure unit testing without reflection or Spring container startup.         | Use Constructor Injection (`public Service(Dao dao)`).              |
+| **8. SoftAssertions without `assertAll`** | `SoftAssertions s = new SoftAssertions();`  | Test passes 100% green even when all assertions fail!                              | Use `SoftAssertions.assertSoftly(s -> { ... })`.                    |
 
 ---
 
@@ -1964,13 +1965,13 @@ Each scenario follows the strict 4-part architectural breakdown:
 
 ### Testing Libraries Matrix
 
-| Feature / Library | JUnit 5 Jupiter | Mockito 5.x | AssertJ 3.x | ArchUnit 1.x | Testcontainers |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Primary Purpose** | Test Execution & Lifecycle | Bytecode Test Doubles | Fluent Assertions | Architecture Fitness | Real Docker Integration |
-| **Execution Speed** | Microseconds | Microseconds | Microseconds | Milliseconds (< 2s) | Seconds (2–5s startup) |
-| **Bytecode Library**| Pure Java standard | ByteBuddy Java Agent | Pure Java standard | ASM Bytecode Parser | Docker API client |
-| **Mocking Limits** | N/A | Mocks final, static, enums| N/A | N/A | Runs real containers |
-| **CI Failure Signal** | Test assertion failure | Verification failure | Assertion failure | Architecture rule violation | Container startup failure |
+| Feature / Library     | JUnit 5 Jupiter            | Mockito 5.x                | AssertJ 3.x        | ArchUnit 1.x                | Testcontainers            |
+| :-------------------- | :------------------------- | :------------------------- | :----------------- | :-------------------------- | :------------------------ |
+| **Primary Purpose**   | Test Execution & Lifecycle | Bytecode Test Doubles      | Fluent Assertions  | Architecture Fitness        | Real Docker Integration   |
+| **Execution Speed**   | Microseconds               | Microseconds               | Microseconds       | Milliseconds (< 2s)         | Seconds (2–5s startup)    |
+| **Bytecode Library**  | Pure Java standard         | ByteBuddy Java Agent       | Pure Java standard | ASM Bytecode Parser         | Docker API client         |
+| **Mocking Limits**    | N/A                        | Mocks final, static, enums | N/A                | N/A                         | Runs real containers      |
+| **CI Failure Signal** | Test assertion failure     | Verification failure       | Assertion failure  | Architecture rule violation | Container startup failure |
 
 ---
 
@@ -1999,7 +2000,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 ---
 
 ## Track 8: 10-Question Self-Assessment Checklist with Staff-Level Model Answers
-
+### ❓ Question 1: How does the JUnit 5 Extension Model differ from JUnit 4 Rules?
 #### ❓ Question 1: How does the JUnit 5 Extension Model differ from JUnit 4 Rules?
 * **Staff-Level Answer**:
   JUnit 4 used `@Rule` (method-level) and `@ClassRule` (class-level), which were separate interfaces with awkward, limited lifecycle hooks and no ability to compose easily.
@@ -2015,7 +2016,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 
 #### ❓ Question 3: How does ArchUnit analyze compiled bytecode without loading classes into the JVM?
 * **Staff-Level Answer**:
-  ArchUnit uses the **ASM bytecode manipulation library** to parse raw `.class` files directly from disk or JAR archives. It parses the binary bytecode structure (constant pool, method instructions, field descriptors, annotations) and constructs an in-memory graph of `JavaClass`, `JavaMethod`, and `JavaField` domain objects. Because it does **not** invoke `ClassLoader.loadClass()`, it avoids executing static initializers, avoids Metaspace bloat, and can analyze classes that would otherwise fail to load in the current runtime environment.
+  ArchUnit uses the **ASM bytecode manipulation library**to parse raw `.class` files directly from disk or JAR archives. It parses the binary bytecode structure (constant pool, method instructions, field descriptors, annotations) and constructs an in-memory graph of `JavaClass`, `JavaMethod`, and `JavaField` domain objects. Because it does**not** invoke `ClassLoader.loadClass()`, it avoids executing static initializers, avoids Metaspace bloat, and can analyze classes that would otherwise fail to load in the current runtime environment.
 
 ---
 
@@ -2065,7 +2066,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 
 ### High-Throughput Maven Surefire / Failsafe Configuration (`pom.xml`)
 
-```xml
+```xml`
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-surefire-plugin</artifactId>
@@ -2074,7 +2075,7 @@ Each scenario follows the strict 4-part architectural breakdown:
         <!-- Dynamic Fork Sizing: 1 JVM fork per CPU core -->
         <forkCount>1C</forkCount>
         <reuseForks>true</reuseForks>
-        
+
         <!-- Memory allocation and dynamic agent loading flags for Java 21+ -->
         <argLine>
             -Xmx2048m
@@ -2092,7 +2093,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 
 ### High-Throughput Gradle Test Configuration (`build.gradle.kts`)
 
-```kotlin
+```kotlin`
 tasks.test {
     useJUnitPlatform {
         includeTags("unit")

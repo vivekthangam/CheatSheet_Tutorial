@@ -62,7 +62,7 @@ Two automated GitHub Actions CI/CD pipelines trigger simultaneously on merge to 
 1. **Pipeline B Behavior**:
    - Pipeline B attempts to acquire an exclusive lock on the configured DynamoDB table.
    - Because Pipeline A holds the lock, Pipeline B receives an error and halts:
-     ```text
+     ```text`
      Error: Error acquiring the state lock: ConditionalCheckFailedException
      Lock Info:
        ID:        3b5f9a2c-1d4e-4f8a-9b0c-1e2f3a4b5c6d
@@ -73,18 +73,18 @@ Two automated GitHub Actions CI/CD pipelines trigger simultaneously on merge to 
      ```
    - Pipeline B fails safely. This is the intended **safe failure mode**—preventing state corruption.
 
-2. **DynamoDB Lock Table Schema**:
+1. **DynamoDB Lock Table Schema**:
    - The table requires a string Primary Hash Key named **`LockID`**.
    - Attributes stored:
      - `LockID`: String path to the state file (e.g., `prod-infra-bucket/terraform.tfstate-md5`).
      - `Info`: JSON metadata containing the operation ID, timestamp, user, hostname, and operation type (`OperationTypeApply` or `OperationTypePlan`).
 
-3. **The Catastrophic Force-Unlock Disaster**:
+2. **The Catastrophic Force-Unlock Disaster**:
    - If an engineer runs `terraform force-unlock <ID>` while Pipeline A is actively writing, the lock is released.
    - Pipeline B immediately acquires the lock and begins modifying resources in parallel.
    - **Result**: State File Corruption. Pipeline B overwrites the remote S3 state file without Pipeline A's changes. Resources created by Pipeline A become **orphaned** (invisible to Terraform, but incurring billing in AWS), and subsequent runs attempt duplicate creations, causing resource conflict crashes.
 
-```hcl
+```hcl`
 # Standard Production Remote Backend Configuration
 terraform {
   required_version = ">= 1.5.0"
@@ -124,7 +124,7 @@ This guarantees a downtime window equal to deletion time + creation time.
 Inverts the graph execution order:
 $$\text{Create New Resource (with temporary name)} \longrightarrow \text{Wait for Healthy} \longrightarrow \text{Point Consumers} \longrightarrow \text{Delete Old Resource}$$
 
-```hcl
+```hcl`
 resource "aws_security_group" "alb_sg" {
   name_prefix = "alb-security-group-" # Mandatory when using create_before_destroy!
   description = "Public ALB access"
@@ -188,7 +188,7 @@ If someone removes `Subnet B` (`10.0.2.0/24`), the list shifts:
 
 Terraform sees that `app[1]` changed its CIDR from `10.0.2.0/24` to `10.0.3.0/24`. Because CIDR changes force replacement, Terraform **destroys Subnet B, destroys Subnet C, recreates Subnet C at index 1, and deletes index 2!** All databases and running EC2 instances inside Subnet C are terminated!
 
-```hcl
+```hcl`
 # ❌ DANGEROUS ANTI-PATTERN: Volatile index addressing
 resource "aws_subnet" "bad_subnets" {
   count      = length(var.subnet_list)
@@ -230,7 +230,7 @@ Now, if `"app-us-east-1b"` is removed from the map, Terraform deletes **only** `
 #### Q4: Config-Driven Imports & `moved` Blocks (Terraform 1.5+)
 
 ##### 1. Exact Scenario & Question
-You are refactoring a monolithic Terraform file by extracting 20 existing S3 buckets into a reusable child module `modules/s3_storage`. In older Terraform versions, this required executing 20 error-prone `terraform state mv` CLI commands. Show how to use declarative **`moved` blocks** and **`import` blocks** introduced in Terraform 1.1 and 1.5 to execute this refactor safely via Git.
+You are refactoring a monolithic Terraform file by extracting 20 existing S3 buckets into a reusable child module `modules/s3_storage`. In older Terraform versions, this required executing 20 error-prone `terraform state mv` CLI commands. Show how to use declarative **`moved` blocks**and**`import` blocks** introduced in Terraform 1.1 and 1.5 to execute this refactor safely via Git.
 
 ##### 2. What the Interviewer Evaluates
 - Declarative state refactoring (`moved` blocks) committed to Git vs imperative CLI manipulation.
@@ -241,7 +241,7 @@ You are refactoring a monolithic Terraform file by extracting 20 existing S3 buc
    - Allows renaming resources or moving them into modules declaratively in code.
    - When teammates or CI pull the code, Terraform automatically renames the state pointers without destroying or recreating any infrastructure.
 
-```hcl
+```hcl`
 # Declarative state refactor: Moves top-level resource into child module
 moved {
   from = aws_s3_bucket.data_lake
@@ -254,11 +254,11 @@ moved {
 }
 ```
 
-2. **Config-Driven Imports (Terraform 1.5+)**:
+1. **Config-Driven Imports (Terraform 1.5+)**:
    - Replaces the legacy `terraform import <addr> <id>` CLI command.
    - You declare the import intent directly in HCL. Running `terraform plan` will verify the import and even auto-generate the resource configuration if requested:
 
-```hcl
+```hcl`
 # Import existing cloud resource into Terraform management declaratively
 import {
   to = aws_s3_bucket.customer_documents
@@ -350,7 +350,7 @@ An auditor fails your DevOps pipeline because AWS IAM Access Keys (`AWS_ACCESS_K
 4. AWS validates the IAM Role's **Trust Policy**, verifying that the token's `sub` claim matches the specific repository, branch, or environment.
 5. AWS STS returns temporary AWS credentials valid for only **1 hour**. Zero static secrets stored in GitHub!
 
-```json
+```json`
 // AWS IAM Role Trust Policy (Least Privilege Subject Condition)
 {
   "Version": "2012-10-17",
@@ -375,7 +375,7 @@ An auditor fails your DevOps pipeline because AWS IAM Access Keys (`AWS_ACCESS_K
 }
 ```
 
-```yaml
+```yaml`
 # GitHub Actions Workflow YAML
 name: Deploy Infrastructure
 on:
@@ -417,7 +417,7 @@ Your security team mandates that: (1) No S3 bucket may be created without SSE-KM
 
 ##### 3. Standout Technical Answer
 
-```rego
+```rego`
 # policy/security.rego
 package terraform.analysis
 
@@ -455,7 +455,7 @@ has_kms_encryption(bucket_address) {
 }
 ```
 
-```bash
+```bash`
 # CI/CD Pipeline Enforcement Step:
 terraform plan -out=tfplan.binary
 terraform show -json tfplan.binary > tfplan.json
@@ -501,9 +501,9 @@ infrastructure-repo/
 ```
 
 **Sharing Data Across Decoupled States without `terraform_remote_state`:**
-*Anti-Pattern*: Using `terraform_remote_state` creates tight read-coupling and requires granting broad S3 read access to underlying state files.
-*Modern Best Practice*: **AWS SSM Parameter Store / Secrets Manager**:
-```hcl
+* Anti-Pattern*: Using `terraform_remote_state` creates tight read-coupling and requires granting broad S3 read access to underlying state files.
+* Modern Best Practice*: **AWS SSM Parameter Store / Secrets Manager**:
+```hcl`
 # In 02-networking: Export VPC ID to SSM
 resource "aws_ssm_parameter" "vpc_id" {
   name  = "/network/prod/vpc_id"
@@ -535,7 +535,7 @@ A rogue engineer logs into the AWS Web Console at 2 AM and manually changes a Se
 
 ##### 3. Standout Technical Answer
 
-```bash
+```bash`
 # How Terraform Detects Drift:
 # 1. Refresh state against live AWS APIs
 # 2. Compare live state to declared HCL
@@ -546,7 +546,7 @@ A rogue engineer logs into the AWS Web Console at 2 AM and manually changes a Se
 terraform plan -detailed-exitcode -no-color -out=drift.plan
 ```
 
-```yaml
+```yaml`
 # GitHub Actions Scheduled Drift Detection Workflow
 name: Infrastructure Drift Reconciliation
 on:
@@ -613,7 +613,7 @@ In raw Terraform, every environment directory requires hardcoding its own S3 sta
 
 **Terragrunt DRY Architecture:**
 1. **Root Configuration (`terragrunt.hcl`)**: Declares the remote state backend and provider generation once:
-   ```hcl
+   ```hcl`
    # Root terragrunt.hcl
    remote_state {
      backend = "s3"
@@ -629,9 +629,9 @@ In raw Terraform, every environment directory requires hardcoding its own S3 sta
      }
    }
    ```
-2. **Child Environment Configuration (`prod/vpc/terragrunt.hcl`)**:
+1. **Child Environment Configuration (`prod/vpc/terragrunt.hcl`)**:
    Contains **zero** boilerplate backend code; merely points to the source module and passes input variables:
-   ```hcl
+   ```hcl`
    include "root" {
      path = find_in_parent_folders()
    }
@@ -645,7 +645,7 @@ In raw Terraform, every environment directory requires hardcoding its own S3 sta
      env        = "production"
    }
    ```
-3. **Execution**: Running `terragrunt run-all apply` evaluates dependency graphs between modules (e.g., VPC before DB before EKS) and applies them in parallel.
+1. **Execution**: Running `terragrunt run-all apply` evaluates dependency graphs between modules (e.g., VPC before DB before EKS) and applies them in parallel.
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "What is the primary risk of executing `terragrunt run-all apply` in a production environment?"
@@ -656,7 +656,7 @@ In raw Terraform, every environment directory requires hardcoding its own S3 sta
 #### Q11: Jenkins Pipelines: Declarative vs Scripted & Agent Allocation
 
 ##### 1. Exact Scenario & Question
-Compare **Declarative Pipelines** with **Scripted Pipelines** in Jenkins. Show how to structure a production Declarative Jenkinsfile with dynamic ephemeral Kubernetes agents, parallel testing stages, and post-build cleanup actions.
+Compare **Declarative Pipelines**with**Scripted Pipelines** in Jenkins. Show how to structure a production Declarative Jenkinsfile with dynamic ephemeral Kubernetes agents, parallel testing stages, and post-build cleanup actions.
 
 ##### 2. What the Interviewer Evaluates
 - Jenkinsfile syntax evolution: Groovy-based Scripted vs structured Declarative.
@@ -665,7 +665,7 @@ Compare **Declarative Pipelines** with **Scripted Pipelines** in Jenkins. Show h
 
 ##### 3. Standout Technical Answer
 
-```groovy
+```groovy`
 pipeline {
     agent {
         kubernetes {
@@ -728,12 +728,12 @@ spec:
 }
 ```
 
-| Dimension | Declarative Pipeline | Scripted Pipeline |
-|---|---|---|
-| **Syntax** | Strict, structured HCL-like block structure | Pure Groovy programming language |
-| **Learning Curve** | Low, easy to read and lint | High, requires Groovy mastery |
-| **Flexibility** | Moderate (extensible via `script {}` blocks) | Infinite (raw code, loops, complex conditionals) |
-| **Error Handling** | Built-in structured `post` blocks | Manual `try-catch-finally` blocks |
+| Dimension          | Declarative Pipeline                         | Scripted Pipeline                                |
+| ------------------ | -------------------------------------------- | ------------------------------------------------ |
+| **Syntax**         | Strict, structured HCL-like block structure  | Pure Groovy programming language                 |
+| **Learning Curve** | Low, easy to read and lint                   | High, requires Groovy mastery                    |
+| **Flexibility**    | Moderate (extensible via `script {}` blocks) | Infinite (raw code, loops, complex conditionals) |
+| **Error Handling** | Built-in structured `post` blocks            | Manual `try-catch-finally` blocks                |
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "What happens if a Jenkins pipeline step allocates an agent, and the underlying Kubernetes node runs out of memory?"
@@ -754,7 +754,7 @@ You declare `resource "aws_db_instance" "prod" { password = var.db_password }` a
 **The Critical Reality**:
 Setting `sensitive = true` does **NOT** encrypt the value in the state file. It merely masks the value from appearing in `stdout` during `terraform plan` and `terraform apply`.
 If an engineer opens `terraform.tfstate` in a text editor:
-```json
+```json`
 "attributes": {
   "username": "postgres_admin",
   "password": "SuperSecretProductionPassword123!" // Stored in 100% Plaintext!
@@ -763,7 +763,7 @@ If an engineer opens `terraform.tfstate` in a text editor:
 
 **Production Security Mandate:**
 1. **At-Rest Encryption**: Enforce AWS KMS Customer Managed Keys (CMK) on the S3 state bucket:
-   ```hcl
+   ```hcl`
    server_side_encryption_configuration {
      rule {
        apply_server_side_encryption_by_default {
@@ -773,8 +773,8 @@ If an engineer opens `terraform.tfstate` in a text editor:
      }
    }
    ```
-2. **KMS Key Policy Guardrails**: Restrict KMS decrypt permissions strictly to the automated CI/CD pipeline IAM role. Human engineers should have `kms:Decrypt` denied, preventing them from reading state contents even if they have S3 read access.
-3. **Ephemeral Secret Injection**: Avoid storing static database passwords in Terraform altogether. Use **AWS Secrets Manager random password generation** or dynamic IAM authentication for RDS.
+1. **KMS Key Policy Guardrails**: Restrict KMS decrypt permissions strictly to the automated CI/CD pipeline IAM role. Human engineers should have `kms:Decrypt` denied, preventing them from reading state contents even if they have S3 read access.
+2. **Ephemeral Secret Injection**: Avoid storing static database passwords in Terraform altogether. Use **AWS Secrets Manager random password generation** or dynamic IAM authentication for RDS.
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "Does Terraform 1.7+ Ephemeral Resources feature solve the problem of secrets in the state file?"
@@ -794,7 +794,7 @@ A monolithic Java and Node.js microservice takes 28 minutes to build in a GitHub
 
 ##### 3. Standout Technical Answer
 
-```yaml
+```yaml`
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -846,7 +846,7 @@ jobs:
 #### Q14: Trunk-Based Development vs GitFlow in High-Velocity DevOps
 
 ##### 1. Exact Scenario & Question
-An engineering organization of 200 developers experiences continuous merge conflicts and week-long integration testing delays using **GitFlow** (long-lived `develop`, `release`, and `hotfix` branches). The VP of Infrastructure mandates transitioning to **Trunk-Based Development**. Compare the two models and explain how **Feature Flags** make Trunk-Based Development safe.
+An engineering organization of 200 developers experiences continuous merge conflicts and week-long integration testing delays using **GitFlow**(long-lived `develop`, `release`, and `hotfix` branches). The VP of Infrastructure mandates transitioning to**Trunk-Based Development**. Compare the two models and explain how **Feature Flags** make Trunk-Based Development safe.
 
 ##### 2. What the Interviewer Evaluates
 - Continuous Integration principles: Small, frequent merges to a single trunk vs delayed branch merges.
@@ -883,15 +883,15 @@ Trunk-Based:
 **How Feature Flags Enable Safe Trunk-Based Development:**
 If a feature takes 3 weeks to build, how do you merge daily without exposing half-finished code to customers?
 1. Wrap incomplete functionality in a runtime **Feature Flag**:
-   ```java
+   ```java`
    if (featureFlags.isEnabled("NEW_CHECKOUT_FLOW", userContext)) {
        return newCheckoutService.process(order);
    } else {
        return legacyCheckoutService.process(order); // Safe default
    }
    ```
-2. The code is shipped to production continuously, but the flag remains **OFF** (dark code).
-3. Once fully tested, product managers flip the flag to **ON** dynamically without redeploying code.
+1. The code is shipped to production continuously, but the flag remains **OFF** (dark code).
+2. Once fully tested, product managers flip the flag to **ON** dynamically without redeploying code.
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "What technical debt is introduced if feature flags are not actively managed, and how do you retire them?"
@@ -949,7 +949,7 @@ Your enterprise operates a Hub-and-Spoke AWS architecture: a centralized **Trans
 
 ##### 3. Standout Technical Answer
 
-```hcl
+```hcl`
 # Default Provider: Targets Network Hub Account (Account A)
 provider "aws" {
   region = "us-east-1"
@@ -1007,7 +1007,7 @@ Historically, testing Terraform required writing complex Go test suites using `T
 
 ##### 3. Standout Technical Answer
 
-```hcl
+```hcl`
 # tests/s3_module.tftest.hcl
 variables {
   bucket_name = "enterprise-audit-logs"
@@ -1077,7 +1077,7 @@ Flagger is a Kubernetes operator that automates the promotion of Canary deployme
    - Flagger resets the Istio `VirtualService` to route **100% of traffic back to `app-primary`** (< 5 seconds).
    - Scales `app-canary` to 0 and ships a critical incident alert to Slack.
 
-```yaml
+```yaml`
 apiVersion: flagger.app/v1beta1
 kind: Canary
 metadata:
@@ -1127,7 +1127,7 @@ When security group rules are defined inline inside the `aws_security_group` blo
 1. Create both Security Groups **without any inline rules** (they have zero dependencies on each other and create in parallel).
 2. Create independent `aws_security_group_rule` resources that link them after the security groups exist:
 
-```hcl
+```hcl`
 # 1. Base Security Groups (No circular dependency!)
 resource "aws_security_group" "alb" {
   name   = "alb-sg"
@@ -1177,7 +1177,7 @@ Architect an automated CI/CD workflow that provisions a complete, isolated copy 
 
 ##### 3. Standout Technical Answer
 
-```yaml
+```yaml`
 # .github/workflows/preview-env.yml
 name: Ephemeral Preview Environment
 on:
@@ -1197,7 +1197,7 @@ jobs:
           PR_NAMESPACE="pr-${{ github.event.pull_request.number }}"
           # 1. Create dynamic isolated namespace
           kubectl create namespace $PR_NAMESPACE --dry-run=client -o yaml | kubectl apply -f -
-          
+
           # 2. Deploy stack using Helm with PR-specific subdomain
           helm upgrade --install preview ./charts/app \
             --namespace $PR_NAMESPACE \
@@ -1224,7 +1224,7 @@ jobs:
 #### Q31: GitOps with ArgoCD: Reconciliation Loops & Sync Waves
 
 ##### 1. Exact Scenario & Question
-Compare **Push-based CI/CD** (Jenkins/GitHub Actions SSHing into clusters) with **Pull-based GitOps** (ArgoCD / Flux). Explain how ArgoCD's reconciliation loop operates and how to orchestrate multi-tier application rollouts using **Sync Waves** and **Resource Hooks**.
+Compare **Push-based CI/CD**(Jenkins/GitHub Actions SSHing into clusters) with**Pull-based GitOps**(ArgoCD / Flux). Explain how ArgoCD's reconciliation loop operates and how to orchestrate multi-tier application rollouts using**Sync Waves**and**Resource Hooks**.
 
 ##### 2. What the Interviewer Evaluates
 - Security boundaries: Outbound pull model (cluster reaches out to Git) vs Inbound push model (storing cluster credentials inside CI runners).
@@ -1242,7 +1242,7 @@ Compare **Push-based CI/CD** (Jenkins/GitHub Actions SSHing into clusters) with 
   - Continuously compares live cluster state against the declared state in Git.
   - Automatically heals drift: if a developer manually edits a deployment, ArgoCD immediately reverts the cluster back to Git within seconds.
 
-```yaml
+```yaml`
 # Multi-Step Rollout with ArgoCD Sync Waves
 # Wave 0: Run DB migration Job
 apiVersion: batch/v1
@@ -1277,7 +1277,7 @@ metadata:
 #### Q32: Software Supply Chain Security: SLSA Framework & Cosign
 
 ##### 1. Exact Scenario & Question
-Explain the **Supply-chain Levels for Software Artifacts (SLSA)** framework. How do you implement **SLSA Level 3** in GitHub Actions to guarantee that a production Docker container was built from your verified source code without tampering?
+Explain the **Supply-chain Levels for Software Artifacts (SLSA)**framework. How do you implement**SLSA Level 3** in GitHub Actions to guarantee that a production Docker container was built from your verified source code without tampering?
 
 ##### 2. What the Interviewer Evaluates
 - Supply chain threat modeling (SolarWinds attack, compromised build runners).
@@ -1297,7 +1297,7 @@ The SLSA framework establishes standards to protect software from tampering:
    - URI of the GitHub workflow file.
 3. The attestation is cryptographically signed using Sigstore Cosign and pushed to the container registry.
 
-```bash
+```bash`
 # Admission Controller Verification in Kubernetes (Kyverno / OPA):
 # Verify provenance before allowing container to start:
 cosign verify-attestation \
@@ -1323,7 +1323,7 @@ A developer accidentally changes an RDS instance class from `db.t4g.medium` ($30
 
 ##### 3. Standout Technical Answer
 
-```yaml
+```yaml`
 name: Cloud Cost Estimation
 on: [pull_request]
 
@@ -1378,7 +1378,7 @@ Design a Terraform architecture deploying an Active-Active multi-region web plat
 
 ##### 3. Standout Technical Answer
 
-```hcl
+```hcl`
 # Provider for Primary Region (US)
 provider "aws" {
   alias  = "us"
@@ -1463,27 +1463,27 @@ During a production deployment, a GitHub Actions runner crashes due to a host ke
 **Execution Runbook:**
 1. **Extract Lock Information**:
    Inspect the exact `Lock Info` output from the failed pipeline:
-   ```text
+   ```text`
    Lock Info:
      ID:        a1b2c3d4-e5f6-7890-abcd-1234567890ab
      Path:      company-tfstate/prod.tfstate
      Who:       runner@worker-node-14
      Created:   2026-09-10 16:30:00 UTC
    ```
-2. **Verify Process is Dead**:
+1. **Verify Process is Dead**:
    - Check the GitHub Actions console: Confirm workflow `Run #412` is marked `Terminated` or `Timed Out`.
    - Check AWS CloudTrail: Verify no active API calls are originating from that runner IP.
-3. **Query DynamoDB Directly**:
-   ```bash
+2. **Query DynamoDB Directly**:
+   ```bash`
    aws dynamodb get-item \
      --table-name terraform-lock-table \
      --key '{"LockID": {"S": "company-tfstate/prod.tfstate-md5"}}'
    ```
-4. **Execute Force Unlock**:
-   ```bash
+1. **Execute Force Unlock**:
+   ```bash`
    terraform force-unlock a1b2c3d4-e5f6-7890-abcd-1234567890ab
    ```
-5. Re-run pipeline safely.
+1. Re-run pipeline safely.
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "Can you delete the lock by deleting the item directly from the DynamoDB table using the AWS Console?"
@@ -1506,14 +1506,14 @@ Terraform stamps every state snapshot with the binary version used to write it (
 
 **State Repair Protocol:**
 1. **Pull the Live State to Local Machine**:
-   ```bash
+   ```bash`
    terraform state pull > corrupted_state.json
    # Make an immediate immutable backup!
    cp corrupted_state.json backup_state.json.bak
    ```
-2. **Inspect & Repair JSON Metadata**:
+1. **Inspect & Repair JSON Metadata**:
    Open `corrupted_state.json`:
-   ```json
+   ```json`
    {
      "version": 4,
      "terraform_version": "1.5.0", // Downgrade version string to match target CLI
@@ -1522,12 +1522,12 @@ Terraform stamps every state snapshot with the binary version used to write it (
      "resources": [...]
    }
    ```
-3. **Push Repaired State File**:
-   ```bash
+1. **Push Repaired State File**:
+   ```bash`
    # Incrementing the serial number allows pushing the repaired state safely:
    terraform state push corrupted_state.json
    ```
-4. Run `terraform refresh` to re-sync provider schemas cleanly.
+1. Run `terraform refresh` to re-sync provider schemas cleanly.
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "What is the purpose of the `lineage` identifier in a Terraform state file?"
@@ -1552,15 +1552,15 @@ In a 500-developer microservices platform, 12% of CI/CD builds fail due to flaky
 2. **Automated Quarantine via Test Annotation**:
    - The test runner posts the flaky test signature to an internal telemetry database (InfluxDB / Elasticsearch).
    - If a test flaps $> 2$ times in 7 days, a GitHub Bot automatically opens a PR annotating the test:
-     ```java
+     ```java`
      @Test
      @Tag("quarantine") // Excluded from blocking pull request gates!
      public void testPaymentGatewayTimeout() { ... }
      ```
-3. **Execution Separation**:
+1. **Execution Separation**:
    - **PR Blocking Gate**: Executes only stable tests (`mvn test -Dgroups="!quarantine"`).
    - **Nightly Background Run**: Executes quarantined tests to collect data and monitor fix progress.
-4. **Resolution SLA**: A Jira bug is automatically assigned to the owning team with a 14-day SLA to fix or permanently delete the test.
+2. **Resolution SLA**: A Jira bug is automatically assigned to the owning team with a 14-day SLA to fix or permanently delete the test.
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "Why is blindly setting `retries: 3` on an entire CI/CD pipeline step considered an anti-pattern?"
@@ -1581,23 +1581,23 @@ Design a phased, zero-downtime migration strategy to transition 400 microservice
 
 ```
                       Enterprise GitOps Migration Timeline
-                      
+
   Phase 1: Foundation (Months 1-2)
   ├─ Provision AWS EKS cluster via Terraform
   ├─ Deploy ArgoCD with SSO (Okta) integration
   └─ Implement Keyless OIDC auth between GitHub Actions and AWS EKS
-  
+
   Phase 2: Dual-Run / Pilot (Months 3-4)
   ├─ Migrate 10 non-critical tier-3 microservices
   ├─ Jenkins builds Docker images -> Pushes to ECR
   ├─ GitHub Actions commits new tag to Git config repo -> ArgoCD deploys to EKS
   └─ Establish operational runbooks and train platform champions
-  
+
   Phase 3: Mass Migration Factory (Months 5-8)
   ├─ Standardize reusable GitHub Actions workflow templates
   ├─ Automated migration script: Converts Jenkinsfile to GitHub Actions YAML
   └─ Migrate Tier-2 and Tier-1 services in batches of 25 per week
-  
+
   Phase 4: Decommissioning (Month 9)
   ├─ Remove cluster admin credentials from Jenkins masters
   └─ Archive Jenkins jobs and power off legacy EC2 build infrastructure
@@ -1618,13 +1618,13 @@ Design a phased, zero-downtime migration strategy to transition 400 microservice
 
 ### ❌ Mistake 1: Committing `terraform.tfstate` or Secrets to Git
 
-```bash
+```bash`
 # ❌ FATAL ANTI-PATTERN: Committing state to version control
 git add terraform.tfstate
 git commit -m "Save current state"
 ```
 💥 **Why It Fails**: `terraform.tfstate` contains plaintext database passwords, private keys, and API tokens. Committing it to Git exposes enterprise credentials to anyone with repository access permanently in git history.
-```hcl
+```hcl`
 # ✅ PRODUCTION FIX: Always use Remote State with Encryption
 terraform {
   backend "s3" {
@@ -1641,7 +1641,7 @@ terraform {
 
 ### ❌ Mistake 2: Using `count` for Dynamic Resource Collections
 
-```hcl
+```hcl`
 # ❌ DANGEROUS ANTI-PATTERN: Using count on arrays that can change
 resource "aws_subnet" "public" {
   count      = length(var.subnets)
@@ -1649,7 +1649,7 @@ resource "aws_subnet" "public" {
 }
 ```
 💥 **Why It Fails**: Removing an item from the middle of `var.subnets` shifts all subsequent array indices, forcing Terraform to destroy and recreate all subsequent subnets.
-```hcl
+```hcl`
 # ✅ PRODUCTION FIX: Use for_each with immutable string keys
 resource "aws_subnet" "public" {
   for_each   = to_set(var.subnets)
@@ -1662,12 +1662,12 @@ resource "aws_subnet" "public" {
 
 ### ❌ Mistake 3: Running `terraform apply` Directly from Developer Laptops
 
-```bash
+```bash`
 # ❌ DANGEROUS: Running manual applies locally
 laptop$ terraform apply -auto-approve
 ```
 💥 **Why It Fails**: Uncontrolled local environment variables (`TF_VAR_`), different Terraform CLI versions, bypassing peer code reviews, and zero audit logging.
-```yaml
+```yaml`
 # ✅ PRODUCTION FIX: All applies must execute through automated CI/CD
 # Runs on merge to main via GitHub Actions / GitLab CI with full audit logs
 ```
@@ -1677,14 +1677,14 @@ laptop$ terraform apply -auto-approve
 
 ### ❌ Mistake 4: Hardcoding Static Cloud API Keys in CI/CD Secrets
 
-```yaml
+```yaml`
 # ❌ ANTI-PATTERN: Long-lived static AWS credentials in CI
 env:
   AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY }}
   AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_KEY }}
 ```
 💥 **Why It Fails**: Static keys never expire and are vulnerable to leaking through runner logs, compromised dependencies, or malicious pull requests.
-```yaml
+```yaml`
 # ✅ PRODUCTION FIX: Keyless OIDC Token Exchange
 - uses: aws-actions/configure-aws-credentials@v4
   with:
@@ -1697,14 +1697,14 @@ env:
 
 ### ❌ Mistake 5: Setting `ignore_changes = all`
 
-```hcl
+```hcl`
 # ❌ DANGEROUS: Blindly ignoring all drift
 lifecycle {
   ignore_changes = all
 }
 ```
 💥 **Why It Fails**: Masks out-of-band security tampering, prevents updating resources via code, and causes massive state desynchronization.
-```hcl
+```hcl`
 # ✅ PRODUCTION FIX: Ignore ONLY specific dynamic attributes
 lifecycle {
   ignore_changes = [
@@ -1736,7 +1736,7 @@ terraform.tfstate (VPC + RDS + EKS + IAM + SQS + Route53) -> 45MB JSON!
 
 ### ❌ Mistake 7: Deploying Synchronous Database Schema Changes with App Code
 
-```bash
+```bash`
 # ❌ FATAL ANTI-PATTERN: Running DB migration and app rollout concurrently
 mvn flyway:migrate && kubectl rollout restart deployment/api
 ```
@@ -1773,7 +1773,7 @@ Phase 4: Drop old column (Contract)
 - **The War-Room Fix**:
   1. Deactivated the compromised IAM key via AWS CLI immediately.
   2. Applied AWS Service Control Policies (SCPs) restricting EC2 provisioning strictly to approved home regions (`us-east-1`).
-  3. Integrated **Gitleaks** and **TruffleHog** into pre-commit hooks and CI/CD pipelines to block secret commits.
+  3. Integrated **Gitleaks**and**TruffleHog** into pre-commit hooks and CI/CD pipelines to block secret commits.
 - **Architectural Prevention**: Mandate OpenID Connect (OIDC) keyless authentication for all CI/CD pipelines.
 
 ---
@@ -1803,19 +1803,19 @@ Phase 4: Drop old column (Contract)
 
 ## Section 4: Rapid-Fire Cheat Sheet & Interview Summary Matrix
 
-| Concept | Golden Rule / Critical Syntax | Fatal Trap to Avoid |
-|---|---|---|
-| **Terraform State Lock** | DynamoDB table with `LockID` string hash key | Running `force-unlock` while a pipeline is actively running |
-| **Lifecycle Rules** | `create_before_destroy = true` for zero downtime | Using static `name` instead of `name_prefix` causes naming conflict |
-| **`count` vs `for_each`** | Use `for_each` with maps for independent resources | Using `count` on lists shifts indices on deletion, destroying resources |
-| **State Refactoring** | Use declarative `moved {}` blocks in code | Manually executing `terraform state mv` in production |
-| **Keyless Auth** | Use GitHub Actions OIDC (`AssumeRoleWithWebIdentity`) | Storing static long-lived AWS Access Keys in repository secrets |
-| **Policy as Code** | Run OPA / Conftest / Sentinel against `plan.json` | Scanning raw `.tf` files misses dynamically computed values |
-| **Blast Radius** | Partition state by layer (Network -> DB -> App) | Monolithic giant state files covering the entire enterprise |
-| **Drift Detection** | Run `terraform plan -detailed-exitcode` (exit 2 = drift) | Assuming Terraform detects out-of-band untracked resources |
-| **Sensitive Data** | `sensitive = true` masks CLI output ONLY | Plaintext secrets still exist in `terraform.tfstate` |
-| **Database Migrations** | Use Expand-Contract 4-stage pattern | Renaming columns synchronously with app code causes 500 errors |
-| **GitOps Reconcile** | ArgoCD pulls from Git; auto-heals cluster drift | Storing cluster admin credentials in push-based CI runners |
-| **Build Caching** | Use BuildKit `cache-to: type=registry,mode=max` | Default `mode=min` misses multi-stage builder caches |
-| **Provider Aliases** | `provider "aws" { alias = "west" }` | Forgetting to pass alias into child module `providers` map |
-| **Importing Infra** | Use Terraform 1.5+ declarative `import {}` blocks | Imperative `terraform import` CLI without version control |
+| Concept                   | Golden Rule / Critical Syntax                            | Fatal Trap to Avoid                                                     |
+| ------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Terraform State Lock**  | DynamoDB table with `LockID` string hash key             | Running `force-unlock` while a pipeline is actively running             |
+| **Lifecycle Rules**       | `create_before_destroy = true` for zero downtime         | Using static `name` instead of `name_prefix` causes naming conflict     |
+| **`count` vs `for_each`** | Use `for_each` with maps for independent resources       | Using `count` on lists shifts indices on deletion, destroying resources |
+| **State Refactoring**     | Use declarative `moved {}` blocks in code                | Manually executing `terraform state mv` in production                   |
+| **Keyless Auth**          | Use GitHub Actions OIDC (`AssumeRoleWithWebIdentity`)    | Storing static long-lived AWS Access Keys in repository secrets         |
+| **Policy as Code**        | Run OPA / Conftest / Sentinel against `plan.json`        | Scanning raw `.tf` files misses dynamically computed values             |
+| **Blast Radius**          | Partition state by layer (Network -> DB -> App)          | Monolithic giant state files covering the entire enterprise             |
+| **Drift Detection**       | Run `terraform plan -detailed-exitcode` (exit 2 = drift) | Assuming Terraform detects out-of-band untracked resources              |
+| **Sensitive Data**        | `sensitive = true` masks CLI output ONLY                 | Plaintext secrets still exist in `terraform.tfstate`                    |
+| **Database Migrations**   | Use Expand-Contract 4-stage pattern                      | Renaming columns synchronously with app code causes 500 errors          |
+| **GitOps Reconcile**      | ArgoCD pulls from Git; auto-heals cluster drift          | Storing cluster admin credentials in push-based CI runners              |
+| **Build Caching**         | Use BuildKit `cache-to: type=registry,mode=max`          | Default `mode=min` misses multi-stage builder caches                    |
+| **Provider Aliases**      | `provider "aws" { alias = "west" }`                      | Forgetting to pass alias into child module `providers` map              |
+| **Importing Infra**       | Use Terraform 1.5+ declarative `import {}` blocks        | Imperative `terraform import` CLI without version control               |

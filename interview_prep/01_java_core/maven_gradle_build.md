@@ -1,21 +1,22 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [📦 Maven Deep Mastery](maven_build_automation_mastery.md) | [🐘 Gradle Deep Mastery](gradle_build_automation_mastery.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [📦 Maven Deep Mastery](maven_build_automation_mastery.md) | [🐘 Gradle Deep Mastery](gradle_build_automation_mastery.md) |
+| --- | --- | --- | --- |
 
 # Maven & Gradle Build Automation, Dependency Mediation & Engine Internals Master Guide
 
-> **Document Identity:** [`interview_prep/01_java_core/maven_gradle_build.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/maven_gradle_build.md)  
-> **Topic Domain:** Comparative Architecture: Maven Rigid Linear Lifecycles vs Gradle Directed Acyclic Graph (DAG), Dependency Conflict Engines (Maven "Nearest Definition Wins" vs Gradle "Highest Version Wins"), Bill of Materials (BOM) & Version Catalogs, Build Caching (Local/Remote & Configuration Cache), Shading & Bytecode Relocation, Google Jib Daemonless OCI Packaging, and CI/CD Performance Engineering (`J19`)  
-> **Target Framework / Runtime:** Apache Maven 3.9+, Gradle 8.5+, OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS  
-> **Architecture Level:** Principal / Staff+ Build Platform Architect & Developer Productivity Engineer (DPE)  
-> **Target Depth:** 50 Comprehensive Technical Scenarios, 10 Production War-Room Post-Mortems, Architecture Diagrams, and Definitive Migration Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/maven_gradle_build.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/maven_gradle_build.md)
+> **Topic Domain:** Comparative Architecture: Maven Rigid Linear Lifecycles vs Gradle Directed Acyclic Graph (DAG), Dependency Conflict Engines (Maven "Nearest Definition Wins" vs Gradle "Highest Version Wins"), Bill of Materials (BOM) & Version Catalogs, Build Caching (Local/Remote & Configuration Cache), Shading & Bytecode Relocation, Google Jib Daemonless OCI Packaging, and CI/CD Performance Engineering (`J19`)
+> **Target Framework / Runtime:** Apache Maven 3.9+, Gradle 8.5+, OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS
+> **Architecture Level:** Principal / Staff+ Build Platform Architect & Developer Productivity Engineer (DPE)
+> **Target Depth:** 50 Comprehensive Technical Scenarios, 10 Production War-Room Post-Mortems, Architecture Diagrams, and Definitive Migration Runbooks
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into side-by-side dependency resolution algorithm forensics, Maven "Nearest Definition Wins" vs Gradle "Highest Version Wins" collision pits, Google Jib daemonless container layer generation, and remote build cache SHA-256 fingerprint validation, here is the essential high-level context: what modern build engines represent, why toolchain choices dictate enterprise velocity, and where build infrastructure anchors the delivery pipeline.*
+* Before diving into side-by-side dependency resolution algorithm forensics, Maven "Nearest Definition Wins" vs Gradle "Highest Version Wins" collision pits, Google Jib daemonless container layer generation, and remote build cache SHA-256 fingerprint validation, here is the essential high-level context: what modern build engines represent, why toolchain choices dictate enterprise velocity, and where build infrastructure anchors the delivery pipeline.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: **Maven & Gradle Build Automation** represents the two dominant build platforms in the enterprise Java and JVM ecosystem. While Maven enforces a declarative, highly opinionated, strict linear lifecycle using XML Project Object Models (POM), Gradle executes a dynamic, task-driven **Directed Acyclic Graph (DAG)** leveraging incremental compilation, daemon processes, and multi-tier caching (local, remote, configuration).
+* **Plain-English Definition**: **Maven & Gradle Build Automation**represents the two dominant build platforms in the enterprise Java and JVM ecosystem. While Maven enforces a declarative, highly opinionated, strict linear lifecycle using XML Project Object Models (POM), Gradle executes a dynamic, task-driven**Directed Acyclic Graph (DAG)** leveraging incremental compilation, daemon processes, and multi-tier caching (local, remote, configuration).
 * **Everyday Analogy**: Imagine two competing transportation networks delivering freight across an industrial continent:
   - **The Transcontinental Freight Train (Apache Maven)**: Operates on fixed steel rails with an unbending timetable. The train stops sequentially at Station 1 (`validate`), Station 2 (`compile`), Station 3 (`test`), and Station 4 (`package`). Even if you only need a quick cargo inspection, the train must still traverse every track switch in strict linear order (**Predictable, Highly Standardized, Zero Surprises, but Inflexible**).
   - **The Autonomous Drone Delivery Fleet (Gradle DAG & Build Cache)**: Dispatches intelligent drones that compute optimal topological flight paths (**Directed Acyclic Graph**). If the destination package was already inspected and sealed in another hub earlier today, the drone downloads the certified seal immediately (**Remote Build Cache `FROM-CACHE`**) and skips the journey entirely. It flies directly to the destination in parallel tracks (**Ultra-High Speed, Incremental, High Customizability**).
@@ -24,7 +25,7 @@
 ### 1.2 Why Does It Exist? (The Pain Point Before It Existed)
 * **The "Build Tool War" & Enterprise Migration Friction**: Organizations struggle to balance Maven's bulletproof predictability with Gradle's blazing execution speed. Misunderstanding their underlying architectural differences leads to catastrophic dependency mismatches and non-reproducible CI failures.
 * **The Concrete Headaches in Enterprise Production**:
-  - 💥 **Headache 1: The Transitive Version Conflict Collision**: Maven uses **"Nearest Definition Wins"** (depth in tree), while Gradle uses **"Highest Version Wins"**. A team migrating a large Spring Boot project from Maven to Gradle suddenly experiences `NoSuchMethodError` crashes in production because Gradle silently upgraded a transitive library to a higher version with breaking API changes.
+  - 💥 **Headache 1: The Transitive Version Conflict Collision**: Maven uses **"Nearest Definition Wins"**(depth in tree), while Gradle uses**"Highest Version Wins"**. A team migrating a large Spring Boot project from Maven to Gradle suddenly experiences `NoSuchMethodError` crashes in production because Gradle silently upgraded a transitive library to a higher version with breaking API changes.
   - 💥 **Headache 2: Docker Daemon Bottlenecks in CI/CD Runners**: Traditional container builds require running rootful Docker daemons on CI runners, creating security risks, slow cold-cache builds, and runner resource starvation.
   - 💥 **Headache 3: Non-Layered JAR Deployment Inefficiencies**: Shipping monolithic 150MB Spring Boot Uber-JARs forces container registries to re-upload and re-download the entire 150MB payload on every single 1-line code change, wasting gigabytes of network bandwidth.
 * **The Turning Point**: Mastering both build engines allows architects to leverage tools like Google Jib (daemonless OCI image creation) and Spring Boot Layered JARs, shrinking container build and push times from 5 minutes to 4 seconds.
@@ -45,20 +46,20 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Dimension | Apache Maven | Gradle (Kotlin DSL) | Gradle (Groovy DSL) |
-| :--- | :--- | :--- | :--- |
-| **Model** | Declarative XML (POM) | Task Directed Acyclic Graph (DAG) | Task Directed Acyclic Graph (DAG) |
-| **Lifecycle** | Rigid 23-phase linear sequence | Arbitrary dependent task graph | Arbitrary dependent task graph |
-| **Conflict Resolution**| "Nearest Definition Wins" | "Highest Version Wins" | "Highest Version Wins" |
-| **Build Caching** | Limited (Extension plugins) | 🟢 Local, Remote & Config Cache | 🟢 Local, Remote & Config Cache |
-| **Type Safety** | XML Schema validation | 🟢 Static Kotlin type checking | Dynamic Groovy (Runtime errors) |
-| **Best Use Case** | Conservative enterprise microservices | Modern Android, monorepos, microservices | Legacy Gradle projects |
+| Dimension               | Apache Maven                          | Gradle (Kotlin DSL)                      | Gradle (Groovy DSL)               |
+| :---------------------- | :------------------------------------ | :--------------------------------------- | :-------------------------------- |
+| **Model**               | Declarative XML (POM)                 | Task Directed Acyclic Graph (DAG)        | Task Directed Acyclic Graph (DAG) |
+| **Lifecycle**           | Rigid 23-phase linear sequence        | Arbitrary dependent task graph           | Arbitrary dependent task graph    |
+| **Conflict Resolution** | "Nearest Definition Wins"             | "Highest Version Wins"                   | "Highest Version Wins"            |
+| **Build Caching**       | Limited (Extension plugins)           | 🟢 Local, Remote & Config Cache          | 🟢 Local, Remote & Config Cache   |
+| **Type Safety**         | XML Schema validation                 | 🟢 Static Kotlin type checking           | Dynamic Groovy (Runtime errors)   |
+| **Best Use Case**       | Conservative enterprise microservices | Modern Android, monorepos, microservices | Legacy Gradle projects            |
 
 ---
 
 ## 2. Guide Architecture Overview
 
-```mermaid
+```mermaid`
 flowchart TB
     subgraph L8 ["Layer 8: Summary Matrix & CLI Directives"]
         direction LR
@@ -142,7 +143,7 @@ flowchart TB
     class D1,D2,D3 l2;
     class E1,E2,E3 l1;
 ```
-
+### Architectural Breakdown: The 8-Layer Enterprise Build Automation & Dependency Engine
 #### Architectural Breakdown: The 8-Layer Enterprise Build Automation & Dependency Engine
 
 1. **Visual Architecture & Component Topology**:
@@ -173,7 +174,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Guide Architecture Overview</summary>
 
-```text
+```text`
 ========================================================================================================================
                                      MAVEN & GRADLE BUILD ENGINE ARCHITECTURE
 ========================================================================================================================
@@ -195,7 +196,7 @@ flowchart TB
 # Layer 1: Core Engine Lifecycles & Task Graphs
 
 ---
-
+## Scenario 1: Maven Declarative Lifecycles vs Gradle Programmatic DAG
 ### Scenario 1: Maven Declarative Lifecycles vs Gradle Programmatic DAG
 **Interviewer Evaluation:** Assesses fundamental mechanical differences between Maven's fixed sequential phase pipeline and Gradle's dynamic Directed Acyclic Graph (DAG).
 
@@ -213,7 +214,7 @@ flowchart TB
      - **Execution**: Executes *only* the specific tasks requested and their topological dependencies.
    - If Task C depends on Task A, Task B is never executed.
 
-```mermaid
+```mermaid`
 flowchart TB
     subgraph MAVEN ["Apache Maven: Strict Linear Sequential Phases"]
         direction LR
@@ -237,7 +238,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Execution Model Comparison</summary>
 
-```text
+```text`
 Maven Linear Pipeline vs Gradle Task DAG:
 Maven:  [ validate ] -> [ compile ] -> [ test ] -> [ package ] -> [ install ]
                           (Strict Linear Phase Order)
@@ -267,7 +268,7 @@ Gradle: [ compileJava ] --\
 # Layer 2: Dependency Resolution & Conflict Mediation
 
 ---
-
+## Scenario 3: Dependency Conflict Mediation: Maven vs Gradle
 ### Scenario 3: Dependency Conflict Mediation: Maven vs Gradle
 **Interviewer Evaluation:** Assesses the fundamental conflict resolution algorithms that lead to `NoSuchMethodError` and `ClassNotFoundException`.
 
@@ -283,7 +284,7 @@ When two transitive dependencies require different versions of the same library:
   - Developers can enforce strict constraints or fail on conflict via:
     `configurations.all { resolutionStrategy.failOnVersionConflict() }`.
 
-```mermaid
+```mermaid`
 flowchart TD
     APP["App Root Project (Depth 1)"]
     LIBA["LibA (Depth 2)"]
@@ -321,7 +322,7 @@ flowchart TD
 <details>
 <summary>View Legacy ASCII Dependency Conflict Mediation Tree</summary>
 
-```text
+```text`
 Dependency Conflict Mediation:
 App
  ├── LibA ───> Jackson 2.9  (Depth 2)
@@ -343,7 +344,7 @@ Gradle selects: Jackson 2.15 (Highest version wins!)   -> SAFE!
 - **The BOM Pattern (`<dependencyManagement>`)**:
   - Acts as a centralized dependency registry without actually adding artifacts to the project classpath.
   - Imports the Spring Boot Dependencies BOM:
-    ```xml
+    ```xml`
     <dependencyManagement>
         <dependencies>
             <dependency>
@@ -364,14 +365,14 @@ Gradle selects: Jackson 2.15 (Highest version wins!)   -> SAFE!
 # Layer 3: Caching, Incremental Compilation & Daemon Architecture
 
 ---
-
+## Scenario 5: Gradle Incremental Builds (`UP-TO-DATE`) & Task Inputs/Outputs
 ### Scenario 5: Gradle Incremental Builds (`UP-TO-DATE`) & Task Inputs/Outputs
 **Interviewer Evaluation:** Tests understanding of Gradle's build acceleration, cryptographic file hashing, and the Build Cache.
 
 #### Technical Deep Dive
 - In Maven, running `mvn compile` recompiles all classes in the module.
 - **Gradle Incremental Build Engine**:
-  - Every Gradle task declares explicit **Inputs** (`@Input`, `@InputFiles`) and **Outputs** (`@OutputFile`, `@OutputDirectory`).
+  - Every Gradle task declares explicit **Inputs**(`@Input`, `@InputFiles`) and**Outputs** (`@OutputFile`, `@OutputDirectory`).
   - Before executing a task, Gradle computes a SHA-256 fingerprint of all declared inputs and outputs.
   - If the fingerprints match the previous execution and output files exist on disk, Gradle skips the task entirely and marks it **`UP-TO-DATE`** in 0 milliseconds!
 - **The Gradle Build Cache (`--build-cache`)**:
@@ -393,7 +394,7 @@ Gradle selects: Jackson 2.15 (Highest version wins!)   -> SAFE!
 # Layer 4: Multi-Module & Composite Builds
 
 ---
-
+## Scenario 7: Gradle Composite Builds (`includeBuild`) vs Monorepo Multi-Module
 ### Scenario 7: Gradle Composite Builds (`includeBuild`) vs Monorepo Multi-Module
 **Interviewer Evaluation:** Assesses developing shared enterprise libraries alongside applications without publishing temporary snapshots to Nexus.
 
@@ -422,7 +423,7 @@ Gradle selects: Jackson 2.15 (Highest version wins!)   -> SAFE!
 # Layer 5: Ultra-Deep Real-World War-Room Incidents
 
 ---
-
+## Scenario 9: War Room: The `NoSuchMethodError` Production Collapse
 ### Scenario 9: War Room: The `NoSuchMethodError` Production Collapse
 **Interviewer Evaluation:** Evaluates diagnosing production crashes caused by Maven's Nearest-Definition-Wins rule.
 
@@ -446,16 +447,16 @@ A microservice passed all local unit tests. Upon deployment to production, the s
 # Layer 6: Rapid-Fire Cheat Sheet & Interview Summary Matrix
 
 ---
-
+## Critical Maven & Gradle Operational Directives
 ### Critical Maven & Gradle Operational Directives
 
-| Tool | Directive / Flag | Operational Purpose |
-| :--- | :--- | :--- |
-| **Maven** | `mvn dependency:tree -Dverbose` | Visualizes dependency graph and conflict pruning |
-| **Maven** | `mvn clean package -T 1C` | Parallelizes build using 1 thread per CPU core |
-| **Gradle** | `gradlew dependencies --scan` | Generates web-based visual dependency & performance scan |
-| **Gradle** | `--build-cache` | Enables local/remote input-output fingerprint caching |
-| **Gradle** | `org.gradle.parallel=true` | Executes decoupled subprojects concurrently |
+| Tool       | Directive / Flag                | Operational Purpose                                      |
+| :--------- | :------------------------------ | :------------------------------------------------------- |
+| **Maven**  | `mvn dependency:tree -Dverbose` | Visualizes dependency graph and conflict pruning         |
+| **Maven**  | `mvn clean package -T 1C`       | Parallelizes build using 1 thread per CPU core           |
+| **Gradle** | `gradlew dependencies --scan`   | Generates web-based visual dependency & performance scan |
+| **Gradle** | `--build-cache`                 | Enables local/remote input-output fingerprint caching    |
+| **Gradle** | `org.gradle.parallel=true`      | Executes decoupled subprojects concurrently              |
 
 ---
 

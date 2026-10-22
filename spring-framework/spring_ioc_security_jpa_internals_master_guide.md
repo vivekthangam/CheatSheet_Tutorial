@@ -89,7 +89,7 @@ This flagship guide is fully indexed across the architecture catalog:
 ## 1.1 What is a `BeanDefinition`?
 Spring does **not** instantiate classes directly from `.class` files. It converts all metadata into a blueprint called `org.springframework.beans.factory.config.BeanDefinition`:
 
-```java
+```java`
 public interface BeanDefinition extends AttributeAccessor, BeanMetadataElement {
     String getBeanClassName();             // "com.enterprise.service.OrderServiceImpl"
     String getScope();                     // "singleton", "prototype", "request"
@@ -105,7 +105,7 @@ public interface BeanDefinition extends AttributeAccessor, BeanMetadataElement {
 * When Spring boots, `ClassPathBeanDefinitionScanner` scans `@Component`, `@Service`, `@Repository`, `@Controller`.
 * `AnnotatedBeanDefinitionReader` parses `@Configuration` classes and `@Bean` methods.
 * Every definition is registered into `DefaultListableBeanFactory`:
-  ```java
+  ```java`
   // Map of beanName -> BeanDefinition
   private final Map<String, BeanDefinition> beanDefinitionMap = new ConcurrentHashMap<>(256);
   // List of bean definition names in registration order
@@ -139,12 +139,12 @@ The entire Spring container boots inside `AbstractApplicationContext.refresh()`.
 
 These two interfaces represent the fundamental extension points of the Spring container:
 
-| Characteristic | `BeanFactoryPostProcessor` (BFPP) | `BeanPostProcessor` (BPP) |
-| :--- | :--- | :--- |
-| **Execution Stage** | Stage 5 of `refresh()`, **before** any beans are instantiated | Stage 11 of `refresh()`, **during** bean instantiation |
-| **Input Target** | `ConfigurableListableBeanFactory` (reads/mutates `BeanDefinition`) | Individual raw Java Object instances |
-| **Key Examples** | `PropertySourcesPlaceholderConfigurer` (resolves `${db.url}`), `ConfigurationClassPostProcessor` (parses `@Configuration` & `@Bean`) | `AutowiredAnnotationBeanPostProcessor` (injects `@Autowired`), `CommonAnnotationBeanPostProcessor` (runs `@PostConstruct`), `AbstractAutoProxyCreator` (creates AOP/Tx Proxies) |
-| **Can Modify Class?**| Yes, can change class name or properties in `BeanDefinition` | Yes, can return a JDK Dynamic Proxy or CGLIB Proxy wrapping the original object |
+| Characteristic        | `BeanFactoryPostProcessor` (BFPP)                                                                                                    | `BeanPostProcessor` (BPP)                                                                                                                                                       |
+| :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Execution Stage**   | Stage 5 of `refresh()`,**before**any beans are instantiated                                                                          | Stage 11 of `refresh()`,**during** bean instantiation                                                                                                                           |
+| **Input Target**      | `ConfigurableListableBeanFactory` (reads/mutates `BeanDefinition`)                                                                   | Individual raw Java Object instances                                                                                                                                            |
+| **Key Examples**      | `PropertySourcesPlaceholderConfigurer` (resolves `${db.url}`), `ConfigurationClassPostProcessor` (parses `@Configuration` & `@Bean`) | `AutowiredAnnotationBeanPostProcessor` (injects `@Autowired`), `CommonAnnotationBeanPostProcessor` (runs `@PostConstruct`), `AbstractAutoProxyCreator` (creates AOP/Tx Proxies) |
+| **Can Modify Class?** | Yes, can change class name or properties in `BeanDefinition`                                                                         | Yes, can return a JDK Dynamic Proxy or CGLIB Proxy wrapping the original object                                                                                                 |
 
 ---
 
@@ -216,7 +216,7 @@ When a singleton bean is requested via `getBean(name)` during Stage 11:
 If `ServiceA` injects `ServiceB` via setter/field, and `ServiceB` injects `ServiceA`, how does Spring avoid infinite loops?
 Through the **Three-Level Cache** in `DefaultSingletonBeanRegistry`:
 
-```java
+```java`
 // Level 1: Fully initialized singletons (Ready for use)
 private final Map<String, Object> singletonObjects = new ConcurrentHashMap<>(256);
 
@@ -235,22 +235,22 @@ private final Set<String> singletonsCurrentlyInCreation =
 1. `ServiceA` creation starts: Added to `singletonsCurrentlyInCreation`.
 2. `ServiceA` is instantiated via constructor (raw object in memory).
 3. `ServiceA` exposes an `ObjectFactory` in **Level 3 Cache (`singletonFactories`)**:
-   ```java
+   ```java`
    addSingletonFactory("serviceA", () -> getEarlyBeanReference("serviceA", mbd, bean));
    ```
-4. `ServiceA` populates properties $\to$ discovers it needs `ServiceB`.
-5. Spring calls `getBean("serviceB")`.
-6. `ServiceB` creation starts: Added to `singletonsCurrentlyInCreation`.
-7. `ServiceB` is instantiated and puts factory in Level 3.
-8. `ServiceB` populates properties $\to$ discovers it needs `ServiceA`.
-9. Spring calls `getBean("serviceA")`:
+1. `ServiceA` populates properties $\to$ discovers it needs `ServiceB`.
+2. Spring calls `getBean("serviceB")`.
+3. `ServiceB` creation starts: Added to `singletonsCurrentlyInCreation`.
+4. `ServiceB` is instantiated and puts factory in Level 3.
+5. `ServiceB` populates properties $\to$ discovers it needs `ServiceA`.
+6. Spring calls `getBean("serviceA")`:
    - Checks Level 1 (`singletonObjects`): Not found.
    - Checks Level 2 (`earlySingletonObjects`): Not found.
    - Checks Level 3 (`singletonFactories`): **Found!**
    - Calls `factory.getObject()`: Runs `SmartInstantiationAwareBeanPostProcessor` to create an **early AOP proxy of ServiceA** if needed.
    - Moves `ServiceA` (or its proxy) into **Level 2 (`earlySingletonObjects`)** and removes from Level 3.
-10. `ServiceB` receives `ServiceA` reference and finishes initialization $\to$ Moves to **Level 1**.
-11. Control returns to `ServiceA`: Injects `ServiceB` from Level 1, completes lifecycle $\to$ Moves to **Level 1**.
+7. `ServiceB` receives `ServiceA` reference and finishes initialization $\to$ Moves to **Level 1**.
+8. Control returns to `ServiceA`: Injects `ServiceB` from Level 1, completes lifecycle $\to$ Moves to **Level 1**.
 
 > [!IMPORTANT]
 > **Why Constructor Injection Circular Dependencies Fail**:
@@ -386,7 +386,7 @@ Enabled via `@EnableMethodSecurity`:
 
 ## 3.1 The Magic Behind Spring Data JPA Interfaces
 When you declare:
-```java
+```java`
 public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByCustomerIdAndStatus(Long customerId, String status);
 }
@@ -512,14 +512,14 @@ Hibernate does **not** send SQL to the database the millisecond you call `persis
 
 # Track 4: Cross-Cutting Architectural Integration Matrix
 
-| Mechanism | Spring Bean IoC Container | Spring Security 6 | Spring Data JPA / Hibernate 6 |
-| :--- | :--- | :--- | :--- |
-| **Core Abstraction** | `BeanDefinition`, `BeanFactory` | `SecurityFilterChain`, `Authentication` | `Repository`, `EntityManager` (`SessionImpl`) |
-| **Primary Proxy Type** | CGLIB / Byte Buddy (`ProxyTargetClass`) | Spring AOP Interceptor (`@PreAuthorize`) | JDK Dynamic Proxy (`RepositoryFactorySupport`) |
-| **Thread Context Storage**| Singleton Cache (`ConcurrentHashMap`) | `SecurityContextHolder` (`ThreadLocal`) | `TransactionSynchronizationManager` (`ThreadLocal`) |
-| **Primary Extension Point**| `BeanPostProcessor` | `SecurityFilterChain` / Custom Filters | `EntityListener` / Hibernate `Interceptor` |
-| **Default Lifecycle Scope**| Singleton (1 instance per JVM context) | Request / Filter Lifecycle | Transaction / PersistenceContext Scope |
-| **Exception Handling** | `BeansException`, `BeanCreationException` | `AuthenticationException` (401), `AccessDeniedException` (403) | `DataAccessException`, `OptimisticLockException` |
+| Mechanism                   | Spring Bean IoC Container                 | Spring Security 6                                              | Spring Data JPA / Hibernate 6                       |
+| :-------------------------- | :---------------------------------------- | :------------------------------------------------------------- | :-------------------------------------------------- |
+| **Core Abstraction**        | `BeanDefinition`, `BeanFactory`           | `SecurityFilterChain`, `Authentication`                        | `Repository`, `EntityManager` (`SessionImpl`)       |
+| **Primary Proxy Type**      | CGLIB / Byte Buddy (`ProxyTargetClass`)   | Spring AOP Interceptor (`@PreAuthorize`)                       | JDK Dynamic Proxy (`RepositoryFactorySupport`)      |
+| **Thread Context Storage**  | Singleton Cache (`ConcurrentHashMap`)     | `SecurityContextHolder` (`ThreadLocal`)                        | `TransactionSynchronizationManager` (`ThreadLocal`) |
+| **Primary Extension Point** | `BeanPostProcessor`                       | `SecurityFilterChain` / Custom Filters                         | `EntityListener` / Hibernate `Interceptor`          |
+| **Default Lifecycle Scope** | Singleton (1 instance per JVM context)    | Request / Filter Lifecycle                                     | Transaction / PersistenceContext Scope              |
+| **Exception Handling**      | `BeansException`, `BeanCreationException` | `AuthenticationException` (401), `AccessDeniedException` (403) | `DataAccessException`, `OptimisticLockException`    |
 
 ---
 
@@ -527,7 +527,7 @@ Hibernate does **not** send SQL to the database the millisecond you call `persis
 
 ## 5.1 Custom `BeanPostProcessor` with Dynamic Proxy Telemetry
 
-```java
+```java`
 package com.enterprise.internals.ioc;
 
 import org.springframework.beans.BeansException;
@@ -570,7 +570,7 @@ public class PerformanceAuditBeanPostProcessor implements BeanPostProcessor {
 
 ## 5.2 Production Spring Security 6 Stateless JWT Configuration
 
-```java
+```java`
 package com.enterprise.internals.security;
 
 import org.springframework.context.annotation.Bean;
@@ -614,7 +614,7 @@ public class Security6Config {
 
 ## 5.3 Spring Data JPA Custom Repository with EntityGraph & Atomic Specs
 
-```java
+```java`
 package com.enterprise.internals.jpa;
 
 import jakarta.persistence.Entity;
@@ -651,7 +651,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
 # Track 6: 10 Deep Production Failure Modes & War Stories
 
-### 1. The Circular Dependency with `@Async` / `@Lazy` Proxy Failure
+## 1. The Circular Dependency with `@Async` / `@Lazy` Proxy Failure
 * **Mechanism**: When `ServiceA` and `ServiceB` depend on each other, Spring resolves the raw instance via Level 3 cache. However, `@Async` generates an independent proxy *after* Level 2 cache population.
 * **Failure**: `BeanCurrentlyInCreationException: Bean with name 'serviceA' has been injected into other beans [serviceB] in its raw form, but has eventually been wrapped`.
 * **Fix**: Eliminate circular architecture, or inject `ObjectProvider<ServiceA>` or `@Lazy`.
@@ -741,7 +741,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 ## Post-Mortem 1: The Black Friday Self-Invocation `@Transactional` Phantom Rollback Disaster
 * **Incident Summary**: During Peak Black Friday checkout traffic, 4,200 payment transactions succeeded at the payment gateway, but zero orders were created in the database.
 * **Root Cause Analysis**:
-  ```java
+  ```java`
   @Service
   public class CheckoutService {
       public void processCheckout(OrderReq req) {
@@ -763,7 +763,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 * **Incident Summary**: A SaaS customer support agent logged in, and subsequent regular users randomly received full super-admin capabilities on unrelated HTTP requests.
 * **Root Cause Analysis**:
   A legacy `AuthFilter` manually set:
-  ```java
+  ```java`
   SecurityContextHolder.getContext().setAuthentication(adminAuth);
   ```
   Tomcat worker threads (`catalina-exec-*`) were pooled and recycled. When an unauthenticated request arrived on the recycled thread, the `SecurityContext` was never cleared! The unauthenticated user inherited `adminAuth` from the thread's `ThreadLocal`.

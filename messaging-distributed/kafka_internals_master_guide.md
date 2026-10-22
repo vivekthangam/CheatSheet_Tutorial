@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [🍃 Spring Kafka Guide](spring_kafka.md) | [📨 Message Queues Master](message_queues_master_guide.md) | [💻 IT Tech Words](it_tech_words_master_guide.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Kafka Guide](spring_kafka.md) | [📨 Message Queues Master](message_queues_master_guide.md) | [💻 IT Tech Words](it_tech_words_master_guide.md) |
+| ---------------------------- | ---------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------- |
 
 # 📨 Apache Kafka Core Broker, KRaft & Distributed Protocol Internals Master Guide
-
+## *(The Definitive Staff Architect's Manual: Commit Log Segment Anatomy, KRaft Raft Quorum, Zero-Copy sendfile() DMA, In-Sync Replicas, Rebalance Storms & 50 Production Scenarios)*
 ### *(The Definitive Staff Architect's Manual: Commit Log Segment Anatomy, KRaft Raft Quorum, Zero-Copy sendfile() DMA, In-Sync Replicas, Rebalance Storms & 50 Production Scenarios)*
 
 [![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-3.7%2B%20KRaft-black.svg?style=for-the-badge&logo=apachekafka)]()
@@ -75,7 +76,7 @@ Imagine a busy central train terminal:
 1. **Producer**: An application that creates events and sends them to a Kafka broker.
 2. **Consumer**: An application that subscribes to topics and reads events sequentially.
 3. **Broker**: A single Kafka server process that manages partitions, handles disk writes, and serves consumer reads. A group of brokers forms a **Cluster**.
-4. **Topic & Partition**: A **Topic** is a named category. Topics are sharded into **Partitions**—the fundamental unit of parallelism, ordering, and replication.
+4. **Topic & Partition**: A **Topic**is a named category. Topics are sharded into**Partitions**—the fundamental unit of parallelism, ordering, and replication.
 5. **Consumer Group**: A coordinated set of consumers cooperating to read from a topic, where each partition is assigned to exactly one consumer in the group.
 
 ---
@@ -100,7 +101,7 @@ PUBLISH-SUBSCRIBE COMMIT LOG (Apache Kafka):
 ## 4. Beginner Code Walkthrough
 
 ### 1. Minimal Java Producer
-```java
+```java`
 Properties props = new Properties();
 props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:9092");
 props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
@@ -110,7 +111,7 @@ props.put(ProducerConfig.ACKS_CONFIG, "all"); // Wait for full in-sync replica q
 try (KafkaProducer<String, String> producer = new KafkaProducer<>(props)) {
     ProducerRecord<String, String> record = 
         new ProducerRecord<>("orders-topic", "user-482", "{\"orderId\": \"ord-99\", \"amount\": 150.0}");
-    
+
     // Asynchronous send with callback:
     producer.send(record, (metadata, exception) -> {
         if (exception == null) {
@@ -124,7 +125,7 @@ try (KafkaProducer<String, String> producer = new KafkaProducer<>(props)) {
 ```
 
 ### 2. Minimal Java Consumer
-```java
+```java`
 Properties props = new Properties();
 props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:9092");
 props.put(ConsumerConfig.GROUP_ID_CONFIG, "order-processing-group");
@@ -134,7 +135,7 @@ props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, "false"); // Manual commit d
 
 try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(props)) {
     consumer.subscribe(Collections.singletonList("orders-topic"));
-    
+
     while (true) {
         ConsumerRecords<String, String> records = consumer.poll(Duration.ofMillis(100));
         for (ConsumerRecord<String, String> record : records) {
@@ -169,7 +170,7 @@ try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(props)) {
 ---
 
 ## 7. Top 10 Junior Interview Questions
-
+### Q1: What is a partition offset in Kafka?
 #### Q1: What is a partition offset in Kafka?
 > **ELI5**: A bookmark that notes exactly which page you finished reading in a book.
 > **Technical**: An offset is a monotonically increasing 64-bit integer assigned sequentially to each message within a partition, identifying its immutable physical position within that partition's commit log.
@@ -206,14 +207,14 @@ try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(props)) {
 
 ## 2. Master Comparison Matrix
 
-| Dimension | Apache Kafka | RabbitMQ | Apache Pulsar | AWS SQS | Redis Streams |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Storage Model** | Append-Only Disk Log | Transient Erlang Queues | Tiered BookKeeper Segments | Cloud Managed Storage | In-Memory Radix Tree |
-| **Throughput** | **1,000,000+ msg/sec** | ~50,000 msg/sec | **1,000,000+ msg/sec** | Scalable (HTTP API) | **500,000+ msg/sec** |
-| **Latency (p99)** | ~2 – 5 ms | **< 1 ms** | ~5 – 10 ms | ~15 – 30 ms | **< 0.5 ms** |
-| **Replayability** | **Full (Offset rewind)** | ❌ None (Destructive Read)| **Full (Cursor Rewind)** | ❌ None | **Full (ID rewind)** |
-| **Routing Flexibility**| Key Hashing only | **Advanced (Topic, Headers)**| Key Hashing | Attribute Filtering | Basic Consumer Groups |
-| **Operational Complexity**| Moderate (KRaft mode) | Low / Moderate | High (Brokers + ZK + BK)| **Zero (Serverless)** | Low |
+| Dimension                  | Apache Kafka             | RabbitMQ                      | Apache Pulsar              | AWS SQS               | Redis Streams         |
+| :------------------------- | :----------------------- | :---------------------------- | :------------------------- | :-------------------- | :-------------------- |
+| **Storage Model**          | Append-Only Disk Log     | Transient Erlang Queues       | Tiered BookKeeper Segments | Cloud Managed Storage | In-Memory Radix Tree  |
+| **Throughput**|**1,000,000+ msg/sec**| ~50,000 msg/sec               |**1,000,000+ msg/sec**| Scalable (HTTP API)   |**500,000+ msg/sec**  |
+| **Latency (p99)**| ~2 – 5 ms                |**< 1 ms**| ~5 – 10 ms                 | ~15 – 30 ms           |**< 0.5 ms**          |
+| **Replayability**|**Full (Offset rewind)**| ❌ None (Destructive Read)     |**Full (Cursor Rewind)**| ❌ None                |**Full (ID rewind)**  |
+| **Routing Flexibility**| Key Hashing only         |**Advanced (Topic, Headers)** | Key Hashing                | Attribute Filtering   | Basic Consumer Groups |
+| **Operational Complexity**| Moderate (KRaft mode)    | Low / Moderate                | High (Brokers + ZK + BK)   |**Zero (Serverless)** | Low                   |
 
 ---
 
@@ -263,7 +264,7 @@ Disk ──(DMA Transfer)──► OS Page Cache ──(sendfile DMA Descriptor)
 
 ## Blueprint 1: High-Concurrency Payment Outbox with Debezium CDC
 
-```sql
+```sql`
 -- 1. Payment Outbox Table inside Relational Database
 CREATE TABLE payment_outbox (
     outbox_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -274,14 +275,14 @@ CREATE TABLE payment_outbox (
 );
 ```
 
-```java
+```java`
 // 2. Idempotent Consumer Implementation in Java
 @Component
 public class PaymentEventConsumer {
 
     @Autowired
     private ProcessedEventRepository processedRepo;
-    
+
     @Autowired
     private PaymentService paymentService;
 
@@ -289,7 +290,7 @@ public class PaymentEventConsumer {
     @Transactional
     public void consumePaymentEvent(ConsumerRecord<String, String> record, Acknowledgment ack) {
         String eventId = record.key();
-        
+
         // Idempotency check: Guard against duplicate delivery
         if (processedRepo.existsById(eventId)) {
             ack.acknowledge();
@@ -309,13 +310,13 @@ public class PaymentEventConsumer {
 ---
 
 # TRACK 5: THE PRODUCTION SCENARIO MASTER BANK (TROUBLESHOOTING & RCA)
-
+## Incident 1: The Infinite Consumer Group Rebalance Storm
 ### Incident 1: The Infinite Consumer Group Rebalance Storm
 - **Severity**: P1 Outage (Processing latency spikes from 20ms to 45 minutes).
 - **Log Trace**: `org.apache.kafka.clients.consumer.CommitFailedException: Commit cannot be completed since the group has already rebalanced and assigned the partitions to another member.`
 - **RCA**: Downstream database degraded, causing single-record processing time to exceed `max.poll.interval.ms` (default 300,000ms). The coordinator dropped the consumer, triggering group-wide rebalances.
 - **Remediation**:
-```properties
+```properties`
 # 1. Increase poll interval:
 max.poll.interval.ms=600000
 # 2. Reduce max records polled per loop:
@@ -327,8 +328,8 @@ partition.assignment.strategy=org.apache.kafka.clients.consumer.CooperativeStick
 ---
 
 # TRACK 6: CRACK-THE-INTERVIEW QUESTION BANK (50 PRODUCTION SCENARIOS)
-
-#### Q2: How does Kafka achieve zero-copy data transfer and why does it outperform traditional message brokers?
+## Q2: How does Kafka achieve zero-copy data transfer and why does it outperform traditional message brokers?
+### Q2: How does Kafka achieve zero-copy data transfer and why does it outperform traditional message brokers?
 > **Interviewer Evaluates**: OS-level network stack mechanics and Linux system call understanding.
 > **Standout Answer**: Traditional message brokers read data from the OS page cache into application memory via `read()`, copy it from application memory to the socket buffer via `write()`, and finally send it to the NIC buffer (4 context switches, 3 memory copies). Kafka uses the Linux `sendfile()` system call (zero-copy), which instructs the kernel to transfer data directly from the page cache to the network socket buffer without passing through user-space JVM memory, drastically reducing CPU overhead and eliminating garbage collection churn.
 
@@ -384,17 +385,20 @@ partition.assignment.strategy=org.apache.kafka.clients.consumer.CooperativeStick
 
 ## ⚖️ Kafka Production Hardening Cheat Sheet
 
-| Parameter | Recommended Setting | Production Impact |
-| :--- | :--- | :--- |
-| **`acks`** | `all` (`-1`) | GuaranteesISR quorum write before acknowledgment |
-| **`min.insync.replicas`** | `2` (with replication factor 3) | Prevents single point of failure data loss |
-| **`enable.idempotence`** | `true` | Eliminates duplicate writes on producer TCP retries |
-| **`compression.type`** | `lz4` | Optimal CPU vs compression ratio trade-off |
-| **`max.poll.interval.ms`** | `300000` (5 min) or higher | Prevents premature consumer group rebalance ejections |
-| **`partition.assignment.strategy`** | `CooperativeStickyAssignor` | Eliminates stop-the-world consumer group pauses |
-| **`isolation.level`** | `read_committed` | Guards downstream consumers against aborted transactions |
-| **`unclean.leader.election.enable`** | `false` | Prevents out-of-sync replicas from becoming leader (no data loss) |
+| Parameter                            | Recommended Setting             | Production Impact                                                 |
+| :----------------------------------- | :------------------------------ | :---------------------------------------------------------------- |
+| **`acks`**                           | `all` (`-1`)                    | GuaranteesISR quorum write before acknowledgment                  |
+| **`min.insync.replicas`**            | `2` (with replication factor 3) | Prevents single point of failure data loss                        |
+| **`enable.idempotence`**             | `true`                          | Eliminates duplicate writes on producer TCP retries               |
+| **`compression.type`**               | `lz4`                           | Optimal CPU vs compression ratio trade-off                        |
+| **`max.poll.interval.ms`**           | `300000` (5 min) or higher      | Prevents premature consumer group rebalance ejections             |
+| **`partition.assignment.strategy`**  | `CooperativeStickyAssignor`     | Eliminates stop-the-world consumer group pauses                   |
+| **`isolation.level`**                | `read_committed`                | Guards downstream consumers against aborted transactions          |
+| **`unclean.leader.election.enable`** | `false`                         | Prevents out-of-sync replicas from becoming leader (no data loss) |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🐰 RabbitMQ & Queues](message_queues_master_guide.md) | [🌐 Gateway Infrastructure](microservices_gateway_infrastructure_master_guide.md)
+| [🏠 Back to Home](README.md) | [🐰 RabbitMQ & Queues](message_queues_master_guide.md) | [🌐 Gateway Infrastructure](microservices_gateway_infrastructure_master_guide.md) |
+| --- | --- | --- |
 

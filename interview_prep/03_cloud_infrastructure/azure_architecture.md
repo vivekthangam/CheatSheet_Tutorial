@@ -36,12 +36,12 @@
 
 ---
 
-### Scenario 1: Enterprise Management Group Hierarchy & Inheritance Boundaries
+## Scenario 1: Enterprise Management Group Hierarchy & Inheritance Boundaries
 **Question:** Design a multi-tenant Azure governance hierarchy for an enterprise with 100+ business units, explaining how Azure Policy, RBAC, and Budgets inherit from Root Management Group down to Resource Groups.
 - **Standout Technical Answer:**
   - **The 4-Level Hierarchy**: Root Management Group $\to$ Department Management Groups $\to$ Subscriptions $\to$ Resource Groups $\to$ Resources.
   - **Inheritance Rules**:
-    - Both **RBAC role assignments** and **Azure Policy definitions** strictly cascade downward. A policy assigned at the Root Management Group cannot be overridden or bypassed at the Subscription or Resource Group level unless an explicit **Exemption** is created.
+    - Both **RBAC role assignments**and**Azure Policy definitions**strictly cascade downward. A policy assigned at the Root Management Group cannot be overridden or bypassed at the Subscription or Resource Group level unless an explicit**Exemption** is created.
     - **Subscriptions**: The fundamental boundary for billing, quotas, and network routing isolation.
     - **Resource Groups**: Logical lifecycle boundary. Resources inside an RG should share the same deployment lifecycle.
 
@@ -149,7 +149,7 @@
 
 ---
 
-### Scenario 13: Hub-and-Spoke VNet Peering vs Azure Virtual WAN (vWAN)
+## Scenario 13: Hub-and-Spoke VNet Peering vs Azure Virtual WAN (vWAN)
 **Question:** When does a traditional hub-and-spoke VNet topology hit scalability limits, and why migrate to Azure Virtual WAN?
 - **Standout Technical Answer:**
   - **Traditional Hub-and-Spoke**:
@@ -291,7 +291,7 @@
 
 ---
 
-### Scenario 27: Virtual Machine Scale Sets (VMSS): Flexible vs Uniform Orchestration
+## Scenario 27: Virtual Machine Scale Sets (VMSS): Flexible vs Uniform Orchestration
 **Question:** Why is Flexible orchestration mode (`orchestrationMode: Flexible`) now standard for VMSS?
 - **Standout Technical Answer:**
   - **Uniform Mode (Legacy)**: Uses identical VM instances managed as a single homogeneous pool. Zero control over individual VM IDs.
@@ -396,7 +396,7 @@
 
 ---
 
-### Scenario 39: AKS Networking: Azure CNI vs Kubenet vs Azure CNI Overlay
+## Scenario 39: AKS Networking: Azure CNI vs Kubenet vs Azure CNI Overlay
 **Question:** Compare Kubenet, Azure CNI, and Azure CNI Overlay across IP consumption and performance.
 - **Standout Technical Answer:**
   - **Kubenet**: Pods receive IPs from an internal overlay range; uses NAT on nodes. Conserves VNet IPs, but adds routing latency and cannot expose pod IPs directly to VNet.
@@ -519,7 +519,7 @@
 
 ---
 
-### Scenario 51: Azure Functions: Consumption vs Premium vs Dedicated (App Service)
+## Scenario 51: Azure Functions: Consumption vs Premium vs Dedicated (App Service)
 **Question:** A mission-critical microservice requires zero cold starts, VNet private integration, and runs tasks taking 45 minutes. Which hosting plan must you select?
 - **Standout Technical Answer:**
   - **Consumption Plan**: Scalable, pay-per-execution, but suffers from cold starts, max execution timeout is 10 minutes, and does NOT support VNet integration.
@@ -637,13 +637,13 @@
 
 ---
 
-### Scenario 63: Azure Blob Storage Access Tiers: Hot, Cool, Cold & Archive
+## Scenario 63: Azure Blob Storage Access Tiers: Hot, Cool, Cold & Archive
 **Question:** Compare pricing, retrieval latencies, and minimum retention periods across the 4 Azure Blob Storage tiers.
 - **Standout Technical Answer:**
   - **Hot**: Lowest access/transaction cost, highest storage cost ($0.018/GB). Sub-millisecond latency. (No minimum retention).
   - **Cool**: Lower storage cost ($0.01/GB), higher transaction cost. Immediate latency. Minimum retention: **30 days**.
   - **Cold**: Ultra-low storage cost ($0.0036/GB). Immediate access. Minimum retention: **90 days**.
-  - **Archive**: Lowest storage cost in Azure ($0.00099/GB). Data is offline. Retrieval takes **hours** (Standard: up to 15 hours; High Priority: $< 1$ hour). Minimum retention: **180 days**. Early deletion triggers prorated penalty fees!
+  - **Archive**: Lowest storage cost in Azure ($0.00099/GB). Data is offline. Retrieval takes **hours**(Standard: up to 15 hours; High Priority: $< 1$ hour). Minimum retention:**180 days**. Early deletion triggers prorated penalty fees!
 
 ---
 
@@ -704,7 +704,7 @@
 **Question:** What are the protocol constraints and requirements for mounting Azure Files on Linux vs Windows?
 - **Standout Technical Answer:**
   - **SMB 3.0**: Native protocol for Windows and Linux. Supports multi-channel, encryption in transit (requires outbound TCP port 445 open to the internet, or must traverse VPN/ExpressRoute/Private Endpoints). Integrates with Active Directory Domain Services (AD DS).
-  - **NFS 4.1**: Optimized for Linux POSIX workloads. **Requires Premium SSD storage** and must be accessed strictly over a **Private Endpoint inside a VNet** (NFS traffic cannot traverse public internet).
+  - **NFS 4.1**: Optimized for Linux POSIX workloads. **Requires Premium SSD storage**and must be accessed strictly over a**Private Endpoint inside a VNet** (NFS traffic cannot traverse public internet).
 
 ---
 
@@ -743,7 +743,7 @@
   - Uses the **`OPENROWSET`** function.
   - Dynamically provisions query compute nodes on demand.
   - Executes distributed SQL queries directly over data lake files:
-    ```sql
+    ```sql`
     SELECT TOP 100 *
     FROM OPENROWSET(BULK 'https://datalake.dfs.core.windows.net/orders/*.parquet', FORMAT = 'PARQUET') AS [result];
     ```
@@ -755,7 +755,7 @@
 
 ---
 
-### Scenario 75: Azure Cosmos DB: The 5 Consistency Levels Deep Dive
+## Scenario 75: Azure Cosmos DB: The 5 Consistency Levels Deep Dive
 **Question:** Detail the mathematical and operational guarantees of all 5 Cosmos DB consistency levels.
 - **Standout Technical Answer:**
   1. **Strong**: Linearizable. Reads always return the latest committed write. Multi-region requires cross-region synchronous quorum. Highest RU cost; lowest write availability ($99.99\%$).
@@ -807,7 +807,7 @@ Max Consistency / Highest RU Cost                                   Lowest Laten
 **Question:** How do Auto-Failover Groups provide zero-data-loss cross-region failover for Azure SQL Managed Instance?
 - **Standout Technical Answer:**
   - Establishes asynchronous replication between a primary Managed Instance and a secondary instance in a paired region.
-  - Provides a **Read-Write Listener Endpoint** (`app.database.windows.net`) and a **Read-Only Listener Endpoint**.
+  - Provides a **Read-Write Listener Endpoint**(`app.database.windows.net`) and a**Read-Only Listener Endpoint**.
   - During a regional outage, Azure automatically switches DNS endpoints to the secondary region.
   - Configurable Grace Period allows controlling whether to failover immediately (accepting potential minor data loss) or wait for replication synchronization.
 
@@ -887,7 +887,7 @@ Max Consistency / Highest RU Cost                                   Lowest Laten
 
 ---
 
-### Scenario 87: Microsoft Entra ID (Azure AD) vs Active Directory Domain Services (AD DS)
+## Scenario 87: Microsoft Entra ID (Azure AD) vs Active Directory Domain Services (AD DS)
 **Question:** Differentiate the authentication protocols, trust models, and architecture of Entra ID vs legacy Windows Server AD DS.
 - **Standout Technical Answer:**
   - **AD DS (Legacy On-Premises)**:
@@ -984,7 +984,7 @@ Max Consistency / Highest RU Cost                                   Lowest Laten
 ### Scenario 96: Azure confidential computing & AMD SEV-SNP
 **Question:** How do Confidential Virtual Machines protect data in memory (data in use) from hypervisor inspection?
 - **Standout Technical Answer:**
-  - Uses hardware-level encryption: **AMD SEV-SNP** (Secure Encrypted Virtualization-Secure Nested Paging) or **Intel TDX**.
+  - Uses hardware-level encryption: **AMD SEV-SNP**(Secure Encrypted Virtualization-Secure Nested Paging) or**Intel TDX**.
   - Memory pages are encrypted by dedicated cryptographic engines inside the CPU itself.
   - Prevents cloud administrators, root users on the host, and the hypervisor from inspecting or modifying the memory of running guest VMs.
 
@@ -994,10 +994,10 @@ Max Consistency / Highest RU Cost                                   Lowest Laten
 
 ---
 
-### Scenario 97: Log Analytics Workspace & Kusto Query Language (KQL)
+## Scenario 97: Log Analytics Workspace & Kusto Query Language (KQL)
 **Question:** Write an enterprise KQL query to find the top 10 IP addresses causing HTTP 500 errors in Azure Application Gateway over the past 24 hours.
 - **Standout Technical Answer:**
-  ```kusto
+  ```kusto`
   AzureDiagnostics
   | where TimeGenerated > ago(24h)
   | where ResourceType == "APPLICATIONGATEWAYS"
@@ -1023,7 +1023,7 @@ Max Consistency / Highest RU Cost                                   Lowest Laten
 **Question:** How do you use Azure Chaos Studio to inject an artificial network latency fault into an AKS node pool?
 - **Standout Technical Answer:**
   - Deploy the Chaos Studio agent target to the AKS cluster.
-  - Create a **Chaos Experiment** defining a branch with a step: **Network Disruption / Latency Injection** (e.g., add 500ms latency to port 443 for 10 minutes).
+  - Create a **Chaos Experiment**defining a branch with a step:**Network Disruption / Latency Injection** (e.g., add 500ms latency to port 443 for 10 minutes).
   - Validates that application retry loops, circuit breakers, and fallback caches perform gracefully under simulated network degradation.
 
 ---
@@ -1040,7 +1040,7 @@ Max Consistency / Highest RU Cost                                   Lowest Laten
 
 ---
 
-### Anti-Pattern 1: Deploying AKS with Traditional Azure CNI in a Small Subnet
+## Anti-Pattern 1: Deploying AKS with Traditional Azure CNI in a Small Subnet
 - ❌ **The Anti-Pattern**: Sizing a VNet subnet as `/24` (251 usable IPs) for an AKS cluster running 50 nodes and 30 pods per node.
 - 💥 **Production Impact**: Every pod consumes a real VNet IP. Within 10 nodes, the subnet is 100% exhausted; new pods remain permanently stuck in `ContainerCreating` state.
 - ✅ **The Fix**: Deploy **Azure CNI Overlay** (conserves VNet IPs) or size subnets generously (`/20` or `/19`).
@@ -1050,7 +1050,7 @@ Max Consistency / Highest RU Cost                                   Lowest Laten
 ### Anti-Pattern 2: Storing Permanent Secrets in Application Configuration
 - ❌ **The Anti-Pattern**: Baking database passwords and connection strings into `appsettings.json` or App Service environment variables.
 - 💥 **Production Impact**: Credential leakage during git pushes or compromised developer workstations.
-- ✅ **The Fix**: Use **Azure Key Vault References** (`@Microsoft.KeyVault(...)`) combined with **System-Assigned Managed Identities**.
+- ✅ **The Fix**: Use **Azure Key Vault References**(`@Microsoft.KeyVault(...)`) combined with**System-Assigned Managed Identities**.
 
 ---
 
@@ -1058,7 +1058,7 @@ Max Consistency / Highest RU Cost                                   Lowest Laten
 
 ---
 
-### Incident 1: Global Microsoft Entra ID (Azure AD) Authentication Outage (September 2020)
+## Incident 1: Global Microsoft Entra ID (Azure AD) Authentication Outage (September 2020)
 - 🚨 **The Incident**: On September 28, 2020, Microsoft Entra ID experienced a global authentication outage lasting several hours, preventing users worldwide from logging into the Azure Portal, Microsoft 365, Teams, and downstream enterprise SSO applications.
 - 🔍 **Root Cause**: An automated safe deployment process updated an internal metadata service. The deployment contained a logic error in key rollover metadata, causing the cryptographic token signing keys to become invalidated across all regional authentication endpoints simultaneously.
 - 🛠️ **Remediation**: Microsoft redesigned the identity validation pipeline to isolate cryptographic key deployment across independent failure domains and implemented automated rollbacks with deep health verification.
@@ -1070,14 +1070,14 @@ Max Consistency / Highest RU Cost                                   Lowest Laten
 
 ---
 
-### Critical Azure Limits, Sizing & Formulas
+## Critical Azure Limits, Sizing & Formulas
 
-| Service / Parameter | Rule / Formula | Architectural Best Practice |
-| :--- | :--- | :--- |
-| **Cosmos DB Default RU** | 1 RU = 1 read of 1KB document | Session consistency is optimal default |
-| **Physical Partition Limit** | 10,000 RUs / 50 GB storage | Choose high-cardinality partition keys |
-| **Bastion Subnet** | Name: `AzureBastionSubnet` | Minimum size `/26`; no UDRs allowed |
-| **VMSS Flexible Mode** | Spans fault domains | Allows mixing Spot and On-Demand instances |
-| **ExpressRoute Resiliency** | Dual circuits over diverse paths | Mandatory for 99.99% enterprise SLA |
-| **Blob Archive Minimum** | 180 days retention | Early deletion incurs prorated penalty |
-| **Workload Identity** | OIDC token exchange | Replaces deprecated Pod Identity |
+| Service / Parameter          | Rule / Formula                   | Architectural Best Practice                |
+| :--------------------------- | :------------------------------- | :----------------------------------------- |
+| **Cosmos DB Default RU**     | 1 RU = 1 read of 1KB document    | Session consistency is optimal default     |
+| **Physical Partition Limit** | 10,000 RUs / 50 GB storage       | Choose high-cardinality partition keys     |
+| **Bastion Subnet**           | Name: `AzureBastionSubnet`       | Minimum size `/26`; no UDRs allowed        |
+| **VMSS Flexible Mode**       | Spans fault domains              | Allows mixing Spot and On-Demand instances |
+| **ExpressRoute Resiliency**  | Dual circuits over diverse paths | Mandatory for 99.99% enterprise SLA        |
+| **Blob Archive Minimum**     | 180 days retention               | Early deletion incurs prorated penalty     |
+| **Workload Identity**        | OIDC token exchange              | Replaces deprecated Pod Identity           |

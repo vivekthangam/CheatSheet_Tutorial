@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) | [🐍 MkDocs Guide](mkdocs_material_master_guide.md)
+| [🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) | [🐍 MkDocs Guide](mkdocs_material_master_guide.md) |
+| ---------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
 
 # 🦖 Docusaurus: Enterprise React Documentation & Multi-Versioning Master Guide
 
@@ -25,15 +26,15 @@ An exhaustive guide to building enterprise-grade documentation portals with **Do
 
 ## 📑 Generated Documentation Hub Index
 
-| Technology / Scope | Master Guide Link | Runtime Engine | Offline Search System | Best For |
-| :--- | :--- | :--- | :--- | :--- |
-| **Architectural Overview & Master Matrix** | **[doc_generation_master_guide.md](doc_generation_master_guide.md)** | Polyglot (SSG / Islands / SPAs) | Inverted Index vs Chunks vs Algolia | Architectural comparison, trade-offs, and decision flowchart |
-| **⚡ VitePress** | **[vitepress_master_guide.md](vitepress_master_guide.md)** | Vite + Vue 3 SPA | Built-in `MiniSearch` (Offline) | Modern developer portals, sleek aesthetics, sub-second HMR |
-| **🐍 Material for MkDocs** | **[mkdocs_material_master_guide.md](mkdocs_material_master_guide.md)** | Python 3 (Zero Node.js) | Built-in `Lunr.js` in Web Workers | Pure Markdown repositories with zero frontend complexity |
-| **🚀 Hugo & Hextra** | **[hugo_master_guide.md](hugo_master_guide.md)** | Go (Standalone Binary) | Built-in `FlexSearch` (Sub-ms) | Extreme build speed (thousands of pages in milliseconds) |
-| **🌟 Starlight (Astro)** | **[starlight_astro_master_guide.md](starlight_astro_master_guide.md)** | Astro (Component Islands) | Built-in `Pagefind` (Segmented Chunks)| Zero client-side JS by default, massive documentation sites |
-| **🦖 Docusaurus** | **[docusaurus_master_guide.md](docusaurus_master_guide.md)** | Webpack + React | Local Search Plugin / Algolia | Enterprise projects needing multi-versioning & interactive MDX |
-| **📄 Docsify** | **[docsify_master_guide.md](docsify_master_guide.md)** | Vanilla JS (Runtime SPA) | Built-in Search with LocalStorage | Instant live preview & GitHub Pages with zero compilation steps |
+| Technology / Scope                         | Master Guide Link                                                      | Runtime Engine                  | Offline Search System                  | Best For                                                        |
+| :----------------------------------------- | :--------------------------------------------------------------------- | :------------------------------ | :------------------------------------- | :-------------------------------------------------------------- |
+| **Architectural Overview & Master Matrix**|**[doc_generation_master_guide.md](doc_generation_master_guide.md)**   | Polyglot (SSG / Islands / SPAs) | Inverted Index vs Chunks vs Algolia    | Architectural comparison, trade-offs, and decision flowchart    |
+| **⚡ VitePress**|**[vitepress_master_guide.md](vitepress_master_guide.md)**             | Vite + Vue 3 SPA                | Built-in `MiniSearch` (Offline)        | Modern developer portals, sleek aesthetics, sub-second HMR      |
+| **🐍 Material for MkDocs**|**[mkdocs_material_master_guide.md](mkdocs_material_master_guide.md)** | Python 3 (Zero Node.js)         | Built-in `Lunr.js` in Web Workers      | Pure Markdown repositories with zero frontend complexity        |
+| **🚀 Hugo & Hextra**|**[hugo_master_guide.md](hugo_master_guide.md)**                       | Go (Standalone Binary)          | Built-in `FlexSearch` (Sub-ms)         | Extreme build speed (thousands of pages in milliseconds)        |
+| **🌟 Starlight (Astro)**|**[starlight_astro_master_guide.md](starlight_astro_master_guide.md)** | Astro (Component Islands)       | Built-in `Pagefind` (Segmented Chunks) | Zero client-side JS by default, massive documentation sites     |
+| **🦖 Docusaurus**|**[docusaurus_master_guide.md](docusaurus_master_guide.md)**           | Webpack + React                 | Local Search Plugin / Algolia          | Enterprise projects needing multi-versioning & interactive MDX  |
+| **📄 Docsify**|**[docsify_master_guide.md](docsify_master_guide.md)**                 | Vanilla JS (Runtime SPA)        | Built-in Search with LocalStorage      | Instant live preview & GitHub Pages with zero compilation steps |
 
 ---
 
@@ -50,7 +51,7 @@ Docusaurus is the industry standard for large enterprise open-source projects (R
 
 Save this file as `docusaurus.config.js`:
 
-```javascript
+```javascript`
 // @ts-check
 const config = {
   title: 'CheatSheet Tutorial Hub',
@@ -142,7 +143,7 @@ module.exports = config;
 
 Save this file as `sidebars.js`:
 
-```javascript
+```javascript`
 /** @type {import('@docusaurus/plugin-content-docs').SidebarsConfig} */
 const sidebars = {
   systemsSidebar: [
@@ -195,7 +196,7 @@ module.exports = sidebars;
 
 With Docusaurus, you can embed live interactive React state inside Markdown:
 
-```mdx
+```mdx`
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -203,12 +204,12 @@ import TabItem from '@theme/TabItem';
 
 <Tabs>
   <TabItem value="rust" label="Rust" default>
-    ```rust
+    ```rust`
     println!("Hello from Rust!");
     ```
   </TabItem>
   <TabItem value="go" label="Golang">
-    ```go
+    ```go`
     fmt.Println("Hello from Go!")
     ```
   </TabItem>
@@ -221,7 +222,7 @@ import TabItem from '@theme/TabItem';
 
 Create `.github/workflows/deploy-docusaurus.yml`:
 
-```yaml
+```yaml`
 name: Deploy Docusaurus to GitHub Pages
 
 on:
@@ -266,5 +267,8 @@ jobs:
      `"build": "NODE_OPTIONS=--max-old-space-size=4096 docusaurus build"`
 2. **React Hydration Mismatches:** Occurs if you write unclosed HTML tags inside standard Markdown. Always ensure custom HTML tags are self-closing (`<br />`, `<img />`).
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md)
+| [🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) |
+| --- | --- | --- |

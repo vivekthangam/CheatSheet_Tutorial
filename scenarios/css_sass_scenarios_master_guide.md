@@ -1,4 +1,5 @@
-[🏠 Back to Home](../README.md) | [🌐 Frontend Terms Encyclopedia](../frontend_polyglot_technical_terms_master_guide.md) | [🎨 CSS & Sass Master Guide](../frontend-web/css_sass_master_guide.md) | [🟨 JavaScript Scenarios](javascript_scenarios_master_guide.md) | [🟦 TypeScript Scenarios](typescript_scenarios_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md)
+| [🏠 Back to Home](../README.md) | [🌐 Frontend Terms Encyclopedia](../frontend_polyglot_technical_terms_master_guide.md) | [🎨 CSS & Sass Master Guide](../frontend-web/css_sass_master_guide.md) | [🟨 JavaScript Scenarios](javascript_scenarios_master_guide.md) | [🟦 TypeScript Scenarios](typescript_scenarios_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) |
+| --- | --- | --- | --- | --- | --- |
 
 # 🎨 Modern CSS, Layout Engines & Sass/SCSS: 200+ Production Interview Scenarios Master Guide
 
@@ -7,7 +8,7 @@
 [![Rendering Engine](https://img.shields.io/badge/Engine-Blink%20%2F%20Gecko%20%2F%20WebKit-orange.svg?style=for-the-badge)](https://www.chromium.org/blink/)
 [![Level](https://img.shields.io/badge/Tier-1%20Panels-Staff%20%2F%20Principal-red.svg?style=for-the-badge)](https://github.com/)
 
-An exhaustive, battle-tested compilation of **real-world production interview scenarios** covering the modern CSS, browser rendering engines, and Sass/SCSS architecture: **Browser Rendering Pipeline (DOM/CSSOM $\to$ Render Tree $\to$ Layout/Reflow $\to$ Paint $\to$ GPU Compositing), Forced Synchronous Layout & Layout Thrashing, Stacking Context generation traps (`isolation: isolate`, `transform`, `filter`), CSS Containment (`contain: layout paint style size`) and Content Visibility (`content-visibility: auto`), CSS Grid Subgrid multi-card row alignment, Flexbox `min-width: auto` content-overflow bug, Container Queries (`@container`) vs Media Queries (`@media`), Cascade Layers (`@layer`) specificity management, Dart Sass Modern Module System (`@use` / `@forward`), CSS Custom Properties dynamic theming, View Transitions API, and Cumulative Layout Shift (CLS) eradication**.
+An exhaustive, battle-tested compilation of **real-world production interview scenarios**covering the modern CSS, browser rendering engines, and Sass/SCSS architecture:**Browser Rendering Pipeline (DOM/CSSOM $\to$ Render Tree $\to$ Layout/Reflow $\to$ Paint $\to$ GPU Compositing), Forced Synchronous Layout & Layout Thrashing, Stacking Context generation traps (`isolation: isolate`, `transform`, `filter`), CSS Containment (`contain: layout paint style size`) and Content Visibility (`content-visibility: auto`), CSS Grid Subgrid multi-card row alignment, Flexbox `min-width: auto` content-overflow bug, Container Queries (`@container`) vs Media Queries (`@media`), Cascade Layers (`@layer`) specificity management, Dart Sass Modern Module System (`@use` / `@forward`), CSS Custom Properties dynamic theming, View Transitions API, and Cumulative Layout Shift (CLS) eradication**.
 
 Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**:
 1. **Exact Question Asked by Tier-1 Product Panels (with detailed scenario context)**
@@ -30,7 +31,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: Browser Rendering Pipeline, Reflow, Repaint & Layout Thrashing
-
+## Q1: How does the Browser Rendering Pipeline execute, and how does reading layout properties inside an animation or resize loop trigger Forced Synchronous Layout / Layout Thrashing?
 ### Q1: How does the Browser Rendering Pipeline execute, and how does reading layout properties inside an animation or resize loop trigger Forced Synchronous Layout / Layout Thrashing?
 
 - **Scenario Context:** In a financial stock screener displaying 1,000 live streaming ticker cards, a developer writes an animation to dynamically resize cards based on trading volume: `cards.forEach(card => { const height = card.offsetHeight; card.style.height = (height + delta) + 'px'; })`. When live data streams in, the browser framerate plummets from 60 FPS to 6 FPS, and Chrome DevTools Performance panel highlights thousands of red "Forced Synchronous Layout" warnings.
@@ -53,9 +54,9 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
       $$\text{Write } \to \text{Read } \to \text{Forced Layout } \to \text{Write } \to \text{Read } \to \text{Forced Layout } \dots \ (1,000 \text{ full reflows per frame!})$$
     - A 1ms task expands to 160ms, dropping framerates into single digits.
   - **Architectural Solution:**
-    1. **Separate Reads from Writes:** Read all dimensions first in batch, compute values in pure JS memory, then apply all style mutations in a second batch.
-    2. **Use FastDOM / `requestAnimationFrame`:** Defer style writes to the next animation frame.
-    3. **Offload to GPU Compositor:** Animate `transform: scaleY(...)` instead of `height`, bypassing Layout and Paint completely!
+    6. **Separate Reads from Writes:** Read all dimensions first in batch, compute values in pure JS memory, then apply all style mutations in a second batch.
+    7. **Use FastDOM / `requestAnimationFrame`:** Defer style writes to the next animation frame.
+    8. **Offload to GPU Compositor:** Animate `transform: scaleY(...)` instead of `height`, bypassing Layout and Paint completely!
 - **Follow-Up Trap:** *"Does reading `window.innerWidth` or `getComputedStyle(el).color` trigger a forced reflow?"*
   - *Winning Answer:* "Reading `window.innerWidth` or any geometric computed style (like `margin`, `padding`, `width`) on a dirty DOM forces a full layout. However, reading purely paint-related styles like `getComputedStyle(el).color` only triggers a forced **Style Recalculation**, not a full Layout pass, because color does not alter geometric coordinates."
 
@@ -67,7 +68,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Implement the zero-reflow GPU composited transform solution.
 
 - **Sample Code:**
-```javascript
+```javascript`
 // ==========================================
 // 1. THE TOXIC INTERLEAVED LOOP (LAYOUT THRASHING)
 // ==========================================
@@ -113,7 +114,7 @@ function compositeUpdateTickerCards(cards, scaleFactor) {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Chrome DevTools Performance Profiling (1,000 DOM Nodes):
 - toxicUpdateTickerCards:
     Layout Calls: 1,000
@@ -163,7 +164,7 @@ Chrome DevTools Performance Profiling (1,000 DOM Nodes):
   3. Validate layering across nested containers.
 
 - **Sample Code:**
-```css
+```css`
 /* ==========================================
    1. CENTRALIZED Z-INDEX DESIGN TOKENS
    ========================================== */
@@ -222,7 +223,7 @@ Chrome DevTools Performance Profiling (1,000 DOM Nodes):
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Rendering Layer Tree in Chrome DevTools:
 #document (Root Stacking Context)
   ├── .main-layout
@@ -253,7 +254,7 @@ Outcome: Toast renders cleanly above table header regardless of internal card z-
   - **Text Anti-Aliasing Degradation:**
     - GPU composited layers lose subpixel antialiasing (ClearType), falling back to greyscale antialiasing, causing fonts to appear noticeably thinner and blurrier.
   - **Best Practice Rules:**
-    1. **Apply `will-change` Just-in-Time:** Set `will-change` on `:hover` or in JavaScript when an interaction starts, and **remove it** when the animation finishes (`transitionend` / `animationend`).
+    1. **Apply `will-change` Just-in-Time:**Set `will-change` on `:hover` or in JavaScript when an interaction starts, and**remove it** when the animation finishes (`transitionend` / `animationend`).
     2. Never apply `will-change` statically in stylesheets across repeated collection items.
 - **Follow-Up Trap:** *"Does `will-change: auto` de-allocate GPU textures?"*
   - *Winning Answer:* "Yes. Setting `will-change: auto` signals the browser that the element is no longer expected to change, allowing the rendering engine to merge the element back into the shared parent raster layer and free up GPU texture memory."
@@ -282,7 +283,7 @@ Outcome: Toast renders cleanly above table header regardless of internal card z-
 ---
 
 # Category 2: Modern Layout Systems, Grid, Subgrid & Flexbox Mechanics
-
+## Q5: CSS Grid Subgrid vs Nested Grids: How do you align multi-card headers, body paragraphs, and action footers across responsive dynamic card grids?
 ### Q5: CSS Grid Subgrid vs Nested Grids: How do you align multi-card headers, body paragraphs, and action footers across responsive dynamic card grids?
 
 - **Scenario Context:** You are designing a SaaS pricing comparison page with 4 cards side-by-side. Each card has: 1) Plan Header, 2) Variable Feature List (some 3 items, some 10 items), 3) Pricing, and 4) "Buy Now" CTA Button. With regular Flexbox or nested grids, cards have different heights and the CTA buttons do not line up horizontally across cards, causing an uneven, unprofessional UI.
@@ -308,7 +309,7 @@ Outcome: Toast renders cleanly above table header regardless of internal card z-
   3. Validate automatic CTA button alignment across variable content.
 
 - **Sample Code:**
-```css
+```css`
 /* ==========================================
    PARENT GRID: 4 COLUMNS, 4 ROW TRACKS
    ========================================== */
@@ -330,7 +331,7 @@ Outcome: Toast renders cleanly above table header regardless of internal card z-
   grid-row: span 4;
   /* ADOPT PARENT'S TRACK SIZING DIRECTLY */
   grid-template-rows: subgrid;
-  
+
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
@@ -369,7 +370,7 @@ Outcome: Toast renders cleanly above table header regardless of internal card z-
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Layout Geometry:
 Card 1 Features: 3 items (Height: 60px)
 Card 2 Features: 8 items (Height: 160px)
@@ -412,15 +413,15 @@ Subgrid Result:
     - In modern component architectures, the same component is embedded in diverse layout slots (main content, sidebar, modal, split-view panels). Viewport queries cannot determine the actual space available to the component.
   - **Container Queries Architecture:**
     1. **Define the Container Context:**
-       ```css
+       ```css`
        .widget-slot {
          container-type: inline-size;
          container-name: widget;
        }
        ```
        - `inline-size` tracks horizontal width without triggering layout loops on height.
-    2. **Query the Container in the Child Component:**
-       ```css
+    1. **Query the Container in the Child Component:**
+       ```css`
        @container widget (min-width: 500px) {
          .user-card {
            display: flex;
@@ -454,7 +455,7 @@ Subgrid Result:
     - Wrap third-party CSS inside the `vendor` layer:
       `@import "bootstrap.css" layer(vendor);`
     - Place custom application styles inside the `overrides` layer:
-      ```css
+      ```css`
       @layer overrides {
         .my-btn { padding: 12px; } /* Single-class selector (specificity 0-1-0) */
       }
@@ -466,7 +467,7 @@ Subgrid Result:
 ---
 
 # Category 3: Sass/SCSS Architecture, Modules & Dynamic Styling
-
+## Q9: Dart Sass Modern Module System: How do you migrate from legacy `@import` to `@use` and `@forward` to eliminate global namespace collisions?
 ### Q9: Dart Sass Modern Module System: How do you migrate from legacy `@import` to `@use` and `@forward` to eliminate global namespace collisions?
 
 - **Scenario Context:** A legacy Sass codebase contains 400 SCSS files using `@import 'variables'`. Every file imports variables globally. When upgrading to Dart Sass 3.0, the compiler issues deprecation warnings: `The legacy JS API and @import will be removed in Dart Sass 3.0.0`. Compiling the stylesheet outputs a 4.5MB CSS file containing hundreds of duplicated helper classes.
@@ -478,21 +479,21 @@ Subgrid Result:
     - Every time an SCSS file contains `@import 'helpers'`, Sass **re-compiles and re-emits** the CSS rules inside `helpers`, multiplying bundle size.
   - **The Modern Module System:**
     1. **Namespaced Imports with `@use`:**
-       ```scss
+       ```scss`
        @use 'abstracts/variables' as vars;
        .button { background-color: vars.$primary-blue; }
        ```
        - Compiles each module **exactly once**. Subsequent `@use` calls reference the cached module with zero code duplication.
-    2. **Public Re-exporting with `@forward`:**
-       ```scss
+    1. **Public Re-exporting with `@forward`:**
+       ```scss`
        // _index.scss
        @forward 'buttons';
        @forward 'typography' as font-*;
        ```
        - Allows building clean, unified design-system entry points.
-    3. **Private Members:** Prefix any variable or mixin with an underscore (`$_private-token`) to make it invisible to external consumers.
-    4. **Module Configuration:**
-       ```scss
+    1. **Private Members:** Prefix any variable or mixin with an underscore (`$_private-token`) to make it invisible to external consumers.
+    2. **Module Configuration:**
+       ```scss`
        @use 'theme' with ($primary-color: #ff0000);
        ```
        - Replaces loose `!default` global mutations with explicit compile-time parameter injection.
@@ -511,7 +512,7 @@ Subgrid Result:
     - CSS Custom Properties (`--color`) live in the live browser DOM tree and follow the cascade and inheritance rules.
   - **Instant Theme Switching Architecture:**
     1. Define semantic tokens on the `:root` element:
-       ```css
+       ```css`
        :root {
          --bg-primary: #ffffff;
          --text-primary: #0f172a;
@@ -521,11 +522,11 @@ Subgrid Result:
          --text-primary: #f8fafc;
        }
        ```
-    2. Changing themes in JavaScript requires a single attribute mutation:
+    1. Changing themes in JavaScript requires a single attribute mutation:
        `document.documentElement.setAttribute('data-theme', 'dark');`
-    3. The browser immediately repaints all elements using `var(--bg-primary)` in a single frame with **zero network requests, zero CSS downloads, and zero JavaScript recalculations**.
+    2. The browser immediately repaints all elements using `var(--bg-primary)` in a single frame with **zero network requests, zero CSS downloads, and zero JavaScript recalculations**.
   - **Eliminating FOUT:**
-    - Inject a tiny synchronous `<script>` in the `<head>` before any stylesheets that reads `localStorage.getItem('theme')` and immediately sets `document.documentElement.dataset.theme = ...`.
+    - Inject a tiny synchronous `<script>` in the <head> before any stylesheets that reads `localStorage.getItem('theme')` and immediately sets `document.documentElement.dataset.theme = ...`.
 - **Follow-Up Trap:** *"Can CSS Custom Properties be animated using CSS transitions?"*
   - *Winning Answer:* "By default, the browser treats custom properties as arbitrary strings, so it cannot interpolate between colors or numbers. However, by registering the custom property with the CSS Properties and Values API (`@property --accent-color { syntax: '<color>'; inherits: true; initial-value: #000; }`), the browser understands the type and **can smoothly interpolate and animate** the property in CSS transitions!"
 
@@ -542,13 +543,13 @@ Subgrid Result:
     3. The `updateCallback` runs synchronously or asynchronously, updating the DOM to the new state.
     4. Browser takes a snapshot of the new DOM state (the "new" state).
     5. Browser generates a temporary pseudo-element tree:
-       ```text
+       ```text`
        ::view-transition
          └── ::view-transition-group(root)
                ├── ::view-transition-old(root)
                └── ::view-transition-new(root)
        ```
-    6. Runs a cross-fade transition using GPU acceleration.
+    1. Runs a cross-fade transition using GPU acceleration.
   - **Morphing Specific Shared Elements:**
     - Attach a unique `view-transition-name: hero-poster;` to the thumbnail and the corresponding target banner.
     - The browser automatically matches the two elements, calculates their geometry differences, and generates a seamless scale and position interpolation!
@@ -573,7 +574,7 @@ Subgrid Result:
     3. **FOYT / FOUT (Flash of Unstyled / Invisible Text):**
        - Web fonts swap in after downloading, changing text metrics and line wrap positions.
        - Modern fix: Use `@font-face` metric overrides:
-         ```css
+         ```css`
          @font-face {
            font-family: 'Fallback-Font';
            src: local('Arial');
@@ -590,63 +591,63 @@ Subgrid Result:
 
 # 📊 50-Item Quick-Fire Production Scenario Matrix
 
-| # | Exact Scenario | Core Mechanism | Critical Risk / Trap | Production Solution |
-|---|---|---|---|---|
-| **1** | Button click animation causes whole page to stutter | Layout Reflow | Animating `width`/`height` triggers reflow | Animate `transform: scale()` |
-| **2** | Dropdown menu clipped by parent card | Stacking context & Overflow | Parent has `overflow: hidden` | Use Portal or `position: fixed` with anchor positioning |
-| **3** | Flex items refusing to shrink below text size | `min-width: auto` default | Content blows out parent container | Set `min-width: 0;` on flex child |
-| **4** | Sticky header jumping during page scroll | Sticky positioning offset | Parent container lacks defined height or has `overflow: hidden` | Remove `overflow: hidden` from ancestors |
-| **5** | Mobile 100vh viewport height bug (address bar issue) | Viewport units dynamic resizing | Page jumps when mobile URL bar hides/shows | Use modern `100dvh` (dynamic) or `100svh` (small) |
-| **6** | Text selection highlighting invisible on dark mode | User Agent selection colors | Text becomes unreadable white-on-white | Define `::selection { background: #2563eb; color: #fff; }` |
-| **7** | Third-party widget overrides application styles | Cascade Specificity | Specificity escalation wars | Wrap third-party CSS in `@layer vendor` |
-| **8** | Unwanted gap below inline `<img>` elements | Vertical alignment | Images default to `display: inline; vertical-align: baseline` | Set `display: block;` or `vertical-align: middle;` |
-| **9** | Hover effect stuck on touch devices | Sticky touch hover | Touch tap leaves hover state permanently active | Use `@media (hover: hover) and (pointer: fine)` |
-| **10** | CSS Grid rows collapsing when empty | Track sizing | Rows shrink to 0 height | Use `minmax(min-content, 1fr)` or explicit templates |
-| **11** | Sass `@import` multiplying CSS output size | Duplicate compilation | File compiled repeatedly per import | Migrate to Dart Sass `@use` and `@forward` |
-| **12** | Modal backdrop not covering whole screen | Containing block trap | Ancestor has `transform`, `filter`, or `perspective` | Mount modal directly to document `<body>` via Portal |
-| **13** | Text jaggedness during CSS transform animation | GPU rasterization scaling | Browser scales low-res bitmap | Add `will-change: transform` or translateZ |
-| **14** | Focus ring missing on keyboard navigation | Indiscriminate outline removal | `outline: none` destroys accessibility (WCAG violation) | Use `:focus-visible { outline: 2px solid #2563eb; }` |
-| **15** | Font swap causes paragraph to jump 3 lines | Font metric discrepancy | Layout shift penalty (CLS) | Use `size-adjust` and `ascent-override` in fallback font |
-| **16** | Layout thrashing inside window resize listener | Interleaved DOM read/write | Frame drops to 5 FPS | Debounce event and read/write inside `requestAnimationFrame` |
-| **17** | `z-index: 9999` not working inside flex item | Stacking context creation | Flex items with `z-index != auto` spawn stacking contexts | Isolate context or elevate parent flex container |
-| **18** | CSS transition not triggering on `display: none` to `block` | DOM detachment | Element painted instantly without interpolation | Use `@starting-style` (CSS 2024) or transition `opacity` |
-| **19** | Background blur lagging on mobile devices | Expensive pixel shader | `backdrop-filter: blur(20px)` strains mobile GPU | Reduce blur radius or use pre-rendered translucent background |
-| **20** | CSS Grid column items uneven across screen sizes | `auto-fit` vs `auto-fill` | Empty tracks behave differently | Use `auto-fit` to expand tracks or `auto-fill` to preserve slots |
-| **21** | CSS variables not accessible in media query `@media (min-width: var(--bp))` | Spec limitation | Custom properties do not exist in media query evaluation | Use Sass `$breakpoint` or modern `@container` queries |
-| **22** | Margin collapsing between parent and child | Block Formatting Context (BFC) | Child margin pushes parent down | Add `padding: 1px`, `overflow: hidden`, or `display: flow-root` |
-| **23** | Card footer CTA buttons out of vertical alignment | Independent child layout | Variable feature text pushes buttons to different heights | Use CSS Grid `grid-template-rows: subgrid` |
-| **24** | Text truncation ellipsis not appearing | Missing required properties | `text-overflow: ellipsis` requires specific block styling | Must set `white-space: nowrap; overflow: hidden; display: block;` |
-| **25** | Line clamp not working across multiple browsers | Vendor prefixes | Standard `line-clamp` still emerging | Use `-webkit-line-clamp: 3; display: -webkit-box; -webkit-box-orient: vertical;` |
-| **26** | Large table freeze during DOM updates | Massive reflow recalculation | Browser recalcs geometry for every cell | Add `table-layout: fixed;` to freeze column widths |
-| **27** | Fixed positioning relative to wrong ancestor | Transform containing block | Parent with `transform` traps `position: fixed` | Remove transform from parent or move element to `<body>` |
-| **28** | Double click zooms page on mobile | Viewport meta configuration | Missing touch handling | Use `touch-action: manipulation;` on interactive buttons |
-| **29** | Smooth scrolling breaking programmatic scroll | `scroll-behavior: smooth` | Instant navigation delayed or intercepted | Override with `element.scrollTo({ behavior: 'instant' })` |
-| **30** | Print stylesheet printing dark backgrounds | Print engine defaults | Ink-saver mode inverts or removes backgrounds | Add `print-color-adjust: exact;` |
-| **31** | Flex items stretching vertically unintentionally | Default `align-items: stretch` | Buttons or avatars expand to full row height | Set `align-self: flex-start;` or `align-items: center;` |
-| **32** | SVG icon color not responding to text color | Hardcoded fill | SVG has `fill="#000"` in markup | Replace fill with `fill="currentColor"` in SVG |
-| **33** | CSS animations consuming battery in background tab | Continuous CPU/GPU timer | Mobile device battery drain | Browser automatically throttles rAF; pause animations with CSS |
-| **34** | White flash during theme switch (FOUT) | Stylesheet loading delay | Dark mode applied after HTML parsed | Apply `data-theme` synchronously in head script |
-| **35** | `pointer-events: none` on parent blocking child clicks | Event bubbling bypass | Child cannot receive clicks | Re-enable on child: `pointer-events: auto;` |
-| **36** | CSS Grid explicit item positioning collision | Overlapping tracks | Elements collide and stack | Specify explicit grid-column and grid-row coordinates |
-| **37** | Infinite scroll list lagging after 5,000 items | DOM memory bloat | Millions of style recalculations | Add `content-visibility: auto; contain-intrinsic-size: 300px;` |
-| **38** | Box shadow causing GPU rasterization slowdown | Heavy blur radius | Huge shadow raster tiles recalculate on scroll | Use pseudo-element with pre-rendered opacity transition |
-| **39** | Subpixel rendering rounding errors (1px gap bug) | Float to pixel conversion | Browser rounds `33.333%` leaving 1px seam | Use CSS Grid `1fr` tracks which compute exact remainder |
-| **40** | Sass mixin bloating CSS bundle | Code duplication | Mixin duplicates CSS declarations on every `@include` | Use CSS utility classes or Sass `%placeholder` with `@extend` |
-| **41** | Gradient banding on mobile screens | 8-bit color depth limitation | Visible stepped lines in dark gradients | Add subtle noise overlay or use 10-bit color space (`color(display-p3 ...)`) |
-| **42** | Right-to-Left (RTL) layout breaking | Physical properties (`margin-left`) | Inflexible internationalization | Migrate to CSS Logical Properties (`margin-inline-start`) |
-| **43** | CSS filter blur clipping at element edge | Bounding box raster clip | Blur cuts off cleanly at border | Add `padding` to element or apply filter to parent |
-| **44** | Overriding `!important` rule cleanly | Specificity dead-end | Requires another `!important` with higher specificity | Place base rule inside `@layer` to easily override |
-| **45** | Safe area insets ignored on iPhone notch | Viewport clipping | Header content covered by mobile sensor housing | Use `padding-top: env(safe-area-inset-top);` |
-| **46** | User zoom disabled causing accessibility penalty | `user-scalable=no` | WCAG failure and SEO penalties | Never disable user zoom in viewport meta |
-| **47** | Form inputs zooming automatically on iOS | iOS font size threshold | Font smaller than 16px triggers auto-zoom | Set `font-size: 16px;` on mobile inputs |
-| **48** | CSS counters resetting unexpectedly | Scope reset | `counter-reset` placed on repeating element | Place `counter-reset` on parent container |
-| **49** | Scroll snapping stuttering on trackpad | Snap alignment conflict | Conflicting `scroll-snap-type` | Use `scroll-snap-type: x mandatory; scroll-padding: 24px;` |
-| **50** | Color contrast failing accessibility tests | Incompatible hex colors | WCAG AA requires 4.5:1 ratio for normal text | Use `color-contrast()` or automated contrast verification |
+| #      | Exact Scenario                                                              | Core Mechanism                      | Critical Risk / Trap                                            | Production Solution                                                              |
+| ------ | --------------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **1**  | Button click animation causes whole page to stutter                         | Layout Reflow                       | Animating `width`/`height` triggers reflow                      | Animate `transform: scale()`                                                     |
+| **2**  | Dropdown menu clipped by parent card                                        | Stacking context & Overflow         | Parent has `overflow: hidden`                                   | Use Portal or `position: fixed` with anchor positioning                          |
+| **3**  | Flex items refusing to shrink below text size                               | `min-width: auto` default           | Content blows out parent container                              | Set `min-width: 0;` on flex child                                                |
+| **4**  | Sticky header jumping during page scroll                                    | Sticky positioning offset           | Parent container lacks defined height or has `overflow: hidden` | Remove `overflow: hidden` from ancestors                                         |
+| **5**  | Mobile 100vh viewport height bug (address bar issue)                        | Viewport units dynamic resizing     | Page jumps when mobile URL bar hides/shows                      | Use modern `100dvh` (dynamic) or `100svh` (small)                                |
+| **6**  | Text selection highlighting invisible on dark mode                          | User Agent selection colors         | Text becomes unreadable white-on-white                          | Define `::selection { background: #2563eb; color: #fff; }`                       |
+| **7**  | Third-party widget overrides application styles                             | Cascade Specificity                 | Specificity escalation wars                                     | Wrap third-party CSS in `@layer vendor`                                          |
+| **8**  | Unwanted gap below inline `<img>` elements                                  | Vertical alignment                  | Images default to `display: inline; vertical-align: baseline`   | Set `display: block;` or `vertical-align: middle;`                               |
+| **9**  | Hover effect stuck on touch devices                                         | Sticky touch hover                  | Touch tap leaves hover state permanently active                 | Use `@media (hover: hover) and (pointer: fine)`                                  |
+| **10** | CSS Grid rows collapsing when empty                                         | Track sizing                        | Rows shrink to 0 height                                         | Use `minmax(min-content, 1fr)` or explicit templates                             |
+| **11** | Sass `@import` multiplying CSS output size                                  | Duplicate compilation               | File compiled repeatedly per import                             | Migrate to Dart Sass `@use` and `@forward`                                       |
+| **12** | Modal backdrop not covering whole screen                                    | Containing block trap               | Ancestor has `transform`, `filter`, or `perspective`            | Mount modal directly to document `<body>` via Portal                             |
+| **13** | Text jaggedness during CSS transform animation                              | GPU rasterization scaling           | Browser scales low-res bitmap                                   | Add `will-change: transform` or translateZ                                       |
+| **14** | Focus ring missing on keyboard navigation                                   | Indiscriminate outline removal      | `outline: none` destroys accessibility (WCAG violation)         | Use `:focus-visible { outline: 2px solid #2563eb; }`                             |
+| **15** | Font swap causes paragraph to jump 3 lines                                  | Font metric discrepancy             | Layout shift penalty (CLS)                                      | Use `size-adjust` and `ascent-override` in fallback font                         |
+| **16** | Layout thrashing inside window resize listener                              | Interleaved DOM read/write          | Frame drops to 5 FPS                                            | Debounce event and read/write inside `requestAnimationFrame`                     |
+| **17** | `z-index: 9999` not working inside flex item                                | Stacking context creation           | Flex items with `z-index != auto` spawn stacking contexts       | Isolate context or elevate parent flex container                                 |
+| **18** | CSS transition not triggering on `display: none` to `block`                 | DOM detachment                      | Element painted instantly without interpolation                 | Use `@starting-style` (CSS 2024) or transition `opacity`                         |
+| **19** | Background blur lagging on mobile devices                                   | Expensive pixel shader              | `backdrop-filter: blur(20px)` strains mobile GPU                | Reduce blur radius or use pre-rendered translucent background                    |
+| **20** | CSS Grid column items uneven across screen sizes                            | `auto-fit` vs `auto-fill`           | Empty tracks behave differently                                 | Use `auto-fit` to expand tracks or `auto-fill` to preserve slots                 |
+| **21** | CSS variables not accessible in media query `@media (min-width: var(--bp))` | Spec limitation                     | Custom properties do not exist in media query evaluation        | Use Sass `$breakpoint` or modern `@container` queries                            |
+| **22** | Margin collapsing between parent and child                                  | Block Formatting Context (BFC)      | Child margin pushes parent down                                 | Add `padding: 1px`, `overflow: hidden`, or `display: flow-root`                  |
+| **23** | Card footer CTA buttons out of vertical alignment                           | Independent child layout            | Variable feature text pushes buttons to different heights       | Use CSS Grid `grid-template-rows: subgrid`                                       |
+| **24** | Text truncation ellipsis not appearing                                      | Missing required properties         | `text-overflow: ellipsis` requires specific block styling       | Must set `white-space: nowrap; overflow: hidden; display: block;`                |
+| **25** | Line clamp not working across multiple browsers                             | Vendor prefixes                     | Standard `line-clamp` still emerging                            | Use `-webkit-line-clamp: 3; display: -webkit-box; -webkit-box-orient: vertical;` |
+| **26** | Large table freeze during DOM updates                                       | Massive reflow recalculation        | Browser recalcs geometry for every cell                         | Add `table-layout: fixed;` to freeze column widths                               |
+| **27** | Fixed positioning relative to wrong ancestor                                | Transform containing block          | Parent with `transform` traps `position: fixed`                 | Remove transform from parent or move element to `<body>`                         |
+| **28** | Double click zooms page on mobile                                           | Viewport meta configuration         | Missing touch handling                                          | Use `touch-action: manipulation;` on interactive buttons                         |
+| **29** | Smooth scrolling breaking programmatic scroll                               | `scroll-behavior: smooth`           | Instant navigation delayed or intercepted                       | Override with `element.scrollTo({ behavior: 'instant' })`                        |
+| **30** | Print stylesheet printing dark backgrounds                                  | Print engine defaults               | Ink-saver mode inverts or removes backgrounds                   | Add `print-color-adjust: exact;`                                                 |
+| **31** | Flex items stretching vertically unintentionally                            | Default `align-items: stretch`      | Buttons or avatars expand to full row height                    | Set `align-self: flex-start;` or `align-items: center;`                          |
+| **32** | SVG icon color not responding to text color                                 | Hardcoded fill                      | SVG has `fill="#000"` in markup                                 | Replace fill with `fill="currentColor"` in SVG                                   |
+| **33** | CSS animations consuming battery in background tab                          | Continuous CPU/GPU timer            | Mobile device battery drain                                     | Browser automatically throttles rAF; pause animations with CSS                   |
+| **34** | White flash during theme switch (FOUT)                                      | Stylesheet loading delay            | Dark mode applied after HTML parsed                             | Apply `data-theme` synchronously in head script                                  |
+| **35** | `pointer-events: none` on parent blocking child clicks                      | Event bubbling bypass               | Child cannot receive clicks                                     | Re-enable on child: `pointer-events: auto;`                                      |
+| **36** | CSS Grid explicit item positioning collision                                | Overlapping tracks                  | Elements collide and stack                                      | Specify explicit grid-column and grid-row coordinates                            |
+| **37** | Infinite scroll list lagging after 5,000 items                              | DOM memory bloat                    | Millions of style recalculations                                | Add `content-visibility: auto; contain-intrinsic-size: 300px;`                   |
+| **38** | Box shadow causing GPU rasterization slowdown                               | Heavy blur radius                   | Huge shadow raster tiles recalculate on scroll                  | Use pseudo-element with pre-rendered opacity transition                          |
+| **39** | Subpixel rendering rounding errors (1px gap bug)                            | Float to pixel conversion           | Browser rounds `33.333%` leaving 1px seam                       | Use CSS Grid `1fr` tracks which compute exact remainder                          |
+| **40** | Sass mixin bloating CSS bundle                                              | Code duplication                    | Mixin duplicates CSS declarations on every `@include`           | Use CSS utility classes or Sass `%placeholder` with `@extend`                    |
+| **41** | Gradient banding on mobile screens                                          | 8-bit color depth limitation        | Visible stepped lines in dark gradients                         | Add subtle noise overlay or use 10-bit color space (`color(display-p3 ...)`)     |
+| **42** | Right-to-Left (RTL) layout breaking                                         | Physical properties (`margin-left`) | Inflexible internationalization                                 | Migrate to CSS Logical Properties (`margin-inline-start`)                        |
+| **43** | CSS filter blur clipping at element edge                                    | Bounding box raster clip            | Blur cuts off cleanly at border                                 | Add `padding` to element or apply filter to parent                               |
+| **44** | Overriding `!important` rule cleanly                                        | Specificity dead-end                | Requires another `!important` with higher specificity           | Place base rule inside `@layer` to easily override                               |
+| **45** | Safe area insets ignored on iPhone notch                                    | Viewport clipping                   | Header content covered by mobile sensor housing                 | Use `padding-top: env(safe-area-inset-top);`                                     |
+| **46** | User zoom disabled causing accessibility penalty                            | `user-scalable=no`                  | WCAG failure and SEO penalties                                  | Never disable user zoom in viewport meta                                         |
+| **47** | Form inputs zooming automatically on iOS                                    | iOS font size threshold             | Font smaller than 16px triggers auto-zoom                       | Set `font-size: 16px;` on mobile inputs                                          |
+| **48** | CSS counters resetting unexpectedly                                         | Scope reset                         | `counter-reset` placed on repeating element                     | Place `counter-reset` on parent container                                        |
+| **49** | Scroll snapping stuttering on trackpad                                      | Snap alignment conflict             | Conflicting `scroll-snap-type`                                  | Use `scroll-snap-type: x mandatory; scroll-padding: 24px;`                       |
+| **50** | Color contrast failing accessibility tests                                  | Incompatible hex colors             | WCAG AA requires 4.5:1 ratio for normal text                    | Use `color-contrast()` or automated contrast verification                        |
 
 ---
 
 # 🔥 Real-World War Room Outage Forensics
-
+## Outage 1: 15-FPS Mobile Animation Freeze from Forced Synchronous Layout in Scroll Handler
 ### Outage 1: 15-FPS Mobile Animation Freeze from Forced Synchronous Layout in Scroll Handler
 - **Incident Summary:** A high-traffic retail mobile site suffered a 70% drop in user checkout completion during Cyber Monday. Users reported that scrolling down the product page caused the UI to freeze for 2–3 seconds at a time.
 - **Root Cause Analysis:** A third-party sticky navigation script registered a `window.addEventListener('scroll')` listener. Inside the listener, it executed `if (nav.getBoundingClientRect().top < 0) { nav.classList.add('fixed'); }`. Because the user's thumb was continuously triggering scroll events at 120Hz, every single scroll tick executed a forced synchronous layout read followed by a class write, generating 120 full document reflows per second and starving the browser UI thread.
@@ -676,15 +677,15 @@ Subgrid Result:
 
 # ⚖️ Production CSS & Sass Performance Diagnostic Matrix
 
-| CSS Technique / Property | Performance Profile | Rendering Phase Triggered | Primary Use Case & Recommendation |
-|---|---|---|---|
-| `transform: translate3d()` / `scale()` | **Ultra-Fast (60/120 FPS)** | GPU Composite Only | Smooth movement, card expansions, modal animations |
-| `opacity` | **Ultra-Fast (60/120 FPS)** | GPU Composite Only | Fades, scrims, transitions |
-| `color` / `background-color` | **Moderate** | Style Recalc + Paint | State changes, button hover fills |
-| `width` / `height` / `margin` / `padding` | **Slow (Reflow Risk)** | Style Recalc + Layout + Paint + Composite | Static layout geometry only; avoid animating |
-| `position: sticky` | **Ultra-Fast** | GPU Compositor | Native headers, floating toolbars (replaces JS scroll listeners) |
-| `content-visibility: auto` | **Massive Performance Boost** | Skips Layout & Paint for Off-Screen | Long lists, feeds, articles (pair with `contain-intrinsic-size`) |
-| `isolation: isolate` | **Zero Overhead** | Stacking Context Creation | Component boundaries, design system sandboxing |
-| `will-change: transform` | **High VRAM Cost** | Layer Promotion | Use just-in-time on hover/interaction; remove on animation end |
-| `grid-template-rows: subgrid` | **Fast** | Layout Engine | Aligning child rows across variable-content card grids |
-| `@container (inline-size)` | **Fast** | Layout Engine | Responsive components adapting to parent slots |
+| CSS Technique / Property                  | Performance Profile           | Rendering Phase Triggered                 | Primary Use Case & Recommendation                                |
+| ----------------------------------------- | ----------------------------- | ----------------------------------------- | ---------------------------------------------------------------- |
+| `transform: translate3d()` / `scale()`    | **Ultra-Fast (60/120 FPS)**   | GPU Composite Only                        | Smooth movement, card expansions, modal animations               |
+| `opacity`                                 | **Ultra-Fast (60/120 FPS)**   | GPU Composite Only                        | Fades, scrims, transitions                                       |
+| `color` / `background-color`              | **Moderate**                  | Style Recalc + Paint                      | State changes, button hover fills                                |
+| `width` / `height` / `margin` / `padding` | **Slow (Reflow Risk)**        | Style Recalc + Layout + Paint + Composite | Static layout geometry only; avoid animating                     |
+| `position: sticky`                        | **Ultra-Fast**                | GPU Compositor                            | Native headers, floating toolbars (replaces JS scroll listeners) |
+| `content-visibility: auto`                | **Massive Performance Boost** | Skips Layout & Paint for Off-Screen       | Long lists, feeds, articles (pair with `contain-intrinsic-size`) |
+| `isolation: isolate`                      | **Zero Overhead**             | Stacking Context Creation                 | Component boundaries, design system sandboxing                   |
+| `will-change: transform`                  | **High VRAM Cost**            | Layer Promotion                           | Use just-in-time on hover/interaction; remove on animation end   |
+| `grid-template-rows: subgrid`             | **Fast**                      | Layout Engine                             | Aligning child rows across variable-content card grids           |
+| `@container (inline-size)`                | **Fast**                      | Layout Engine                             | Responsive components adapting to parent slots                   |

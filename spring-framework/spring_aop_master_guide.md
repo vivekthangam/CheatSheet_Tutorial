@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [☕ Core Java Internals](java_interview_master_guide.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [☕ Core Java Internals](java_interview_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
 
 # 🎭 Java & Spring AOP: Complete Enterprise Architecture & Scenario Guide
 
@@ -24,7 +25,7 @@ A comprehensive, production-grade guide to **Aspect-Oriented Programming (AOP)**
 
 ### 🏢 The Airport Security Checkpoint Analogy
 
-Imagine every passenger at an airport is a **Method Call** in your software application, and the airplane seat is the **Target Business Logic** (e.g., executing a bank wire transfer or placing an e-commerce order).
+Imagine every passenger at an airport is a **Method Call**in your software application, and the airplane seat is the**Target Business Logic** (e.g., executing a bank wire transfer or placing an e-commerce order).
 
 1. **Without AOP (Scattered Spaghetti Code):**
    - Every individual airline seat requires the flight attendant to check your passport, scan your luggage for hazardous items, stamp your boarding pass, measure your temperature, and log your seat number in a physical ledger.
@@ -40,18 +41,18 @@ Imagine every passenger at an airport is a **Method Call** in your software appl
 
 ### Architectural Contrast: Tangled Concerns vs. Orthogonal Separation
 
-| Layer / Stage | Tangled Architecture (Without AOP) | Orthogonal Architecture (With Spring AOP) | Responsibility Scope |
-| :--- | :--- | :--- | :--- |
-| **Inbound Call** | Client directly invokes method on business class | Client calls Spring-generated Proxy (`CGLIB` / `JDK`) | Entrypoint encapsulation |
-| **1. Security Check** | Hardcoded inside `transferMoney()` body | Handled by `@Before` / `@Around` Security Aspect | Identity & RBAC verification |
-| **2. Observability** | Hardcoded `System.nanoTime()` calls | Handled by `@Around` Micrometer Aspect | P99 latency tracking & metrics |
-| **3. Transaction** | Manual `EntityTransaction.begin()` boilerplate | Handled by Spring `TransactionInterceptor` | ACID transaction boundary |
-| **4. Core Business** | Submerged under 80% boilerplate logic | **Isolated**: Pure domain method execution | Wire transfer funds mutation |
-| **5. Tx Finalization**| Manual `commit()` / `rollback()` handling | `TransactionInterceptor` commits on return, rolls back on exception | Automatic consistency |
-| **6. Audit & Logs** | Scattered logging statements | Handled by `@AfterReturning` / `@AfterThrowing` | Immutable audit trail |
+| Layer / Stage          | Tangled Architecture (Without AOP)               | Orthogonal Architecture (With Spring AOP)                           | Responsibility Scope           |
+| :--------------------- | :----------------------------------------------- | :------------------------------------------------------------------ | :----------------------------- |
+| **Inbound Call**       | Client directly invokes method on business class | Client calls Spring-generated Proxy (`CGLIB` / `JDK`)               | Entrypoint encapsulation       |
+| **1. Security Check**  | Hardcoded inside `transferMoney()` body          | Handled by `@Before` / `@Around` Security Aspect                    | Identity & RBAC verification   |
+| **2. Observability**   | Hardcoded `System.nanoTime()` calls              | Handled by `@Around` Micrometer Aspect                              | P99 latency tracking & metrics |
+| **3. Transaction**     | Manual `EntityTransaction.begin()` boilerplate   | Handled by Spring `TransactionInterceptor`                          | ACID transaction boundary      |
+| **4. Core Business**| Submerged under 80% boilerplate logic            |**Isolated**: Pure domain method execution                          | Wire transfer funds mutation   |
+| **5. Tx Finalization** | Manual `commit()` / `rollback()` handling        | `TransactionInterceptor` commits on return, rolls back on exception | Automatic consistency          |
+| **6. Audit & Logs**    | Scattered logging statements                     | Handled by `@AfterReturning` / `@AfterThrowing`                     | Immutable audit trail          |
 
-| Aspect Interception Pipeline Flow |
-| :--- |
+| Aspect Interception Pipeline Flow                                                                                    |
+| :------------------------------------------------------------------------------------------------------------------- |
 | `[ Client Code ]` ➔ `[ Security Proxy ]` ➔ `[ Metric Proxy ]` ➔ `[ Transaction Proxy ]` ➔ `[ Pure Business Method ]` |
 
 ---
@@ -70,7 +71,7 @@ Before mastering Aspect-Oriented Programming, engineers must understand the low-
 - **Invocation Flow**: Every method call on the generated proxy delegates to `InvocationHandler.invoke(Object proxy, Method method, Object[] args)`.
 
 ### 3. CGLIB & Byte Buddy Class Generation
-- **Subclassing Mechanism**: When target classes do not implement interfaces (or when explicit class proxying is requested), Spring uses **CGLIB** (Code Generation Library) backed by **Byte Buddy** to generate an in-memory child class extending the target class (`class OrderService$$SpringCGLIB$$0 extends OrderService`).
+- **Subclassing Mechanism**: When target classes do not implement interfaces (or when explicit class proxying is requested), Spring uses **CGLIB**(Code Generation Library) backed by**Byte Buddy** to generate an in-memory child class extending the target class (`class OrderService$$SpringCGLIB$$0 extends OrderService`).
 - **Target Constraint**: The target class and target methods **cannot be marked `final`**! A `final` class cannot be subclassed, and a `final` method cannot be overridden.
 
 ### 4. AOP Core Nomenclature
@@ -86,19 +87,19 @@ Before mastering Aspect-Oriented Programming, engineers must understand the low-
 
 ## 1. The 5 Core Building Blocks of AOP
 
-| Component | Annotation | What It Does | Real-World Analogy |
-| :--- | :--- | :--- | :--- |
-| **Aspect** | `@Aspect` | Modular class grouping pointcuts and advices together. | The airport security team building. |
-| **Pointcut** | `@Pointcut` | Filter expression defining *where* the advice should execute. | The sign stating: *"Passengers flying internationally must enter Gate B"*. |
-| **Before Advice** | `@Before` | Runs *before* the target method execution begins. | Checking ID before allowing entry into a secure vault. |
-| **After Returning** | `@AfterReturning` | Runs *after* target method completes *successfully* without throwing. | Handing a customer their receipt after a payment clears. |
-| **Around Advice** | `@Around` | Wraps the method completely; controls whether and when `proceed()` is called. | A stopwatch that starts when the runner leaves and stops when they cross the line. |
+| Component           | Annotation        | What It Does                                                                  | Real-World Analogy                                                                 |
+| :------------------ | :---------------- | :---------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| **Aspect**          | `@Aspect`         | Modular class grouping pointcuts and advices together.                        | The airport security team building.                                                |
+| **Pointcut**        | `@Pointcut`       | Filter expression defining *where* the advice should execute.                 | The sign stating: *"Passengers flying internationally must enter Gate B"*.         |
+| **Before Advice**   | `@Before`         | Runs *before* the target method execution begins.                             | Checking ID before allowing entry into a secure vault.                             |
+| **After Returning** | `@AfterReturning` | Runs *after* target method completes *successfully* without throwing.         | Handing a customer their receipt after a payment clears.                           |
+| **Around Advice**   | `@Around`         | Wraps the method completely; controls whether and when `proceed()` is called. | A stopwatch that starts when the runner leaves and stops when they cross the line. |
 
 ---
 
 ## 2. Beginner Code Walkthrough: Clean Execution-Time Metric Aspect
 
-```java
+```java`
 package com.example.aop.basics;
 
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -176,7 +177,7 @@ public class MethodExecutionTimerAspect {
 
 ### Q4: What does `ProceedingJoinPoint` do and where can it be used?
 - **ELI5 Answer:** *"The play/pause button on a video remote. You can inspect the video before pressing play, pause it, or change the volume before letting it continue."*
-- **Technical Answer:** `ProceedingJoinPoint` represents the current join point and exposes the `proceed()` method to execute the next interceptor in the chain or the target method. It is **only valid inside `@Around` advice**.
+- **Technical Answer:**`ProceedingJoinPoint` represents the current join point and exposes the `proceed()` method to execute the next interceptor in the chain or the target method. It is**only valid inside `@Around` advice**.
 
 ### Q5: What are the different advice types in Spring AOP?
 - **ELI5 Answer:** *"Before you eat, after you finish eating, if you choke on food, if you digest successfully, and the waiter who watches your entire meal."*
@@ -205,19 +206,19 @@ public class MethodExecutionTimerAspect {
 ---
 
 # TRACK 2: MASTER JAVA & SPRING AOP PRIMITIVES CATALOG
-
+## Spring AOP vs. AspectJ Master Feature Matrix
 ### Spring AOP vs. AspectJ Master Feature Matrix
 
-| Architectural Dimension | Spring AOP (Proxy-Based) | AspectJ (Bytecode Weaving) |
-| :--- | :--- | :--- |
-| **Implementation Mechanism** | JDK Dynamic Proxy / CGLIB Subclass | Direct Bytecode Manipulation (BCEL / ASM) |
-| **Weaving Phase** | Pure Runtime (IoC bean post-processing) | Compile-Time (CTW), Post-Compile (PCW), Load-Time (LTW) |
-| **Join Point Support** | Method Execution Only | Method, Field Get/Set, Constructor, Class Initialization |
-| **Target Object Requirements** | Must be managed Spring Bean (`@Component`) | Any Java Object (`new` operator, domain models, third-party) |
-| **Self-Invocation Interception** | ❌ Bypassed (`this.method()` bypasses proxy) | ✅ Intercepted (woven directly into bytecode) |
-| **Final Class/Method Support** | ❌ Not Supported (CGLIB cannot subclass `final`) | ✅ Supported (bytecode instrumented directly) |
-| **Performance Profile** | Minimal proxy indirection overhead (~5–10ns) | Near-native JVM direct instruction call (zero overhead) |
-| **Tooling & Build Complexity** | Zero (Built into Spring Framework core) | Requires `ajc` compiler plugin or `-javaagent` JVM flag |
+| Architectural Dimension          | Spring AOP (Proxy-Based)                        | AspectJ (Bytecode Weaving)                                   |
+| :------------------------------- | :---------------------------------------------- | :----------------------------------------------------------- |
+| **Implementation Mechanism**     | JDK Dynamic Proxy / CGLIB Subclass              | Direct Bytecode Manipulation (BCEL / ASM)                    |
+| **Weaving Phase**                | Pure Runtime (IoC bean post-processing)         | Compile-Time (CTW), Post-Compile (PCW), Load-Time (LTW)      |
+| **Join Point Support**           | Method Execution Only                           | Method, Field Get/Set, Constructor, Class Initialization     |
+| **Target Object Requirements**   | Must be managed Spring Bean (`@Component`)      | Any Java Object (`new` operator, domain models, third-party) |
+| **Self-Invocation Interception** | ❌ Bypassed (`this.method()` bypasses proxy)     | ✅ Intercepted (woven directly into bytecode)                 |
+| **Final Class/Method Support**   | ❌ Not Supported (CGLIB cannot subclass `final`) | ✅ Supported (bytecode instrumented directly)                 |
+| **Performance Profile**          | Minimal proxy indirection overhead (~5–10ns)    | Near-native JVM direct instruction call (zero overhead)      |
+| **Tooling & Build Complexity**   | Zero (Built into Spring Framework core)         | Requires `ajc` compiler plugin or `-javaagent` JVM flag      |
 
 ---
 
@@ -227,7 +228,7 @@ public class MethodExecutionTimerAspect {
 - **Cons**: CGLIB cannot proxy `final` methods or `final` classes.
 - **Hard Limits & Quotas**: Calling a `final` method on a CGLIB proxy executes the method on the uninitialized proxy state instead of delegating to the target instance, frequently causing `NullPointerException`.
 - **Production Code Blueprint**:
-```java
+```java`
 @Configuration
 @EnableAspectJAutoProxy(proxyTargetClass = true) // Enforce CGLIB class proxying
 public class AopConfiguration {
@@ -244,10 +245,11 @@ public class AopConfiguration {
   - `@annotation`: Matches methods carrying a specific annotation.
   - `@target`: Matches classes where the target object carries a specific class-level annotation.
   - `@within`: Matches classes where the declaring type carries a specific annotation.
-- **Pros**: Declarative, expressive filtering with boolean operators (`&&`, `||`, `!`).
+| - **Pros**: Declarative, expressive filtering with boolean operators (`&&`, `` |     | `, `!`).` |
+| ------------------------------------------------------------------------------ | --- | --------- |
 - **Cons**: Complex pointcut expressions slow down Spring container startup time during bean post-processing.
 - **Production Code Blueprint**:
-```java
+```java`
 // Intercept all methods annotated with @Audited in classes inside the billing module
 @Pointcut("@annotation(com.example.annotation.Audited) && within(com.example.billing..*)")
 public void billingAuditPointcut() {}
@@ -260,7 +262,7 @@ public void billingAuditPointcut() {}
 - **Pros**: Highly maintainable, self-documenting code; resilient to package refactoring.
 - **Cons**: Requires creating and managing custom annotation classes.
 - **Production Code Blueprint**:
-```java
+```java`
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface RateLimited {
@@ -276,7 +278,7 @@ public @interface RateLimited {
 - **Pros**: Deterministic control over interceptor sequence (e.g., ensure Security checks run before Database transactions).
 - **Cons**: Unordered aspects execute in arbitrary order, causing unpredictable production bugs.
 - **Production Code Blueprint**:
-```java
+```java`
 @Aspect
 @Component
 @Order(1) // Runs BEFORE @Order(2)
@@ -298,7 +300,7 @@ public class TransactionAspect { /* Database transaction demarcation */ }
 - **Pros**: Maximum execution speed, zero proxy overhead, intercepts any POJO constructor or field.
 - **Cons**: Requires `-javaagent:aspectjweaver.jar` JVM startup argument and custom build plugins (`aspectj-maven-plugin`).
 - **Production Code Blueprint**:
-```xml
+```xml`
 <!-- JVM Argument for Load-Time Weaving -->
 <!-- java -javaagent:/path/to/aspectjweaver.jar -jar app.jar -->
 ```
@@ -310,7 +312,7 @@ public class TransactionAspect { /* Database transaction demarcation */ }
 - **Pros**: Zero boilerplate in controllers or service classes.
 - **Cons**: Redis network round-trip adds 1-2ms latency per request.
 - **Production Code Blueprint**:
-```java
+```java`
 @Aspect
 @Component
 public class IdempotencyAspect {
@@ -348,7 +350,7 @@ public class IdempotencyAspect {
 - **Pros**: Centralizes compliance and regulatory audit logic (SOC2, PCI-DSS).
 - **Cons**: Must scrub sensitive fields (passwords, PII, credit card numbers) before serializing arguments to log sinks.
 - **Production Code Blueprint**:
-```java
+```java`
 @Aspect
 @Component
 public class AuditLogAspect {
@@ -373,7 +375,7 @@ public class AuditLogAspect {
 - **Pros**: Protects downstream microservices from traffic spikes without intrusive boilerplate.
 - **Cons**: In-memory buckets don't share limits across multi-pod Kubernetes clusters unless backed by Redis.
 - **Production Code Blueprint**:
-```java
+```java`
 @Aspect
 @Component
 public class RateLimiterAspect {
@@ -411,7 +413,7 @@ public class RateLimiterAspect {
 - **Pros**: Clean database-per-tenant isolation with zero tenant routing code in repositories.
 - **Cons**: Must clean `ThreadLocal` in a `finally` block to prevent thread pool contamination in Tomcat/Netty worker threads.
 - **Production Code Blueprint**:
-```java
+```java`
 @Aspect
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -437,7 +439,7 @@ public class TenantRoutingAspect {
 - **Pros**: Sub-millisecond startup times and tiny memory footprints for cloud-native microservices.
 - **Cons**: Complex custom Pointcuts using runtime SpEL expressions or dynamic classloader manipulation fail unless registered via `RuntimeHintsRegistrar`.
 - **Production Code Blueprint**:
-```java
+```java`
 public class AopRuntimeHints implements RuntimeHintsRegistrar {
     @Override
     public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
@@ -451,21 +453,21 @@ public class AopRuntimeHints implements RuntimeHintsRegistrar {
 ```
 
 ---
-
+## Spring AOP Proxy Interception Pipeline
 # TRACK 3: DEEP TECHNICAL INTERNALS & WEAVING ARCHITECTURE
 
-### Spring AOP Proxy Interception Pipeline
+## Spring AOP Proxy Interception Pipeline
 
-| Pipeline Step | Invocation Component | Internal Class / Method | Technical Responsibility |
-| :--- | :--- | :--- | :--- |
-| **1. Client Invocation** | Inbound Caller | `proxy.businessMethod()` | Caller holds reference to proxy rather than actual target bean |
-| **2. Proxy Dispatch** | Proxy Runtime | `CglibAopProxy$DynamicAdvisedInterceptor` or `JdkDynamicAopProxy` | Intercepts method call and acquires interceptor chain |
-| **3. Chain Evaluation** | Interceptor Query | `AdvisedSupport.getInterceptorsAndDynamicInterceptionAdvice()` | Queries cached list of method interceptors matching pointcut |
-| **4. Interceptor 1** | Security Advice | `MethodSecurityInterceptor` (`@PreAuthorize`) | Evaluates authentication token & authorities; aborts if unauthorized |
-| **5. Interceptor 2** | Metrics Advice | Custom `@Around` Advice (`Timer.Sample`) | Captures entry nanosecond timestamp for SLA calculation |
-| **6. Interceptor 3** | Transaction Advice | `TransactionInterceptor` (`@Transactional`) | Opens or binds JDBC connection to `TransactionSynchronizationManager` |
-| **7. Target Dispatch** | Execution Delegation| `ReflectiveMethodInvocation.proceed()` | Advances chain pointer and executes native bytecode on target bean |
-| **8. Return Unwinding** | Post-Execution Stack| Post-processing in reverse order (3 ➔ 2 ➔ 1) | Commits transaction, logs metrics, and returns payload to client |
+| Pipeline Step            | Invocation Component | Internal Class / Method                                           | Technical Responsibility                                              |
+| :----------------------- | :------------------- | :---------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| **1. Client Invocation** | Inbound Caller       | `proxy.businessMethod()`                                          | Caller holds reference to proxy rather than actual target bean        |
+| **2. Proxy Dispatch**    | Proxy Runtime        | `CglibAopProxy$DynamicAdvisedInterceptor` or `JdkDynamicAopProxy` | Intercepts method call and acquires interceptor chain                 |
+| **3. Chain Evaluation**  | Interceptor Query    | `AdvisedSupport.getInterceptorsAndDynamicInterceptionAdvice()`    | Queries cached list of method interceptors matching pointcut          |
+| **4. Interceptor 1**     | Security Advice      | `MethodSecurityInterceptor` (`@PreAuthorize`)                     | Evaluates authentication token & authorities; aborts if unauthorized  |
+| **5. Interceptor 2**     | Metrics Advice       | Custom `@Around` Advice (`Timer.Sample`)                          | Captures entry nanosecond timestamp for SLA calculation               |
+| **6. Interceptor 3**     | Transaction Advice   | `TransactionInterceptor` (`@Transactional`)                       | Opens or binds JDBC connection to `TransactionSynchronizationManager` |
+| **7. Target Dispatch**   | Execution Delegation | `ReflectiveMethodInvocation.proceed()`                            | Advances chain pointer and executes native bytecode on target bean    |
+| **8. Return Unwinding**  | Post-Execution Stack | Post-processing in reverse order (3 ➔ 2 ➔ 1)                      | Commits transaction, logs metrics, and returns payload to client      |
 
 ### The `AdvisedSupport` & `MethodInvocation` Chain
 1. When a bean is initialized, `AbstractAutoProxyCreator` scans all `@Aspect` beans in the `ApplicationContext`.
@@ -479,7 +481,7 @@ public class AopRuntimeHints implements RuntimeHintsRegistrar {
 
 # TRACK 4: PRODUCTION ENGINEERING & HIGH-THROUGHPUT BLUEPRINTS
 
-```java
+```java`
 package com.example.aop.production;
 
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -542,10 +544,10 @@ public class SlaAlertingAspect {
 ```
 
 ---
-
+## 🚨 Post-Mortem 1: The Invisible Rollback Failure (Self-Invocation Outage)
 # TRACK 5: DISASTER RECOVERY, POST-MORTEMS & WAR ROOM TROUBLESHOOTING
 
-### 🚨 Post-Mortem 1: The Invisible Rollback Failure (Self-Invocation Outage)
+## 🚨 Post-Mortem 1: The Invisible Rollback Failure (Self-Invocation Outage)
 - **Incident Summary**: In an e-commerce checkout service, inventory deduction succeeded while payment processing failed, yet inventory was never rolled back, causing massive phantom stock reserves.
 - **Root Cause Analysis (RCA)**: The checkout service had `public void processOrder()` which internally called `this.deductInventory()` annotated with `@Transactional(propagation = Propagation.REQUIRES_NEW)`. Because `deductInventory()` was invoked via `this`, it bypassed the Spring proxy. No new transaction was opened; the operation ran without isolation and committed immediately.
 - **War Room Diagnostics**:
@@ -572,15 +574,16 @@ public class SlaAlertingAspect {
   Decoupled aspects from domain business services by using `ObjectProvider<BeanC>` or application event publishers (`ApplicationEventPublisher`) instead of direct bean injections.
 
 ---
-
+## 📌 Core Conceptual & Architectural Scenarios
 # TRACK 6: CRACK-THE-INTERVIEW QUESTION BANK (SENIOR & STAFF+ LEVEL)
 
-### 📌 Core Conceptual & Architectural Scenarios
+## 📌 Core Conceptual & Architectural Scenarios
 
-#### Q1: Explain how Spring AOP resolves self-invocation without AspectJ.
+### Q1: Explain how Spring AOP resolves self-invocation without AspectJ.
 > **Answer:**
 > 1. **Self-Injection:** Inject the bean into itself:
->    ```java
+>
+```java`
 >    @Service
 >    public class OrderService {
 >        @Autowired @Lazy private OrderService self;
@@ -589,7 +592,8 @@ public class SlaAlertingAspect {
 >    }
 >    ```
 > 2. **AopContext.currentProxy():** Enable `@EnableAspectJAutoProxy(exposeProxy = true)` and invoke:
->    ```java
+>
+```java`
 >    ((OrderService) AopContext.currentProxy()).inner();
 >    ```
 > 3. **Architectural Separation (Recommended):** Extract the transactional method into a dedicated collaborator service.
@@ -630,6 +634,10 @@ public class SlaAlertingAspect {
 2. **Observability & APM:** Commercial monitoring agents (Datadog, Dynatrace, New Relic, OpenTelemetry Java Agent) use AspectJ-style bytecode instrumentation to measure database and HTTP latencies with zero code changes.
 3. **Enterprise Compliance & Security:** Centralizing data masking (PII/HIPAA redaction), audit logging, and dynamic rate limiting in orthogonal aspects prevents compliance logic from polluting domain entities.
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
 
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [☕ Core Java Internals](java_interview_master_guide.md)
+| ---------------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
+| --- | --- | --- |
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [☕ Core Java Internals](java_interview_master_guide.md) |

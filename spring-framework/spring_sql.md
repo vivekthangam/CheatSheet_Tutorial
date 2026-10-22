@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) |
+| ---------------------------- | ----------------------------------------------------- | ----------------------------------------------- |
 
 # 🗄️ Spring SQL & JDBC Enterprise Architecture Master Guide
 
@@ -48,10 +49,10 @@ Before writing custom SQL in Spring, developers must understand the foundational
 - **Spring SQL / `NamedParameterJdbcTemplate` (The Formula 1 Race Car):** It has no leather seats or automatic air conditioning. It is stripped down to bare carbon fiber and a roaring engine.
   - *When do you use it?* When you need to insert 500,000 records in 2 seconds, execute analytical reporting queries across 15 tables, or stream millions of rows without blowing up your JVM Heap RAM, **Spring JDBC provides raw, blazing-fast speed and 100% control over the generated SQL**!
 
-| Ingestion Pathway | Processing Pipeline & Mechanics | Reflection & Proxy Overhead | Memory & Heap Footprint | Throughput & Batch Performance | Determinism & Tuning Scope |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **High Overhead / Complex Graph (Hibernate / JPA)** | Java Entity ──► Persistence Context ──► Dirty-Check Snapshot ──► ActionQueue ──► Flush | High (Byte Buddy runtime proxies, reflection field access, interceptors) | High (Entity duplicates maintained in L1 cache for snapshot comparison) | Moderate ($\sim 5,000 - 15,000 \text{ ops/sec}$); batch insert requires explicit clear/flush | Low (Hibernate generates queries dynamically; implicit N+1 risks) |
-| **Zero Overhead / High Performance (Spring JDBC Template)** | Java Record ──► `NamedParameterJdbcTemplate` ──► Direct Parameter Index Binding ──► JDBC Socket Packet | Zero (Direct getter access on Java Records/DTOs; zero dynamic proxies) | Minimal (Transient record streamed directly into PreparedStatement buffer) | Ultra-High ($\sim 100,000+ \text{ ops/sec}$); bulk array batch updates via wire protocol | Deterministic (100% hand-crafted SQL; predictable query execution plans) |
+| Ingestion Pathway                                           | Processing Pipeline & Mechanics                                                                        | Reflection & Proxy Overhead                                              | Memory & Heap Footprint                                                    | Throughput & Batch Performance                                                               | Determinism & Tuning Scope                                               |
+| :---------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------- | :------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------- |
+| **High Overhead / Complex Graph (Hibernate / JPA)**         | Java Entity ──► Persistence Context ──► Dirty-Check Snapshot ──► ActionQueue ──► Flush                 | High (Byte Buddy runtime proxies, reflection field access, interceptors) | High (Entity duplicates maintained in L1 cache for snapshot comparison)    | Moderate ($\sim 5,000 - 15,000 \text{ ops/sec}$); batch insert requires explicit clear/flush | Low (Hibernate generates queries dynamically; implicit N+1 risks)        |
+| **Zero Overhead / High Performance (Spring JDBC Template)** | Java Record ──► `NamedParameterJdbcTemplate` ──► Direct Parameter Index Binding ──► JDBC Socket Packet | Zero (Direct getter access on Java Records/DTOs; zero dynamic proxies)   | Minimal (Transient record streamed directly into PreparedStatement buffer) | Ultra-High ($\sim 100,000+ \text{ ops/sec}$); bulk array batch updates via wire protocol     | Deterministic (100% hand-crafted SQL; predictable query execution plans) |
 
 > [!NOTE]
 > **Data Ingestion Pipelines:**
@@ -62,19 +63,19 @@ Before writing custom SQL in Spring, developers must understand the foundational
 
 ## 2. The 5 Core Building Blocks
 
-| Building Block | Responsibility | Real-World Analogy |
-| :--- | :--- | :--- |
-| **`NamedParameterJdbcTemplate`** | The premier Spring JDBC client for executing parameterized SQL using named parameters (`:id`). | A high-precision digital power tool. |
-| **`RowMapper<T>`** | Maps a single database row (`ResultSet`) to a Java object/record. | An assembly line worker putting engine parts into a box. |
-| **`ResultSetExtractor<T>`** | Extracts an entire multi-row result set into an arbitrary structure (e.g. grouped Map). | A cargo sorter organizing thousands of packages into categories. |
-| **`RowCallbackHandler`** | Streams rows one-by-one without holding them in memory (ideal for writing CSV exports). | An auditor stamping documents as they glide past on a conveyor belt. |
-| **`SqlParameterSource`** | Supplies parameter values to SQL statements (`MapSqlParameterSource`, `BeanPropertySqlParameterSource`). | The fuel intake pipe delivering gasoline to the engine. |
+| Building Block                   | Responsibility                                                                                           | Real-World Analogy                                                   |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| **`NamedParameterJdbcTemplate`** | The premier Spring JDBC client for executing parameterized SQL using named parameters (`:id`).           | A high-precision digital power tool.                                 |
+| **`RowMapper<T>`**               | Maps a single database row (`ResultSet`) to a Java object/record.                                        | An assembly line worker putting engine parts into a box.             |
+| **`ResultSetExtractor<T>`**      | Extracts an entire multi-row result set into an arbitrary structure (e.g. grouped Map).                  | A cargo sorter organizing thousands of packages into categories.     |
+| **`RowCallbackHandler`**         | Streams rows one-by-one without holding them in memory (ideal for writing CSV exports).                  | An auditor stamping documents as they glide past on a conveyor belt. |
+| **`SqlParameterSource`**         | Supplies parameter values to SQL statements (`MapSqlParameterSource`, `BeanPropertySqlParameterSource`). | The fuel intake pipe delivering gasoline to the engine.              |
 
 ---
 
 ## 3. Beginner Code Walkthrough: Safe Parameterized Queries
 
-```java
+```java`
 package com.example.sql.repository;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -165,12 +166,12 @@ public class AccountJdbcRepository {
 
 ## Master Database Access Decision Matrix
 
-| Technology | Execution Overhead | Memory Profile | Type-Safety | Best Used For | Anti-Pattern For |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **`NamedParameterJdbcTemplate`** | Zero ($<100\text{ns}$ reflection)| $O(1)$ streaming | Compile-time strings | High-throughput batch writes, complex joins, reports | Simple rapid CRUD scaffolding |
-| **Spring Data JPA (Hibernate)** | High (Snapshots, L1 cache) | High | Entity-level | Domain entity state machines, enterprise CRUD | Bulk inserts of $>50,000$ rows |
-| **jOOQ** | Low (DSL compilation) | Moderate | Full Compile-time SQL | Complex type-safe SQL, stored procedures | Rapid low-budget prototyping |
-| **MyBatis** | Low | Low | XML/Annotation SQL | Legacy systems with externalized SQL | Compile-time safe domain models |
+| Technology                       | Execution Overhead                | Memory Profile   | Type-Safety           | Best Used For                                        | Anti-Pattern For                |
+| :------------------------------- | :-------------------------------- | :--------------- | :-------------------- | :--------------------------------------------------- | :------------------------------ |
+| **`NamedParameterJdbcTemplate`** | Zero ($<100\text{ns}$ reflection) | $O(1)$ streaming | Compile-time strings  | High-throughput batch writes, complex joins, reports | Simple rapid CRUD scaffolding   |
+| **Spring Data JPA (Hibernate)**  | High (Snapshots, L1 cache)        | High             | Entity-level          | Domain entity state machines, enterprise CRUD        | Bulk inserts of $>50,000$ rows  |
+| **jOOQ**                         | Low (DSL compilation)             | Moderate         | Full Compile-time SQL | Complex type-safe SQL, stored procedures             | Rapid low-budget prototyping    |
+| **MyBatis**                      | Low                               | Low              | XML/Annotation SQL    | Legacy systems with externalized SQL                 | Compile-time safe domain models |
 
 ---
 
@@ -184,7 +185,7 @@ public class AccountJdbcRepository {
    - When executed, it extracts named parameters from `SqlParameterSource` (e.g., `MapSqlParameterSource` or `BeanPropertySqlParameterSource`), rewrites the SQL to standard JDBC positional `?` markers, and binds parameters using exact JDBC data types (`Types.BIGINT`, `Types.VARCHAR`).
 
 3. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java
+   ```java`
    @Repository
    public class AccountJdbcRepository {
        private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -213,11 +214,11 @@ public class AccountJdbcRepository {
    }
    ```
    - **Sample Output**:
-     ```text
+     ```text`
      Account[id=101, accountNumber="ACC-8921", balance=15450.50, status="ACTIVE"]
      ```
 
-4. **Pros & Cons**:
+1. **Pros & Cons**:
    - **Pros**: 100% immune to SQL injection; zero ORM reflection overhead; full control over database-specific SQL features.
    - **Cons**: Requires manual SQL writing and `RowMapper` boilerplate (unless using Java Records with `DataClassRowMapper`).
 
@@ -235,7 +236,7 @@ public class AccountJdbcRepository {
    - *Why smaller pools are faster:* An oversized pool (e.g. 200 connections) causes the database CPU to thrash on context switching, disk I/O lock queues, and memory buffer contention.
 
 3. **Production `application.yml` Setup with Leak Detection**:
-   ```yaml
+   ```yaml`
    spring:
      datasource:
        hikari:
@@ -260,7 +261,7 @@ public class AccountJdbcRepository {
    - Without these driver flags, standard JDBC drivers still send individual insert statements over the socket!
 
 3. **Production Batch Insert Blueprint**:
-   ```java
+   ```java`
    @Service
    public class BulkPaymentIngestionService {
        private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -290,7 +291,7 @@ public class AccountJdbcRepository {
    - Using `RowCallbackHandler` with cursor streaming guarantees constant $O(1)$ heap memory.
 
 2. **Production Streaming Blueprint**:
-   ```java
+   ```java`
    @Service
    public class AuditReportExportService {
        private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -328,7 +329,7 @@ public class AccountJdbcRepository {
 
 1. **Architectural Overview**:
    - Avoids the N+1 problem by joining parent and child tables in a single SQL query and grouping the hierarchical graph in Java memory:
-   ```java
+   ```java`
    public record CustomerWithOrders(Long id, String name, List<String> orders) {}
 
    @Component
@@ -365,7 +366,7 @@ public class AccountJdbcRepository {
    - `TransactionTemplate` provides programmatic, fine-grained demarcation without proxy traps.
 
 2. **Production Blueprint**:
-   ```java
+   ```java`
    @Service
    public class WalletTransferService {
        private final TransactionTemplate txTemplate;
@@ -406,7 +407,7 @@ public class AccountJdbcRepository {
 ## 2.8 Database Generated Keys & Sequences (`KeyHolder`)
 
 1. **Retrieving Auto-Increment / Identity IDs**:
-   ```java
+   ```java`
    public Long insertAccount(String name) {
        String sql = "INSERT INTO accounts (name) VALUES (:name)";
        KeyHolder keyHolder = new GeneratedKeyHolder();
@@ -424,7 +425,7 @@ public class AccountJdbcRepository {
 
 1. **Architectural Overview**:
    - `SimpleJdbcCall` reads database catalog metadata on initialization, auto-detecting parameters and return types:
-   ```java
+   ```java`
    @Service
    public class StoredProcService {
        private final SimpleJdbcCall procReadUserBalance;
@@ -452,7 +453,7 @@ public class AccountJdbcRepository {
 1. **Architectural Overview**:
    - Modern microservices store unstructured metadata in PostgreSQL `JSONB` columns.
    - JDBC handles JSON via `PGobject`:
-   ```java
+   ```java`
    public record UserPreferences(String theme, boolean emailNotifications) {}
 
    // Mapping to PGobject for insert
@@ -472,13 +473,13 @@ public class AccountJdbcRepository {
 
 ## 3.1 Spring JDBC Exception Translation Architecture
 
-| Vendor SQLException Component | Translation Mechanism | Resolution Rules (`sql-error-codes.xml`) | Unified Spring Exception | Handling & Recovery Strategy |
-| :--- | :--- | :--- | :--- | :--- |
-| **PostgreSQL Error 23505 / MySQL 1062** | `SQLErrorCodeSQLExceptionTranslator` | Matches vendor unique constraint violation error code | `DuplicateKeyException` (extends `DataIntegrityViolationException`) | Idempotent upsert fallback or client 409 Conflict HTTP response |
-| **PostgreSQL Error 23503 / MySQL 1452** | `SQLErrorCodeSQLExceptionTranslator` | Matches foreign key constraint failure code | `DataIntegrityViolationException` | Fail-fast validation; reject invalid relational reference |
-| **PostgreSQL Error 40P01 / MySQL 1213** | `SQLErrorCodeSQLExceptionTranslator` | Matches deadlock detected error code | `CannotAcquireLockException` | Exponential backoff retry via Spring `@Retryable` |
-| **PostgreSQL Error 57014 / MySQL 1317** | `SQLErrorCodeSQLExceptionTranslator` | Matches statement execution timeout | `QueryTimeoutException` | Circuit breaker trip; review query index cardinality and execution plan |
-| **Generic / Unknown Vendor Code** | `SQLStateSQLExceptionTranslator` | Fallback translator evaluating 5-character ANSI SQLState string | `UncategorizedSQLException` | Alert on-call SRE; log complete SQLState and error code for triage |
+| Vendor SQLException Component           | Translation Mechanism                | Resolution Rules (`sql-error-codes.xml`)                        | Unified Spring Exception                                            | Handling & Recovery Strategy                                            |
+| :-------------------------------------- | :----------------------------------- | :-------------------------------------------------------------- | :------------------------------------------------------------------ | :---------------------------------------------------------------------- |
+| **PostgreSQL Error 23505 / MySQL 1062** | `SQLErrorCodeSQLExceptionTranslator` | Matches vendor unique constraint violation error code           | `DuplicateKeyException` (extends `DataIntegrityViolationException`) | Idempotent upsert fallback or client 409 Conflict HTTP response         |
+| **PostgreSQL Error 23503 / MySQL 1452** | `SQLErrorCodeSQLExceptionTranslator` | Matches foreign key constraint failure code                     | `DataIntegrityViolationException`                                   | Fail-fast validation; reject invalid relational reference               |
+| **PostgreSQL Error 40P01 / MySQL 1213** | `SQLErrorCodeSQLExceptionTranslator` | Matches deadlock detected error code                            | `CannotAcquireLockException`                                        | Exponential backoff retry via Spring `@Retryable`                       |
+| **PostgreSQL Error 57014 / MySQL 1317** | `SQLErrorCodeSQLExceptionTranslator` | Matches statement execution timeout                             | `QueryTimeoutException`                                             | Circuit breaker trip; review query index cardinality and execution plan |
+| **Generic / Unknown Vendor Code**       | `SQLStateSQLExceptionTranslator`     | Fallback translator evaluating 5-character ANSI SQLState string | `UncategorizedSQLException`                                         | Alert on-call SRE; log complete SQLState and error code for triage      |
 
 > [!IMPORTANT]
 > **Exception Translation Pipeline:**
@@ -503,11 +504,11 @@ Setting `maximum-pool-size: 100` on a standard database server causes severe dis
 
 ### The PostgreSQL & MySQL Pool Sizing Formula:
 $$\text{Pool Size} = (\text{CPU Cores} \times 2) + \text{Effective Spindle Count}$$
-*Example:* A dedicated 8-core database server with SSD storage ($1\text{ spindle}$):
+* Example:* A dedicated 8-core database server with SSD storage ($1\text{ spindle}$):
 $$\text{Pool Size} = (8 \times 2) + 1 = 17\text{ connections}$$
 
 ### Production `application.yml` Tuning
-```yaml
+```yaml`
 spring:
   datasource:
     hikari:
@@ -552,13 +553,13 @@ spring:
 ---
 
 # TRACK 6: CRACK-THE-INTERVIEW QUESTION BANK (SENIOR & STAFF+ LEVEL)
-
+## 1. What is the fundamental difference between `execute()`, `query()`, and `update()` in `JdbcTemplate`?
 ### 1. What is the fundamental difference between `execute()`, `query()`, and `update()` in `JdbcTemplate`?
 `update()` executes DML statements (`INSERT`, `UPDATE`, `DELETE`) and returns the number of rows affected (`int`). `query()` executes queries returning rows (`SELECT`) and delegates to a mapper/extractor. `execute()` executes arbitrary DDL/SQL (`CREATE TABLE`, stored procedures) and accepts low-level callbacks like `ConnectionCallback` or `StatementCallback`.
 
 ### 2. How do you handle deadlocks gracefully in Spring SQL?
 Catch Spring's `CannotAcquireLockException` or `DeadlockLoserDataAccessException` and apply Spring Retry:
-```java
+```java`
 @Retryable(retryFor = {CannotAcquireLockException.class}, maxAttempts = 3, backoff = @Backoff(delay = 100))
 public void updateBalanceWithRetry(Long accountId, BigDecimal amount) { ... }
 ```
@@ -567,15 +568,18 @@ public void updateBalanceWithRetry(Long accountId, BigDecimal amount) { ... }
 
 ## ⚖️ Spring SQL Master Cheat Sheet
 
-| Task / Feature | High-Performance Production Syntax |
-| :--- | :--- |
-| **Named Parameter Query** | `jdbcTemplate.query(sql, params, rowMapper)` |
-| **Single Row Query** | `jdbcTemplate.queryForObject(sql, params, Class)` |
-| **Bulk Batch Insert** | `jdbcTemplate.batchUpdate(sql, SqlParameterSourceUtils.createBatch(list))` |
-| **O(1) Memory Stream** | `jdbcTemplate.query(sql, params, (RowCallbackHandler) rs -> write(rs))` |
-| **Get Inserted ID** | `jdbcTemplate.update(sql, params, keyHolder, new String[]{"id"})` |
-| **Programmatic Tx** | `transactionTemplate.execute(status -> { ... })` |
-| **Connection Leak Alert**| `spring.datasource.hikari.leak-detection-threshold: 2000` |
+| Task / Feature            | High-Performance Production Syntax                                         |
+| :------------------------ | :------------------------------------------------------------------------- |
+| **Named Parameter Query** | `jdbcTemplate.query(sql, params, rowMapper)`                               |
+| **Single Row Query**      | `jdbcTemplate.queryForObject(sql, params, Class)`                          |
+| **Bulk Batch Insert**     | `jdbcTemplate.batchUpdate(sql, SqlParameterSourceUtils.createBatch(list))` |
+| **O(1) Memory Stream**    | `jdbcTemplate.query(sql, params, (RowCallbackHandler) rs -> write(rs))`    |
+| **Get Inserted ID**       | `jdbcTemplate.update(sql, params, keyHolder, new String[]{"id"})`          |
+| **Programmatic Tx**       | `transactionTemplate.execute(status -> { ... })`                           |
+| **Connection Leak Alert** | `spring.datasource.hikari.leak-detection-threshold: 2000`                  |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) |
+| --- | --- | --- |

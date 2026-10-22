@@ -1,4 +1,5 @@
-[🏠 Back to Home](../README.md) | [🎯 Interview Prep Guide](../topics/interview_prep.md) | [📖 Tech Glossary](../topics/glossary.md)
+| [🏠 Back to Home](../README.md) | [🎯 Interview Prep Guide](../topics/interview_prep.md) | [📖 Tech Glossary](../topics/glossary.md) |
+| --- | --- | --- |
 
 # ☕ Java Engineering Mastery Hub
 

@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🧪 Test Automation Master Guide](test_automation_master_guide.md) | [🏎️ View Full Selenium 4 Guide](selenium.md)
+| [🏠 Back to Home](README.md) | [🧪 Test Automation Master Guide](test_automation_master_guide.md) | [🏎️ View Full Selenium 4 Guide](selenium.md) |
+| ---------------------------- | ------------------------------------------------------------------ | --------------------------------------------- |
 
 # 🏎️ Selenium WebDriver Architecture & Cheatsheet
 
@@ -12,4 +13,6 @@
 - **CDP DevTools Protocol:** Intercept network traffic, mock HTTP responses, and spoof geolocations.
 - **Dynamic Elements:** Handle stale elements, nested iframes, custom shadow DOMs, and actions.
 
-👉 **[Read the Full Test Automation Master Guide](test_automation_master_guide.md)** | **[Read the Full Selenium 4 Guide](selenium.md)**
+| ------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| --- | --- |
+| 👉 **[Read the Full Test Automation Master Guide](test_automation_master_guide.md)**|**[Read the Full Selenium 4 Guide](selenium.md)** |

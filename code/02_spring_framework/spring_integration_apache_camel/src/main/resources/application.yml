@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: spring-integration-apache-camel-cheatsheet
+  threads:
+    virtual:
+      enabled: true
+
+camel:
+  springboot:
+    main-run-controller: true
+    name: CamelB2bContext
+
+logging:
+  level:
+    com.cheatsheet.integration.router: INFO
+    org.springframework.integration: INFO
+    org.apache.camel: INFO

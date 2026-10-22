@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [🗣️ Spoken English & Grammar Guide](spoken_english_tamil_to_global_master_guide.md) | [💬 500 Real-World Scenarios Guide](spoken_english_500_scenarios_master_guide.md)
-
+| [🏠 Back to Home](README.md) | [🗣️ Spoken English & Grammar Guide](spoken_english_tamil_to_global_master_guide.md) | [💬 500 Real-World Scenarios Guide](spoken_english_500_scenarios_master_guide.md) |
+| ---------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+## *(The Definitive Vocabulary Engine with Intuitive Explanations & Rich Multi-Sentence Examples for Tamil Speakers)*
 # 📚 English Phrases, Idioms, Root Words & Collocations Master Guide
-### *(The Definitive Vocabulary Engine with Intuitive Explanations & Rich Multi-Sentence Examples for Tamil Speakers)*
+## *(The Definitive Vocabulary Engine with Intuitive Explanations & Rich Multi-Sentence Examples for Tamil Speakers)*
 
 [![Vocabulary](https://img.shields.io/badge/Vocabulary-Root%20Words%20%2B%20Etymology-blue.svg?style=for-the-badge)]()
 [![Idioms](https://img.shields.io/badge/Idioms-Workplace%20%26%20Daily%20Life-orange.svg?style=for-the-badge)]()
@@ -27,7 +28,7 @@ An exhaustive, practical manual designed to help English learners and software e
 
 Most language learners try to memorize words like random phone numbers. This leads to quick forgetting.
 
-Over **60% of all English words** (and over **90% of technical and scientific vocabulary**) originate from **Greek and Latin roots**.
+Over **60% of all English words**(and over**90% of technical and scientific vocabulary**) originate from **Greek and Latin roots**.
 
 ```
                           ┌─── Spectator   (Someone who LOOKS at a game)
@@ -45,7 +46,7 @@ By mastering just **30 core root words**, you effortlessly unlock the meaning of
 # 2. Part 1: 30 Master Greek & Latin Root Words (The Etymology Engine)
 
 ---
-
+## Root 1: `CHRON` (Greek)
 ### Root 1: `CHRON` (Greek)
 - **Core Meaning**: Time (நேரம் / காலம்).
 - **Tamil Intuition**: கால வரிசை அல்லது கால அளவை குறிப்பது.
@@ -570,12 +571,12 @@ By mastering just **30 core root words**, you effortlessly unlock the meaning of
 
 # 3. Part 2: 70 High-Impact Phrasal Verbs (Daily Life & Tech Office)
 
-A **Phrasal Verb** is a combination of a verb + preposition (e.g., *look* + *into* = *investigate*). Native English speakers use phrasal verbs in over **80% of daily conversations**.
+A **Phrasal Verb**is a combination of a verb + preposition (e.g., *look* + *into* = *investigate*). Native English speakers use phrasal verbs in over**80% of daily conversations**.
 
 Here are the 30 most essential phrasal verbs explained with their real meaning, Tamil intuition, and 3 distinct sentence examples:
 
 ---
-
+## 1. **Look into** (*Investigate / examine / ஆராய்ந்து பார்த்தல்*)
 ### 1. **Look into** (*Investigate / examine / ஆராய்ந்து பார்த்தல்*)
 - *Tamil Meaning*: என்ன பிரச்சனை என்று தீர விசாரிப்பது.
 - 💡 *Daily Life*: *"I'll look into nearby rental apartments this Saturday."*
@@ -742,7 +743,7 @@ An **Idiom** is an expression whose figurative meaning cannot be deduced from th
 Here are the 25 most essential workplace & life idioms explained in depth:
 
 ---
-
+## Idiom 1: **Bite the bullet**
 ### Idiom 1: **Bite the bullet**
 - **Literal Origin**: In battlefield medicine before anesthesia, wounded soldiers were given a lead bullet to bite down on to endure intense physical pain without screaming.
 - **Figurative Meaning**: To bravely face a difficult, unpleasant, or painful situation that cannot be avoided (வேறு வழியின்றி கடினமான ஒரு விஷயத்தை தைரியமாக எதிர்கொள்ளுதல்).
@@ -899,33 +900,33 @@ A **Collocation** is a pairing of words that naturally go together in native Eng
 
 Here is the master list of 25 essential collocations Tamil speakers frequently mix up:
 
-| # | ❌ Unnatural / Tanglish Pairing | ✅ Natural English Collocation | Real-World Sentence Example |
-| :- | :--- | :--- | :--- |
-| **1** | *"Do a mistake"* | **Make a mistake** | *"Everyone makes mistakes; what matters is how quickly you fix them."* |
-| **2** | *"Take a decision"* | **Make a decision** | *"We need to make a decision on whether to adopt PostgreSQL or MongoDB."* |
-| **3** | *"Give an exam"* | **Take an exam / sit for an exam** | *"I'm taking my AWS Certified Solutions Architect exam next Tuesday."* |
-| **4** | *"Take medicine"* | **Take medication / pills** | *"Remember to take your medication after dinner."* |
-| **5** | *"Give attention"* | **Pay attention** | *"Please pay attention to the error logs during deployment."* |
-| **6** | *"Tell a joke"* (Say a joke ❌) | **Tell a joke** | *"He told a funny joke that broke the ice in the meeting."* |
-| **7** | *"Catch a cold"* (Cold caught me ❌) | **Catch a cold** | *"Wear a jacket so you don't catch a cold in the rain."* |
-| **8** | *"Keep an eye on"* | **Keep an eye on** | *"Could you keep an eye on Datadog metrics while I grab lunch?"* |
-| **9** | *"Take into account"* | **Take into account** | *"We must take mobile latency into account when designing this API."* |
-| **10** | *"Do research"* (Make research ❌) | **Conduct / Do research** | *"We did extensive research before choosing Kafka over RabbitMQ."* |
-| **11** | *"Reach a consensus"* | **Reach a consensus** | *"The architecture committee reached a consensus on microservices."* |
-| **12** | *"Raise a question / concern"* | **Raise a concern** | *"I'd like to raise a slight concern regarding database write contention."* |
-| **13** | *"Pose a risk"* | **Pose a risk** | *"Storing unencrypted passwords poses an unacceptable security risk."* |
-| **14** | *"Meet a deadline"* | **Meet a deadline** | *"The team worked overtime to ensure we met the Friday release deadline."* |
-| **15** | *"Miss a deadline"* | **Miss a deadline** | *"If third-party API keys are delayed, we will miss our delivery deadline."* |
-| **16** | *"Heavy rain"* (Strong rain ❌) | **Heavy rain** | *"Chennai experienced heavy rain and waterlogging yesterday."* |
-| **17** | *"Strong coffee"* (Hard coffee ❌) | **Strong coffee** | *"I need a cup of strong South Indian filter coffee to wake up."* |
-| **18** | *"Fast food"* (Quick food ❌) | **Fast food** | *"Eating too much fast food can cause digestive problems."* |
-| **19** | *"Brief summary"* (Short summary ❌) | **Brief summary** | *"Could you provide a brief summary of yesterday's client sync?"* |
-| **20** | *"Bear in mind"* | **Bear in mind** | *"Bear in mind that the staging database has limited memory compared to prod."* |
-| **21** | *"Gain experience"* | **Gain experience** | *"Internships help junior developers gain real-world experience."* |
-| **22** | *"Break a promise"* | **Break a promise** | *"Trust is lost when leaders repeatedly break promises to their teams."* |
-| **23** | *"Cast a vote"* | **Cast a vote** | *"Citizens cast their votes in the general election."* |
-| **24** | *"Catch fire"* | **Catch fire** | *"Dry leaves can catch fire easily in summer."* |
-| **25** | *"Run a business"* | **Run a business** | *"It takes dedication, capital, and vision to run a successful software company."* |
+| #      | ❌ Unnatural / Tanglish Pairing      | ✅ Natural English Collocation      | Real-World Sentence Example                                                        |
+| :----- | :---------------------------------- | :--------------------------------- | :--------------------------------------------------------------------------------- |
+| **1**| *"Do a mistake"*                    |**Make a mistake**                 | *"Everyone makes mistakes; what matters is how quickly you fix them."*             |
+| **2**| *"Take a decision"*                 |**Make a decision**                | *"We need to make a decision on whether to adopt PostgreSQL or MongoDB."*          |
+| **3**| *"Give an exam"*                    |**Take an exam / sit for an exam** | *"I'm taking my AWS Certified Solutions Architect exam next Tuesday."*             |
+| **4**| *"Take medicine"*                   |**Take medication / pills**        | *"Remember to take your medication after dinner."*                                 |
+| **5**| *"Give attention"*                  |**Pay attention**                  | *"Please pay attention to the error logs during deployment."*                      |
+| **6**| *"Tell a joke"* (Say a joke ❌)      |**Tell a joke**                    | *"He told a funny joke that broke the ice in the meeting."*                        |
+| **7**| *"Catch a cold"* (Cold caught me ❌) |**Catch a cold**                   | *"Wear a jacket so you don't catch a cold in the rain."*                           |
+| **8**| *"Keep an eye on"*                  |**Keep an eye on**                 | *"Could you keep an eye on Datadog metrics while I grab lunch?"*                   |
+| **9**| *"Take into account"*               |**Take into account**              | *"We must take mobile latency into account when designing this API."*              |
+| **10**| *"Do research"* (Make research ❌)   |**Conduct / Do research**          | *"We did extensive research before choosing Kafka over RabbitMQ."*                 |
+| **11**| *"Reach a consensus"*               |**Reach a consensus**              | *"The architecture committee reached a consensus on microservices."*               |
+| **12**| *"Raise a question / concern"*      |**Raise a concern**                | *"I'd like to raise a slight concern regarding database write contention."*        |
+| **13**| *"Pose a risk"*                     |**Pose a risk**                    | *"Storing unencrypted passwords poses an unacceptable security risk."*             |
+| **14**| *"Meet a deadline"*                 |**Meet a deadline**                | *"The team worked overtime to ensure we met the Friday release deadline."*         |
+| **15**| *"Miss a deadline"*                 |**Miss a deadline**                | *"If third-party API keys are delayed, we will miss our delivery deadline."*       |
+| **16**| *"Heavy rain"* (Strong rain ❌)      |**Heavy rain**                     | *"Chennai experienced heavy rain and waterlogging yesterday."*                     |
+| **17**| *"Strong coffee"* (Hard coffee ❌)   |**Strong coffee**                  | *"I need a cup of strong South Indian filter coffee to wake up."*                  |
+| **18**| *"Fast food"* (Quick food ❌)        |**Fast food**                      | *"Eating too much fast food can cause digestive problems."*                        |
+| **19**| *"Brief summary"* (Short summary ❌) |**Brief summary**                  | *"Could you provide a brief summary of yesterday's client sync?"*                  |
+| **20**| *"Bear in mind"*                    |**Bear in mind**                   | *"Bear in mind that the staging database has limited memory compared to prod."*    |
+| **21**| *"Gain experience"*                 |**Gain experience**                | *"Internships help junior developers gain real-world experience."*                 |
+| **22**| *"Break a promise"*                 |**Break a promise**                | *"Trust is lost when leaders repeatedly break promises to their teams."*           |
+| **23**| *"Cast a vote"*                     |**Cast a vote**                    | *"Citizens cast their votes in the general election."*                             |
+| **24**| *"Catch fire"*                      |**Catch fire**                     | *"Dry leaves can catch fire easily in summer."*                                    |
+| **25**| *"Run a business"*                  |**Run a business**                 | *"It takes dedication, capital, and vision to run a successful software company."* |
 
 ---
 

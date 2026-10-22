@@ -1,0 +1,21 @@
+server:
+  port: 8080
+
+grpc:
+  server:
+    port: 9090
+    permit-keep-alive-time: 10s
+    permit-keep-alive-without-calls: true
+    max-inbound-message-size: 16777216 # 16 MB
+
+spring:
+  application:
+    name: micro-payment-mesh-service
+  threads:
+    virtual:
+      enabled: true
+
+logging:
+  level:
+    com.cheatsheet.grpc: DEBUG
+    io.grpc: INFO

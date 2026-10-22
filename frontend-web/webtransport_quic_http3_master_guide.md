@@ -26,7 +26,7 @@ The new flagship guide has been seamlessly indexed across the repository:
 * **Grand 5-Way Comparison Matrix**: HTTP Polling vs SSE vs WebSockets vs WebRTC (DataChannel) vs WebTransport.
 
 ### 2. QUIC & HTTP/3 Wire Protocol Physics
-* **Protocol Encapsulation**: Runs over **QUIC (UDP)** encapsulated within **HTTP/3 Extended CONNECT** requests (`:protocol = webtransport`).
+* **Protocol Encapsulation**: Runs over **QUIC (UDP)**encapsulated within**HTTP/3 Extended CONNECT** requests (`:protocol = webtransport`).
 * **The Three Multiplexed Channels**:
   - **Bidirectional Streams**: Reliable, ordered, full-duplex byte streams (`transport.createBidirectionalStream()`).
   - **Unidirectional Streams**: Reliable, ordered, single-direction byte streams (`transport.createUnidirectionalStream()`).
@@ -81,7 +81,7 @@ The new flagship guide has been seamlessly indexed across the repository:
 > **Executive Summary**: This briefing provides Staff Architects with the core mental models, trade-offs, internal architecture, and production failure modes of WebTransport compared to WebSockets, HTTP/2, and WebRTC.
 
 ### 1. What is WebTransport? (Section 1.1)
-* **W3C & IETF Standard (2020–Present)**: WebTransport is an API that enables browser web applications to establish bidirectional, multiplexed, client-server communication using **QUIC (RFC 9000)** and **HTTP/3 (RFC 9114)** over UDP.
+* **W3C & IETF Standard (2020–Present)**: WebTransport is an API that enables browser web applications to establish bidirectional, multiplexed, client-server communication using **QUIC (RFC 9000)**and**HTTP/3 (RFC 9114)** over UDP.
 * **The Bridge Between WebSockets and WebRTC**:
   - WebSockets provide client-server simplicity, but run on TCP and suffer from **Head-of-Line (HoL) blocking** and lack unreliable datagrams.
   - WebRTC provides unreliable datagrams (`RTCDataChannel`), but was designed for **Peer-to-Peer (P2P)** mesh networking, requiring complex signaling servers, SDP offer/answer handshakes, STUN/TURN traversal, and ICE candidate negotiation.
@@ -114,16 +114,16 @@ Modern real-time applications have outgrown the limitations of TCP:
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-| Bottleneck | WebSockets (RFC 6455 over TCP) | WebRTC (DataChannel over SCTP/UDP) | WebTransport (over QUIC/UDP) |
-| :--- | :--- | :--- | :--- |
-| **Transport Protocol** | TCP (Strict byte-stream) | UDP (via DTLS/SCTP) | **QUIC / UDP (Native)** |
-| **Architecture Topology**| Client-Server | Peer-to-Peer (Requires Relay/SFU) | **Pure Client-Server** |
-| **Head-of-Line Blocking**| **Severe**: 1 lost packet stalls all | Minimal (with unordered channels) | **Zero**: Independent streams |
-| **Unreliable Datagrams** | **Unsupported** | Supported (`ordered: false`) | **Native First-Class Citizen** |
-| **Connection Setup** | TCP 3-way + TLS 1.3 + HTTP 101 | SDP Offer/Answer + STUN + TURN | **1-RTT / 0-RTT QUIC Handshake**|
-| **Connection Migration** | **Fails**: IP switch drops socket | Requires ICE Restart | **Native**: QUIC Connection IDs |
-| **Signaling Complexity** | Simple HTTP URL (`ws://...`) | Extreme (Custom signaling server)| **Simple HTTP/3 URL (`https://...`)** |
-| **Browser API** | `new WebSocket(url)` | `RTCPeerConnection` (Complex state)| Modern Web Streams API |
+| Bottleneck                | WebSockets (RFC 6455 over TCP)       | WebRTC (DataChannel over SCTP/UDP)  | WebTransport (over QUIC/UDP)          |
+| :------------------------ | :----------------------------------- | :---------------------------------- | :------------------------------------ |
+| **Transport Protocol**| TCP (Strict byte-stream)             | UDP (via DTLS/SCTP)                 |**QUIC / UDP (Native)**               |
+| **Architecture Topology**| Client-Server                        | Peer-to-Peer (Requires Relay/SFU)   |**Pure Client-Server**                |
+| **Head-of-Line Blocking**|**Severe**: 1 lost packet stalls all | Minimal (with unordered channels)   | **Zero**: Independent streams         |
+| **Unreliable Datagrams**|**Unsupported**| Supported (`ordered: false`)        |**Native First-Class Citizen**        |
+| **Connection Setup**| TCP 3-way + TLS 1.3 + HTTP 101       | SDP Offer/Answer + STUN + TURN      |**1-RTT / 0-RTT QUIC Handshake**      |
+| **Connection Migration**|**Fails**: IP switch drops socket    | Requires ICE Restart                | **Native**: QUIC Connection IDs       |
+| **Signaling Complexity**| Simple HTTP URL (`ws://...`)         | Extreme (Custom signaling server)   |**Simple HTTP/3 URL (`https://...`)** |
+| **Browser API**           | `new WebSocket(url)`                 | `RTCPeerConnection` (Complex state) | Modern Web Streams API                |
 
 ### 4. Comprehensive Pros & Cons Matrix (Section 1.5)
 
@@ -224,9 +224,9 @@ The WebTransport / QUIC Analogy: The Multi-Lane Express Highway
 
 ## 2.1 The WebTransport Handshake: HTTP/3 Extended CONNECT
 
-WebTransport connections do not begin with raw UDP packets. They negotiate a secure session over **HTTP/3** using the **Extended CONNECT** method (RFC 9297 / RFC 8441):
+WebTransport connections do not begin with raw UDP packets. They negotiate a secure session over **HTTP/3**using the**Extended CONNECT** method (RFC 9297 / RFC 8441):
 
-```http
+```http`
 CONNECT https://api.realtime.enterprise.com:443/webtransport/v1 HTTP/3
 :method = CONNECT
 :protocol = webtransport
@@ -239,7 +239,7 @@ user-agent = Mozilla/5.0 (Windows NT 10.0; Win64; x64)
 
 The server responds with a **200 OK** pseudo-response:
 
-```http
+```http`
 HTTP/3 200 OK
 sec-webtransport-http3-draft = draft02
 ```
@@ -269,12 +269,12 @@ Every QUIC stream is assigned an unsigned 62-bit integer identifier. The least s
 
 $$\text{Stream ID} = \text{Sequence Number} \times 4 + \text{Type Flag}$$
 
-| Low 2 Bits | Initiator | Directionality | Typical Use Case |
-| :---: | :---: | :---: | :---: |
-| `00` (`0x0`) | **Client** | **Bidirectional** | Client RPC Requests (`POST`-style) |
-| `01` (`0x1`) | **Server** | **Bidirectional** | Server-initiated RPCs |
-| `10` (`0x2`) | **Client** | **Unidirectional** | Client Telemetry / Log uploads |
-| `11` (`0x3`) | **Server** | **Unidirectional** | Server Event Streams / AI Token Pipes |
+| Low 2 Bits   | Initiator  | Directionality     | Typical Use Case                      |
+| :----------: | :--------: | :----------------: | :-----------------------------------: |
+| `00` (`0x0`) | **Client**|**Bidirectional**  | Client RPC Requests (`POST`-style)    |
+| `01` (`0x1`) | **Server**|**Bidirectional**  | Server-initiated RPCs                 |
+| `10` (`0x2`) | **Client**|**Unidirectional** | Client Telemetry / Log uploads        |
+| `11` (`0x3`) | **Server**|**Unidirectional** | Server Event Streams / AI Token Pipes |
 
 ---
 
@@ -291,7 +291,7 @@ $$\text{Stream ID} = \text{Sequence Number} \times 4 + \text{Type Flag}$$
 └────────────────────────────────┴───────────────────────────────────────────────────────┘
 ```
 
-### Rule 1: Always Implement Automated Fallbacks
+## Rule 1: Always Implement Automated Fallbacks
 * **Why**: Corporate enterprise networks, public school Wi-Fi, and legacy cellular carriers often drop UDP port 443 entirely.
 * **Action**: If the WebTransport handshake fails or times out after 2,500ms, fall back immediately to WebSocket (RFC 6455) or Server-Sent Events (SSE).
 
@@ -302,7 +302,7 @@ $$\text{Stream ID} = \text{Sequence Number} \times 4 + \text{Type Flag}$$
 ### Rule 3: Web Streams Backpressure Enforcement
 * **Why**: Calling `writer.write(chunk)` in a loop without awaiting `writer.ready` buffers chunks in browser JavaScript heap memory, triggering Garbage Collection stutters and Out-Of-Memory crashes.
 * **Action**: Always implement standard Web Streams flow control:
-  ```typescript
+  ```typescript`
   await writer.ready;
   await writer.write(chunk);
   ```
@@ -317,7 +317,7 @@ $$\text{Stream ID} = \text{Sequence Number} \times 4 + \text{Type Flag}$$
 
 ## 4.1 Production Browser WebTransport Client with Automatic Fallback (TypeScript)
 
-```typescript
+```typescript`
 /**
  * Production Enterprise WebTransport Client with Stream/Datagram Multiplexing
  * and Automated WebSocket Fallback.
@@ -351,7 +351,7 @@ export class EnterpriseRealtimeClient {
     if (typeof WebTransport !== 'undefined') {
       try {
         console.log(`[REALTIME] Attempting WebTransport connection to ${this.options.url}...`);
-        
+
         const timeoutPromise = new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error('WebTransport Handshake Timeout')), timeout)
         );
@@ -627,7 +627,7 @@ export class EnterpriseRealtimeClient {
 
 Because WebTransport requires a native HTTP/3 and QUIC stack over UDP, production high-performance servers are commonly authored in Go (`quic-go` / `webtransport-go`) or Rust (`wtransport` / `quinn`). Below is a complete, production-grade Go WebTransport server:
 
-```go
+```go`
 package main
 
 import (
@@ -843,7 +843,7 @@ t=0.043s [APP] Order confirmed! Total duration: 5ms. (Unimpeded by dropped Datag
 └──────┴──────────────────────────────────────────┴──────────────────────────────────────┘
 ```
 
-### 6.1 The Silent UDP Port 443 Drop (Corporate Firewall Black Hole)
+## 6.1 The Silent UDP Port 443 Drop (Corporate Firewall Black Hole)
 * **The Physics**: Corporate enterprise proxies (Zscaler, Palo Alto Networks) frequently block outbound UDP traffic on all ports except 53 (DNS) to prevent data exfiltration. When a browser initiates a WebTransport connection, the UDP packets are silently dropped without an ICMP rejection response.
 * **Production Symptom**: `new WebTransport(url).ready` hangs until the browser's default internal timeout (often 20 to 30 seconds), rendering the application unresponsive.
 * **The Defense**: Enforce an aggressive application-level timeout (e.g., 2,500ms). If `wt.ready` does not resolve within that window, cancel the promise and fall back immediately to WebSocket over standard TCP HTTPS.
@@ -883,7 +883,7 @@ t=0.043s [APP] Order confirmed! Total duration: 5ms. (Unimpeded by dropped Datag
 * **The Physics**: Calling `writer.write()` on `transport.datagrams.writable` faster than the network card can push UDP packets fills the browser's internal queue.
 * **Production Symptom**: Memory usage skyrockets; latency of "real-time" datagrams climbs from 5ms to 500ms as packets sit queued in browser memory.
 * **The Defense**: Await `writer.ready` before every datagram write:
-  ```typescript
+  ```typescript`
   await writer.ready;
   await writer.write(datagram);
   ```
@@ -894,25 +894,25 @@ t=0.043s [APP] Order confirmed! Total duration: 5ms. (Unimpeded by dropped Datag
 
 ## 7.1 Top 10 Beginner Mistakes
 
-| # | Mistake | Consequence | Proper Architectural Fix |
-|---|---|---|---|
-| 1 | **Assuming WebTransport Works Everywhere** | 10% of users fail to connect over corporate UDP. | Implement automated fallback to WebSocket or SSE. |
-| 2 | **Sending Huge Datagrams (> 1,500 Bytes)** | Silent packet loss due to PMTU truncation. | Clamp datagrams to $\le 1,200\text{ bytes}$ or use streams. |
-| 3 | **Forgetting to Release Stream Locks** | Permanent `ReadableStream is locked` TypeError. | Always wrap `reader.releaseLock()` in a `finally` block. |
-| 4 | **Using Datagrams for Critical Data** | Lost trade orders or chat messages with zero retry. | Use Bidirectional or Unidirectional Streams for critical state. |
-| 5 | **Setting Cert Validity > 14 Days** | Browser immediately rejects `serverCertificateHashes`. | Configure certificate lifetime to 10 days maximum. |
-| 6 | **Opening a New Stream for Every 10-Byte Message** | Rapid exhaustion of QUIC Stream ID space. | Group small telemetry messages into a single persistent stream. |
-| 7 | **Ignoring `writer.ready` on Datagrams** | Browser heap memory bloat and latency spikes. | Await `writer.ready` before calling `writer.write()`. |
-| 8 | **Passing Insecure `http://` URLs** | WebTransport requires secure origin (`https://`). | Always connect via `https://` with valid TLS 1.3. |
-| 9 | **Not Handling Connection Closure Gracefully** | Unhandled promise rejections on network loss. | Attach `.catch()` handler to `transport.closed`. |
-| 10| **Assuming Streams Guarantee Packet Interleaving** | Streams are ordered internally, but independent across streams. | Use sequence IDs if cross-stream correlation is required. |
+| #   | Mistake                                            | Consequence                                                     | Proper Architectural Fix                                        |
+| --- | -------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------- |
+| 1   | **Assuming WebTransport Works Everywhere**         | 10% of users fail to connect over corporate UDP.                | Implement automated fallback to WebSocket or SSE.               |
+| 2   | **Sending Huge Datagrams (> 1,500 Bytes)**         | Silent packet loss due to PMTU truncation.                      | Clamp datagrams to $\le 1,200\text{ bytes}$ or use streams.     |
+| 3   | **Forgetting to Release Stream Locks**             | Permanent `ReadableStream is locked` TypeError.                 | Always wrap `reader.releaseLock()` in a `finally` block.        |
+| 4   | **Using Datagrams for Critical Data**              | Lost trade orders or chat messages with zero retry.             | Use Bidirectional or Unidirectional Streams for critical state. |
+| 5   | **Setting Cert Validity > 14 Days**                | Browser immediately rejects `serverCertificateHashes`.          | Configure certificate lifetime to 10 days maximum.              |
+| 6   | **Opening a New Stream for Every 10-Byte Message** | Rapid exhaustion of QUIC Stream ID space.                       | Group small telemetry messages into a single persistent stream. |
+| 7   | **Ignoring `writer.ready` on Datagrams**           | Browser heap memory bloat and latency spikes.                   | Await `writer.ready` before calling `writer.write()`.           |
+| 8   | **Passing Insecure `http://` URLs**                | WebTransport requires secure origin (`https://`).               | Always connect via `https://` with valid TLS 1.3.               |
+| 9   | **Not Handling Connection Closure Gracefully**     | Unhandled promise rejections on network loss.                   | Attach `.catch()` handler to `transport.closed`.                |
+| 10  | **Assuming Streams Guarantee Packet Interleaving** | Streams are ordered internally, but independent across streams. | Use sequence IDs if cross-stream correlation is required.       |
 
 ## 7.2 Top 10 Advanced Enterprise Anti-Patterns
 
 ### Anti-Pattern 1: The Monolithic Bidirectional Stream Anti-Pattern
 * **Bad**: Funneling chat messages, video frames, and telemetry through a single bidirectional stream. (Reintroduces application-level Head-of-Line blocking!).
 * **Good**: Dedicate separate streams and datagrams by SLA:
-  ```typescript
+  ```typescript`
   // GOOD: Segregated channels
   const chatStream = await transport.createBidirectionalStream();
   const videoStream = await transport.createUnidirectionalStream();

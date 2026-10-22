@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) | [🐍 MkDocs Guide](mkdocs_material_master_guide.md)
+| [🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) | [🐍 MkDocs Guide](mkdocs_material_master_guide.md) |
+| ---------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
 
 # 🌟 Starlight (Astro): Zero-JS Islands Documentation Architecture Master Guide
 
@@ -24,15 +25,15 @@ An exhaustive technical guide to building ultra-fast, zero-runtime-JavaScript do
 
 ## 📑 Generated Documentation Hub Index
 
-| Technology / Scope | Master Guide Link | Runtime Engine | Offline Search System | Best For |
-| :--- | :--- | :--- | :--- | :--- |
-| **Architectural Overview & Master Matrix** | **[doc_generation_master_guide.md](doc_generation_master_guide.md)** | Polyglot (SSG / Islands / SPAs) | Inverted Index vs Chunks vs Algolia | Architectural comparison, trade-offs, and decision flowchart |
-| **⚡ VitePress** | **[vitepress_master_guide.md](vitepress_master_guide.md)** | Vite + Vue 3 SPA | Built-in `MiniSearch` (Offline) | Modern developer portals, sleek aesthetics, sub-second HMR |
-| **🐍 Material for MkDocs** | **[mkdocs_material_master_guide.md](mkdocs_material_master_guide.md)** | Python 3 (Zero Node.js) | Built-in `Lunr.js` in Web Workers | Pure Markdown repositories with zero frontend complexity |
-| **🚀 Hugo & Hextra** | **[hugo_master_guide.md](hugo_master_guide.md)** | Go (Standalone Binary) | Built-in `FlexSearch` (Sub-ms) | Extreme build speed (thousands of pages in milliseconds) |
-| **🌟 Starlight (Astro)** | **[starlight_astro_master_guide.md](starlight_astro_master_guide.md)** | Astro (Component Islands) | Built-in `Pagefind` (Segmented Chunks)| Zero client-side JS by default, massive documentation sites |
-| **🦖 Docusaurus** | **[docusaurus_master_guide.md](docusaurus_master_guide.md)** | Webpack + React | Local Search Plugin / Algolia | Enterprise projects needing multi-versioning & interactive MDX |
-| **📄 Docsify** | **[docsify_master_guide.md](docsify_master_guide.md)** | Vanilla JS (Runtime SPA) | Built-in Search with LocalStorage | Instant live preview & GitHub Pages with zero compilation steps |
+| Technology / Scope                         | Master Guide Link                                                      | Runtime Engine                  | Offline Search System                  | Best For                                                        |
+| :----------------------------------------- | :--------------------------------------------------------------------- | :------------------------------ | :------------------------------------- | :-------------------------------------------------------------- |
+| **Architectural Overview & Master Matrix**|**[doc_generation_master_guide.md](doc_generation_master_guide.md)**   | Polyglot (SSG / Islands / SPAs) | Inverted Index vs Chunks vs Algolia    | Architectural comparison, trade-offs, and decision flowchart    |
+| **⚡ VitePress**|**[vitepress_master_guide.md](vitepress_master_guide.md)**             | Vite + Vue 3 SPA                | Built-in `MiniSearch` (Offline)        | Modern developer portals, sleek aesthetics, sub-second HMR      |
+| **🐍 Material for MkDocs**|**[mkdocs_material_master_guide.md](mkdocs_material_master_guide.md)** | Python 3 (Zero Node.js)         | Built-in `Lunr.js` in Web Workers      | Pure Markdown repositories with zero frontend complexity        |
+| **🚀 Hugo & Hextra**|**[hugo_master_guide.md](hugo_master_guide.md)**                       | Go (Standalone Binary)          | Built-in `FlexSearch` (Sub-ms)         | Extreme build speed (thousands of pages in milliseconds)        |
+| **🌟 Starlight (Astro)**|**[starlight_astro_master_guide.md](starlight_astro_master_guide.md)** | Astro (Component Islands)       | Built-in `Pagefind` (Segmented Chunks) | Zero client-side JS by default, massive documentation sites     |
+| **🦖 Docusaurus**|**[docusaurus_master_guide.md](docusaurus_master_guide.md)**           | Webpack + React                 | Local Search Plugin / Algolia          | Enterprise projects needing multi-versioning & interactive MDX  |
+| **📄 Docsify**|**[docsify_master_guide.md](docsify_master_guide.md)**                 | Vanilla JS (Runtime SPA)        | Built-in Search with LocalStorage      | Instant live preview & GitHub Pages with zero compilation steps |
 
 ---
 
@@ -75,7 +76,7 @@ Starlight includes **Pagefind**, a static search engine written in Rust:
 
 Save this file as `astro.config.mjs` in your project root:
 
-```javascript
+```javascript`
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
@@ -87,9 +88,9 @@ export default defineConfig({
     starlight({
       title: 'CheatSheet Tutorial Hub',
       description: 'Enterprise Systems, Cloud Native, and Polyglot Architecture Master Guides',
-      
+
       // Built-in Pagefind Search is enabled automatically!
-      
+
       social: {
         github: 'https://github.com/vivekthangam/CheatSheet_Tutorial',
       },
@@ -155,7 +156,7 @@ Starlight includes **Expressive Code** by default, enabling rich code annotation
 
 Create `.github/workflows/deploy-starlight.yml`:
 
-```yaml
+```yaml`
 name: Deploy Starlight Documentation to GitHub Pages
 
 on:
@@ -215,5 +216,8 @@ jobs:
 1. **Strict Content Collections (`src/content/docs/`):** Starlight enforces schema validation via Zod. Ensure all Markdown frontmatters contain valid `title` fields.
 2. **Pagefind Build Hook:** Pagefind runs as a post-build step on the generated HTML files in `dist/`. Always ensure `npx astro build` completes fully so Pagefind can index the static directory.
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md)
+| [🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) |
+| --- | --- | --- |

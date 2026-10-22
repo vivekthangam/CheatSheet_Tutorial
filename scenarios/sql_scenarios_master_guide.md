@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🗄️ Spring SQL Master Guide](spring_sql.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🗄️ Spring SQL Scenarios](spring_sql_scenarios_master_guide.md)
+| [🏠 Back to Home](README.md) | [🗄️ Spring SQL Master Guide](spring_sql.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🗄️ Spring SQL Scenarios](spring_sql_scenarios_master_guide.md) |
+| ---------------------------- | -------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------- |
 
 # 🏛️ SQL & Relational Database Architecture: 200+ Production Interview Scenarios Master Guide
 
@@ -7,7 +8,7 @@
 [![MySQL](https://img.shields.io/badge/MySQL-8.0%2B-4479A1.svg?style=for-the-badge&logo=mysql)](https://www.mysql.com/)
 [![Level](https://img.shields.io/badge/Tier-1%20Panels-Staff%20%2F%20Principal-red.svg?style=for-the-badge)](https://github.com/)
 
-An exhaustive, battle-tested compilation of **real-world production interview scenarios** covering deep relational database engineering: **B-Tree indexing physics, composite prefix rules, covering indexes, query execution plans (`EXPLAIN ANALYZE`), join algorithms (Hash vs Merge vs Nested Loop), MVCC internals, isolation levels and write skew anomalies, row and gap locks, `SKIP LOCKED` job queues, window functions, recursive CTEs, declarative partitioning, and zero-downtime schema migrations**.
+An exhaustive, battle-tested compilation of **real-world production interview scenarios**covering deep relational database engineering:**B-Tree indexing physics, composite prefix rules, covering indexes, query execution plans (`EXPLAIN ANALYZE`), join algorithms (Hash vs Merge vs Nested Loop), MVCC internals, isolation levels and write skew anomalies, row and gap locks, `SKIP LOCKED` job queues, window functions, recursive CTEs, declarative partitioning, and zero-downtime schema migrations**.
 
 Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**:
 1. **Exact Question Asked by Tier-1 Product Panels (with detailed scenario context)**
@@ -32,19 +33,19 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: B-Tree Indexing Physics, Composite Prefixes & Covering Indexes
-
+## Q1: Why does a composite index on `(tenant_id, status, created_at)` fail to accelerate `WHERE tenant_id = 1 AND created_at > '2026-01-01'`, and how does the Leftmost Prefix Rule work at the B-Tree byte level?
 ### Q1: Why does a composite index on `(tenant_id, status, created_at)` fail to accelerate `WHERE tenant_id = 1 AND created_at > '2026-01-01'`, and how does the Leftmost Prefix Rule work at the B-Tree byte level?
 - **Scenario Context:** In a multi-tenant order system with 50,000,000 rows, an engineer creates a composite index: `CREATE INDEX idx_orders_tenant_status_created ON orders (tenant_id, status, created_at)`. A query filtering by `tenant_id` and date range executes in 1,800ms instead of 2ms, triggering high disk I/O.
 - **What the Interviewer Evaluates:** B-Tree leaf node sorting physics, multi-column lexicographical tuple ordering, range condition index termination, and index skip scan mechanics.
 - **Standout Technical Answer:**
   - A B-Tree composite index sorts keys **lexicographically as a single concatenated tuple**:
-    $$(k_1, k_2, k_3)$$
-  - Data is strictly sorted by $k_1$. Within identical values of $k_1$, it is sorted by $k_2$. Within identical pairs of $(k_1, k_2)$, it is sorted by $k_3$.
+    $$(k\_1, k\_2, k\_3)$$
+  - Data is strictly sorted by $k\_1$. Within identical values of $k\_1$, it is sorted by $k\_2$. Within identical pairs of $(k\_1, k\_2)$, it is sorted by $k\_3$.
   - When a query specifies `WHERE tenant_id = 1 AND created_at > '2026-01-01'`:
     - The engine uses the index to seek to the start of `tenant_id = 1`.
-    - However, because `status` ($k_2$) is missing from the `WHERE` clause, the values of `created_at` ($k_3$) are **NOT sorted** across different values of `status`!
+    - However, because `status` ($k\_2$) is missing from the `WHERE` clause, the values of `created_at` ($k\_3$) are **NOT sorted** across different values of `status`!
     - The B-Tree traversal terminates at `tenant_id = 1`. To evaluate `created_at`, the engine must scan through every single leaf entry belonging to `tenant_id = 1` across all statuses (**Index Range Scan with Filter**).
-  - **Rule of Composite Indexing:** A composite index can seek on equality columns ($=$), but **after the first range condition ($>, <, \text{BETWEEN}, \text{LIKE}$), all subsequent index columns cannot be used for binary index seeking!**
+  - **Rule of Composite Indexing:**A composite index can seek on equality columns ($=$), but**after the first range condition ($>, <, \text{BETWEEN}, \text{LIKE}$), all subsequent index columns cannot be used for binary index seeking!**
 - **Follow-Up Trap:** *"Can PostgreSQL or MySQL 8.0 use the index if you query `WHERE tenant_id = 1 AND status IN ('PENDING', 'SHIPPED') AND created_at > '2026-01-01'`?"*
   - *Winning Answer:* "Yes! Because `status` is evaluated via equality transformations (`status = 'PENDING' OR status = 'SHIPPED'`), the query planner performs multiple discrete B-Tree seeks for each status value, allowing `created_at` to be used for range seeking within each branch!"
 
@@ -56,7 +57,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Reorder index columns putting equality filters first and range filters last, verifying sub-millisecond execution.
 
 - **Sample Code:**
-```sql
+```sql`
 -- DDL Schema Setup
 CREATE TABLE orders (
     id BIGSERIAL PRIMARY KEY,
@@ -75,7 +76,7 @@ CREATE INDEX idx_optimal_tenant_created ON orders (tenant_id, created_at, status
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Sub-optimal Plan (Index Scan with Filter):
 EXPLAIN (ANALYZE, BUFFERS) 
 SELECT * FROM orders WHERE tenant_id = 42 AND created_at > '2026-09-01'::timestamptz;
@@ -120,7 +121,7 @@ Execution Time: 0.38 ms (127x faster, 0 rows discarded by filter!)
   3. Execute `VACUUM ANALYZE` and verify `Heap Fetches: 0`.
 
 - **Sample Code:**
-```sql
+```sql`
 CREATE TABLE accounts (
     id BIGSERIAL PRIMARY KEY,
     email VARCHAR(255) NOT NULL,
@@ -134,7 +135,7 @@ CREATE UNIQUE INDEX idx_accounts_covering ON accounts (email) INCLUDE (account_s
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Before VACUUM (Heap pages read to verify MVCC visibility):
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT account_status, current_balance FROM accounts WHERE email = 'alice@enterprise.com';
@@ -182,7 +183,7 @@ Execution Time: 0.04 ms (Zero table heap access!)
   3. Validate sub-millisecond Index Scan execution plan.
 
 - **Sample Code:**
-```sql
+```sql`
 CREATE TABLE customers (
     id BIGSERIAL PRIMARY KEY,
     email VARCHAR(255) NOT NULL,
@@ -196,7 +197,7 @@ CREATE INDEX idx_customers_lower_email ON customers (LOWER(email));
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Without Functional Index:
 EXPLAIN (ANALYZE, BUFFERS) 
 SELECT id FROM customers WHERE LOWER(email) = 'john.doe@enterprise.com';
@@ -242,7 +243,7 @@ Execution Time: 0.08 ms (56,000x faster!)
   3. Inspect size comparison using `pg_size_pretty` and verify instant index scans.
 
 - **Sample Code:**
-```sql
+```sql`
 CREATE TABLE task_queue (
     task_id BIGSERIAL PRIMARY KEY,
     payload JSONB NOT NULL,
@@ -260,7 +261,7 @@ WHERE status = 'UNPROCESSED';
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Index Size Comparison:
 SELECT pg_size_pretty(pg_relation_size('idx_task_queue_pending')) AS partial_size;
  partial_size 
@@ -281,7 +282,7 @@ Execution Time: 0.05 ms
 ---
 
 # Category 2: Execution Plans, Cost-Based Optimizer & Join Physics
-
+## Q5: How do Nested Loop, Hash Join, and Merge Join differ in algorithmic complexity, memory footprint, and disk spilling?
 ### Q5: How do Nested Loop, Hash Join, and Merge Join differ in algorithmic complexity, memory footprint, and disk spilling?
 - **Scenario Context:** A DBA notices an identical SQL join executes in 12ms in staging with 10,000 rows (using Nested Loop), but takes 4 minutes in production with 10,000,000 rows (using Hash Join with `Batches: 64` and `Disk Spilling`).
 - **What the Interviewer Evaluates:** Database physical join operators, Cost-Based Optimizer (CBO) decision trees, `work_mem` sizing, and memory-to-disk partition spilling.
@@ -308,7 +309,7 @@ Execution Time: 0.05 ms
   3. Increase `work_mem` locally for the transaction and verify 1-batch purely in-memory execution.
 
 - **Sample Code:**
-```sql
+```sql`
 -- Simulate constrained session work_mem:
 SET work_mem = '4MB';
 
@@ -319,7 +320,7 @@ JOIN orders o ON c.customer_id = o.customer_id;
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Before: Multi-Batch Hash Join Spilling to Disk
 Hash Join (cost=4500.00..182000.00 rows=2000000 width=48)
   Hash Cond: (o.customer_id = c.customer_id)
@@ -367,7 +368,7 @@ Execution Time: 820.12 ms (17x faster!)
   3. Execute `ANALYZE` and verify CBO switches from Nested Loop to Hash Join.
 
 - **Sample Code:**
-```sql
+```sql`
 -- Inspect current statistical sample for status column
 SELECT null_frac, n_distinct, most_common_vals, most_common_freqs
 FROM pg_stats
@@ -378,7 +379,7 @@ ANALYZE transactions;
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Misestimated Plan (Stale Statistics):
 Nested Loop (cost=0.42..124000.00 rows=1 width=64) (actual time=0.08..32040.10 rows=250000 loops=1)
   -> Seq Scan on transactions (cost=0.00..120.00 rows=1 width=32) (actual rows=250000)
@@ -402,7 +403,7 @@ Execution Time: 21.15 ms (1,500x faster!)
   - As page numbers increase, latency degrades linearly ($O(N)$), consuming massive buffer cache bandwidth.
   - **The Production Fix: Keyset (Seek) Pagination:**
     - Use the values of the last record from the previous page as a cursor:
-      ```sql
+      ```sql`
       SELECT id, created_at, amount 
       FROM orders 
       WHERE (created_at, id) < (:last_created_at, :last_id)
@@ -422,7 +423,7 @@ Execution Time: 21.15 ms (1,500x faster!)
   3. Compare `EXPLAIN ANALYZE` showing constant 0.04ms execution on deep offsets.
 
 - **Sample Code:**
-```sql
+```sql`
 CREATE INDEX idx_orders_keyset ON orders (created_at DESC, id DESC);
 
 -- Keyset Pagination: Seeks directly to cursor; ZERO rows discarded!
@@ -434,7 +435,7 @@ LIMIT 10;
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Offset Pagination at Row 1,000,000:
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT * FROM orders ORDER BY created_at DESC, id DESC LIMIT 10 OFFSET 1000000;
@@ -480,7 +481,7 @@ Execution Time: 0.04 ms (120,000x faster, Zero heap discard!)
   3. Verify execution plan utilizes indexed hash join instead of exponential cross product.
 
 - **Sample Code:**
-```sql
+```sql`
 -- Dangerous Cartesian Anti-pattern:
 -- SELECT * FROM users u, orders o, logs l WHERE u.id = o.user_id;
 
@@ -493,7 +494,7 @@ WHERE u.created_at >= '2026-01-01';
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Accidental Cross Join Plan:
 Nested Loop (cost=0.00..450000000.00 rows=100000000000 width=128)
   -> Hash Join on (u.id = o.user_id) (rows=10000)
@@ -512,9 +513,9 @@ Execution Time: 3.12 ms
 ---
 
 # Category 3: Concurrency, MVCC, Isolation Levels & Write Skew Anomalies
-
+## Q9: What is Write Skew Anomaly in `REPEATABLE READ`, and why does it occur despite snapshot isolation?
 ### Q9: What is Write Skew Anomaly in `REPEATABLE READ`, and why does it occur despite snapshot isolation?
-- **Scenario Context:** A hospital database has an invariant: *"At least one on-call doctor must be active at all times."* Two doctors (Alice and Bob) are currently on call. Both simultaneously submit a request to take leave. Under `REPEATABLE READ` isolation level, both transactions succeed, leaving **ZERO doctors on call** (**Catastrophic Invariant Breach!**).
+- **Scenario Context:**A hospital database has an invariant: *"At least one on-call doctor must be active at all times."* Two doctors (Alice and Bob) are currently on call. Both simultaneously submit a request to take leave. Under `REPEATABLE READ` isolation level, both transactions succeed, leaving**ZERO doctors on call** (**Catastrophic Invariant Breach!**).
 - **What the Interviewer Evaluates:** ANSI SQL isolation level limitations, Snapshot Isolation vs True Serializability, Write Skew anomaly mechanics, and Multi-Version Concurrency Control (MVCC).
 - **Standout Technical Answer:**
   - Under `REPEATABLE READ` (implemented as Snapshot Isolation in PostgreSQL and MySQL):
@@ -539,7 +540,7 @@ Execution Time: 3.12 ms
   3. Re-execute under `SERIALIZABLE` and observe PostgreSQL automatically catching write skew and rolling back Transaction 2.
 
 - **Sample Code:**
-```sql
+```sql`
 CREATE TABLE on_call_doctors (
     doctor_id INT PRIMARY KEY,
     name VARCHAR(64) NOT NULL,
@@ -561,7 +562,7 @@ COMMIT;
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Session 1:
 BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 SELECT COUNT(*) FROM on_call_doctors WHERE is_on_call = true; -- returns 2
@@ -611,7 +612,7 @@ Data integrity preserved: Dr. Bob remains on call!
   3. Validate zero index write overhead on frequent updates.
 
 - **Sample Code:**
-```sql
+```sql`
 -- Check dead tuple bloat
 SELECT relname, n_live_tup, n_dead_tup, 
        round(n_dead_tup::numeric / (n_live_tup + n_dead_tup + 1) * 100, 2) AS dead_tuple_pct
@@ -627,7 +628,7 @@ VACUUM FULL account_balances;
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 relname          | n_live_tup | n_dead_tup | dead_tuple_pct
 account_balances |    1000000 |     842100 |          45.71%
 
@@ -651,7 +652,7 @@ SELECT pg_stat_get_tuples_hot_updated('account_balances'::regclass);
     - All subsequent queries (including range queries) read from this immutable snapshot. Phantoms are **completely impossible** in PostgreSQL `REPEATABLE READ`.
   - **In MySQL InnoDB:**
     - Non-locking reads (`SELECT`) use MVCC snapshots and will NOT see the phantom row.
-    - **The MySQL Trap:** If Transaction 1 executes a **locking read** (`SELECT ... FOR UPDATE`) or issues an `UPDATE users WHERE age > 30`, it switches from MVCC snapshot reading to **Current Read**!
+    - **The MySQL Trap:**If Transaction 1 executes a**locking read**(`SELECT ... FOR UPDATE`) or issues an `UPDATE users WHERE age > 30`, it switches from MVCC snapshot reading to**Current Read**!
     - The newly committed row is locked and updated, causing the phantom row to suddenly become visible in Transaction 1!
 - **Follow-Up Trap:** *"How does MySQL InnoDB prevent phantom reads during locking queries under `REPEATABLE READ`?"*
   - *Winning Answer:* "Using **Next-Key Locks** (a combination of a record lock and a gap lock on the index range before the record). It locks the gaps between existing keys, physically preventing concurrent transactions from inserting new rows into the scanned range."
@@ -664,7 +665,7 @@ SELECT pg_stat_get_tuples_hot_updated('account_balances'::regclass);
   3. Execute `UPDATE` or `SELECT FOR UPDATE` in Session 1, observing the phantom row appear.
 
 - **Sample Code:**
-```sql
+```sql`
 -- Session 1 (MySQL 8.0):
 SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 START TRANSACTION;
@@ -682,7 +683,7 @@ SELECT * FROM users WHERE age > 30 FOR UPDATE; -- Returns 6 rows! (PHANTOM APPEA
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 mysql> SELECT * FROM users WHERE age > 30;
 5 rows in set (0.00 sec)
 
@@ -717,7 +718,7 @@ mysql> SELECT * FROM users WHERE age > 30 FOR UPDATE;
   3. Verify zero deadlocks under 1,000 concurrent cross-transfer simulations.
 
 - **Sample Code:**
-```sql
+```sql`
 -- Anti-Pattern: Arbitrary lock order causes deadlocks
 -- Thread 1: SELECT * FROM accounts WHERE id = 101 FOR UPDATE; SELECT * FROM accounts WHERE id = 102 FOR UPDATE;
 -- Thread 2: SELECT * FROM accounts WHERE id = 102 FOR UPDATE; SELECT * FROM accounts WHERE id = 101 FOR UPDATE;
@@ -736,7 +737,7 @@ COMMIT;
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Concurrent execution test with 100 concurrent bidirectional transfers:
 All 100 transactions acquired locks sequentially by id: [101] -> [102].
 Deadlock count: 0.
@@ -746,7 +747,7 @@ Transaction throughput: 4,820 tx/sec.
 ---
 
 # Category 4: Locking Physics: Row, Gap, Next-Key Locks & SKIP LOCKED
-
+## Q13: How does `SELECT ... FOR UPDATE SKIP LOCKED` enable lock-free, zero-collision message queuing in relational databases?
 ### Q13: How does `SELECT ... FOR UPDATE SKIP LOCKED` enable lock-free, zero-collision message queuing in relational databases?
 - **Scenario Context:** A background worker pool of 20 pods consumes jobs from a `job_queue` table. Using standard `SELECT * FROM job_queue WHERE status = 'PENDING' LIMIT 1 FOR UPDATE`, all 20 worker pods serialize and block on the exact same single row, collapsing throughput.
 - **What the Interviewer Evaluates:** Queue anti-patterns in relational databases, lock contention, and `SKIP LOCKED` concurrency semantics.
@@ -757,7 +758,7 @@ Transaction throughput: 4,820 tx/sec.
     - When Worker 1 commits, Worker 2 acquires row 1, sees its status is now `PROCESSING`, discards it, and moves to row 2.
     - All 20 workers are serialized into single-threaded execution!
   - **The Solution: `SKIP LOCKED`**:
-    ```sql
+    ```sql`
     SELECT id, payload 
     FROM job_queue 
     WHERE status = 'PENDING' 
@@ -781,7 +782,7 @@ Transaction throughput: 4,820 tx/sec.
   3. Verify 20 concurrent threads consume 20 distinct jobs in parallel with zero lock waits.
 
 - **Sample Code:**
-```sql
+```sql`
 CREATE TABLE job_queue (
     id BIGSERIAL PRIMARY KEY,
     payload JSONB NOT NULL,
@@ -807,7 +808,7 @@ RETURNING id, payload;
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Worker 1:
 Claimed Job ID: 1001 (0.2 ms)
 -- Worker 2 (Concurrent, exact same millisecond):
@@ -825,7 +826,7 @@ Lock wait time: 0.00 ms across all 20 worker threads.
 - **What the Interviewer Evaluates:** InnoDB Next-Key locking, Gap Locks, Record Locks, and index range locking mechanics.
 - **Standout Technical Answer:**
   - In InnoDB, a **Record Lock** locks a specific existing index record.
-  - A **Gap Lock** locks the **empty gap between two index records** (or before the first or after the last record).
+  - A **Gap Lock**locks the**empty gap between two index records** (or before the first or after the last record).
   - When the query `WHERE id = 15` runs on a unique index:
     - The engine searches for 15. It finds `10` and `20`.
     - Because 15 does not exist, to prevent phantom inserts under `REPEATABLE READ`, InnoDB places a **Gap Lock on the interval $(10, 20)$**!
@@ -841,7 +842,7 @@ Lock wait time: 0.00 ms across all 20 worker threads.
   3. Query `performance_schema.data_locks` to inspect lock type `GAP`.
 
 - **Sample Code:**
-```sql
+```sql`
 -- Session 1:
 START TRANSACTION;
 SELECT * FROM users WHERE id = 15 FOR UPDATE; -- Row 15 does not exist!
@@ -852,7 +853,7 @@ INSERT INTO users (id, name) VALUES (12, 'Dave'); -- BLOCKS!
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Query performance_schema in Session 3:
 SELECT ENGINE_TRANSACTION_ID, OBJECT_NAME, INDEX_NAME, LOCK_TYPE, LOCK_MODE, LOCK_DATA 
 FROM performance_schema.data_locks;
@@ -889,7 +890,7 @@ ENGINE_TRANSACTION_ID | OBJECT_NAME | INDEX_NAME | LOCK_TYPE | LOCK_MODE | LOCK_
   3. Verify that only 1 pod executes while all other pods skip gracefully.
 
 - **Sample Code:**
-```sql
+```sql`
 -- Single-statement Atomic Lock & Execute Pattern:
 BEGIN;
 
@@ -904,7 +905,7 @@ COMMIT;
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Pod 1:
 lock_acquired: true -> Processing nightly billing for 45,000 invoices...
 -- Pod 2 (Started simultaneously at midnight):
@@ -915,9 +916,9 @@ Zero lock contention, Zero database table bloat.
 ---
 
 # Category 5: Advanced Window Functions, Framing & Recursive CTEs
-
+## Q16: How do `ROW_NUMBER()`, `RANK()`, and `DENSE_RANK()` differ when handling ties, and how do you calculate Top-N per group in a single query?
 ### Q16: How do `ROW_NUMBER()`, `RANK()`, and `DENSE_RANK()` differ when handling ties, and how do you calculate Top-N per group in a single query?
-- **Scenario Context:** In a multi-tenant sales dashboard, an analyst must generate a report showing the **Top 3 Highest-Grossing Sales Representatives in every Department**. Ties in sales amounts must be handled without skipping rank numbers.
+- **Scenario Context:**In a multi-tenant sales dashboard, an analyst must generate a report showing the**Top 3 Highest-Grossing Sales Representatives in every Department**. Ties in sales amounts must be handled without skipping rank numbers.
 - **What the Interviewer Evaluates:** Window function partition semantics, tie-breaking behavior, and subquery window filtering.
 - **Standout Technical Answer:**
   - **1. `ROW_NUMBER()`**:
@@ -941,7 +942,7 @@ Zero lock contention, Zero database table bloat.
   3. Verify execution plan utilizes single-pass WindowAgg without Cartesian joining.
 
 - **Sample Code:**
-```sql
+```sql`
 WITH RankedRepSales AS (
     SELECT 
         rep_id,
@@ -960,7 +961,7 @@ ORDER BY dept_id, sales_rank;
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 dept_id | sales_rank | rep_id | total_sales
 --------+------------+--------+-------------
 Finance |          1 |    108 |   950000.00
@@ -1000,7 +1001,7 @@ Sales   |          3 |    201 |   910000.00
   3. Validate sub-second execution with zero temporary file creation.
 
 - **Sample Code:**
-```sql
+```sql`
 -- Production Optimized Rolling Moving Average:
 SELECT 
     account_id,
@@ -1016,7 +1017,7 @@ FROM account_transactions;
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- With default RANGE framing:
 Execution Time: 74,820.10 ms (Buffers: temp written=48,200 kB)
 
@@ -1053,7 +1054,7 @@ Execution Time: 1,240.50 ms (60x faster!)
   3. Enforce max recursion depth to guarantee deterministic termination.
 
 - **Sample Code:**
-```sql
+```sql`
 CREATE TABLE employees (
     employee_id INT PRIMARY KEY,
     name VARCHAR(64) NOT NULL,
@@ -1092,7 +1093,7 @@ FROM OrgHierarchy;
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 employee_id | name        | manager_id | depth | traversal_path
 ------------+-------------+------------+-------+---------------------
           1 | CEO Sarah   |       null |     1 | {1}
@@ -1105,7 +1106,7 @@ Recursion safely terminated even in the presence of circular references.
 ---
 
 # Category 6: Declarative Table Partitioning & Zero-Downtime DDL Migrations
-
+## Q19: How does Declarative Table Partitioning (Range, List, Hash) achieve Partition Pruning, and why do global unique constraints fail?
 ### Q19: How does Declarative Table Partitioning (Range, List, Hash) achieve Partition Pruning, and why do global unique constraints fail?
 - **Scenario Context:** An audit log table grows by 100,000,000 rows each month. Queries for the current month take minutes scanning old years. The team implements Declarative Range Partitioning by `created_at`.
 - **What the Interviewer Evaluates:** Partition pruning (`enable_partition_pruning`), run-time vs compile-time pruning, and unique constraint partitioning restrictions.
@@ -1131,7 +1132,7 @@ Recursion safely terminated even in the presence of circular references.
   3. Execute query filtering on date and verify `EXPLAIN` confirms 100% partition pruning.
 
 - **Sample Code:**
-```sql
+```sql`
 -- Partitioned Parent Table:
 CREATE TABLE audit_logs (
     log_id BIGINT NOT NULL,
@@ -1151,7 +1152,7 @@ CREATE TABLE audit_logs_2026_09 PARTITION OF audit_logs
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Query filtered by September 2026:
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT * FROM audit_logs 
@@ -1193,7 +1194,7 @@ Execution Time: 0.12 ms
   3. Add constraint using `NOT VALID` and validate in a separate non-locking step.
 
 - **Sample Code:**
-```sql
+```sql`
 -- Step 1: Guard against queueing locks
 SET lock_timeout = '2000ms';
 SET statement_timeout = '0'; -- Allow long-running index build
@@ -1210,7 +1211,7 @@ ALTER TABLE users VALIDATE CONSTRAINT check_phone_length;
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 SET
 CREATE INDEX CONCURRENTLY (Duration: 2 mins 14 secs, 0 write stalls)
 ALTER TABLE (Duration: 2.1 ms, lock released immediately)
@@ -1223,7 +1224,7 @@ Migration finalized with ZERO downtime.
 ## 🔥 Real-World War Room Outage Forensics
 
 ### Incident A: The Ghost Table Lock Avalanche (Missing Index on Foreign Key)
-- **Root Cause Forensics:** During a routine user account deletion, a query executed `DELETE FROM accounts WHERE id = 101`. A child table `account_transactions` had a foreign key constraint referencing `accounts(id)`, but **lacked an index on the foreign key column `account_id`**. PostgreSQL was forced to acquire an `ACCESS SHARE` table-level lock on `account_transactions` and scan all 80,000,000 rows to ensure no orphans existed. This blocked all concurrent inserts into `account_transactions`, freezing the global payment pipeline.
+- **Root Cause Forensics:**During a routine user account deletion, a query executed `DELETE FROM accounts WHERE id = 101`. A child table `account_transactions` had a foreign key constraint referencing `accounts(id)`, but**lacked an index on the foreign key column `account_id`**. PostgreSQL was forced to acquire an `ACCESS SHARE` table-level lock on `account_transactions` and scan all 80,000,000 rows to ensure no orphans existed. This blocked all concurrent inserts into `account_transactions`, freezing the global payment pipeline.
 - **Immediate Mitigation:** Terminated the blocking `DELETE` transaction via `SELECT pg_terminate_backend(pid)`.
 - **Permanent Architectural Fix:** Created `idx_transactions_account_id` on the foreign key column using `CREATE INDEX CONCURRENTLY`, and added an automated CI schema linter that fails PRs if any foreign key lacks a supporting index.
 
@@ -1241,17 +1242,19 @@ Migration finalized with ZERO downtime.
 
 ## ⚖️ Production SQL Performance Diagnostic Matrix
 
-| Production Symptom | Low-Level Root Cause | Immediate Mitigation | Permanent Architectural Fix |
-| :--- | :--- | :--- | :--- |
-| **`EXPLAIN` shows `Seq Scan` on indexed column** | Column wrapped in function (e.g. `LOWER(col)`) or typecast mismatch. | Rewrite query without function | Create functional index: `CREATE INDEX ON t (LOWER(col))` |
-| **Hash Join Spilling (`Batches: 32`)** | In-memory hash table exceeds session `work_mem`. | Increase `work_mem` for session | Tune `work_mem` to 64MB–256MB on analytical nodes |
-| **High `Heap Fetches` on Index-Only Scan** | Visibility Map not updated (`all-visible` bits unset). | Run `VACUUM ANALYZE table` | Tune autovacuum scale factor to run more frequently |
-| **P99 API Latency on Deep Pagination** | `OFFSET 1000000` scanning and discarding 1M rows. | Restrict max allowed offset | Implement Keyset (Seek) Pagination via `(created_at, id) < (...)` |
-| **`ERROR: deadlock detected` in Transfers** | Transactions acquiring locks in arbitrary, non-deterministic order. | Retry transaction on client | Sort primary keys before locking: `ORDER BY id ASC FOR UPDATE` |
-| **Worker Threads Stalling on Queue Table** | Multiple workers blocking on `SELECT FOR UPDATE` head of queue. | Reduce worker count | Use `SELECT ... FOR UPDATE SKIP LOCKED` |
-| **DDL Migration Freezes API Traffic** | `CREATE INDEX` acquiring `ACCESS EXCLUSIVE` lock on table. | Terminate migration PID | Use `CREATE INDEX CONCURRENTLY` + `SET lock_timeout = '2s'` |
-| **Out of Memory on Window Function** | Default `RANGE` framing evaluating peer groups over millions of rows. | Cancel query | Use explicit physical framing: `ROWS BETWEEN ... AND ...` |
+| Production Symptom                               | Low-Level Root Cause                                                  | Immediate Mitigation            | Permanent Architectural Fix                                       |
+| :----------------------------------------------- | :-------------------------------------------------------------------- | :------------------------------ | :---------------------------------------------------------------- |
+| **`EXPLAIN` shows `Seq Scan` on indexed column** | Column wrapped in function (e.g. `LOWER(col)`) or typecast mismatch.  | Rewrite query without function  | Create functional index: `CREATE INDEX ON t (LOWER(col))`         |
+| **Hash Join Spilling (`Batches: 32`)**           | In-memory hash table exceeds session `work_mem`.                      | Increase `work_mem` for session | Tune `work_mem` to 64MB–256MB on analytical nodes                 |
+| **High `Heap Fetches` on Index-Only Scan**       | Visibility Map not updated (`all-visible` bits unset).                | Run `VACUUM ANALYZE table`      | Tune autovacuum scale factor to run more frequently               |
+| **P99 API Latency on Deep Pagination**           | `OFFSET 1000000` scanning and discarding 1M rows.                     | Restrict max allowed offset     | Implement Keyset (Seek) Pagination via `(created_at, id) < (...)` |
+| **`ERROR: deadlock detected` in Transfers**      | Transactions acquiring locks in arbitrary, non-deterministic order.   | Retry transaction on client     | Sort primary keys before locking: `ORDER BY id ASC FOR UPDATE`    |
+| **Worker Threads Stalling on Queue Table**       | Multiple workers blocking on `SELECT FOR UPDATE` head of queue.       | Reduce worker count             | Use `SELECT ... FOR UPDATE SKIP LOCKED`                           |
+| **DDL Migration Freezes API Traffic**            | `CREATE INDEX` acquiring `ACCESS EXCLUSIVE` lock on table.            | Terminate migration PID         | Use `CREATE INDEX CONCURRENTLY` + `SET lock_timeout = '2s'`       |
+| **Out of Memory on Window Function**             | Default `RANGE` framing evaluating peer groups over millions of rows. | Cancel query                    | Use explicit physical framing: `ROWS BETWEEN ... AND ...`         |
 
 ---
 
-[🏠 Back to Home](README.md) | [🗄️ Spring SQL Master Guide](spring_sql.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🗄️ Spring SQL Scenarios](spring_sql_scenarios_master_guide.md)
+| ---------------------------- | -------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------- |
+| --- | --- | --- | --- |
+| [🏠 Back to Home](README.md) | [🗄️ Spring SQL Master Guide](spring_sql.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🗄️ Spring SQL Scenarios](spring_sql_scenarios_master_guide.md) |

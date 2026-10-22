@@ -1,8 +1,8 @@
 # Spring Boot GraalVM Native Image & Ahead-Of-Time (AOT) Compilation Masterclass
 
-> **Document Version**: 3.2.0-PROD  
-> **Target Framework**: Spring Boot 3.3.x / 3.4.x, Spring Framework 6.2.x, GraalVM for JDK 21 / 25 LTS  
-> **Topic**: Ahead-of-Time (AOT) Engine, SubstrateVM, Closed-World Reachability Analysis, Runtime Hints, Native Buildpacks, and Sub-50ms Cold Starts  
+> **Document Version**: 3.2.0-PROD
+> **Target Framework**: Spring Boot 3.3.x / 3.4.x, Spring Framework 6.2.x, GraalVM for JDK 21 / 25 LTS
+> **Topic**: Ahead-of-Time (AOT) Engine, SubstrateVM, Closed-World Reachability Analysis, Runtime Hints, Native Buildpacks, and Sub-50ms Cold Starts
 > **Architecture Level**: Principal / Staff+ Software Engineer & Distributed Cloud Systems Architect
 
 ---
@@ -11,17 +11,17 @@
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: GraalVM Native Image is an advanced ahead-of-time (AOT) compilation technology that takes your compiled Java bytecode (`.class` files), your dependencies, and a lightweight runtime (SubstrateVM), and converts them directly into a **standalone native machine code executable** (an ELF binary on Linux, Mach-O on macOS, or `.exe` on Windows). It runs directly on the operating system without needing an installed Java Virtual Machine (JVM).
-* **Everyday Analogy**: Think of traditional JVM Java like shipping an entire **portable bakery** (the JVM, JIT compilers, bytecode verifier, recipe books) to a customer's house; every time the customer wants bread, the bakery takes 20 minutes to heat up ovens, read recipes, and bake. GraalVM Native Image is like baking the bread in advance at the factory, flash-freezing it, and delivering **pre-baked, ready-to-eat loaves**: the moment the customer opens the door, it is ready instantly with zero warm-up time and zero oven machinery taking up space in their kitchen.
+* **Everyday Analogy**: Think of traditional JVM Java like shipping an entire **portable bakery**(the JVM, JIT compilers, bytecode verifier, recipe books) to a customer's house; every time the customer wants bread, the bakery takes 20 minutes to heat up ovens, read recipes, and bake. GraalVM Native Image is like baking the bread in advance at the factory, flash-freezing it, and delivering**pre-baked, ready-to-eat loaves**: the moment the customer opens the door, it is ready instantly with zero warm-up time and zero oven machinery taking up space in their kitchen.
 * **Architectural Tier Placement**: Operates at the **Compilation & OS Packaging Boundary**. Rather than packaging a fat JAR that starts HotSpot JVM, the build produces an OS-native binary where dynamic classloading, reflection introspection, and bean dependency graphs are already pre-evaluated and frozen at compile time.
 
 ### 1.2 Why Does It Exist? (The Pain Point Before It Existed)
-* **The Legacy HotSpot Startup Tax**: For 25 years, Java relied on dynamic runtime classloading and Just-In-Time (JIT) tiered compilation (C1/C2). While HotSpot achieves astonishing peak throughput once fully warmed up, it pays a heavy boot tax: scanning classpaths, verifying thousands of class files, initializing reflection metadata caches, and interpreting bytecode before compiling it into machine code. A standard Spring Boot service routinely took **15 to 45 seconds** to boot and required **500 MB to 1 GB of RAM** just to reach an idle ready state.
+* **The Legacy HotSpot Startup Tax**: For 25 years, Java relied on dynamic runtime classloading and Just-In-Time (JIT) tiered compilation (C1/C2). While HotSpot achieves astonishing peak throughput once fully warmed up, it pays a heavy boot tax: scanning classpaths, verifying thousands of class files, initializing reflection metadata caches, and interpreting bytecode before compiling it into machine code. A standard Spring Boot service routinely took **15 to 45 seconds**to boot and required**500 MB to 1 GB of RAM** just to reach an idle ready state.
 * **The Cloud-Native & Serverless Crisis**: When enterprise architectures migrated to the cloud (Kubernetes horizontal autoscalers, Knative scale-to-zero, AWS Lambda, Google Cloud Run), HotSpot's cold-start penalty became catastrophic. If traffic spiked during a flash sale, new pods took 30+ seconds to spin up, causing HTTP 504 gateway timeouts for waiting users. Scale-to-zero was financially impossible because keeping idle JVMs warm burned thousands of dollars in unused memory reservations.
-* **The Rise of Go and Rust**: Cloud engineers began abandoning Java for Go and Rust specifically because Go/Rust binaries boot in **5 milliseconds** and consume **15 MB of RAM**. Java was at risk of becoming obsolete in serverless and edge computing unless its runtime overhead was eliminated.
+* **The Rise of Go and Rust**: Cloud engineers began abandoning Java for Go and Rust specifically because Go/Rust binaries boot in **5 milliseconds**and consume**15 MB of RAM**. Java was at risk of becoming obsolete in serverless and edge computing unless its runtime overhead was eliminated.
 
 ### 1.3 How Does It Solve Real-World Enterprise Problems?
 * **Sub-50ms Cold Starts (Boot Time Drops 99%)**: A Spring Boot REST service that took 22 seconds to boot on HotSpot starts in **35 milliseconds** as a GraalVM native executable. Pods scale horizontally on Kubernetes instantly, eliminating cold-start latency spikes.
-* **75% to 85% Resident Set Size (RSS) Memory Reduction**: Memory footprint drops from 650 MB on HotSpot down to **35–60 MB** in native mode. This allows platform teams to run **5x to 10x more service replicas** on the same EC2/GCE worker nodes, slashing monthly cloud infrastructure bills by 60% to 75%.
+* **75% to 85% Resident Set Size (RSS) Memory Reduction**: Memory footprint drops from 650 MB on HotSpot down to **35–60 MB**in native mode. This allows platform teams to run**5x to 10x more service replicas** on the same EC2/GCE worker nodes, slashing monthly cloud infrastructure bills by 60% to 75%.
 * **Elimination of Algorithmic & RCE Attack Vectors**: Under GraalVM's **Closed-World Assumption**, all reachable code paths are statically determined at build time. Unused classes and methods are stripped away via aggressive Dead-Code Elimination (DCE). Dynamic class loading is disabled, dramatically shrinking the binary's attack surface against zero-day remote code execution exploits (such as arbitrary deserialization or JNDI injection).
 
 ### 1.4 How Does This Help in Building Real Applications?
@@ -31,15 +31,15 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Architectural Dimension | Traditional HotSpot JVM Mode | Spring Boot GraalVM Native Image | Enterprise Impact & Trade-Off |
-| :--- | :--- | :--- | :--- |
-| **Cold-Start Time** | $10\text{--}40\text{ seconds}$ | **$20\text{--}80\text{ milliseconds}$** | 🚀 **99% faster boot**: Essential for serverless & K8s HPA autoscaling. |
-| **Idle Memory (RSS)** | $400\text{ MB -- }1\text{ GB}$ | **$30\text{ MB -- }70\text{ MB}$** | 💰 **5x–10x higher density**: Slashes cloud compute and RAM costs. |
-| **Build Pipeline Time** | Fast ($15\text{--}45\text{ seconds}$) | Slow ($3\text{--}8\text{ minutes}$ whole-program analysis) | ⚠️ **CI/CD Build Tax**: Requires dedicated CI runners with high CPU/RAM. |
-| **Peak Throughput** | Maximum (C2 JIT runtime deoptimization) | High ($90\text{--}95\%$ of JVM without PGO, $100\%$ with PGO) | ⚖️ HotSpot still wins for multi-week non-stop batch number-crunching. |
-| **Dynamic Reflection** | Unrestricted runtime reflection | Requires ahead-of-time `RuntimeHints` registration | ⚠️ Dynamic classloading at runtime without hints causes runtime crashes. |
-| **Container Size** | $250\text{ MB -- }500\text{ MB}$ (JRE + Fat JAR) | **$45\text{ MB -- }80\text{ MB}$** (Distroless Native Binary) | 🔒 Minimal image size, zero OS shell, dramatically reduced CVE surface. |
-| **Ideal Production Use** | Long-running monoliths, heavy batch processing | **Serverless, K8s Microservices, Edge, Scale-to-Zero APIs** | Match the deployment model to the workload characteristics. |
+| Architectural Dimension  | Traditional HotSpot JVM Mode                     | Spring Boot GraalVM Native Image                              | Enterprise Impact & Trade-Off                                            |
+| :----------------------- | :----------------------------------------------- | :------------------------------------------------------------ | :----------------------------------------------------------------------- |
+| **Cold-Start Time**| $10\text{--}40\text{ seconds}$                   |**$20\text{--}80\text{ milliseconds}$**                       | 🚀**99% faster boot**: Essential for serverless & K8s HPA autoscaling.   |
+| **Idle Memory (RSS)**| $400\text{ MB -- }1\text{ GB}$                   |**$30\text{ MB -- }70\text{ MB}$**                            | 💰**5x–10x higher density**: Slashes cloud compute and RAM costs.        |
+| **Build Pipeline Time**  | Fast ($15\text{--}45\text{ seconds}$)            | Slow ($3\text{--}8\text{ minutes}$ whole-program analysis)    | ⚠️**CI/CD Build Tax**: Requires dedicated CI runners with high CPU/RAM.  |
+| **Peak Throughput**      | Maximum (C2 JIT runtime deoptimization)          | High ($90\text{--}95\%$ of JVM without PGO, $100\%$ with PGO) | ⚖️ HotSpot still wins for multi-week non-stop batch number-crunching.    |
+| **Dynamic Reflection**   | Unrestricted runtime reflection                  | Requires ahead-of-time `RuntimeHints` registration            | ⚠️ Dynamic classloading at runtime without hints causes runtime crashes. |
+| **Container Size**| $250\text{ MB -- }500\text{ MB}$ (JRE + Fat JAR) |**$45\text{ MB -- }80\text{ MB}$** (Distroless Native Binary) | 🔒 Minimal image size, zero OS shell, dramatically reduced CVE surface.  |
+| **Ideal Production Use**| Long-running monoliths, heavy batch processing   |**Serverless, K8s Microservices, Edge, Scale-to-Zero APIs**   | Match the deployment model to the workload characteristics.              |
 
 ---
 
@@ -75,7 +75,7 @@
 ========================================================================================================================
 ```
 
-### Cluster 1: Ahead-of-Time Compilation & Static Analysis
+## Cluster 1: Ahead-of-Time Compilation & Static Analysis
 
 1. **Ahead-of-Time (AOT) Compilation**: The process of translating JVM bytecode (`.class` files) directly into target architecture machine code (x86_64 or aarch64 assembly) during the application build phase, producing a native operating system executable rather than relying on runtime JIT compilation.
 2. **Closed-World Assumption**: The strict architectural invariant enforced by GraalVM Native Image assuming that all application classes, methods, fields, and dependencies that could ever be loaded or invoked at runtime are completely known and reachable at build time. Dynamic class loading (`Class.forName` with arbitrary runtime strings) without pre-registered hints is strictly forbidden.
@@ -90,46 +90,46 @@
 
 ### Cluster 2: SubstrateVM & Native Runtime
 
-9. **SubstrateVM**: The lightweight runtime component embedded directly inside every GraalVM native executable. It includes native thread management, garbage collectors, primitive memory allocators, OS signal handlers, and virtual method dispatch tables—completely replacing the HotSpot JVM.
-10. **Image Heap**: A pre-allocated, frozen memory region embedded inside the native executable containing Java objects that were initialized and instantiated at build time. During application boot, the OS memory-maps (`mmap`) this region directly into memory, delivering instantaneous zero-computation object availability.
-11. **Static Class Initialization (`--initialize-at-build-time`)**: Directing GraalVM to execute a class's static initializer (`<clinit>`) during compilation, embedding resulting static state into the Image Heap.
-12. **Runtime Class Initialization (`--initialize-at-run-time`)**: Directing GraalVM to defer static initialization until the application actually boots. Crucial for classes that open network sockets, read environment variables, initialize random seeds, or start threads.
-13. **SubstrateVM Garbage Collectors**: Native memory managers built for GraalVM. The default is **Serial GC** (optimized for low memory footprint and serverless scale-to-zero). GraalVM Enterprise/Oracle GraalVM also provides an advanced **G1-like generational GC** for high-throughput multi-gigabyte heaps, and **Epsilon GC** for zero-allocation ephemeral execution.
-14. **Native Method Handles**: Lightweight runtime dispatch tables used by SubstrateVM to invoke reflective targets that were registered at build time, bypassing full JVM reflection subsystem complexity.
-15. **`@CEntryPoint`**: A GraalVM annotation allowing native C functions or external OS libraries to call directly into SubstrateVM Java code, passing raw pointers and primitive structures.
-16. **Isolated Heap Architecture**: SubstrateVM capability to execute multiple distinct execution isolates within the same OS process, each with its own independent memory heap, enabling ultra-fast reset cycles.
+1. **SubstrateVM**: The lightweight runtime component embedded directly inside every GraalVM native executable. It includes native thread management, garbage collectors, primitive memory allocators, OS signal handlers, and virtual method dispatch tables—completely replacing the HotSpot JVM.
+2. **Image Heap**: A pre-allocated, frozen memory region embedded inside the native executable containing Java objects that were initialized and instantiated at build time. During application boot, the OS memory-maps (`mmap`) this region directly into memory, delivering instantaneous zero-computation object availability.
+3. **Static Class Initialization (`--initialize-at-build-time`)**: Directing GraalVM to execute a class's static initializer (`<clinit>`) during compilation, embedding resulting static state into the Image Heap.
+4. **Runtime Class Initialization (`--initialize-at-run-time`)**: Directing GraalVM to defer static initialization until the application actually boots. Crucial for classes that open network sockets, read environment variables, initialize random seeds, or start threads.
+5. **SubstrateVM Garbage Collectors**: Native memory managers built for GraalVM. The default is **Serial GC**(optimized for low memory footprint and serverless scale-to-zero). GraalVM Enterprise/Oracle GraalVM also provides an advanced**G1-like generational GC**for high-throughput multi-gigabyte heaps, and**Epsilon GC** for zero-allocation ephemeral execution.
+6. **Native Method Handles**: Lightweight runtime dispatch tables used by SubstrateVM to invoke reflective targets that were registered at build time, bypassing full JVM reflection subsystem complexity.
+7. **`@CEntryPoint`**: A GraalVM annotation allowing native C functions or external OS libraries to call directly into SubstrateVM Java code, passing raw pointers and primitive structures.
+8. **Isolated Heap Architecture**: SubstrateVM capability to execute multiple distinct execution isolates within the same OS process, each with its own independent memory heap, enabling ultra-fast reset cycles.
 
 ---
 
 ### Cluster 3: Spring AOT Engine & Runtime Hints
 
-17. **Spring AOT Engine**: The build-time compiler introduced in Spring Framework 6 and Spring Boot 3 that inspects the application's `@Configuration`, `@Bean`, `@Component`, and condition annotations (`@ConditionalOnProperty`, `@ConditionalOnClass`) during the Maven/Gradle build, transforming dynamic bean registration into pre-computed, explicit Java source code.
-18. **`BeanFactoryInitializationAotProcessor`**: Core Spring SPI interface implemented by infrastructure components to contribute build-time ahead-of-time code generation and register runtime metadata across the entire `ConfigurableListableBeanFactory`.
-19. **`BeanRegistrationAotProcessor`**: Fine-grained Spring SPI interface invoked for individual bean definitions to customize or generate dedicated AOT initialization logic for specific bean instances.
-20. **`RuntimeHintsRegistrar`**: The primary programmatic extension contract used by developers and library authors to declare reflection, resource, dynamic proxy, and serialization metadata that cannot be automatically inferred by static analysis.
-21. **Reflection Hints**: Metadata instructing GraalVM to retain specific classes, constructors, methods, and fields in the native binary's reflection lookup tables, allowing `Class.forName()`, `getMethod()`, or Jackson JSON deserialization to succeed at runtime.
-22. **`JdkProxyHints`**: Declarations specifying which interface combinations will have dynamic proxy classes (`java.lang.reflect.Proxy`) generated and compiled into the native executable ahead of time.
-23. **Resource Hints**: Rules defining classpath file patterns (e.g., `schema.sql`, `banner.txt`, `i18n/*.properties`) that must be bundled and embedded directly into the native binary executable.
-24. **Serialization Hints**: Declarations marking types that will participate in standard Java serialization or native wire protocols.
+1. **Spring AOT Engine**: The build-time compiler introduced in Spring Framework 6 and Spring Boot 3 that inspects the application's `@Configuration`, `@Bean`, `@Component`, and condition annotations (`@ConditionalOnProperty`, `@ConditionalOnClass`) during the Maven/Gradle build, transforming dynamic bean registration into pre-computed, explicit Java source code.
+2. **`BeanFactoryInitializationAotProcessor`**: Core Spring SPI interface implemented by infrastructure components to contribute build-time ahead-of-time code generation and register runtime metadata across the entire `ConfigurableListableBeanFactory`.
+3. **`BeanRegistrationAotProcessor`**: Fine-grained Spring SPI interface invoked for individual bean definitions to customize or generate dedicated AOT initialization logic for specific bean instances.
+4. **`RuntimeHintsRegistrar`**: The primary programmatic extension contract used by developers and library authors to declare reflection, resource, dynamic proxy, and serialization metadata that cannot be automatically inferred by static analysis.
+5. **Reflection Hints**: Metadata instructing GraalVM to retain specific classes, constructors, methods, and fields in the native binary's reflection lookup tables, allowing `Class.forName()`, `getMethod()`, or Jackson JSON deserialization to succeed at runtime.
+6. **`JdkProxyHints`**: Declarations specifying which interface combinations will have dynamic proxy classes (`java.lang.reflect.Proxy`) generated and compiled into the native executable ahead of time.
+7. **Resource Hints**: Rules defining classpath file patterns (e.g., `schema.sql`, `banner.txt`, `i18n/*.properties`) that must be bundled and embedded directly into the native binary executable.
+8. **Serialization Hints**: Declarations marking types that will participate in standard Java serialization or native wire protocols.
 
 ---
 
 ### Cluster 4: Production Operations, Tooling & Diagnostics
 
-25. **GraalVM Tracing Agent (`native-image-agent`)**: A JVM tool attached to standard HotSpot execution via `-agentlib:native-image-agent` that observes runtime reflection, dynamic proxies, resources, and JNI calls, serializing them into GraalVM JSON configuration files (`reflect-config.json`, `proxy-config.json`, `resource-config.json`).
-26. **Paketo Cloud Native Buildpacks**: Container build toolchain (`spring-boot:build-image`) that builds containerized GraalVM native binaries in a standardized multi-stage environment without requiring a local GraalVM JDK installation.
-27. **`native-maven-plugin` / `native-gradle-plugin`**: Build plugins developed by the GraalVM team and Spring to orchestrate the AOT processing phase, invoke the `native-image` compiler binary, and pass compiler optimization flags.
-28. **Reachability Metadata Repository**: A community-driven centralized repository (`org.graalvm.buildtools:graalvm-reachability-metadata`) containing GraalVM configuration hints for popular third-party Java libraries (e.g., PostgreSQL driver, AWS SDK, Netty) that do not natively supply Spring AOT hints.
-29. **Profile-Guided Optimization (PGO)**: An advanced GraalVM Enterprise compilation technique where native binaries are first instrumented and executed under real-world production load, generating profiling data (`default.iprof`) which is fed into a secondary native compilation to achieve peak throughput exceeding traditional HotSpot JIT.
-30. **Distroless Container Base Image**: An ultra-minimalist container image containing solely the application native binary and its essential C runtime libraries (e.g., `glibc` or `musl`), completely stripped of shells, package managers, and standard Linux utilities, minimizing container size to $< 50\text{ MB}$ and eliminating CVE vulnerabilities.
-31. **Resident Set Size (RSS)**: The actual physical memory in RAM occupied by a running native process, including code segments, stack frames, Image Heap, and dynamic allocations. Native Spring Boot microservices typically drop RSS from HotSpot's 400MB–800MB down to 25MB–60MB.
-32. **`hs_err_pid` Substrate Crash Dump**: Diagnostic core dump generated by SubstrateVM when an unhandled OS segmentation fault or fatal native signal occurs, detailing instruction pointers, CPU registers, and Substrate stack frames.
+1. **GraalVM Tracing Agent (`native-image-agent`)**: A JVM tool attached to standard HotSpot execution via `-agentlib:native-image-agent` that observes runtime reflection, dynamic proxies, resources, and JNI calls, serializing them into GraalVM JSON configuration files (`reflect-config.json`, `proxy-config.json`, `resource-config.json`).
+2. **Paketo Cloud Native Buildpacks**: Container build toolchain (`spring-boot:build-image`) that builds containerized GraalVM native binaries in a standardized multi-stage environment without requiring a local GraalVM JDK installation.
+3. **`native-maven-plugin` / `native-gradle-plugin`**: Build plugins developed by the GraalVM team and Spring to orchestrate the AOT processing phase, invoke the `native-image` compiler binary, and pass compiler optimization flags.
+4. **Reachability Metadata Repository**: A community-driven centralized repository (`org.graalvm.buildtools:graalvm-reachability-metadata`) containing GraalVM configuration hints for popular third-party Java libraries (e.g., PostgreSQL driver, AWS SDK, Netty) that do not natively supply Spring AOT hints.
+5. **Profile-Guided Optimization (PGO)**: An advanced GraalVM Enterprise compilation technique where native binaries are first instrumented and executed under real-world production load, generating profiling data (`default.iprof`) which is fed into a secondary native compilation to achieve peak throughput exceeding traditional HotSpot JIT.
+6. **Distroless Container Base Image**: An ultra-minimalist container image containing solely the application native binary and its essential C runtime libraries (e.g., `glibc` or `musl`), completely stripped of shells, package managers, and standard Linux utilities, minimizing container size to $< 50\text{ MB}$ and eliminating CVE vulnerabilities.
+7. **Resident Set Size (RSS)**: The actual physical memory in RAM occupied by a running native process, including code segments, stack frames, Image Heap, and dynamic allocations. Native Spring Boot microservices typically drop RSS from HotSpot's 400MB–800MB down to 25MB–60MB.
+8. **`hs_err_pid` Substrate Crash Dump**: Diagnostic core dump generated by SubstrateVM when an unhandled OS segmentation fault or fatal native signal occurs, detailing instruction pointers, CPU registers, and Substrate stack frames.
 
 ---
 
 # Track 1: Beginner Foundations & ELI5
 
-### Physical Analogy: The Instant IKEA Blueprint vs The On-Site Master Carpenter
+## Physical Analogy: The Instant IKEA Blueprint vs The On-Site Master Carpenter
 
 Imagine furnishing a massive apartment building:
 
@@ -158,7 +158,7 @@ Spring Boot 3 natively solves this by executing these five dynamic phases **duri
 #### Step 1: Traditional `pom.xml` Setup
 To enable native compilation in Spring Boot 3, include the `native-maven-plugin`:
 
-```xml
+```xml`
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
@@ -214,7 +214,7 @@ To enable native compilation in Spring Boot 3, include the `native-maven-plugin`
 ```
 
 #### Step 2: The Canonical Microservice Application
-```java
+```java`
 package com.enterprise.nativeplatform;
 
 import org.springframework.boot.SpringApplication;
@@ -248,7 +248,7 @@ public class OrderNativeApplication {
 ```
 
 #### Step 3: Triggering Compilation & Output Verification
-```bash
+```bash`
 # 1. Trigger Ahead-of-Time code generation and GraalVM Native Image compilation:
 ./mvnw -Pnative native:compile
 
@@ -326,16 +326,16 @@ public class OrderNativeApplication {
 
 ---
 
-### Architectural Decision Matrix: HotSpot JVM vs GraalVM Native Image
+## Architectural Decision Matrix: HotSpot JVM vs GraalVM Native Image
 
-| Architectural Dimension | HotSpot JVM (OpenJ9 / Temurin) | GraalVM Native Image (SubstrateVM) | Selection Guideline |
-| :--- | :--- | :--- | :--- |
-| **Startup Latency** | 2.5s – 15.0s | **0.025s – 0.080s (Sub-80ms)** | Choose Native Image for Serverless & fast horizontal scaling. |
-| **Resident Set Size (RSS)** | 350 MB – 850 MB | **25 MB – 65 MB** | Choose Native Image to pack 10x more containers per host node. |
-| **Compilation Latency** | 10s – 45s (`mvn package`) | **2m – 8m (`native:compile`)** | HotSpot wins during active local dev loops; Native for CI/CD releases. |
-| **Peak Throughput** | Exceptional (C2 JIT runtime profiling) | High (Comparable with PGO; ~5-10% lower without PGO) | HotSpot wins for long-running, multi-day monolith batches. |
-| **Dynamic Reflection** | Completely unrestricted at runtime | **Requires explicit build-time hints** | HotSpot wins if legacy libraries use unbounded dynamic reflection. |
-| **Security Attack Surface** | Broad (Loads arbitrary `.class` at runtime) | **Minimal (Closed-world, stripped dead code)** | Native wins for high-compliance zero-trust infrastructure. |
+| Architectural Dimension     | HotSpot JVM (OpenJ9 / Temurin)              | GraalVM Native Image (SubstrateVM)                   | Selection Guideline                                                    |
+| :-------------------------- | :------------------------------------------ | :--------------------------------------------------- | :--------------------------------------------------------------------- |
+| **Startup Latency**| 2.5s – 15.0s                                |**0.025s – 0.080s (Sub-80ms)**                       | Choose Native Image for Serverless & fast horizontal scaling.          |
+| **Resident Set Size (RSS)**| 350 MB – 850 MB                             |**25 MB – 65 MB**                                    | Choose Native Image to pack 10x more containers per host node.         |
+| **Compilation Latency**| 10s – 45s (`mvn package`)                   |**2m – 8m (`native:compile`)**                       | HotSpot wins during active local dev loops; Native for CI/CD releases. |
+| **Peak Throughput**         | Exceptional (C2 JIT runtime profiling)      | High (Comparable with PGO; ~5-10% lower without PGO) | HotSpot wins for long-running, multi-day monolith batches.             |
+| **Dynamic Reflection**| Completely unrestricted at runtime          |**Requires explicit build-time hints**               | HotSpot wins if legacy libraries use unbounded dynamic reflection.     |
+| **Security Attack Surface**| Broad (Loads arbitrary `.class` at runtime) |**Minimal (Closed-world, stripped dead code)**       | Native wins for high-compliance zero-trust infrastructure.             |
 
 ---
 
@@ -343,7 +343,7 @@ public class OrderNativeApplication {
 
 This engine demonstrates how to author a custom `BeanFactoryInitializationAotProcessor` and register reflection, resource, and dynamic proxy hints programmatically using Spring Framework 6 SPI.
 
-```java
+```java`
 package com.enterprise.nativeplatform.engine;
 
 import org.slf4j.Logger;
@@ -417,7 +417,7 @@ public class SpringAotBeanFactoryInitializationAotProcessorEngine
 
 When integrating legacy libraries (e.g., custom encryption wrappers, old XML parsers, legacy JDBC drivers) that lack Spring AOT hints, use the GraalVM Tracing Agent to intercept runtime reflection and merge hints automatically.
 
-```java
+```java`
 package com.enterprise.nativeplatform.engine;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -448,10 +448,10 @@ public class GraalVmReachabilityAnalysisTracingAgentEngine implements CommandLin
     @Override
     public void run(String... args) throws Exception {
         log.info(">>> [TRACING-AGENT-ENGINE] Verifying GraalVM Reachability Configuration...");
-        
+
         // Simulating third-party library invoking dynamic reflection via string class names
         String dynamicClassName = "com.enterprise.nativeplatform.engine.GraalVmReachabilityAnalysisTracingAgentEngine$LegacyPaymentConnector";
-        
+
         try {
             Class<?> clazz = Class.forName(dynamicClassName);
             Constructor<?> constructor = clazz.getDeclaredConstructor();
@@ -504,7 +504,7 @@ public class GraalVmReachabilityAnalysisTracingAgentEngine implements CommandLin
 
 Spring Boot on HotSpot heavily leverages runtime dynamic JDK proxies (`Proxy.newProxyInstance`) and CGLIB byte-buddy subclasses. In GraalVM, dynamic class definition at runtime (`ClassLoader.defineClass`) is strictly prohibited. This engine demonstrates how Spring AOT pre-generates static proxy structures.
 
-```java
+```java`
 package com.enterprise.nativeplatform.engine;
 
 import org.slf4j.Logger;
@@ -542,7 +542,7 @@ public class ClosedWorldStaticProxyGeneratorEngine {
         ProxyFactory proxyFactory = new ProxyFactory();
         proxyFactory.addInterface(MetricPublisher.class);
         proxyFactory.addInterface(SecurityAuditor.class);
-        
+
         proxyFactory.addAdvice((org.aopalliance.intercept.MethodInterceptor) invocation -> {
             long start = System.nanoTime();
             try {
@@ -564,7 +564,7 @@ public class ClosedWorldStaticProxyGeneratorEngine {
         @Override
         public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
             log.info(">>> [AOT-PROXY-HINTS] Registering JDK Dynamic Proxy interface tuple...");
-            
+
             // SubstrateVM requires the exact ordered permutation of interfaces to be pre-compiled
             hints.proxies().registerJdkProxy(
                 MetricPublisher.class,
@@ -584,7 +584,7 @@ public class ClosedWorldStaticProxyGeneratorEngine {
 
 For advanced platform engineering, GraalVM exposes the SubstrateVM `Feature` API. Features hook into the compiler's static analysis lifecycle, allowing you to intercept points-to analysis, register native methods, and inspect reachable types at build time.
 
-```java
+```java`
 package com.enterprise.nativeplatform.engine;
 
 import org.graalvm.nativeimage.hosted.Feature;
@@ -612,7 +612,7 @@ public class SubstrateVmCustomFeatureLifecycleEngine implements Feature {
         try {
             // Locate internal cryptographic provider class
             Class<?> cryptoProviderClass = Class.forName("com.enterprise.nativeplatform.engine.SubstrateVmCustomFeatureLifecycleEngine$HardwareCryptoProvider");
-            
+
             // Explicitly mark class as reachable and register all constructors & methods
             RuntimeReflection.register(cryptoProviderClass);
             for (Constructor<?> c : cryptoProviderClass.getDeclaredConstructors()) {
@@ -658,7 +658,7 @@ public class SubstrateVmCustomFeatureLifecycleEngine implements Feature {
 
 One of the most complex aspects of GraalVM Native Image compilation is managing class initialization boundaries. A class initialized at build time freezes its static state into the binary. If a static block opens a socket, generates a random seed, or reads an environment variable, that state becomes frozen forever. This engine demonstrates configuring initialization boundaries and using GraalVM substitutions.
 
-```java
+```java`
 package com.enterprise.nativeplatform.engine;
 
 import org.slf4j.Logger;
@@ -737,7 +737,7 @@ public class ClassInitializationSubstitutionEngine {
 
 Paketo Cloud Native Buildpacks enable building containerized GraalVM native binaries in standard CI/CD pipelines (GitHub Actions, GitLab CI) without requiring GraalVM or native toolchains installed on the host. This engine demonstrates configuring the Spring Boot Maven Plugin for distroless, hardened production containers.
 
-```xml
+```xml`
 <!-- PRODUCTION ENGINE 6: POM Configuration for Hardened Paketo Native Buildpack -->
 <plugin>
     <groupId>org.springframework.boot</groupId>
@@ -767,7 +767,7 @@ Paketo Cloud Native Buildpacks enable building containerized GraalVM native bina
 ```
 
 #### Multi-Stage Dockerfile Alternative (Direct GraalVM Toolchain)
-```dockerfile
+```dockerfile`
 # Stage 1: Build native executable using Oracle GraalVM JDK
 FROM container-registry.oracle.com/graalvm/native-image:21-ol9 AS build-native
 WORKDIR /workspace
@@ -802,7 +802,7 @@ ENTRYPOINT ["/app/service-native"]
 
 Serverless functions running on AWS Lambda or Knative suffer massive cold-start penalties on HotSpot JVM (often 4 to 12 seconds). Compiling Spring Boot / Spring Cloud Function into GraalVM native drops cold start to $< 35\text{ ms}$, operating seamlessly within AWS Custom Runtime (`provided.al2023`).
 
-```java
+```java`
 package com.enterprise.nativeplatform.engine;
 
 import org.slf4j.Logger;
@@ -863,7 +863,7 @@ public class Sub50MsServerlessFunctionNativeEngine {
 
 When a native image fails in production (e.g., unexpected missing reflection, SubstrateVM SIGSEGV, unmapped resource file), standard HotSpot diagnostic tools like `jstack`, `jmap`, and standard JVM profilers do not apply. This engine encapsulates automated diagnostic detection, health checks, and crash log interception.
 
-```java
+```java`
 package com.enterprise.nativeplatform.engine;
 
 import org.slf4j.Logger;
@@ -936,7 +936,7 @@ public class NativeImageDiagnosticsAndCrashAnalysisEngine implements HealthIndic
 
 # Track 3: Low-Level JVM Internals, Native Hardware Acceleration & Mechanical Sympathy
 
-### SubstrateVM Execution Architecture & Binary Anatomy
+## SubstrateVM Execution Architecture & Binary Anatomy
 
 Unlike the HotSpot JVM, which loads bytecode into memory and executes it via an interpreter before JIT compiling hot methods to assembly, a GraalVM native binary contains **no bytecode interpreter and no runtime JIT compiler**.
 
@@ -966,7 +966,7 @@ When an OS launches a GraalVM native binary:
 1. The kernel creates an OS process and invokes `mmap` to map the executable file from disk into virtual memory.
 2. The `.text` segment contains raw CPU assembly instructions ready for immediate execution by the CPU.
 3. The `.data` segment contains the **Image Heap**: fully initialized objects (such as pre-computed Spring bean definitions, singleton services, and pre-allocated arrays) that are immediately accessible without executing constructor or parsing logic.
-4. The process enters the SubstrateVM C runtime entry point (`__main`), sets up OS signal handlers, initializes the native heap, and jumps directly to `OrderNativeApplication.main(String[] args)`.
+4. The process enters the SubstrateVM C runtime entry point (`__main`), sets up OS signal handlers, initializes the native heap, and jumps directly to `OrderNativeApplication.main(String[] args)`.__
 5. Startup time is purely limited by OS kernel process creation and disk page faulting, consistently completing in **20 to 50 milliseconds**.
 
 ---
@@ -1014,13 +1014,13 @@ SubstrateVM replaces HotSpot's G1, ZGC, and ParallelGC engines with native memor
 
 ---
 
-### Tier 1: Junior to Mid (Scenarios 1–12)
+## Tier 1: Junior to Mid (Scenarios 1–12)
 
-#### Scenario 1: Why does Spring Boot 3 require GraalVM Native Image instead of supporting native compilation in Spring Boot 2.x?
+### Scenario 1: Why does Spring Boot 3 require GraalVM Native Image instead of supporting native compilation in Spring Boot 2.x?
 * **Production Context**: Developers attempting to compile Spring Boot 2.7 with GraalVM Native Image faced hundreds of manual reflection configuration JSON files. Spring Boot 3 natively builds upon Spring Framework 6's AOT engine.
 * **Under-the-Hood Mechanics**: In Spring Boot 2.x, Spring was fundamentally dynamic: configuration classes were scanned at boot time, `@Conditional` evaluations were evaluated reflectively at runtime, and proxies were created dynamically via CGLIB. Spring Boot 3 introduced the Ahead-of-Time (AOT) engine directly into the core framework (`spring-core`), enabling bean definitions to be evaluated and translated into explicit Java code at compile time.
 * **Code Example**:
-```java
+```java`
 // Spring 2.x: Evaluated reflectively at runtime on every boot
 @Configuration
 @ConditionalOnClass(DataSource.class)
@@ -1041,7 +1041,7 @@ DatabaseAutoConfiguration__BeanDefinitions.register(beanFactory);
 * **Production Context**: When GraalVM compilation encounters unsupported dynamic reflection, its default behavior in older versions was to generate a "fallback image"—which is essentially a full HotSpot JVM packaged with a launcher.
 * **Under-the-Hood Mechanics**: Fallback images defeat the entire purpose of native compilation. They do not have sub-50ms startup times and do not have reduced memory footprints. `--no-fallback` forces the compiler to fail the build immediately with an explicit error, preventing silent regressions.
 * **Maven Configuration**:
-```xml
+```xml`
 <configuration>
     <buildArgs>
         <buildArg>--no-fallback</buildArg>
@@ -1056,7 +1056,7 @@ DatabaseAutoConfiguration__BeanDefinitions.register(beanFactory);
   - `@RegisterReflectionForBinding(MyDto.class)`: High-level, declarative annotation introduced in Spring Boot 3. Automatically registers constructors, getters, setters, and fields for JSON serialization/deserialization.
   - `RuntimeHintsRegistrar`: Low-level programmatic SPI interface. Allows dynamic conditional registration of reflection, resources, dynamic proxies, and serialization hints with fine-grained control over `MemberCategory`.
 * **Code Comparison**:
-```java
+```java`
 // Declarative approach on Configuration or Controller:
 @RestController
 @RegisterReflectionForBinding({OrderDto.class, CustomerDto.class})
@@ -1086,7 +1086,7 @@ public class CustomHints implements RuntimeHintsRegistrar {
 * **Production Context**: A REST endpoint `/api/orders` receives a JSON POST request. In native mode, it returns HTTP 500 or serializes empty JSON `{}`.
 * **Under-the-Hood Mechanics**: Jackson uses reflection to inspect getters, setters, and constructors. Because DTOs are not directly referenced in static call graphs (they are deserialized reflectively from incoming byte streams), GraalVM's Dead-Code Elimination removes their metadata or constructors unless explicit reflection hints are provided.
 * **Remediation**:
-```java
+```java`
 @RegisterReflectionForBinding(CreateOrderRequest.class)
 @PostMapping("/api/orders")
 public ResponseEntity<OrderResponse> createOrder(@RequestBody CreateOrderRequest request) { ... }
@@ -1110,7 +1110,7 @@ public ResponseEntity<OrderResponse> createOrder(@RequestBody CreateOrderRequest
 #### Scenario 10: How do you configure `native-maven-plugin` to build a native binary without installing GraalVM locally?
 * **Production Context**: Developers on Windows or macOS developing without a local GraalVM Linux toolchain, but needing to produce Linux native container images.
 * **Under-the-Hood Mechanics**: Use Spring Boot's built-in Paketo Cloud Native Buildpacks integration:
-```bash
+```bash`
 ./mvnw spring-boot:build-image -Dspring-boot.build-image.imageName=my-service:native
 ```
 * This runs a Docker container containing the GraalVM native-image toolchain, compiling the binary inside Linux and packaging it into a minimal runtime image.
@@ -1127,7 +1127,7 @@ public ResponseEntity<OrderResponse> createOrder(@RequestBody CreateOrderRequest
 * **Production Context**: A native microservice makes an HTTPS call to an external payment API and crashes with `SSLHandshakeException: No trust anchors found`.
 * **Under-the-Hood Mechanics**: HotSpot reads `/etc/ssl/certs/java/cacerts` at runtime. In GraalVM, the default root CA certificates are baked into the native binary at compile time via `--enable-https`. If the build machine had outdated or missing certificates, or if the container environment cannot locate CA bundles, SSL handshakes fail.
 * **Configuration Flag**:
-```bash
+```bash`
 -H:+AddAllCharsets -J-Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts
 ```
 * **Staff-Level Evaluation**: Mention that in distroless containers, mounting the host OS CA certificates bundle (`/etc/ssl/certs/ca-certificates.crt`) is critical for external HTTPS calls.
@@ -1152,7 +1152,7 @@ public ResponseEntity<OrderResponse> createOrder(@RequestBody CreateOrderRequest
 * **Production Context**: An application uses a popular third-party library (e.g., `org.postgresql:postgresql` or `com.rabbitmq:amqp-client`) that was written before Spring Boot 3 and does not contain native hints.
 * **Under-the-Hood Mechanics**: The GraalVM Reachability Metadata Repository is an open-source central repository maintained by Oracle and the Spring team containing tested native configuration files for hundreds of Java libraries.
 * **Plugin Configuration**:
-```xml
+```xml`
 <plugin>
     <groupId>org.graalvm.buildtools</groupId>
     <artifactId>native-maven-plugin</artifactId>
@@ -1171,7 +1171,7 @@ public ResponseEntity<OrderResponse> createOrder(@RequestBody CreateOrderRequest
 * **Diagnostic Workflow**:
   1. Identify the un-registered class from the exception stack trace.
   2. Implement a `RuntimeHintsRegistrar`:
-```java
+```java`
 public class BillingHintsRegistrar implements RuntimeHintsRegistrar {
     @Override
     public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
@@ -1182,15 +1182,15 @@ public class BillingHintsRegistrar implements RuntimeHintsRegistrar {
     }
 }
 ```
-  3. Attach it via `@ImportRuntimeHints(BillingHintsRegistrar.class)` to the main configuration class.
-  4. Recompile with `./mvnw -Pnative native:compile`.
+  1. Attach it via `@ImportRuntimeHints(BillingHintsRegistrar.class)` to the main configuration class.
+  2. Recompile with `./mvnw -Pnative native:compile`.
 * **Staff-Level Evaluation**: Contrast this with the alternative: adding an entry directly into `reflect-config.json`. Programmatic hints in Java code are type-safe, refactoring-proof, and tested during normal JVM unit test suites.
 
 #### Scenario 16: What is the purpose of the GraalVM Tracing Agent (`native-image-agent`) and how do you execute it?
 * **Production Context**: An enterprise application uses a complex legacy SDK with thousands of reflective calls. Manually writing `RuntimeHintsRegistrar` rules would take weeks.
 * **Under-the-Hood Mechanics**: Run the application on standard HotSpot JVM with the GraalVM tracing agent attached. The agent intercepts all reflection, dynamic proxies, and resource lookups during a full integration test run and outputs JSON files.
 * **Execution Command**:
-```bash
+```bash`
 # Run application under test with agent attached:
 java -agentlib:native-image-agent=config-output-dir=src/main/resources/META-INF/native-image \
      -jar target/order-service.jar
@@ -1199,7 +1199,7 @@ java -agentlib:native-image-agent=config-output-dir=src/main/resources/META-INF/
 
 #### Scenario 17: How does Spring AOT handle `@ConditionalOnProperty` and `@Profile` annotations?
 * **Production Context**: An application defines `@Profile("prod")` and `@Profile("dev")` beans. How does AOT evaluate them?
-* **Under-the-Hood Mechanics**: 
+* **Under-the-Hood Mechanics**:
   - In HotSpot, profile and condition evaluations happen at runtime during `ApplicationContext.refresh()`.
   - In Spring AOT, conditions that depend on classpath or fixed build properties are evaluated **at build time**.
   - If a bean is conditioned on a profile that is NOT active during the AOT build phase, that bean definition is pruned and NEVER compiled into the native image!
@@ -1211,7 +1211,7 @@ java -agentlib:native-image-agent=config-output-dir=src/main/resources/META-INF/
   - `--initialize-at-build-time`: GraalVM executes the class's static initializer (`<clinit>`) during compilation. Static variables and pre-computed state are frozen into the Image Heap.
   - `--initialize-at-run-time`: GraalVM delays static initializer execution until the native binary starts up at runtime.
 * **Configuration Command**:
-```xml
+```xml`
 <buildArg>--initialize-at-run-time=com.enterprise.legacy.SocketConnector</buildArg>
 <buildArg>--initialize-at-build-time=com.enterprise.util.MathConstants</buildArg>
 ```
@@ -1220,7 +1220,7 @@ java -agentlib:native-image-agent=config-output-dir=src/main/resources/META-INF/
 #### Scenario 19: Why does dynamic bytecode generation (e.g., Mockito, ByteBuddy, dynamic CGLIB) fail in GraalVM native binaries?
 * **Production Context**: Running unit tests using Mockito inside a native image fails with `UnsupportedOperationException: Cannot define class using classloader`.
 * **Under-the-Hood Mechanics**: Mockito creates dynamic test doubles on the fly by generating bytecode and invoking `ClassLoader.defineClass()`. SubstrateVM does not contain a bytecode compiler or runtime class loader; all classes must be statically compiled into machine code at build time.
-* **Staff-Level Evaluation**: Testing native applications requires distinguishing between **unit testing on HotSpot** (where Mockito works normally) and **native integration testing** (`mvn -PnativeTest test`), which uses pre-compiled AOT test slices without dynamic mocking.
+* **Staff-Level Evaluation**: Testing native applications requires distinguishing between **unit testing on HotSpot**(where Mockito works normally) and**native integration testing** (`mvn -PnativeTest test`), which uses pre-compiled AOT test slices without dynamic mocking.
 
 #### Scenario 20: How does Spring Boot 3 manage Flyway / Liquibase database migrations in native mode?
 * **Production Context**: A native microservice starts up and crashes when Flyway attempts to read SQL migration scripts from `classpath:db/migration/`.
@@ -1233,7 +1233,7 @@ java -agentlib:native-image-agent=config-output-dir=src/main/resources/META-INF/
 * **Production Context**: An application loads a cryptographic public key `crypto/signing-key.pub` via `getClass().getResourceAsStream()`. In native mode, the stream returns `null`.
 * **Under-the-Hood Mechanics**: Non-class files (templates, certificates, JSON schemas, SQL scripts) are not included in the native binary by default. They must be registered so GraalVM packs their raw byte content into the binary's resource data segment.
 * **Code Example**:
-```java
+```java`
 public class CryptoResourceHints implements RuntimeHintsRegistrar {
     @Override
     public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
@@ -1250,7 +1250,7 @@ public class CryptoResourceHints implements RuntimeHintsRegistrar {
   - HotSpot JVM requires sizing `-Xms`, `-Xmx`, and leaving 40% extra headroom for Metaspace, C2 compiler threads, code cache, and thread stacks (e.g., `-Xmx512m` requires `limits.memory: 1Gi`).
   - SubstrateVM has NO Metaspace, NO JIT compilation threads, and NO code cache. Physical memory (RSS) is dominated strictly by the native heap and minimal Substrate runtime structures.
 * **Production Kubernetes Spec**:
-```yaml
+```yaml`
 resources:
   requests:
     memory: "64Mi"
@@ -1302,7 +1302,7 @@ resources:
 * **Production Context**: Spring Data JPA repositories or custom security wrappers that implement multiple interfaces (`OrderRepository`, `JpaRepository`, `Auditable`, `SpringProxy`, `Advised`).
 * **Under-the-Hood Mechanics**: In HotSpot, `Proxy.newProxyInstance()` dynamically generates a class implementing any set of interfaces. In SubstrateVM, the exact permutation of interfaces must be declared ahead of time so the dynamic proxy class can be generated and compiled into the binary.
 * **Code Example**:
-```java
+```java`
 public class CustomProxyHintsRegistrar implements RuntimeHintsRegistrar {
     @Override
     public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
@@ -1339,7 +1339,7 @@ public class CustomProxyHintsRegistrar implements RuntimeHintsRegistrar {
 * **Production Context**: An open-source telemetry library starts a background daemon thread in its static initializer (`<clinit>`), which causes GraalVM static analysis to crash because threads cannot be running during Image Heap serialization.
 * **Under-the-Hood Mechanics**: GraalVM provides the Substitution API (`@TargetClass`, `@Substitute`), allowing you to replace problematic classes or methods with native-safe implementations during compilation.
 * **Code Example**:
-```java
+```java`
 package com.enterprise.nativeplatform.substitutions;
 
 import com.oracle.svm.core.annotate.Substitute;
@@ -1371,7 +1371,7 @@ public final class Target_BackgroundHeartbeat {
 * **Production Context**: CI/CD jobs fail on GitHub Actions runners with: `native-image: error: Out of memory during static analysis (exit code 137)`.
 * **Under-the-Hood Mechanics**: The GraalVM points-to analysis algorithm builds a massive in-memory graph of all reachable classes, methods, and call sites across the application and all dependencies. On large enterprise projects, this can require 8GB to 14GB of RAM.
 * **Optimization Flags**:
-```xml
+```xml`
 <configuration>
     <buildArgs>
         <!-- Limit compiler worker threads to reduce concurrent memory pressure -->
@@ -1453,7 +1453,7 @@ public final class Target_BackgroundHeartbeat {
 * **Production Context**: A native microservice caches a 12GB product catalog in memory. The team experiences performance degradation and out-of-memory crashes.
 * **Under-the-Hood Mechanics**:
   - Default GraalVM Community Edition uses Serial GC, which is completely unsuited for a 12GB heap (stop-the-world pauses exceed several seconds).
-  - Solution: Compile with **Oracle GraalVM** using the **G1-like GC**:
+  - Solution: Compile with **Oracle GraalVM**using the**G1-like GC**:
     `--gc=G1`
   - Configure native runtime memory parameters identically to HotSpot:
     `-XX:InitialHeapSize=8g -XX:MaxHeapSize=12g`
@@ -1521,7 +1521,7 @@ public final class Target_BackgroundHeartbeat {
 
 ---
 
-### Incident 1: The Silent Jackson Empty DTO Serialization Bug
+## Incident 1: The Silent Jackson Empty DTO Serialization Bug
 * **Outage Summary**: Following a migration of the payment settlement service to Spring Boot 3 Native Image, downstream payment processors received hundreds of thousands of settlement requests formatted as `{}` (empty JSON objects). No exceptions were thrown; HTTP status was 200 OK.
 * **Symptoms**:
   - Payment settlement logs: `Payload sent: {}`.
@@ -1529,7 +1529,7 @@ public final class Target_BackgroundHeartbeat {
   - Upstream transactions succeeded, but downstream accounts were never credited.
 * **Root Cause**: The settlement payload DTO had its default constructor registered for reflection, but its fields and getter methods were NOT registered. Under GraalVM's Dead-Code Elimination, the getters and field metadata were stripped from the reflection tables. Jackson could instantiate the object, but could not discover any properties to serialize, falling back silently to an empty JSON object.
 * **Code Remediation**:
-```java
+```java`
 // ❌ BUG: Only the class constructor is preserved; getters are stripped by DCE
 @Configuration
 public class LegacyHintConfig implements RuntimeHintsRegistrar {
@@ -1570,7 +1570,7 @@ public class SettlementController { ... }
   - Service discovery routing completely collapsed.
 * **Root Cause**: A core infrastructure utility class cached the container hostname in a `static final` variable. The class was marked `--initialize-at-build-time` in `native-image.properties`. During CI/CD compilation, the static initializer executed on the GitHub Actions build runner (`runner-builder-42.ci.corp.internal`), serializing that runner's hostname and IP directly into the binary's Image Heap.
 * **Code Remediation**:
-```java
+```java`
 // ❌ BUG: Executed and frozen at build time by --initialize-at-build-time
 public class NodeMetadataProvider {
     public static final String HOST_NAME;
@@ -1619,7 +1619,7 @@ public class NodeMetadataProvider {
   - Application refused to start; Kubernetes entered `CrashLoopBackOff`.
 * **Root Cause**: Flyway migrations were stored in a custom non-default directory (`classpath:db/custom-migration/`). While Spring Boot's built-in AOT hints automatically register the standard `db/migration/*.sql` pattern, they do NOT register custom paths. Because GraalVM strips non-class files by default, the SQL migration scripts were omitted from the native binary.
 * **Code Remediation**:
-```java
+```java`
 // ❌ BUG: Custom migration directory ignored by default Spring AOT hints
 // spring.flyway.locations=classpath:db/custom-migration
 
@@ -1649,7 +1649,7 @@ public class FlywayNativeConfiguration {
   - Generated `hs_err_pid.log` showed a crash inside SubstrateVM runtime function `com.oracle.svm.core.jni.functions.JNIFunctions.GetMethodID`.
 * **Root Cause**: The native C library used JNI to call back into Java: `(*env)->GetMethodID(env, javaClass, "onTradeExecuted", "(J)V")`. The method `onTradeExecuted` was not registered in `jni-config.json`. When the C code attempted to look up the method ID, SubstrateVM returned a null pointer which the C library dereferenced without validation.
 * **Code Remediation**:
-```json
+```json`
 // ❌ BUG: jni-config.json omitted the callback method
 [
   {
@@ -1686,7 +1686,7 @@ public class FlywayNativeConfiguration {
   - Exception occurred inside `Proxy.newProxyInstance()`.
 * **Root Cause**: The repository interface extended a custom internal interface (`CustomAuditingRepository`). The dynamic proxy interface combination required by Spring Data JPA at runtime differed from the standard combination registered by default Spring AOT processors.
 * **Code Remediation**:
-```java
+```java`
 // ❌ BUG: Custom interface broke default Spring AOT proxy inference
 public interface OrderRepository extends JpaRepository<Order, UUID>, CustomAuditingRepository {}
 
@@ -1718,7 +1718,7 @@ public class RepositoryProxyHintsRegistrar implements RuntimeHintsRegistrar {
   - GitHub Actions runner host RAM reached 100% (7GB physical + 2GB swap exhausted).
 * **Root Cause**: A developer added a multi-megabyte transitive dependency (`aws-java-sdk-all` instead of individual modular clients like `s3` or `dynamodb`). The points-to analysis algorithm attempted to build a call graph across 45,000 unreferenced AWS classes, requiring 14GB of RAM.
 * **Code Remediation**:
-```xml
+```xml`
 <!-- ❌ BUG: Massive monolith SDK forces static analysis across 45,000 classes -->
 <dependency>
     <groupId>com.amazonaws</groupId>
@@ -1738,7 +1738,7 @@ public class RepositoryProxyHintsRegistrar implements RuntimeHintsRegistrar {
     <version>2.25.0</version>
 </dependency>
 ```
-```xml
+```xml`
 <!-- Configure native-maven-plugin memory bounds -->
 <configuration>
     <buildArgs>
@@ -1759,7 +1759,7 @@ public class RepositoryProxyHintsRegistrar implements RuntimeHintsRegistrar {
   - Error: `Threads must be stopped before the image heap can be written`.
 * **Root Cause**: A legacy metric publisher library started an active background thread inside its static initializer block: `static { new Thread(new Flusher()).start(); }`. SubstrateVM cannot freeze running OS threads into the static binary on disk.
 * **Code Remediation**:
-```bash
+```bash`
 # ❌ BUG: Class initialized at build time starts background thread
 # Class: com.thirdparty.metrics.Flusher
 
@@ -1780,7 +1780,7 @@ public class RepositoryProxyHintsRegistrar implements RuntimeHintsRegistrar {
   - Container engine returned `no such file or directory`.
 * **Root Cause**: The native binary was compiled dynamically linked against GNU C Library (`glibc` 2.35). The target container image was based on Alpine Linux (`musl` libc). The Linux kernel failed to locate the dynamic linker interpreter `/lib64/ld-linux-x86-64.so.2`, returning the confusing "file not found" error.
 * **Code Remediation**:
-```dockerfile
+```dockerfile`
 # ❌ BUG: glibc binary placed into musl Alpine container
 FROM alpine:3.19
 COPY --from=ubuntu-build /target/service-native /app/
@@ -1805,7 +1805,7 @@ ENTRYPOINT ["/app/service-native"]
   - Spring Cloud Config Server received zero incoming requests from the pod.
 * **Root Cause**: Spring Cloud Config client uses bootstrap context property source locators that rely on reflection for configuration DTOs. In AOT mode, the bootstrap context was pruned because it was not active during the build-time AOT processing phase.
 * **Code Remediation**:
-```yaml
+```yaml`
 # ❌ BUG: Bootstrap phase disabled or un-configured for AOT
 # bootstrap.yml
 
@@ -1815,7 +1815,7 @@ spring:
   config:
     import: "optional:configserver:http://config-server.internal:8888"
 ```
-```java
+```java`
 // Register Config Client DTO hints if custom encryption/decryption is used
 public class ConfigClientHints implements RuntimeHintsRegistrar {
     @Override
@@ -1838,7 +1838,7 @@ public class ConfigClientHints implements RuntimeHintsRegistrar {
   - Microservice peak throughput was 25% higher, but specific infrequent business flows threw exceptions.
 * **Root Cause**: The PGO profile was generated in staging using synthetic test traffic that ONLY tested credit card transactions. PayPal and Crypto payment flows were never hit during the profiling run. GraalVM PGO aggressively inlined and pruned branches marked as zero-probability in the profile data, causing code path generation anomalies.
 * **Code Remediation**:
-```bash
+```bash`
 # ❌ BUG: Profile collected from incomplete staging tests
 ./order-service-instrumented # Hit only with simple curl POST /credit-card
 
@@ -1856,8 +1856,8 @@ public class ConfigClientHints implements RuntimeHintsRegistrar {
 
 ---
 
-#### Anti-Pattern 1: Permitting Fallback Image Generation
-```xml
+## Anti-Pattern 1: Permitting Fallback Image Generation
+```xml`
 <!-- ❌ FATAL ANTI-PATTERN: Omitting --no-fallback -->
 <plugin>
     <groupId>org.graalvm.buildtools</groupId>
@@ -1877,8 +1877,8 @@ public class ConfigClientHints implements RuntimeHintsRegistrar {
 </plugin>
 ```
 
-#### Anti-Pattern 2: Blanket Build-Time Initialization of Network/Security Classes
-```xml
+### Anti-Pattern 2: Blanket Build-Time Initialization of Network/Security Classes
+```xml`
 <!-- ❌ FATAL ANTI-PATTERN: Freezing network state into binary -->
 <buildArg>--initialize-at-build-time=com.enterprise</buildArg>
 
@@ -1888,7 +1888,7 @@ public class ConfigClientHints implements RuntimeHintsRegistrar {
 ```
 
 #### Anti-Pattern 3: Incomplete Reflection Hints for Jackson DTOs
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Introspection only; invocation is stripped!
 hints.reflection().registerType(OrderDto.class, MemberCategory.INTROSPECT_PUBLIC_METHODS);
 
@@ -1901,7 +1901,7 @@ hints.reflection().registerType(OrderDto.class,
 ```
 
 #### Anti-Pattern 4: Unbounded Dynamic Class Loading via Runtime Strings
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Closed-World analysis cannot predict target class
 public Handler getHandler(String handlerName) {
     return (Handler) Class.forName(handlerName).getDeclaredConstructor().newInstance();
@@ -1921,7 +1921,7 @@ public class HandlerRegistry {
 ```
 
 #### Anti-Pattern 5: Sizing Native Container Memory with JVM HotSpot `-Xmx` Heuristics
-```yaml
+```yaml`
 # ❌ FATAL ANTI-PATTERN: Massive JVM memory allocations in native containers
 resources:
   requests: { memory: "1Gi" }
@@ -1934,7 +1934,7 @@ resources:
 ```
 
 #### Anti-Pattern 6: Missing Dynamic Proxy Interface Permutations for AOP Beans
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Registering only the business interface
 hints.proxies().registerJdkProxy(OrderService.class);
 
@@ -1948,7 +1948,7 @@ hints.proxies().registerJdkProxy(
 ```
 
 #### Anti-Pattern 7: Dynamic Bytecode Manipulation (ByteBuddy/CGLIB) at Runtime
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Crashes with UnsupportedOperationException at runtime
 DynamicType.Unloaded<?> dynamicType = new ByteBuddy()
     .subclass(OrderService.class)
@@ -1959,7 +1959,7 @@ dynamicType.load(getClass().getClassLoader());
 ```
 
 #### Anti-Pattern 8: Hardcoding Filesystem Paths for Static Classpath Resources
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Fails in native binary; no JAR file on disk
 File file = new File(getClass().getClassLoader().getResource("schema.sql").getFile());
 
@@ -1976,30 +1976,30 @@ try (InputStream is = getClass().getResourceAsStream("/schema.sql")) {
 
 ---
 
-### Comparison Matrix 1: JVM Runtime Architectures
+## Comparison Matrix 1: JVM Runtime Architectures
 
-| Vector | HotSpot JVM (C2 JIT) | GraalVM Native Image | Project CRaC | AppCDS |
-| :--- | :--- | :--- | :--- | :--- |
-| **Startup Time** | 3.0s – 12.0s | **0.025s – 0.060s** | 0.050s – 0.150s | 1.5s – 4.0s |
-| **Memory (RSS)** | 400MB – 900MB | **25MB – 65MB** | 350MB – 700MB | 300MB – 650MB |
-| **Peak Throughput** | 100% (Baseline) | 90%–95% (100%+ w/ PGO) | 100% (Full JIT) | 100% (Full JIT) |
-| **Build Duration** | 15s – 30s | **3m – 8m** | 30s | 45s |
-| **Reflection Requirements**| None (Unrestricted) | **Mandatory Hints** | None | None |
-| **Container Size** | 250MB – 450MB | **40MB – 70MB (Distroless)** | 400MB – 800MB | 250MB – 400MB |
-| **Best Used For** | Long-running batches | Serverless, Scale-to-Zero | Complex legacy monoliths | Containerized microservices |
+| Vector                      | HotSpot JVM (C2 JIT) | GraalVM Native Image         | Project CRaC             | AppCDS                      |
+| :-------------------------- | :------------------- | :--------------------------- | :----------------------- | :-------------------------- |
+| **Startup Time**| 3.0s – 12.0s         |**0.025s – 0.060s**          | 0.050s – 0.150s          | 1.5s – 4.0s                 |
+| **Memory (RSS)**| 400MB – 900MB        |**25MB – 65MB**              | 350MB – 700MB            | 300MB – 650MB               |
+| **Peak Throughput**         | 100% (Baseline)      | 90%–95% (100%+ w/ PGO)       | 100% (Full JIT)          | 100% (Full JIT)             |
+| **Build Duration**| 15s – 30s            |**3m – 8m**                  | 30s                      | 45s                         |
+| **Reflection Requirements**| None (Unrestricted)  |**Mandatory Hints**          | None                     | None                        |
+| **Container Size**| 250MB – 450MB        |**40MB – 70MB (Distroless)** | 400MB – 800MB            | 250MB – 400MB               |
+| **Best Used For**           | Long-running batches | Serverless, Scale-to-Zero    | Complex legacy monoliths | Containerized microservices |
 
 ---
 
 ### Comparison Matrix 2: SubstrateVM Garbage Collectors
 
-| Dimension | Serial GC (Default CE) | G1-like GC (Oracle GraalVM) | Epsilon GC |
-| :--- | :--- | :--- | :--- |
-| **Algorithm** | Single-threaded Mark-Copy | Multi-threaded Generational | No-Op (Bump Pointer) |
-| **Max Heap Sizing** | $\le 512\text{ MB}$ | Up to $32\text{ GB}+$ | Bounded by physical RAM |
-| **GC Pause Times** | 10ms – 50ms | **$< 2\text{ ms}$ (Sub-millisecond)** | 0ms (No GC pauses) |
-| **CPU Overhead** | Extremely low | Moderate (Concurrent marking) | Zero |
-| **License** | Open Source (GPLv2) | Free for Production (GFTC) | Open Source (GPLv2) |
-| **Recommended Workload**| Serverless / Scale-to-zero | High-throughput Microservices | Short-lived CLI commands |
+| Dimension                | Serial GC (Default CE)     | G1-like GC (Oracle GraalVM)           | Epsilon GC               |
+| :----------------------- | :------------------------- | :------------------------------------ | :----------------------- |
+| **Algorithm**            | Single-threaded Mark-Copy  | Multi-threaded Generational           | No-Op (Bump Pointer)     |
+| **Max Heap Sizing**      | $\le 512\text{ MB}$        | Up to $32\text{ GB}+$                 | Bounded by physical RAM  |
+| **GC Pause Times**| 10ms – 50ms                |**$< 2\text{ ms}$ (Sub-millisecond)** | 0ms (No GC pauses)       |
+| **CPU Overhead**         | Extremely low              | Moderate (Concurrent marking)         | Zero                     |
+| **License**              | Open Source (GPLv2)        | Free for Production (GFTC)            | Open Source (GPLv2)      |
+| **Recommended Workload** | Serverless / Scale-to-zero | High-throughput Microservices         | Short-lived CLI commands |
 
 ---
 
@@ -2046,9 +2046,9 @@ try (InputStream is = getClass().getResourceAsStream("/schema.sql")) {
 
 ---
 
-### Q1: How do you achieve peak throughput parity between GraalVM Native Image and HotSpot C2 in a high-frequency trading matching engine?
+## Q1: How do you achieve peak throughput parity between GraalVM Native Image and HotSpot C2 in a high-frequency trading matching engine?
 
-#### Architectural Strategy
+### Architectural Strategy
 1. **Profile-Guided Optimization (PGO)**: Standard Ahead-of-Time compilation lacks the runtime feedback that gives HotSpot C2 its throughput advantage. Compiling with Oracle GraalVM PGO eliminates this gap. By profiling the binary under real trading traffic (`--pgo-instrument`), recording branch probabilities and method invocation frequencies, and re-compiling (`--pgo=default.iprof`), SubstrateVM performs deep method inlining and loop unrolling tailored to production patterns.
 2. **SubstrateVM Enterprise G1-like GC**: Replace default Serial GC with the generational multi-threaded GC (`--gc=G1`). Sizing `-XX:InitialHeapSize` and `-XX:MaxHeapSize` to the target memory footprint prevents heap resizing overhead.
 3. **Hardware Vectorization**: Leverage Java 21+ Vector API (`FloatVector`) with AVX-512 flags enabled during compilation (`-march=native`), compiling SIMD pricing algorithms directly into native hardware vector registers.
@@ -2086,5 +2086,4 @@ try (InputStream is = getClass().getResourceAsStream("/schema.sql")) {
    - Deploy 10% canary pods alongside existing HotSpot pods in Kubernetes clusters.
    - Compare p99 latency, error rates, and RSS memory consumption via Prometheus.
    - Scale native pods to 100%, downsizing Kubernetes node pool allocations to realize cloud infrastructure cost savings.
-
 

@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🧪 Test Automation Master Guide: Cucumber, Selenium 4 & Playwright](test_automation_master_guide.md)
+| [🏠 Back to Home](README.md) | [🧪 Test Automation Master Guide: Cucumber, Selenium 4 & Playwright](test_automation_master_guide.md) |
+| --- | --- |
 
 # 🏎️ Selenium 4 WebDriver: Architecture, Design Patterns & Enterprise Automation
 
@@ -28,7 +29,7 @@ A comprehensive, production-grade guide to Web UI Test Automation using Selenium
 
 Unlike Selenium 3 (which required JSON Wire Protocol encoding/decoding over HTTP), **Selenium 4 communicates directly with browser drivers using the native W3C WebDriver Standard**.
 
-```mermaid
+```mermaid`
 flowchart LR
     A[Java Test Script] -->|W3C Standard Commands| B[ChromeDriver / GeckoDriver]
     B -->|Native OS / DevTools API| C[Browser: Chrome, Firefox, Edge]
@@ -61,20 +62,20 @@ Imagine flying a drone through a busy city:
 
 ## 2. The 5 Core Building Blocks of Selenium WebDriver
 
-| Component | What It Is | Real-World Analogy | Purpose in Code |
-| :--- | :--- | :--- | :--- |
-| **`WebDriver`** | The root interface controlling the browser instance. | The steering wheel and dashboard of a remote-control car. | `driver.get(url)`, `driver.manage()`, `driver.quit()`. |
-| **`WebElement`** | An individual HTML DOM node on the webpage. | A specific button, text box, or checkbox on the control panel. | `element.click()`, `element.sendKeys("text")`, `element.getText()`. |
-| **`By` Locators** | The targeting mechanism used to find elements. | GPS coordinates or street addresses (`ID`, `CSS`, `XPath`). | `driver.findElement(By.id("login-btn"))`. |
-| **`WebDriverWait`** | Smart conditional polling engine. | A traffic light sensor that turns green only when the road is clear. | `wait.until(ExpectedConditions.elementToBeClickable(btn))`. |
-| **Page Object Model (POM)** | Clean design pattern separating page locators from test logic. | An architectural blueprint of a building. | If a button ID changes, update it in 1 Page class instead of 100 test files! |
+| Component                   | What It Is                                                     | Real-World Analogy                                                   | Purpose in Code                                                              |
+| :-------------------------- | :------------------------------------------------------------- | :------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| **`WebDriver`**             | The root interface controlling the browser instance.           | The steering wheel and dashboard of a remote-control car.            | `driver.get(url)`, `driver.manage()`, `driver.quit()`.                       |
+| **`WebElement`**            | An individual HTML DOM node on the webpage.                    | A specific button, text box, or checkbox on the control panel.       | `element.click()`, `element.sendKeys("text")`, `element.getText()`.          |
+| **`By` Locators**           | The targeting mechanism used to find elements.                 | GPS coordinates or street addresses (`ID`, `CSS`, `XPath`).          | `driver.findElement(By.id("login-btn"))`.                                    |
+| **`WebDriverWait`**         | Smart conditional polling engine.                              | A traffic light sensor that turns green only when the road is clear. | `wait.until(ExpectedConditions.elementToBeClickable(btn))`.                  |
+| **Page Object Model (POM)** | Clean design pattern separating page locators from test logic. | An architectural blueprint of a building.                            | If a button ID changes, update it in 1 Page class instead of 100 test files! |
 
 ---
 
 ## 3. Beginner Code Walkthrough: Clean Page Object Model (POM)
 
 ### Step 1: The Page Class (`LoginPage.java`)
-```java
+```java`
 package com.example.pages;
 
 import org.openqa.selenium.By;
@@ -107,7 +108,7 @@ public class LoginPage {
         userEl.sendKeys(user);
 
         driver.findElement(passwordInput).sendKeys(pass);
-        
+
         // Wait until button is clickable before clicking:
         wait.until(ExpectedConditions.elementToBeClickable(loginButton)).click();
     }
@@ -119,7 +120,7 @@ public class LoginPage {
 ```
 
 ### Step 2: The Test Script (`LoginTest.java`)
-```java
+```java`
 package com.example.tests;
 
 import com.example.pages.LoginPage;
@@ -178,7 +179,7 @@ public class LoginTest {
 
 1. **Hardcoding `Thread.sleep(5000)`:** Putting static sleeps throughout test code wastes thousands of hours of CI build time and still fails when network latency exceeds 5 seconds. Use `WebDriverWait`.
 2. **Mixing Implicit Wait and Explicit Wait:** Setting `driver.manage().timeouts().implicitlyWait(10s)` and using `WebDriverWait(10s)`. The W3C specification explicitly warns that mixing wait types produces unpredictable timeout durations (e.g. 10s + 10s = 20s unexpected delay)!
-3. **Using Fragile Absolute XPaths:** Copy-pasting `/html/body/div[1]/div[2]/section/div[3]/form/div/input`. If a designer adds a single wrapper `<div>`, all 100 tests break instantly. Use robust CSS selectors (`input#user-name` or `button[data-test='submit']`).
+3. **Using Fragile Absolute XPaths:** Copy-pasting `/html/body/div[1]/div[2]/section/div[3]/form/div/input`. If a designer adds a single wrapper <div>, all 100 tests break instantly. Use robust CSS selectors (`input#user-name` or `button[data-test='submit']`).
 4. **Not Running Headless in CI/CD:** Trying to launch GUI browser windows on a headless Linux Docker container without `--headless=new`, crashing the entire build.
 5. **Storing `WebDriver` in a Non-Thread-Safe Static Variable:** Using `public static WebDriver driver` breaks parallel test execution. Use `ThreadLocal<WebDriver>`.
 
@@ -229,7 +230,7 @@ public class LoginTest {
 ### Q9: How do you handle custom dropdowns that do not use the HTML `<select>` tag?
 
 - **ELI5 Answer:** *"Clicking the dropdown box to open the popup list, and then clicking the item with the text you want."*
-- **Technical Answer:** *"Standard Selenium `new Select(element)` only works on native HTML `<select>` tags. Modern React/Material UI dropdowns use `<div>` and `<ul>/<li>` elements. You must click the parent dropdown container to expand the options, wait for visibility of the target option via XPath/CSS, and then click the option element."*
+- **Technical Answer:** *"Standard Selenium `new Select(element)` only works on native HTML <select> tags. Modern React/Material UI dropdowns use <div> and `<ul>/<li>` elements. You must click the parent dropdown container to expand the options, wait for visibility of the target option via XPath/CSS, and then click the option element."*
 
 ### Q10: What are Relative Locators in Selenium 4?
 
@@ -240,16 +241,16 @@ public class LoginTest {
 
 ## 🎯 1. Modern Locators & Advanced XPath / CSS Strategies
 
-| Locator Strategy | Syntax Example | Performance | Best Used For |
-| :--- | :--- | :--- | :--- |
-| **ID** | `By.id("login-btn")` | ⚡ Fastest | Unique element identification |
-| **Name** | `By.name("username")` | ⚡ Fast | Form input fields |
-| **CSS Selector** | `By.cssSelector("button.btn-primary[type='submit']")` | ⚡ Very Fast | Rich styling attributes & hierarchical nesting |
-| **XPath (Relative)** | `By.xpath("//input[@placeholder='Email']/following-sibling::span")` | 🐢 Moderate | Sibling/Parent DOM traversal and text matching |
-| **Relative Locators**| `RelativeLocator.with(By.tagName("input")).below(By.id("email"))` | 🐢 Moderate | Visual layout relative positioning |
+| Locator Strategy      | Syntax Example                                                      | Performance | Best Used For                                  |
+| :-------------------- | :------------------------------------------------------------------ | :---------- | :--------------------------------------------- |
+| **ID**                | `By.id("login-btn")`                                                | ⚡ Fastest   | Unique element identification                  |
+| **Name**              | `By.name("username")`                                               | ⚡ Fast      | Form input fields                              |
+| **CSS Selector**      | `By.cssSelector("button.btn-primary[type='submit']")`               | ⚡ Very Fast | Rich styling attributes & hierarchical nesting |
+| **XPath (Relative)**  | `By.xpath("//input[@placeholder='Email']/following-sibling::span")` | 🐢 Moderate | Sibling/Parent DOM traversal and text matching |
+| **Relative Locators** | `RelativeLocator.with(By.tagName("input")).below(By.id("email"))`   | 🐢 Moderate | Visual layout relative positioning             |
 
 ### Essential XPath Formulas for Dynamic Elements:
-```java
+```java`
 // 1. Match by Inner Text:
 By.xpath("//button[text()='Submit Order']");
 
@@ -271,7 +272,7 @@ By.xpath("(//div[@class='product-card'])[1]");
 > **Never mix Implicit Waits and Explicit Waits!** Mixing them can cause unpredictable timeout delays (e.g. 10s + 10s = 20s unexpected wait).
 > **Never use `Thread.sleep()` in production test suites!** It slows down CI pipelines and creates brittle tests.
 
-```mermaid
+```mermaid`
 flowchart TD
     A[Locate Element] --> B{Strategy}
     B -->|Thread.sleep| C[❌ Anti-Pattern: Hardcoded delay, wastes CI time]
@@ -281,7 +282,7 @@ flowchart TD
 ```
 
 ### 2.1 The Enterprise Standard: `FluentWait`
-```java
+```java`
 public class WaitUtils {
     public static WebElement waitForElement(WebDriver driver, By locator, int timeoutSec) {
         Wait<WebDriver> wait = new FluentWait<>(driver)
@@ -304,7 +305,7 @@ public class WaitUtils {
 
 The **Page Object Model** separates test verification logic from DOM locators and page interaction details.
 
-```mermaid
+```mermaid`
 classDiagram
     class BasePage {
         #WebDriver driver
@@ -328,7 +329,7 @@ classDiagram
 ```
 
 ### 3.1 `BasePage.java` (Encapsulating Safe Interactions)
-```java
+```java`
 package com.example.pages;
 
 import org.openqa.selenium.By;
@@ -365,7 +366,7 @@ public abstract class BasePage {
 ```
 
 ### 3.2 `LoginPage.java`
-```java
+```java`
 package com.example.pages;
 
 import org.openqa.selenium.By;
@@ -399,7 +400,7 @@ public class LoginPage extends BasePage {
 ## 🕹️ 4. Handling Complex UI: Actions, Alerts, Iframes & Shadow DOM
 
 ### 4.1 Advanced Mouse & Keyboard Interactions (`Actions`)
-```java
+```java`
 Actions actions = new Actions(driver);
 
 // 1. Mouse Hover over Menu to reveal sub-menu:
@@ -416,7 +417,7 @@ actions.contextClick(target).perform();
 ```
 
 ### 4.2 Handling Javascript Alerts
-```java
+```java`
 // Switch to Alert, read message, and accept (click OK)
 Alert alert = driver.switchTo().alert();
 String alertText = alert.getText();
@@ -424,7 +425,7 @@ alert.accept(); // or alert.dismiss();
 ```
 
 ### 4.3 Switching Iframes & Multi-Windows
-```java
+```java`
 // 1. Switch to iframe by ID or Element
 driver.switchTo().frame("payment-gateway-iframe");
 // Interact inside iframe...
@@ -441,7 +442,7 @@ for (String handle : driver.getWindowHandles()) {
 ```
 
 ### 4.4 Handling Open Shadow DOM (Modern Web Components)
-```java
+```java`
 WebElement host = driver.findElement(By.cssSelector("my-custom-element"));
 SearchContext shadowRoot = host.getShadowRoot();
 WebElement innerButton = shadowRoot.findElement(By.cssSelector("button.inner-action"));
@@ -455,7 +456,7 @@ innerButton.click();
 ### 🧩 Scenario 1: Overcoming `StaleElementReferenceException` on Dynamic Tables
 **Problem:** A JavaScript framework (React/Angular) re-renders the table rows upon filter selection, causing previously found `WebElement` pointers to become stale.
 
-```java
+```java`
 public class StaleElementSafeHandler {
     public static boolean clickWithRetry(WebDriver driver, By locator, int maxAttempts) {
         int attempts = 0;
@@ -479,7 +480,7 @@ public class StaleElementSafeHandler {
 ### 🧩 Scenario 2: Dynamic Web Table Row Extraction & Data Scraping
 **Problem:** In an admin portal, find a user by email across paginated table pages and click their specific "Deactivate" action button.
 
-```java
+```java`
 public class TableScraper {
     public void deactivateUser(WebDriver driver, String targetEmail) {
         boolean found = false;
@@ -508,7 +509,7 @@ public class TableScraper {
 ### 🧩 Scenario 3: Headless Chrome File Download & Verification
 **Problem:** In CI/CD headless mode, clicking download must save to a known directory without prompting OS native dialogs.
 
-```java
+```java`
 public class HeadlessDownloadManager {
     public static WebDriver createHeadlessDownloadDriver(Path downloadDir) {
         ChromeOptions options = new ChromeOptions();
@@ -531,7 +532,7 @@ public class HeadlessDownloadManager {
 ## 🌐 6. Selenium 4 Chrome DevTools Protocol (CDP) & Network Mocking
 
 ### 6.1 Mocking Backend API Response via CDP (Zero-Backend UI Testing)
-```java
+```java`
 ChromeDriver driver = new ChromeDriver();
 DevTools devTools = driver.getDevTools();
 devTools.createSession();
@@ -561,13 +562,13 @@ devTools.addListener(Fetch.requestPaused(), req -> {
 
 ## ⚖️ 7. Selenium Developer Cheat Sheet & Troubleshooting Grid
 
-| Symptom / Exception | Root Cause | Architectural Fix |
-| :--- | :--- | :--- |
-| `NoSuchElementException` | Element not in DOM yet or wrong locator | Use `WebDriverWait` with `ExpectedConditions.presenceOfElementLocated` |
-| `ElementClickInterceptedException` | Sticky header/loading spinner covers element | Wait for spinner to disappear, or scroll into view with JS |
-| `StaleElementReferenceException` | DOM re-rendered after element was found | Re-query the `By` locator or use `clickWithRetry()` |
-| `ElementNotInteractableException` | Element hidden (`display:none` or `opacity:0`) | Wait for `visibilityOfElementLocated` before typing/clicking |
-| `TimeoutException` | Page or element took longer than duration | Inspect network tab in DevTools, check selector accuracy |
+| Symptom / Exception                | Root Cause                                     | Architectural Fix                                                      |
+| :--------------------------------- | :--------------------------------------------- | :--------------------------------------------------------------------- |
+| `NoSuchElementException`           | Element not in DOM yet or wrong locator        | Use `WebDriverWait` with `ExpectedConditions.presenceOfElementLocated` |
+| `ElementClickInterceptedException` | Sticky header/loading spinner covers element   | Wait for spinner to disappear, or scroll into view with JS             |
+| `StaleElementReferenceException`   | DOM re-rendered after element was found        | Re-query the `By` locator or use `clickWithRetry()`                    |
+| `ElementNotInteractableException`  | Element hidden (`display:none` or `opacity:0`) | Wait for `visibilityOfElementLocated` before typing/clicking           |
+| `TimeoutException`                 | Page or element took longer than duration      | Inspect network tab in DevTools, check selector accuracy               |
 
 ---
 
@@ -580,7 +581,8 @@ devTools.addListener(Fetch.requestPaused(), req -> {
 > - A `WebElement` reference in Selenium holds a direct pointer to an element in the browser's DOM tree.
 > - If Single Page Applications (React, Vue, Angular) trigger a re-render, reload an AJAX section, or rebuild the DOM node, the previous node is detached from the document. Calling `.click()` or `.getText()` on the old Java reference throws `StaleElementReferenceException`.
 > - **Architectural Fix (Encapsulated Locator Pattern):** Never store raw `WebElement` fields in Page Objects. Always store `By` locators and query them fresh on-demand:
-> ```java
+>
+```java`
 > public void clickWithRetry(By locator, int maxAttempts) {
 >     for (int i = 0; i < maxAttempts; i++) {
 >         try {
@@ -602,7 +604,8 @@ devTools.addListener(Fetch.requestPaused(), req -> {
 #### Q3: How do you design a Thread-Safe WebDriver Factory for parallel TestNG / JUnit 5 execution?
 > **Answer & Explanation:**
 > - Use `ThreadLocal<WebDriver>` to ensure each parallel test thread controls its own isolated browser process:
-> ```java
+>
+```java`
 > public class DriverFactory {
 >     private static final ThreadLocal<WebDriver> driverThreadLocal = new ThreadLocal<>();
 > 
@@ -632,7 +635,8 @@ devTools.addListener(Fetch.requestPaused(), req -> {
 >
 > **Senior Architect Answer:**
 > Selenium 4 introduced native `.getShadowRoot()` support:
-> ```java
+>
+```java`
 > // 1. Locate the Shadow Host element
 > WebElement shadowHost = driver.findElement(By.cssSelector("settings-ui"));
 > 

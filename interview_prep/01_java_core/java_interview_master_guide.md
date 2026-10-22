@@ -1,18 +1,19 @@
-[🏠 Back to Home](../../README.md) | [📚 All Modules](../README.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md) | [☁️ Cloud & Distributed](../03_distributed_systems/distributed_consensus_raft_paxos.md)
+| [🏠 Back to Home](../../README.md) | [📚 All Modules](../README.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md) | [☁️ Cloud & Distributed](../03_distributed_systems/distributed_consensus_raft_paxos.md) |
+| --- | --- | --- | --- |
 
 # Module 01: Core Java & JVM Architecture Master Engineering Directory & Learning Tracks
 
-> **Document Identity:** [`interview_prep/01_java_core/java_interview_master_guide.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_interview_master_guide.md)  
-> **Topic Domain:** Complete Core Java Engineering, Low-Level JVM Internals (HotSpot, JIT, GC, Safepoints), Concurrency & Project Loom, Memory Model & Hardware Coherence, Collections & Functional Pipelines, Type Systems & Bytecode Engineering, Build Automation & CI/CD Toolchains, and Distributed Low-Level/High-Level Systems Design (`M01-MASTER`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 8, 11, 17, 21, 25 LTS  
-> **Architecture Level:** Principal / Staff+ Enterprise Architect, Systems Infrastructure Lead & JVM Runtime Specialist  
-> **Target Depth:** Complete 43-Guide Topical Index, Progressive Learning Tracks (L1 to L8), Architectural Decision Matrices, and Interview Readiness Checklists  
+> **Document Identity:** [`interview_prep/01_java_core/java_interview_master_guide.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_interview_master_guide.md)
+> **Topic Domain:** Complete Core Java Engineering, Low-Level JVM Internals (HotSpot, JIT, GC, Safepoints), Concurrency & Project Loom, Memory Model & Hardware Coherence, Collections & Functional Pipelines, Type Systems & Bytecode Engineering, Build Automation & CI/CD Toolchains, and Distributed Low-Level/High-Level Systems Design (`M01-MASTER`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 8, 11, 17, 21, 25 LTS
+> **Architecture Level:** Principal / Staff+ Enterprise Architect, Systems Infrastructure Lead & JVM Runtime Specialist
+> **Target Depth:** Complete 43-Guide Topical Index, Progressive Learning Tracks (L1 to L8), Architectural Decision Matrices, and Interview Readiness Checklists
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before navigating the 43 individual deep-dive guides covering JMM cache coherence, HotSpot C2 Sea-of-Nodes JIT graphs, Generational ZGC colored pointers, Project Loom user-mode continuations, and distributed Little's Law scale math, here is the essential high-level context: what Module 01 represents, why mechanical sympathy separates senior engineers from architects, and how to navigate this knowledge base.*
+* Before navigating the 43 individual deep-dive guides covering JMM cache coherence, HotSpot C2 Sea-of-Nodes JIT graphs, Generational ZGC colored pointers, Project Loom user-mode continuations, and distributed Little's Law scale math, here is the essential high-level context: what Module 01 represents, why mechanical sympathy separates senior engineers from architects, and how to navigate this knowledge base.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: **Module 01: Core Java & JVM Architecture** is the comprehensive engineering encyclopedia covering the complete runtime substrate, language semantics, memory model, concurrency engines, compilation pipeline, and architectural design principles of the Java platform. It bridges high-level clean code abstractions (SOLID, Gang of Four patterns) down through the OpenJDK HotSpot runtime to the bare-metal CPU hardware and Linux kernel boundary.
@@ -47,7 +48,7 @@
 
 ## 2. Guide Architecture Overview & Domain Taxonomy
 
-```mermaid
+```mermaid`
 flowchart TB
     subgraph D1 ["Domain 1: Core Language, OOP & Foundations"]
         direction LR
@@ -212,10 +213,10 @@ flowchart TB
 
 ## 5. Cross-Module Enterprise Integration Matrix
 
-| Core Java Capability | Enterprise Framework Integration | Cloud / Distributed Substrate | Companion Module |
-| :--- | :--- | :--- | :--- |
-| **Virtual Threads (Loom)** | Spring Boot 3.2+ Embedded Tomcat | AWS ECS / Kubernetes Pods | [🍃 Module 02: Spring Framework](../02_spring_framework/spring_core_ioc_boot.md) |
-| **HikariCP FastPath** | Spring Data JPA / Hibernate 6 | PostgreSQL / Aurora RDS | [🗄️ Module 05: Databases](../05_databases_persistence/postgresql_internals_sharding.md) |
-| **NIO Channels & Zero-Copy** | Netty / Spring WebFlux | Apache Kafka Event Brokers | [📬 Module 06: Messaging](../06_messaging_distributed/kafka_internals_distributed.md) |
-| **AES-256-GCM / TLS 1.3** | Spring Security OAuth2 / OIDC | Istio Service Mesh mTLS | [🔒 Module 07: Security](../07_security_identity/oauth2_oidc_zero_trust.md) |
-| **Async-Profiler / JFR** | Micrometer / Spring Actuator | Prometheus, Grafana & OpenTelemetry | [📊 Module 08: Observability](../08_observability_sre/opentelemetry_distributed_tracing.md) |
+| Core Java Capability         | Enterprise Framework Integration | Cloud / Distributed Substrate       | Companion Module                                                                            |
+| :--------------------------- | :------------------------------- | :---------------------------------- | :------------------------------------------------------------------------------------------ |
+| **Virtual Threads (Loom)**   | Spring Boot 3.2+ Embedded Tomcat | AWS ECS / Kubernetes Pods           | [🍃 Module 02: Spring Framework](../02_spring_framework/spring_core_ioc_boot.md)            |
+| **HikariCP FastPath**        | Spring Data JPA / Hibernate 6    | PostgreSQL / Aurora RDS             | [🗄️ Module 05: Databases](../05_databases_persistence/postgresql_internals_sharding.md)    |
+| **NIO Channels & Zero-Copy** | Netty / Spring WebFlux           | Apache Kafka Event Brokers          | [📬 Module 06: Messaging](../06_messaging_distributed/kafka_internals_distributed.md)       |
+| **AES-256-GCM / TLS 1.3**    | Spring Security OAuth2 / OIDC    | Istio Service Mesh mTLS             | [🔒 Module 07: Security](../07_security_identity/oauth2_oidc_zero_trust.md)                 |
+| **Async-Profiler / JFR**     | Micrometer / Spring Actuator     | Prometheus, Grafana & OpenTelemetry | [📊 Module 08: Observability](../08_observability_sre/opentelemetry_distributed_tracing.md) |

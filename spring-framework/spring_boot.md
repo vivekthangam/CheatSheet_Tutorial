@@ -40,7 +40,7 @@ A comprehensive, production-grade handbook for building high-performance microse
 ### What Problem Does Spring Boot Solve?
 Imagine you are building a modern hotel:
 - **Without Spring (Raw Java):** Every time a guest wants coffee, the guest has to buy coffee beans, build a coffee grinder, purchase an espresso machine, plumb the water pipes, and roast the beans themselves (`new EspressoMachine()`, `new WaterPump()`). If any part changes, the entire hotel room falls apart.
-- **With Spring IoC (The Hotel Butler):** You tell the **Hotel Concierge (The Spring Container / `ApplicationContext`)**: *"I need a coffee service."* When the hotel opens (application startup), the Butler purchases the finest coffee machine, plugs it into the wall, tests it, and hands you a piping hot cup whenever you ask. You focus purely on enjoying the coffee (your business logic), while Spring manages the lifecycle of every appliance (Beans).
+- **With Spring IoC (The Hotel Butler):**You tell the**Hotel Concierge (The Spring Container / `ApplicationContext`)**: *"I need a coffee service."* When the hotel opens (application startup), the Butler purchases the finest coffee machine, plugs it into the wall, tests it, and hands you a piping hot cup whenever you ask. You focus purely on enjoying the coffee (your business logic), while Spring manages the lifecycle of every appliance (Beans).
 
 ---
 
@@ -62,20 +62,20 @@ External Request ──► [ Spring CGLIB Proxy (The Guard) ] ──► [ Your A
 
 ## 2. The 5 Core Building Blocks
 
-| Term | What It Means | Real-World Analogy |
-| :--- | :--- | :--- |
-| **Bean** | Any Java object managed, created, and wired by the Spring IoC container. | A certified appliance installed and maintained by the hotel staff. |
-| **`ApplicationContext`** | The central IoC container that holds, configures, and serves all beans. | The central hotel management office. |
-| **Dependency Injection (DI)** | Passing dependent objects into a class (via constructor) instead of hardcoding `new`. | The hotel delivering room service to your door rather than you cooking it. |
-| **Stereotype Annotations** | `@Component`, `@Service`, `@Repository`, `@RestController` telling Spring to manage this class. | Employee name badges (`@Chef`, `@Security`, `@FrontDesk`). |
-| **Proxy (AOP)** | A wrapper generated at runtime to intercept method calls for transactions, logging, or caching. | A personal assistant who screens your phone calls before transferring them to you. |
+| Term                          | What It Means                                                                                   | Real-World Analogy                                                                 |
+| :---------------------------- | :---------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| **Bean**                      | Any Java object managed, created, and wired by the Spring IoC container.                        | A certified appliance installed and maintained by the hotel staff.                 |
+| **`ApplicationContext`**      | The central IoC container that holds, configures, and serves all beans.                         | The central hotel management office.                                               |
+| **Dependency Injection (DI)** | Passing dependent objects into a class (via constructor) instead of hardcoding `new`.           | The hotel delivering room service to your door rather than you cooking it.         |
+| **Stereotype Annotations**    | `@Component`, `@Service`, `@Repository`, `@RestController` telling Spring to manage this class. | Employee name badges (`@Chef`, `@Security`, `@FrontDesk`).                         |
+| **Proxy (AOP)**               | A wrapper generated at runtime to intercept method calls for transactions, logging, or caching. | A personal assistant who screens your phone calls before transferring them to you. |
 
 ---
 
 ## 3. Beginner Code Walkthrough: Constructor Injection
 
 ### The Modern, Clean Standard (No `@Autowired` on Fields!)
-```java
+```java`
 package com.example.demo.service;
 
 import org.springframework.stereotype.Service;
@@ -98,7 +98,7 @@ public class OrderService {
     public void processOrder(String orderId, double amount) {
         // 1. Charge customer
         paymentClient.charge(orderId, amount);
-        
+
         // 2. Persist order (if step 1 or 2 throws an exception, DB rolls back!)
         orderRepository.markAsPaid(orderId);
     }
@@ -112,7 +112,7 @@ public class OrderService {
 1. **`BeanCurrentlyInCreationException` (Circular Dependency):**
    Service A requires Service B, and Service B requires Service A. Spring cannot decide which one to instantiate first, crashing on startup! **Fix:** Redesign class boundaries or extract shared logic into Service C.
 2. **The Self-Invocation `@Transactional` Bypass Trap:**
-   ```java
+   ```java`
    @Service
    public class UserService {
        public void createUser() {
@@ -125,15 +125,15 @@ public class OrderService {
        public void saveUser() { ... }
    }
    ```
-3. **`NoSuchBeanDefinitionException`:**
+1. **`NoSuchBeanDefinitionException`:**
    Spring failed to find a matching bean for injection. Usually caused by missing a stereotype annotation (`@Service`), or the class is in a package outside the `@SpringBootApplication` component scan path.
 
 ---
 
 ## 5. Top 5 Beginner Mistakes in Production
 
-1. **Using Field Injection (`@Autowired private Foo foo;`):** Prevents immutable fields (`final`), makes unit testing painful (cannot instantiate class with mock dependencies without reflection), and hides circular dependencies. **Fix:** Always use **Constructor Injection**.
-2. **Catching Exceptions inside `@Transactional` without Re-throwing:** If you wrap your database code in a `try { ... } catch (Exception e) { log.error("failed"); }` block and swallow the exception, Spring's proxy thinks everything succeeded and **commits corrupted data**!
+1. **Using Field Injection (`@Autowired private Foo foo;`):**Prevents immutable fields (`final`), makes unit testing painful (cannot instantiate class with mock dependencies without reflection), and hides circular dependencies.**Fix:**Always use**Constructor Injection**.
+2. **Catching Exceptions inside `@Transactional` without Re-throwing:**If you wrap your database code in a `try { ... } catch (Exception e) { log.error("failed"); }` block and swallow the exception, Spring's proxy thinks everything succeeded and**commits corrupted data**!
 3. **Using `@Transactional` on Private Methods:** Spring's CGLIB proxies override public methods. Annotating `private` methods with `@Transactional` is silently ignored by Spring—no transaction will be opened!
 4. **Exposing Sensitive Actuator Endpoints to the Internet:** Leaving `management.endpoints.web.exposure.include=*` exposed publicly without authentication allows attackers to view environment variables, heap dumps, and credentials.
 5. **Putting Business Logic in Controllers:** Controllers should strictly handle HTTP serialization, status codes, and input validation (`@Valid`). All business decisions belong in `@Service` beans.
@@ -160,7 +160,7 @@ public class OrderService {
 
 ### Q5: What is Bean Scope, and what is the default scope?
 - **ELI5 Answer:** *"Singleton means 1 shared coffee machine for the entire office. Prototype means every single person who asks gets their own brand new personal coffee machine to take home."*
-- **Technical Answer:** *"The default scope is **Singleton** (one shared instance per Spring `ApplicationContext`). Other scopes include **Prototype** (new instance created upon every request/injection), **Request** (one per HTTP request), **Session** (one per HTTP session), and **Application** (one per ServletContext)."*
+- **Technical Answer:** *"The default scope is **Singleton**(one shared instance per Spring `ApplicationContext`). Other scopes include**Prototype**(new instance created upon every request/injection),**Request**(one per HTTP request),**Session**(one per HTTP session), and**Application** (one per ServletContext)."*
 
 ### Q6: How does `@Transactional` work under the hood?
 - **ELI5 Answer:** *"A security guard stands outside your office. When someone calls your method, the guard pauses the clock, saves a checkpoint in the database, lets you work, and if you trip and fall, rolls the world back to the checkpoint."*
@@ -192,24 +192,24 @@ Spring's core is the **Inversion of Control (IoC) Container** (`ApplicationConte
 
 ### Spring IoC Container & Bean Lifecycle Execution Pipeline
 
-| Lifecycle Phase | Internal Mechanism | Hook / Annotation | Container Action & Proxy Implication |
-| :--- | :--- | :--- | :--- |
-| **1. Discovery & Registry** | Classpath Scanning | `@ComponentScan`, `@Configuration` | Parses classes into `BeanDefinition` metadata records inside `DefaultListableBeanFactory`. |
-| **2. Instantiation** | Reflection / CGLIB | `Constructor.newInstance()` | Heap allocation of the raw Java instance using constructor arguments. |
-| **3. Property Population** | Dependency Injection | `@Autowired`, `@Value` | `AutowiredAnnotationBeanPostProcessor` injects collaborator references and configuration properties. |
-| **4. Aware Notifications** | Container Introspection | `BeanNameAware`, `ApplicationContextAware` | Injects framework runtime references into the target instance. |
-| **5. Pre-Initialization** | BPP Hook | `BeanPostProcessor.postProcessBeforeInitialization()` | Invokes JSR-250 `@PostConstruct` lifecycle methods. |
-| **6. Custom Init** | Initialization Contract | `InitializingBean.afterPropertiesSet()`, `@Bean(initMethod)` | Executes custom validation and startup bootstrapping logic. |
-| **7. Post-Initialization** | BPP Hook | `BeanPostProcessor.postProcessAfterInitialization()` | **Creates Dynamic AOP Proxies** (`@Transactional`, `@Async`, `@Cacheable`). |
-| **8. In-Service (Ready)** | Singleton Registry | `DefaultSingletonBeanRegistry.singletonObjects` | Bean is live and concurrently accessible across all application worker threads. |
-| **9. Graceful Teardown** | Container Shutdown Hook | `@PreDestroy`, `DisposableBean.destroy()`, `destroyMethod` | Closes network sockets, drains queues, and flushes thread pools before JVM termination. |
+| Lifecycle Phase             | Internal Mechanism      | Hook / Annotation                                            | Container Action & Proxy Implication                                                                 |
+| :-------------------------- | :---------------------- | :----------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| **1. Discovery & Registry** | Classpath Scanning      | `@ComponentScan`, `@Configuration`                           | Parses classes into `BeanDefinition` metadata records inside `DefaultListableBeanFactory`.           |
+| **2. Instantiation**        | Reflection / CGLIB      | `Constructor.newInstance()`                                  | Heap allocation of the raw Java instance using constructor arguments.                                |
+| **3. Property Population**  | Dependency Injection    | `@Autowired`, `@Value`                                       | `AutowiredAnnotationBeanPostProcessor` injects collaborator references and configuration properties. |
+| **4. Aware Notifications**  | Container Introspection | `BeanNameAware`, `ApplicationContextAware`                   | Injects framework runtime references into the target instance.                                       |
+| **5. Pre-Initialization**   | BPP Hook                | `BeanPostProcessor.postProcessBeforeInitialization()`        | Invokes JSR-250 `@PostConstruct` lifecycle methods.                                                  |
+| **6. Custom Init**          | Initialization Contract | `InitializingBean.afterPropertiesSet()`, `@Bean(initMethod)` | Executes custom validation and startup bootstrapping logic.                                          |
+| **7. Post-Initialization**| BPP Hook                | `BeanPostProcessor.postProcessAfterInitialization()`         |**Creates Dynamic AOP Proxies** (`@Transactional`, `@Async`, `@Cacheable`).                          |
+| **8. In-Service (Ready)**   | Singleton Registry      | `DefaultSingletonBeanRegistry.singletonObjects`              | Bean is live and concurrently accessible across all application worker threads.                      |
+| **9. Graceful Teardown**    | Container Shutdown Hook | `@PreDestroy`, `DisposableBean.destroy()`, `destroyMethod`   | Closes network sockets, drains queues, and flushes thread pools before JVM termination.              |
 
 ### Dependency Injection Best Practice: Constructor Injection
 > [!TIP]
 > **Avoid Field Injection (`@Autowired private OrderService orderService;`)!**
 > Field injection makes unit testing difficult, hides dependencies, and creates immutability issues. Always use **Constructor Injection** with `final` fields (or Lombok's `@RequiredArgsConstructor`).
 
-```java
+```java`
 @Service
 public class OrderService {
     private final PaymentGateway paymentGateway;
@@ -229,16 +229,16 @@ public class OrderService {
 
 Spring Boot uses conditional annotations to dynamically register beans based on classpath, properties, or environment.
 
-| Annotation | Purpose | Example Real-World Use Case |
-| :--- | :--- | :--- |
-| `@SpringBootApplication` | Meta-annotation combining `@Configuration`, `@EnableAutoConfiguration`, `@ComponentScan` | Main application entry point |
-| `@ConfigurationProperties` | Binds external configuration YAML/properties to type-safe POJOs | Database/Security connection configs |
-| `@ConditionalOnProperty` | Loads bean only if specific configuration key equals a value | Enabling Mock Payment in `local` env |
-| `@ConditionalOnMissingBean` | Registers a default bean only if developer hasn't declared one | Default Jackson ObjectMapper |
-| `@ConditionalOnClass` | Activates bean only if 3rd-party library exists on classpath | Auto-configuring Redis connection |
+| Annotation                  | Purpose                                                                                  | Example Real-World Use Case          |
+| :-------------------------- | :--------------------------------------------------------------------------------------- | :----------------------------------- |
+| `@SpringBootApplication`    | Meta-annotation combining `@Configuration`, `@EnableAutoConfiguration`, `@ComponentScan` | Main application entry point         |
+| `@ConfigurationProperties`  | Binds external configuration YAML/properties to type-safe POJOs                          | Database/Security connection configs |
+| `@ConditionalOnProperty`    | Loads bean only if specific configuration key equals a value                             | Enabling Mock Payment in `local` env |
+| `@ConditionalOnMissingBean` | Registers a default bean only if developer hasn't declared one                           | Default Jackson ObjectMapper         |
+| `@ConditionalOnClass`       | Activates bean only if 3rd-party library exists on classpath                             | Auto-configuring Redis connection    |
 
 ### Type-Safe Validated Configuration Example
-```java
+```java`
 @Configuration
 @ConfigurationProperties(prefix = "app.payment")
 @Validated
@@ -255,7 +255,7 @@ public record PaymentConfig(
 
 In Spring Boot 3, error responses follow the standard **RFC 7807 ProblemDetail** specification.
 
-```java
+```java`
 @RestController
 @RequestMapping("/api/v1/users")
 @Validated
@@ -284,15 +284,15 @@ public class UserController {
 ## 💾 3. Persistence, JPA & Transaction Management
 
 ### 3.1 `@Transactional` Propagation & Isolation Levels
-| Propagation Behavior | Active Outer Transaction Exists | No Outer Transaction Exists | Commit & Rollback Isolation | Recommended Production Use Case |
-| :--- | :--- | :--- | :--- | :--- |
-| **`REQUIRED`** (Default) | Joins existing transaction | Creates brand-new transaction | Fails and rolls back as a single atomic unit | Standard business service methods executing atomic CRUD |
-| **`REQUIRES_NEW`** | Suspends outer; creates independent new transaction | Creates brand-new transaction | Outer rollback has **no effect** on inner committed transaction | Security audit logging, payment capture gateway calls |
-| **`NESTED`** | Creates a JDBC savepoint inside existing transaction | Creates brand-new transaction | Can rollback inner to savepoint without failing outer transaction | Batch item processing where single-item errors shouldn't abort batch |
-| **`MANDATORY`** | Joins existing transaction | **Throws `TransactionRequiredException`** | Runs within caller's transaction boundary | Internal repository/mutation methods that must never run un-transactionally |
-| **`SUPPORTS`** | Joins existing transaction | Runs non-transactionally without Tx context | Inherits outer rollback semantics if outer exists | Read-only lookup methods that can run both with or without a Tx |
-| **`NOT_SUPPORTED`** | Suspends outer; runs non-transactionally | Runs non-transactionally | No rollback behavior; direct autocommit JDBC operations | Long-running third-party HTTP/REST API calls inside a workflow |
-| **`NEVER`** | **Throws `IllegalTransactionStateException`** | Runs non-transactionally | No rollback behavior | Heavy CPU/analytical tasks that must never hold open a DB connection |
+| Propagation Behavior     | Active Outer Transaction Exists                      | No Outer Transaction Exists                 | Commit & Rollback Isolation                                       | Recommended Production Use Case                                             |
+| :----------------------- | :--------------------------------------------------- | :------------------------------------------ | :---------------------------------------------------------------- | :-------------------------------------------------------------------------- |
+| **`REQUIRED`** (Default) | Joins existing transaction                           | Creates brand-new transaction               | Fails and rolls back as a single atomic unit                      | Standard business service methods executing atomic CRUD                     |
+| **`REQUIRES_NEW`**       | Suspends outer; creates independent new transaction  | Creates brand-new transaction               | Outer rollback has**no effect** on inner committed transaction    | Security audit logging, payment capture gateway calls                       |
+| **`NESTED`**             | Creates a JDBC savepoint inside existing transaction | Creates brand-new transaction               | Can rollback inner to savepoint without failing outer transaction | Batch item processing where single-item errors shouldn't abort batch        |
+| **`MANDATORY`**| Joins existing transaction                           |**Throws `TransactionRequiredException`**   | Runs within caller's transaction boundary                         | Internal repository/mutation methods that must never run un-transactionally |
+| **`SUPPORTS`**           | Joins existing transaction                           | Runs non-transactionally without Tx context | Inherits outer rollback semantics if outer exists                 | Read-only lookup methods that can run both with or without a Tx             |
+| **`NOT_SUPPORTED`**      | Suspends outer; runs non-transactionally             | Runs non-transactionally                    | No rollback behavior; direct autocommit JDBC operations           | Long-running third-party HTTP/REST API calls inside a workflow              |
+| **`NEVER`**|**Throws `IllegalTransactionStateException`**        | Runs non-transactionally                    | No rollback behavior                                              | Heavy CPU/analytical tasks that must never hold open a DB connection        |
 
 ### 3.2 The Checked Exception Rollback Gotcha
 > [!CAUTION]
@@ -304,7 +304,7 @@ public class UserController {
 
 ## ⚡ 4. High Performance: Caching, Async & Scheduling
 
-```java
+```java`
 @Service
 public class ProductService {
 
@@ -341,7 +341,7 @@ public class ProductService {
 
 Spring Security 6 replaces legacy `WebSecurityConfigurerAdapter` with **Component-based `SecurityFilterChain` Beans**.
 
-```java
+```java`
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -369,7 +369,7 @@ public class SecurityConfig {
 
 Enable comprehensive health, metrics, and Prometheus monitoring in `application.yml`:
 
-```yaml
+```yaml`
 management:
   endpoints:
     web:
@@ -390,7 +390,7 @@ management:
 **Problem:** Inconsistent error responses across APIs cause frontend parsing bugs.
 **Solution:** A centralized `@RestControllerAdvice` implementing RFC 7807 `ProblemDetail`.
 
-```java
+```java`
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
@@ -418,7 +418,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 ### 🧩 Scenario 2: Dynamic Strategy Pattern via Spring Map Injection
 **Problem:** A checkout system needs to process payments via Stripe, PayPal, or Crypto dynamically based on user choice without huge `switch` statements.
 
-```java
+```java`
 public interface PaymentStrategy {
     String getProvider(); // "STRIPE", "PAYPAL", "CRYPTO"
     PaymentReceipt process(PaymentRequest request);
@@ -449,7 +449,7 @@ public class PaymentEngine {
 ### 🧩 Scenario 3: Solving the JPA N+1 Query Problem with `@EntityGraph`
 **Problem:** Loading 100 Orders triggers 1 query for orders + 100 separate queries for each Order's Customer.
 
-```java
+```java`
 public interface OrderRepository extends JpaRepository<Order, UUID> {
 
     // ❌ Causes N+1 Queries:
@@ -467,12 +467,12 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 ### 🧩 Scenario 4: Resolving Circular Dependencies Gracefully
 **Problem:** `ServiceA` injects `ServiceB`, and `ServiceB` injects `ServiceA`. Spring fails with `BeanCurrentlyInCreationException`.
 
-| Dependency Injection Cycle | Root Cause Exception | Immediate Tactical Fix | Architectural Target Architecture |
-| :--- | :--- | :--- | :--- |
+| Dependency Injection Cycle                 | Root Cause Exception                                                    | Immediate Tactical Fix                                                 | Architectural Target Architecture                                                                                   |
+| :----------------------------------------- | :---------------------------------------------------------------------- | :--------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
 | **`ServiceA` -> `ServiceB` -> `ServiceA`** | `BeanCurrentlyInCreationException` during constructor graph compilation | `@Lazy` on constructor parameter (injects a dynamic lazy-lookup proxy) | Decouple via Domain Events (`ApplicationEventPublisher`), extract shared interface, or introduce a Mediator service |
 
 **Solution:** Decouple using an Event or Mediator pattern, or as a temporary bridge, `@Lazy`:
-```java
+```java`
 @Service
 public class ServiceA {
     private final ServiceB serviceB;
@@ -489,13 +489,13 @@ public class ServiceA {
 ### 🧩 Scenario 5: Optimistic Locking with `@Version` for High-Concurrency Stock
 **Problem:** Two concurrent requests attempt to purchase the last item in inventory simultaneously (Race Condition / Lost Update).
 
-```java
+```java`
 @Entity
 @Table(name = "inventory_items")
 public class InventoryItem {
     @Id
     private UUID id;
-    
+
     private int stockCount;
 
     @Version // Optimistic Lock Version
@@ -509,14 +509,14 @@ public class InventoryItem {
     }
 }
 ```
-*When two threads update concurrently, the second thread receives `ObjectOptimisticLockingFailureException`, preventing inventory overselling.*
+* When two threads update concurrently, the second thread receives `ObjectOptimisticLockingFailureException`, preventing inventory overselling.*
 
 ---
 
 ### 🧩 Scenario 6: Decoupling Microservices with `@TransactionalEventListener`
-**Problem:** You only want to publish a Kafka event or send a welcome email **AFTER the database transaction successfully commits**.
+**Problem:**You only want to publish a Kafka event or send a welcome email**AFTER the database transaction successfully commits**.
 
-```java
+```java`
 @Service
 public class UserRegistrationService {
     private final ApplicationEventPublisher eventPublisher;
@@ -545,20 +545,20 @@ public class UserEventListener {
 
 ## ⚖️ 8. Master Spring Boot Annotation Cheat Sheet
 
-| Annotation | Layer | Key Attribute / Usage |
-| :--- | :--- | :--- |
-| `@RestController` | Web MVC | Combines `@Controller` and `@ResponseBody` |
-| `@GetMapping` / `@PostMapping` | Web MVC | Maps HTTP GET/POST endpoints |
-| `@RequestBody` | Web MVC | Deserializes JSON payload to Java Object |
-| `@PathVariable` | Web MVC | Extracts URI template variable |
-| `@Valid` | Validation | Triggers JSR-380 Bean Validation |
-| `@Service` | Service Layer | Business logic bean declaration |
-| `@Repository` | Persistence | DAO bean with automatic exception translation |
-| `@Transactional` | Persistence | Defines transactional boundary (`rollbackFor`) |
-| `@Cacheable` | Performance | Caches method return value |
-| `@Async` | Concurrency | Runs method in background thread pool |
-| `@Scheduled` | Automation | Executes at fixed rate or cron expression |
-| `@PreAuthorize` | Security | Method-level authorization (`hasRole('ADMIN')`) |
+| Annotation                     | Layer         | Key Attribute / Usage                           |
+| :----------------------------- | :------------ | :---------------------------------------------- |
+| `@RestController`              | Web MVC       | Combines `@Controller` and `@ResponseBody`      |
+| `@GetMapping` / `@PostMapping` | Web MVC       | Maps HTTP GET/POST endpoints                    |
+| `@RequestBody`                 | Web MVC       | Deserializes JSON payload to Java Object        |
+| `@PathVariable`                | Web MVC       | Extracts URI template variable                  |
+| `@Valid`                       | Validation    | Triggers JSR-380 Bean Validation                |
+| `@Service`                     | Service Layer | Business logic bean declaration                 |
+| `@Repository`                  | Persistence   | DAO bean with automatic exception translation   |
+| `@Transactional`               | Persistence   | Defines transactional boundary (`rollbackFor`)  |
+| `@Cacheable`                   | Performance   | Caches method return value                      |
+| `@Async`                       | Concurrency   | Runs method in background thread pool           |
+| `@Scheduled`                   | Automation    | Executes at fixed rate or cron expression       |
+| `@PreAuthorize`                | Security      | Method-level authorization (`hasRole('ADMIN')`) |
 
 ---
 
@@ -574,7 +574,8 @@ public class UserEventListener {
 > - **Architectural Solutions:**
 >   1. **Refactor & Extract:** Move `methodB()` to a dedicated collaborator service.
 >   2. **Programmatic Transactions:** Use Spring's `TransactionTemplate`:
->      ```java
+>
+```java`
 >      transactionTemplate.execute(status -> { doBusinessLogic(); return null; });
 >      ```
 >   3. **Self-Injection:** Inject the proxy into itself (`@Autowired private OrderService self; self.methodB();`).
@@ -590,7 +591,7 @@ public class UserEventListener {
 #### Q3: How did Spring Boot 3 change Circular Dependency Handling?
 > **Answer & Explanation:**
 > - In Spring Boot 1.x and 2.x, circular dependencies between beans were automatically resolved using 3-level singleton caches (`singletonObjects`, `earlySingletonObjects`, `singletonFactories`).
-> - **Spring Boot 3+:** Circular references are **disabled by default** (`BeanCurrentlyInCreationException`).
+> - **Spring Boot 3+:**Circular references are**disabled by default** (`BeanCurrentlyInCreationException`).
 > - **Fixes:**
 >   1. Redesign dependencies (extract shared logic into a third service).
 >   2. Use `@Lazy` on one of the constructor arguments to defer proxy instantiation until first access.
@@ -613,7 +614,8 @@ public class UserEventListener {
 > - **Anti-Pattern:** Never attempt Two-Phase Commit (2PC / XA Transactions) across Kafka and SQL—it causes distributed deadlocks and high latency.
 > - **Architecture Pattern: The Transactional Outbox Pattern:**
 >   1. Write the order record AND an `OUTBOX` table entry inside the **same local ACID SQL transaction**:
->      ```java
+>
+```java`
 >      @Transactional
 >      public void placeOrder(OrderRequest request) {
 >          Order order = orderRepository.save(new Order(request));

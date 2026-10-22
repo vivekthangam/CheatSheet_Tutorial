@@ -1,21 +1,22 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🌐 HTTP & Networking](java_httpclient_networking.md) | [🍃 Spring Security](../02_spring_framework/spring_security_jwt_oauth2.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🌐 HTTP & Networking](java_httpclient_networking.md) | [🍃 Spring Security](../02_spring_framework/spring_security_jwt_oauth2.md) |
+| ---------------------------------- | ------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------- |
 
 # Java Cryptography Architecture (JCA/JCE) & Enterprise Security: Defense-in-Depth Masterclass
 
-> **Document Identity:** [`interview_prep/01_java_core/java_cryptography_security_mastery.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_cryptography_security_mastery.md)  
-> **Topic Domain:** Java Cryptography Architecture (JCA) & Extension (JCE), Security Provider SPI (`SunJCE`, BouncyCastle), Symmetric & Asymmetric Ciphers (AES-256-GCM, ChaCha20-Poly1305, RSA-4096-OAEP, Ed25519, X25519), AEAD Nonce/IV Mechanics, SecureRandom Hardware Entropy Sourcing (`/dev/urandom`), Timing Side-Channel Attack Neutralization (`MessageDigest.isEqual`), KeyStore / PKCS#12 / HSM PKCS#11 Security Tokens, Memory Zeroing & JIT Dead-Code Elimination Prevention, and Post-Quantum Cryptography (ML-KEM / Kyber) (`J22`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS  
-> **Architecture Level:** Principal / Staff+ Security Architect, Cryptographic Systems Lead & Zero-Trust Engineer  
-> **Target Depth:** 50 Senior Technical Scenarios, 10 SEV-1 Cryptographic Incident Post-Mortems, HotSpot AES-NI Assembly Intrinsics, and FIPS-140 Compliance Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/java_cryptography_security_mastery.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_cryptography_security_mastery.md)
+> **Topic Domain:** Java Cryptography Architecture (JCA) & Extension (JCE), Security Provider SPI (`SunJCE`, BouncyCastle), Symmetric & Asymmetric Ciphers (AES-256-GCM, ChaCha20-Poly1305, RSA-4096-OAEP, Ed25519, X25519), AEAD Nonce/IV Mechanics, SecureRandom Hardware Entropy Sourcing (`/dev/urandom`), Timing Side-Channel Attack Neutralization (`MessageDigest.isEqual`), KeyStore / PKCS#12 / HSM PKCS#11 Security Tokens, Memory Zeroing & JIT Dead-Code Elimination Prevention, and Post-Quantum Cryptography (ML-KEM / Kyber) (`J22`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS
+> **Architecture Level:** Principal / Staff+ Security Architect, Cryptographic Systems Lead & Zero-Trust Engineer
+> **Target Depth:** 50 Senior Technical Scenarios, 10 SEV-1 Cryptographic Incident Post-Mortems, HotSpot AES-NI Assembly Intrinsics, and FIPS-140 Compliance Runbooks
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into Galois/Counter Mode (AES-GCM) GHASH subkey mathematical degradation, constant-time assembly branch neutralization, PKCS#11 hardware security module boundaries, and post-quantum Kyber/ML-KEM lattices, here is the essential high-level context: what the JCA/JCE represents, why naive cryptographic code causes catastrophic breaches, and where cryptographic engines anchor zero-trust enterprise security.*
+* Before diving into Galois/Counter Mode (AES-GCM) GHASH subkey mathematical degradation, constant-time assembly branch neutralization, PKCS#11 hardware security module boundaries, and post-quantum Kyber/ML-KEM lattices, here is the essential high-level context: what the JCA/JCE represents, why naive cryptographic code causes catastrophic breaches, and where cryptographic engines anchor zero-trust enterprise security.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: The **Java Cryptography Architecture (JCA)** and **Java Cryptography Extension (JCE)** form Java's standardized, provider-based cryptographic framework. JCA defines abstract SPI (Service Provider Interface) contracts (`Cipher`, `MessageDigest`, `Signature`, `KeyStore`, `SecureRandom`), allowing enterprise applications to perform military-grade symmetric encryption (AES-GCM), asymmetric key exchange (ECDH, RSA), and digital signatures (Ed25519) without binding their business logic to specific mathematical implementations or hardware vendor libraries.
+* **Plain-English Definition**: The **Java Cryptography Architecture (JCA)**and**Java Cryptography Extension (JCE)** form Java's standardized, provider-based cryptographic framework. JCA defines abstract SPI (Service Provider Interface) contracts (`Cipher`, `MessageDigest`, `Signature`, `KeyStore`, `SecureRandom`), allowing enterprise applications to perform military-grade symmetric encryption (AES-GCM), asymmetric key exchange (ECDH, RSA), and digital signatures (Ed25519) without binding their business logic to specific mathematical implementations or hardware vendor libraries.
 * **Everyday Analogy**: Imagine an armored bank vault, safe-deposit boxes, and diplomatic courier security:
   - **No Cryptography (The Postcard on a Public Bulletin Board)**: Writing your bank account password and credit card number on a transparent postcard mailed through the postal service. Anyone who touches the mail can read it, copy it, or alter it (**Plaintext Vulnerability**).
   - **Symmetric Encryption (The Heavy Steel Lockbox with Two Identical Keys)**: You place money inside a steel lockbox and lock it with a physical key (**AES-256 Key**). Only someone holding the exact duplicate key can unlock it.
@@ -47,18 +48,18 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Cryptographic Operation | Recommended Modern Standard | Deprecated / Vulnerable Anti-Pattern | Primary Enterprise Use Case |
-| :--- | :--- | :--- | :--- |
-| **Symmetric Encryption** | `AES/GCM/NoPadding` (256-bit key, 12-byte unique IV) | `AES/ECB/PKCS5Padding`, `DES`, `3DES` | Database column encryption, S3 file encryption, session tokens |
-| **Password Storage** | `Argon2id` or `PBKDF2WithHmacSHA512` | Plain `MD5`, `SHA-1`, `SHA-256` without salt/work | User authentication credentials in databases |
-| **Asymmetric Encryption** | `RSA-OAEP` (>= 3072-bit) or `ECIES` | `RSA/ECB/PKCS1Padding` (Bleichenbacher attack) | Secure key exchange, digital envelopes |
-| **Digital Signatures** | `Ed25519` (Edwards-curve) or `ECDSA` | `RSA-PKCS#1 v1.5`, DSA | API request signing, microservice JWT signatures, audit logs |
+| Cryptographic Operation   | Recommended Modern Standard                          | Deprecated / Vulnerable Anti-Pattern              | Primary Enterprise Use Case                                    |
+| :------------------------ | :--------------------------------------------------- | :------------------------------------------------ | :------------------------------------------------------------- |
+| **Symmetric Encryption**  | `AES/GCM/NoPadding` (256-bit key, 12-byte unique IV) | `AES/ECB/PKCS5Padding`, `DES`, `3DES`             | Database column encryption, S3 file encryption, session tokens |
+| **Password Storage**      | `Argon2id` or `PBKDF2WithHmacSHA512`                 | Plain `MD5`, `SHA-1`, `SHA-256` without salt/work | User authentication credentials in databases                   |
+| **Asymmetric Encryption** | `RSA-OAEP` (>= 3072-bit) or `ECIES`                  | `RSA/ECB/PKCS1Padding` (Bleichenbacher attack)    | Secure key exchange, digital envelopes                         |
+| **Digital Signatures**    | `Ed25519` (Edwards-curve) or `ECDSA`                 | `RSA-PKCS#1 v1.5`, DSA                            | API request signing, microservice JWT signatures, audit logs   |
 
 ---
 
 ## 2. Executive Summary & System Overview
 
-Enterprise cryptography in the Java virtual machine is governed by two tightly coupled frameworks: the **Java Cryptography Architecture (JCA)** and the **Java Cryptography Extension (JCE)**. Conceived during the nascent days of the commercial internet and originally partitioned due to United States Cold War munitions export regulations (ITAR), the modern JCA provides a provider-based, algorithm-independent cryptographic substrate capable of orchestrating hardware security modules (HSM), native OS cryptographic primitives, and pure-Java mathematical algorithms under a unified API surface.
+Enterprise cryptography in the Java virtual machine is governed by two tightly coupled frameworks: the **Java Cryptography Architecture (JCA)**and the**Java Cryptography Extension (JCE)**. Conceived during the nascent days of the commercial internet and originally partitioned due to United States Cold War munitions export regulations (ITAR), the modern JCA provides a provider-based, algorithm-independent cryptographic substrate capable of orchestrating hardware security modules (HSM), native OS cryptographic primitives, and pure-Java mathematical algorithms under a unified API surface.
 
 At high enterprise scale (such as tier-1 payment gateways, zero-trust cloud fabrics, and healthcare identity brokers), cryptography is rarely a simple matter of invoking `Cipher.getInstance()`. Cryptographic failures in production rarely stem from mathematical flaws in the underlying ciphers; instead, they originate from **architectural misuse, operational edge cases, and side-channel leakage**:
 1. **Nonce Reuse Disasters (AEAD Catastrophe):** In Galois/Counter Mode (AES-GCM), encrypting two distinct messages with the same initialization vector (IV) and secret key leaks the GHASH authentication subkey ($H$), completely destroying both message confidentiality and authenticity.
@@ -133,7 +134,7 @@ This master guide establishes the definitive engineering runway for Java cryptog
 
 ## 📐 Architecture Blueprint: JCA Engine & Provider Dispatch
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph ClientApp ["1. Client Application Layer"]
         AppCall["Client Code: Cipher.getInstance('AES/GCM/NoPadding')"]
@@ -144,7 +145,7 @@ flowchart TD
         EngineFacade["Engine Facade: java.crypto.Cipher"]
         ProviderList["Security Provider Master Registry: java.security.Security"]
         SPILookup{"Provider Registry Traversal"}
-        
+
         AppCall --> EngineFacade
         EngineFacade --> ProviderList
         ProviderList --> SPILookup
@@ -154,7 +155,7 @@ flowchart TD
         SunJCE["SunJCE Provider (Built-in JVM)"]
         SunPKCS11["SunPKCS11 Provider (Hardware HSM / SmartCard)"]
         BouncyCastle["BouncyCastle Provider (BC / FIPS)"]
-        
+
         SPILookup -->|Preference 1| SunJCE
         SPILookup -->|Preference 2| SunPKCS11
         SPILookup -->|Preference 3| BouncyCastle
@@ -196,7 +197,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Plaintext is typically loaded into heap memory as a byte array (`byte[]`). Passing sensitive plaintext as a `java.lang.String` is dangerous because Strings are immutable, interned, and retained in the JVM heap string table until major garbage collection.
 * 💥 **Production Failure Mode:** Storing plaintext passwords or API keys as Strings in heap memory allows memory dump tools (`jcmd`, `jmap`) or core dumps triggered by segfaults to exfiltrate secrets in raw text.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   byte[] plaintext = "SecretPayload123".getBytes(StandardCharsets.UTF_8);
   // Plaintext must be scrubbed immediately after cryptographic processing
   Arrays.fill(plaintext, (byte) 0);
@@ -209,7 +210,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Managed via `javax.crypto.SecretKey` and initialized into a `Cipher` instance. High-speed symmetric algorithms (AES) operate directly on 128-bit blocks using CPU-level registers (`XMM` registers) via native JIT compiler intrinsics.
 * 💥 **Production Failure Mode:** Distributing the symmetric key insecurely across microservices causes a catastrophic breach: if one service is compromised, all encrypted data across the entire platform is exposed.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   KeyGenerator kg = KeyGenerator.getInstance("AES");
   kg.init(256);
   SecretKey key = kg.generateKey(); // 32 raw bytes on JVM heap
@@ -222,7 +223,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Governed by `java.security.KeyPair`, containing `PublicKey` and `PrivateKey`. Operates using computationally intensive modular arithmetic (RSA) or discrete logarithm over elliptic curves (ECC). Much slower than symmetric encryption (~1,000x slower for large payloads).
 * 💥 **Production Failure Mode:** Using asymmetric encryption directly on large file payloads or database records exhausts JVM CPU thread pools, causing catastrophic p99 latency spikes and thread starvation.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA");
   kpg.initialize(3072);
   KeyPair pair = kpg.generateKeyPair(); // Generates RSAPublicKey and RSAPrivateCrtKey
@@ -235,7 +236,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Orchestrated by `java.security.MessageDigest`. Maintains an internal state buffer and processes data in 512-bit or 1024-bit blocks. Non-reversible; deterministic; tiny alterations in input produce radical changes in output (avalanche effect).
 * 💥 **Production Failure Mode:** Using fast hash functions like SHA-256 or MD5 for password storage. Because SHA-256 can compute billions of hashes per second on a modern GPU, attackers crack passwords via rainbow tables in seconds.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   MessageDigest md = MessageDigest.getInstance("SHA-256");
   byte[] digest = md.digest(data); // Returns fixed 32-byte hash
   ```
@@ -247,7 +248,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Cryptographically secure random bytes generated via `SecureRandom` prepended or appended to the password bytes before passing into a key derivation function (KDF). Defeats precomputed rainbow table attacks.
 * 💥 **Production Failure Mode:** Reusing a static, hardcoded salt across all users allows an attacker to compute a single targeted rainbow table that cracks all platform passwords simultaneously.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   byte[] salt = new byte[16];
   SecureRandom.getInstanceStrong().nextBytes(salt);
   ```
@@ -259,7 +260,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Encapsulated in `javax.crypto.spec.GCMParameterSpec` or `IvParameterSpec`. For AES-GCM, the recommended IV length is strictly 96 bits (12 bytes) to avoid costly GHASH computation over the IV itself.
 * 💥 **Production Failure Mode:** **Nonce reuse in AES-GCM.** Encrypting two distinct plaintexts with the exact same key and IV allows an attacker to XOR the ciphertexts, uncover the plaintext XOR difference, and derive the authentication tag subkey $H$, destroying all integrity and confidentiality.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   byte[] iv = new byte[12]; // 96 bits for AES-GCM
   SecureRandom.getInstanceStrong().nextBytes(iv);
   GCMParameterSpec spec = new GCMParameterSpec(128, iv); // 128-bit authentication tag
@@ -272,7 +273,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Implemented primarily as `AES/GCM/NoPadding` or `ChaCha20-Poly1305`. Incorporates GHASH Galois field multiplication ($GF(2^{128})$) to compute a 128-bit tag over both the ciphertext and Additional Authenticated Data (AAD).
 * 💥 **Production Failure Mode:** Using unauthenticated encryption modes like `AES/CBC/PKCS5Padding`. CBC mode does not verify message integrity, leaving systems completely vulnerable to padding oracle attacks that decrypt ciphertext without knowing the key.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
   cipher.init(Cipher.ENCRYPT_MODE, secretKey, gcmSpec);
   cipher.updateAAD(tenantId.getBytes(StandardCharsets.UTF_8)); // Bind tenant metadata
@@ -286,7 +287,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** A 128-bit (16-byte) cryptographic checksum produced at the conclusion of AEAD encryption. During decryption, Java's `Cipher.doFinal()` computes the expected tag and verifies it against the received tag. If verification fails, it throws `AEADBadTagException` and releases zero plaintext.
 * 💥 **Production Failure Mode:** Catching `AEADBadTagException` and falling back to parsing partially decrypted buffer memory, allowing attackers to exploit forged data packets.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   try {
       byte[] decrypted = cipher.doFinal(tamperedCiphertext);
   } catch (AEADBadTagException e) {
@@ -303,7 +304,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** A substitution-permutation network operating on a $4 \times 4$ byte state matrix. Executes 10 rounds (128-bit key), 12 rounds (192-bit key), or 14 rounds (256-bit key) of SubBytes, ShiftRows, MixColumns, and AddRoundKey operations. Accelerated by native CPU instructions (`AES-NI`).
 * 💥 **Production Failure Mode:** Choosing 128-bit keys when compliance frameworks (such as NSA Suite B / CNSA 2.0) mandate 256-bit keys for quantum resistance against Grover's algorithm.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   KeyGenerator kg = KeyGenerator.getInstance("AES");
   kg.init(256); // 256-bit AES
   SecretKey key = kg.generateKey();
@@ -313,10 +314,10 @@ flowchart TD
 
 #### 0.10 Galois/Counter Mode (GCM)
 * 💡 **Plain-English Meaning (ELI5):** An encryption mode that turns AES into a high-speed stream cipher by encrypting a counter value, while simultaneously generating a cryptographic authenticity seal using high-speed polynomial math.
-* ⚙️ **Low-Level JVM Mechanics:** Encrypts sequential counter blocks ($CTR_1, CTR_2, \dots$) with AES and XORs them with plaintext blocks. The resulting ciphertext blocks are multiplied with powers of hash subkey $H$ in $GF(2^{128})$ using Carry-less Multiplication (`PCLMULQDQ` on x86-64).
+* ⚙️ **Low-Level JVM Mechanics:** Encrypts sequential counter blocks ($CTR\_1, CTR\_2, \dots$) with AES and XORs them with plaintext blocks. The resulting ciphertext blocks are multiplied with powers of hash subkey $H$ in $GF(2^{128})$ using Carry-less Multiplication (`PCLMULQDQ` on x86-64).
 * 💥 **Production Failure Mode:** Encrypting more than $2^{32}$ messages with the same key in a single session, or using counter-based IV generation across distributed nodes without centralized coordination, resulting in catastrophic IV collisions.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
   ```
 
@@ -327,7 +328,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Parameterized as `RSA/ECB/OAEPWithSHA-256AndMGF1Padding`. Utilizes a Feistel network with two hash functions to introduce all-or-nothing randomized padding prior to RSA modular exponentiation ($c = m^e \pmod n$).
 * 💥 **Production Failure Mode:** Using legacy `RSA/ECB/PKCS1Padding`. This legacy padding is vulnerable to Bleichenbacher's million-message chosen-ciphertext padding oracle attack, allowing remote attackers to decrypt secrets without the private key.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
   OAEPParameterSpec spec = new OAEPParameterSpec("SHA-256", "MGF1", 
       MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT);
@@ -341,7 +342,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Standardized in Java 15+ via RFC 8032. Utilizes Curve25519 in twisted Edwards form ($ -x^2 + y^2 = 1 - (121665/121666)x^2y^2 $). Operates with 32-byte public keys and produces compact 64-byte deterministic signatures with zero random nonce dependency.
 * 💥 **Production Failure Mode:** Attempting to use Ed25519 for encryption instead of digital signatures. (Ed25519 is strictly a signature scheme; its Diffie-Hellman encryption counterpart is X25519).
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   KeyPairGenerator kpg = KeyPairGenerator.getInstance("Ed25519");
   KeyPair pair = kpg.generateKeyPair(); // 32-byte public key, 32-byte private seed
   Signature sig = Signature.getInstance("Ed25519");
@@ -354,7 +355,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Standardized in Java 11+ via RFC 7748. Uses the Montgomery ladder algorithm over Montgomery curve $y^2 = x^3 + 486662x^2 + x$ using only $x$-coordinates, guaranteeing complete immunity to timing side-channels and invalid-curve attacks.
 * 💥 **Production Failure Mode:** Forgetting to hash the resulting raw shared secret with HKDF or SHA-256 before using it as a symmetric cipher key, leaking non-uniform elliptic curve group distribution properties.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   KeyAgreement ka = KeyAgreement.getInstance("X25519");
   ka.init(privateKey);
   ka.doPhase(peerPublicKey, true);
@@ -368,7 +369,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Defined in RFC 2104: $\text{HMAC}(K, m) = H((K' \oplus opad) \parallel H((K' \oplus ipad) \parallel m))$. Pre-hashes keys longer than the hash block size and pads them with inner pad (`0x36`) and outer pad (`0x5c`).
 * 💥 **Production Failure Mode:** Verifying received HMAC tags using standard `String.equals()` or `Arrays.equals()`, introducing a remote timing side-channel that allows attackers to forge tags.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   Mac mac = Mac.getInstance("HmacSHA256");
   mac.init(secretKey);
   byte[] hmacBytes = mac.doFinal(payload);
@@ -378,10 +379,10 @@ flowchart TD
 
 #### 0.15 PBKDF2 (Password-Based Key Derivation Function 2)
 * 💡 **Plain-English Meaning (ELI5):** A deliberate computational speed bump for passwords. It runs a cryptographic hash function hundreds of thousands of times with a unique salt to make brute-forcing slow and expensive for attackers.
-* ⚙️ **Low-Level JVM Mechanics:** Defined in RFC 8018. Repeatedly computes HMAC in a loop: $U_1 = \text{PRF}(P, S \parallel \text{INT}(i))$, $U_2 = \text{PRF}(P, U_1)$, chained across $c$ iterations. Current OWASP guidelines mandate at least 600,000 iterations for `PBKDF2WithHmacSHA256`.
+* ⚙️ **Low-Level JVM Mechanics:** Defined in RFC 8018. Repeatedly computes HMAC in a loop: $U\_1 = \text{PRF}(P, S \parallel \text{INT}(i))$, $U\_2 = \text{PRF}(P, U\_1)$, chained across $c$ iterations. Current OWASP guidelines mandate at least 600,000 iterations for `PBKDF2WithHmacSHA256`.
 * 💥 **Production Failure Mode:** Using legacy iteration counts like 1,000 iterations (the default in tutorials from 2008), allowing modern GPUs to crack password hashes in minutes.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   PBEKeySpec spec = new PBEKeySpec(passwordChars, salt, 600_000, 256);
   SecretKeyFactory skf = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
   byte[] keyBytes = skf.generateSecret(spec).getEncoded();
@@ -394,7 +395,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Operates by filling a configurable multi-megabyte memory matrix with pseudo-random blocks across multiple parallel threads and memory passes. `Argon2id` combines data-dependent memory access (resisting trade-off attacks) with data-independent access (resisting cache-timing side-channels). Available via BouncyCastle provider or native libraries.
 * 💥 **Production Failure Mode:** Configuring memory parameters too low (e.g., 1 MB instead of 64 MB), negating its primary defense against ASIC/GPU cracking.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   // Available in BouncyCastle: Argon2Parameters.ARGON2_id
   Argon2BytesGenerator gen = new Argon2BytesGenerator();
   gen.init(new Argon2Parameters.Builder(Argon2Parameters.ARGON2_id)
@@ -410,7 +411,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Encapsulated in the `java.security` package. Defines abstract engine classes (`Cipher`, `MessageDigest`, `Signature`) and factory methods that query the `Security` provider registry.
 * 💥 **Production Failure Mode:** Relying on default system security providers without auditing the JVM's `java.security` configuration, resulting in insecure fallbacks on outdated operating system images.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   Provider[] providers = Security.getProviders(); // Lists registered SPI engines
   ```
 
@@ -421,7 +422,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Encapsulated in the `javax.crypto` package (`Cipher`, `KeyGenerator`, `SecretKeyFactory`, `Mac`). Historically restricted to weak key lengths until Oracle removed the export control restrictions in Java 8u161 and Java 9+.
 * 💥 **Production Failure Mode:** Legacy Java 8 environments throwing `java.security.InvalidKeyException: Illegal key size` when attempting to use 256-bit AES because the Unlimited Strength Jurisdiction policy files were not installed.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   int maxKeyLen = Cipher.getMaxAllowedKeyLength("AES"); // Returns 2147483647 (unlimited)
   ```
 
@@ -432,7 +433,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Concrete classes extending `java.security.CipherSpi`, `MessageDigestSpi`, etc. The JCA facade classes delegate all method invocations (such as `engineInit`, `engineUpdate`, `engineDoFinal`) directly to the matching SPI instance.
 * 💥 **Production Failure Mode:** Developing custom SPI implementations that fail to satisfy thread-safety contracts or improperly manage native off-heap memory, causing hard JVM crashes.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   // The facade delegates directly to the internal SPI
   public class CustomCipherSpi extends javax.crypto.CipherSpi { /* ... */ }
   ```
@@ -444,7 +445,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Subclass of `java.security.Provider`. Registers algorithm string mappings to concrete class names in internal hash tables. Configured statically in `conf/security/java.security` or dynamically via `Security.addProvider()`.
 * 💥 **Production Failure Mode:** Calling `Security.addProvider(new BouncyCastleProvider())` inside an HTTP request handler loop, triggering severe JVM lock contention on the global security provider registry and exhausting Metaspace.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
   ```
 
@@ -455,7 +456,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Implements deterministic random bit generators (DRBG) or binds directly to operating system entropy sources (`/dev/urandom`, Windows CryptoAPI). Standard `java.util.Random` uses a 48-bit linear congruential generator (LCG) which is completely crackable in milliseconds.
 * 💥 **Production Failure Mode:** Using `new java.util.Random()` to generate session tokens, password reset links, or cryptographic IVs, allowing attackers to reconstruct internal generator state and hijack accounts.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   SecureRandom secureRandom = SecureRandom.getInstanceStrong();
   byte[] token = new byte[32];
   secureRandom.nextBytes(token);
@@ -468,7 +469,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Standardized in Java 9+ via `SecureRandom.getInstance("DRBG", DrbgParameters.instantiation(...))`. Supports Hash_DRBG, HMAC_DRBG, and CTR_DRBG algorithms with optional prediction resistance (re-seeding from entropy source on every fetch).
 * 💥 **Production Failure Mode:** Enabling strict prediction resistance on high-throughput microservices, causing excessive calls to underlying OS entropy devices and crashing throughput by 95%.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   SecureRandom drbg = SecureRandom.getInstance("DRBG", 
       DrbgParameters.instantiation(256, DrbgParameters.Capability.RESEED_ONLY, null));
   ```
@@ -480,7 +481,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Implemented via `java.security.KeyStore`. JKS is Oracle's proprietary legacy format that encrypts private keys with SHA-1. PKCS#12 (`.p12` / `.pfx`) is the modern, open-standard, industry-interoperable format mandated as the default since Java 9.
 * 💥 **Production Failure Mode:** Continuing to deploy legacy JKS stores in modern FIPS-compliant environments, failing regulatory security audits.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   KeyStore ks = KeyStore.getInstance("PKCS12");
   ks.load(new FileInputStream("vault.p12"), passwordChars);
   ```
@@ -492,7 +493,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Integrated via the `SunPKCS11` bridge provider (`SunPKCS11.class`). Translates Java JCA calls into native C calls defined by the OASIS PKCS#11 cryptographic token interface standard.
 * 💥 **Production Failure Mode:** Memory fragmentation and deadlock inside native PKCS#11 C-libraries during concurrent multi-threaded signing operations on high-throughput payment servers.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   Provider p = Security.getProvider("SunPKCS11").configure("pkcs11-hsm.cfg");
   Security.addProvider(p);
   KeyStore hsmKs = KeyStore.getInstance("PKCS11", p);
@@ -507,7 +508,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Occurs when comparisons terminate early upon encountering mismatching bytes (`if (a[i] != b[i]) return false;`). Because network packets carrying a correct first byte take slightly longer to fail, statistical measurement over thousands of requests reveals the secret byte-by-byte.
 * 💥 **Production Failure Mode:** Using `String.equals()` or `Arrays.equals()` to validate authentication tokens, HMAC signatures, or password reset hashes.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   // ✅ Timing-safe constant-time comparison
   boolean isValid = MessageDigest.isEqual(expectedHmac, receivedHmac);
   ```
@@ -516,10 +517,11 @@ flowchart TD
 
 #### 0.26 Constant-Time Comparison
 * 💡 **Plain-English Meaning (ELI5):** Comparing two secret strings in such a way that the comparison always takes the exact same amount of time, regardless of whether the first letter matches or the entire string matches.
-* ⚙️ **Low-Level JVM Mechanics:** Implemented via bitwise OR accumulation across all array indices: `result |= (a[i] ^ b[i])`. Every byte is read and XORed regardless of mismatches, ensuring no data-dependent CPU branch prediction or early exits occur.
+| * ⚙️ **Low-Level JVM Mechanics:** Implemented via bitwise OR accumulation across all array indices: `result` | = (a[i] ^ b[i])`. Every byte is read and XORed regardless of mismatches, ensuring no data-dependent CPU branch prediction or early exits occur.` |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 * 💥 **Production Failure Mode:** Writing homegrown constant-time methods that are subsequently optimized by the HotSpot C2 compiler into early-exiting branch instructions. Always use `MessageDigest.isEqual()`.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   public static boolean constantTimeEquals(byte[] a, byte[] b) {
       if (a.length != b.length) return false;
       int result = 0;
@@ -532,12 +534,15 @@ flowchart TD
 
 ---
 
+| --- | --- |
+| --- | --- |
 #### 0.27 AES-NI Hardware Acceleration
 * 💡 **Plain-English Meaning (ELI5):** Dedicated silicon circuits built directly into modern Intel, AMD, and ARM processors designed specifically to execute AES encryption math at bare-metal hardware speeds.
-* ⚙️ **Low-Level JVM Mechanics:** HotSpot C2 JIT compiler recognizes standard JCA AES calls and inlines them with native CPU assembly instructions: `AESENC`, `AESENCLAST`, `AESDEC`, `AESDECLAST`. Can be verified using `-XX:+PrintFlagsFinal | grep UseAES`.
+| * ⚙️ **Low-Level JVM Mechanics:** HotSpot C2 JIT compiler recognizes standard JCA AES calls and inlines them with native CPU assembly instructions: `AESENC`, `AESENCLAST`, `AESDEC`, `AESDECLAST`. Can be verified using `-XX:+PrintFlagsFinal` | grep UseAES`.` |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
 * 💥 **Production Failure Mode:** Running Java inside misconfigured virtual machines or microVMs where CPU flags are masked, causing encryption to silently drop back to slow software emulation (10x to 20x throughput degradation).
 * 💻 **Micro Code Proof:**
-  ```bash
+  ```bash`
   # Check if JVM has enabled AES-NI
   java -XX:+PrintFlagsFinal -version | grep -i UseAES
   # Output: bool UseAES = true, bool UseAESIntrinsics = true
@@ -550,7 +555,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Using `Arrays.fill(buffer, (byte) 0)`. However, if the buffer is never read again in the Java code, the HotSpot C2 compiler's Dead Code Elimination (DCE) optimization may completely delete the `Arrays.fill` call during JIT compilation!
 * 💥 **Production Failure Mode:** Assuming that calling `Arrays.fill()` wiped the memory, while C2 eliminated the loop, leaving raw cryptographic keys intact in heap memory dumps.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   // Volatile read / black-hole prevents JIT dead code elimination
   public static void secureWipe(byte[] secret) {
       Arrays.fill(secret, (byte) 0);
@@ -568,7 +573,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Exploits differences in server response time or error codes between `BadPaddingException` and general decryption failures in ciphers using PKCS#5 or PKCS#7 padding.
 * 💥 **Production Failure Mode:** Returning detailed error messages (e.g., "Invalid Padding" vs. "Integrity Error") to API callers, allowing remote attackers to decrypt encrypted database fields or cookies.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   // ❌ VULNERABLE: CBC mode with PKCS5 padding
   Cipher.getInstance("AES/CBC/PKCS5Padding");
   // ✅ SECURE: AEAD GCM mode with NoPadding
@@ -579,10 +584,10 @@ flowchart TD
 
 #### 0.30 GCM IV Nonce Collision
 * 💡 **Plain-English Meaning (ELI5):** The catastrophic event when two different messages are encrypted with the same secret key and the same initialization vector in AES-GCM mode.
-* ⚙️ **Low-Level JVM Mechanics:** In GCM, ciphertext is $C_i = P_i \oplus E_K(CTR_i)$. If $IV$ is repeated, the keystream $E_K(CTR_i)$ is identical. $C_1 \oplus C_2 = P_1 \oplus P_2$. Furthermore, the two GHASH equations allow solving directly for the authentication key $H$, allowing the attacker to forge any message at will.
+* ⚙️ **Low-Level JVM Mechanics:** In GCM, ciphertext is $C\_i = P\_i \oplus E\_K(CTR\_i)$. If $IV$ is repeated, the keystream $E\_K(CTR\_i)$ is identical. $C\_1 \oplus C\_2 = P\_1 \oplus P\_2$. Furthermore, the two GHASH equations allow solving directly for the authentication key $H$, allowing the attacker to forge any message at will.
 * 💥 **Production Failure Mode:** Using a sequential counter starting at 0 for IVs across multiple microservice replicas, causing every pod to use the exact same IVs upon startup.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   // Always generate fresh, cryptographically strong random IVs per message
   byte[] iv = new byte[12];
   SecureRandom.getInstanceStrong().nextBytes(iv);
@@ -595,7 +600,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** On legacy Linux kernels, reading from `/dev/random` blocks the calling thread when the kernel entropy pool estimator drops below a threshold. If Java's `SecureRandom` reads `/dev/random`, application startup locks up. Modern systems use `/dev/urandom` or `getrandom(2)` which never block once initialized.
 * 💥 **Production Failure Mode:** Container deployments in Kubernetes hanging indefinitely during pod initialization because multiple JVM pods simultaneously attempt to seed `SecureRandom` from an unseeded `/dev/random` pool.
 * 💻 **Micro Code Proof:**
-  ```bash
+  ```bash`
   # JVM flag to ensure non-blocking entropy sourcing
   -Djava.security.egd=file:/dev/./urandom
   ```
@@ -607,7 +612,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Standardized by NIST in August 2024. ML-KEM (Kyber) for key encapsulation and ML-DSA (Dilithium) for digital signatures, based on the hardness of high-dimensional lattice math (Module Learning with Errors). Implemented in modern Java via BouncyCastle and targeted for native JDK integration in Project Quantum / future LTS.
 * 💥 **Production Failure Mode:** Storing long-lived sensitive data (e.g., medical records, national secrets) encrypted with RSA-2048 today. Attackers execute "Harvest Now, Decrypt Later" attacks, storing encrypted packets until quantum computers arrive.
 * 💻 **Micro Code Proof:**
-  ```java
+  ```java`
   // Future-proof hybrid encryption: combine X25519 with ML-KEM (Kyber-768)
   ```
 
@@ -619,16 +624,16 @@ flowchart TD
 
 To understand enterprise Java cryptography without drowning in abstract mathematics, consider the physical security protocols of a high-security international private banking vault:
 
-1. **The Safe & Master Key (Symmetric Encryption - AES):**  
+1. **The Safe & Master Key (Symmetric Encryption - AES):**
    Inside the vault, each client has a titanium safety deposit box. Opening and locking the box requires a heavy physical key. If someone steals this key, they can open the box. If you lose the key, the contents are lost forever. This is **Symmetric Encryption**. It is fast and impenetrable, but both you and the bank manager must protect the shared key.
 
-2. **The Tamper-Evident Security Seal (AEAD & Auth Tags):**  
+2. **The Tamper-Evident Security Seal (AEAD & Auth Tags):**
    Locking the box is not enough. A rogue security guard might substitute the entire box with an identical counterfeit box. Therefore, the banker wraps the box in a tamper-evident, barcoded security tape. If a burglar changes a single atom inside the box, the holographic barcode tears and will not scan. This is **Authenticated Encryption with Associated Data (AEAD)**. The barcode is the **Authentication Tag**, and the metadata printed on the outside (box number, owner name) is the **Additional Authenticated Data (AAD)**.
 
-3. **The Public Mailbox Slot (Asymmetric Encryption - RSA / ECC):**  
+3. **The Public Mailbox Slot (Asymmetric Encryption - RSA / ECC):**
    Suppose people from around the world need to drop confidential financial audit reports into your deposit box, but you do not want to hand them your personal safe key. You install a one-way postal drop slot on the outside of the building. Anyone can drop a sealed document through the slot (**Public Key**), but only you, sitting inside the vault with the master vault key (**Private Key**), can open the back of the slot to retrieve the documents.
 
-4. **The Courier Wax Seal (Digital Signatures - Ed25519):**  
+4. **The Courier Wax Seal (Digital Signatures - Ed25519):**
    When the bank sends you a wire transfer confirmation, how do you know it came from the bank president and not a fraudster? The president imprints their unique royal signet ring into hot wax on the envelope. Anyone who knows the president's ring pattern (**Public Key**) can verify the imprint (**Digital Signature**), but only the president possessing the physical signet ring (**Private Key**) could have created that exact imprint.
 
 ---
@@ -661,7 +666,7 @@ When Java 1.1 introduced the Java Cryptography Architecture (JCA), James Gosling
 #### The "Bad Old Way" vs. Modern Idiomatic Way
 
 ##### ❌ The Bad Old Way (Insecure, Broken, 1990s Style)
-```java
+```java`
 // ❌ CRITICAL SECURITY VULNERABILITIES:
 // 1. Electronic Codebook (ECB) mode leaks data patterns (e.g. ECB penguin)
 // 2. Sensitive password stored as an immutable java.lang.String in heap memory
@@ -678,7 +683,7 @@ public class InsecureLegacyCrypto {
 ```
 
 ##### ✅ The Modern Idiomatic Way (Production AEAD with AES-256-GCM)
-```java
+```java`
 // ✅ PRODUCTION-GRADE SECURITY:
 // 1. AES-256 in GCM mode (Authenticated Encryption with Associated Data)
 // 2. Cryptographically secure 96-bit random IV generated per operation
@@ -718,7 +723,7 @@ Let us trace the concrete, step-by-step evolution of encrypting and decrypting d
 #### Step 1: Generating a Cryptographically Strong Symmetric Key
 Keys must never be created using simple text strings or `String.getBytes()`. They must be generated using the JCA `KeyGenerator` initialized with an OS-backed entropy source.
 
-```java
+```java`
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import java.security.NoSuchAlgorithmException;
@@ -737,7 +742,7 @@ public class Step1KeyGeneration {
 #### Step 2: Deriving a Secret Key from a Human Password (PBKDF2)
 When human users provide a password, you must use a slow, salted Key Derivation Function (KDF) to stretch the entropy and resist dictionary attacks.
 
-```java
+```java`
 import javax.crypto.SecretKey;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
@@ -768,7 +773,7 @@ public class Step2PasswordKeyDerivation {
 #### Step 3: Complete Round-Trip Encryption and Decryption with Context Binding
 The complete, runnable production cycle incorporating AEAD payload protection and verification.
 
-```java
+```java`
 import javax.crypto.AEADBadTagException;
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
@@ -792,11 +797,11 @@ public class Step3CompleteAeadPipeline {
 
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_LENGTH_BITS, iv));
-        
+
         if (contextAad != null) {
             cipher.updateAAD(contextAad);
         }
-        
+
         byte[] ciphertext = cipher.doFinal(plaintext);
 
         // Allocate packed buffer: [12 bytes IV] + [N bytes Ciphertext + Tag]
@@ -869,16 +874,16 @@ public class Step3CompleteAeadPipeline {
 
 The core classes of the Java Security and Cryptography Framework are distributed across `java.security` and `javax.crypto`:
 
-| JCA / JCE Class | Primary Responsibilities | Thread Safety | Allocation / Lifecycle Recommendation |
-| :--- | :--- | :--- | :--- |
-| **`javax.crypto.Cipher`** | Encryption, decryption, wrap/unwrap keys | **NOT Thread-Safe** | Create per operation, or pool via `ThreadLocal<Cipher>` with `init()` reset |
-| **`java.security.MessageDigest`** | Cryptographic hashing (SHA-256, SHA-3) | **NOT Thread-Safe** | Create per operation or call `reset()` after each `digest()` |
-| **`javax.crypto.Mac`** | Message authentication codes (HMAC) | **NOT Thread-Safe** | Reusable on same thread; call `reset()` after `doFinal()` |
-| **`java.security.Signature`** | Asymmetric digital signatures (RSA, Ed25519) | **NOT Thread-Safe** | Create per signing/verification operation |
-| **`java.security.SecureRandom`** | Cryptographic random number generation | **Thread-Safe** (with lock) | Reuse single application-wide instance or use `ThreadLocalRandom` wrapper |
-| **`java.security.KeyStore`** | Secure credential and certificate vault | **Thread-Safe for reads** | Load once during application bootstrap; guard mutations with write locks |
-| **`javax.crypto.SecretKeyFactory`** | Symmetric key translation, PBE derivation | **Thread-Safe** | Safe to cache as a singleton service bean |
-| **`java.security.KeyFactory`** | Asymmetric key encoding/translation | **Thread-Safe** | Safe to cache as a singleton service bean |
+| JCA / JCE Class                     | Primary Responsibilities                     | Thread Safety               | Allocation / Lifecycle Recommendation                                       |
+| :---------------------------------- | :------------------------------------------- | :-------------------------- | :-------------------------------------------------------------------------- |
+| **`javax.crypto.Cipher`**| Encryption, decryption, wrap/unwrap keys     |**NOT Thread-Safe**         | Create per operation, or pool via `ThreadLocal<Cipher>` with `init()` reset |
+| **`java.security.MessageDigest`**| Cryptographic hashing (SHA-256, SHA-3)       |**NOT Thread-Safe**         | Create per operation or call `reset()` after each `digest()`                |
+| **`javax.crypto.Mac`**| Message authentication codes (HMAC)          |**NOT Thread-Safe**         | Reusable on same thread; call `reset()` after `doFinal()`                   |
+| **`java.security.Signature`**| Asymmetric digital signatures (RSA, Ed25519) |**NOT Thread-Safe**         | Create per signing/verification operation                                   |
+| **`java.security.SecureRandom`**| Cryptographic random number generation       |**Thread-Safe** (with lock) | Reuse single application-wide instance or use `ThreadLocalRandom` wrapper   |
+| **`java.security.KeyStore`**| Secure credential and certificate vault      |**Thread-Safe for reads**   | Load once during application bootstrap; guard mutations with write locks    |
+| **`javax.crypto.SecretKeyFactory`**| Symmetric key translation, PBE derivation    |**Thread-Safe**             | Safe to cache as a singleton service bean                                   |
+| **`java.security.KeyFactory`**| Asymmetric key encoding/translation          |**Thread-Safe**             | Safe to cache as a singleton service bean                                   |
 
 ```
                                ┌────────────────────────────────────────┐
@@ -908,9 +913,9 @@ The core classes of the Java Security and Cryptography Framework are distributed
 ---
 
 #### Engine 1: `AeadAesGcmProductionEngine`
-*High-performance, streaming-capable AES-256-GCM authenticated encryption engine with defensive buffer sizing, dynamic nonces, and tenant context binding.*
+* High-performance, streaming-capable AES-256-GCM authenticated encryption engine with defensive buffer sizing, dynamic nonces, and tenant context binding.*
 
-```java
+```java`
 package com.enterprise.security.crypto;
 
 import javax.crypto.AEADBadTagException;
@@ -1022,9 +1027,9 @@ public final class AeadAesGcmProductionEngine {
 ---
 
 #### Engine 2: `ModernAsymmetricSignatureEngine`
-*High-throughput digital signature engine supporting Edwards-curve Ed25519 (modern high-speed) and RSA-PSS (legacy compliance) with PKCS#8 and X.509 key encoding.*
+* High-throughput digital signature engine supporting Edwards-curve Ed25519 (modern high-speed) and RSA-PSS (legacy compliance) with PKCS#8 and X.509 key encoding.*
 
-```java
+```java`
 package com.enterprise.security.crypto;
 
 import java.security.*;
@@ -1108,9 +1113,9 @@ public final class ModernAsymmetricSignatureEngine {
 ---
 
 #### Engine 3: `EnvelopeEncryptionKmsEngine`
-*Envelope encryption implementation managing Key Encryption Keys (KEK) and Data Encryption Keys (DEK) for high-scale multi-tenant data pipelines.*
+* Envelope encryption implementation managing Key Encryption Keys (KEK) and Data Encryption Keys (DEK) for high-scale multi-tenant data pipelines.*
 
-```java
+```java`
 package com.enterprise.security.crypto;
 
 import javax.crypto.Cipher;
@@ -1204,9 +1209,9 @@ public final class EnvelopeEncryptionKmsEngine {
 ---
 
 #### Engine 4: `HardwareEntropySecureRandomEngine`
-*Resilient entropy sourcing engine with health checks, NIST SP 800-90A DRBG configuration, and non-blocking OS failover.*
+* Resilient entropy sourcing engine with health checks, NIST SP 800-90A DRBG configuration, and non-blocking OS failover.*
 
-```java
+```java`
 package com.enterprise.security.crypto;
 
 import java.security.DrbgParameters;
@@ -1289,9 +1294,9 @@ public final class HardwareEntropySecureRandomEngine {
 ---
 
 #### Engine 5: `Pkcs12KeyStoreManagerEngine`
-*Production PKCS#12 vault management engine supporting dynamic in-memory generation, certificate chain validation, and private key rotation.*
+* Production PKCS#12 vault management engine supporting dynamic in-memory generation, certificate chain validation, and private key rotation.*
 
-```java
+```java`
 package com.enterprise.security.crypto;
 
 import java.io.*;
@@ -1392,9 +1397,9 @@ public final class Pkcs12KeyStoreManagerEngine {
 ---
 
 #### Engine 6: `ConstantTimeVerificationEngine`
-*Timing side-channel defense engine implementing constant-time comparison across byte arrays, strings, and cryptographic authentication tokens.*
+* Timing side-channel defense engine implementing constant-time comparison across byte arrays, strings, and cryptographic authentication tokens.*
 
-```java
+```java`
 package com.enterprise.security.crypto;
 
 import java.security.MessageDigest;
@@ -1460,9 +1465,9 @@ public final class ConstantTimeVerificationEngine {
 ---
 
 #### Engine 7: `ZeroizingMemoryQuarantineEngine`
-*Defensive memory sanitization engine with anti-DCE (Dead Code Elimination) memory barriers to wipe secret material from heap memory.*
+* Defensive memory sanitization engine with anti-DCE (Dead Code Elimination) memory barriers to wipe secret material from heap memory.*
 
-```java
+```java`
 package com.enterprise.security.crypto;
 
 import java.util.Arrays;
@@ -1522,9 +1527,9 @@ public final class ZeroizingMemoryQuarantineEngine {
 ---
 
 #### Engine 8: `Argon2Pbkdf2PasswordHasherEngine`
-*High-security password hashing engine calibrated to OWASP standards with auto-tuning work factors.*
+* High-security password hashing engine calibrated to OWASP standards with auto-tuning work factors.*
 
-```java
+```java`
 package com.enterprise.security.crypto;
 
 import javax.crypto.SecretKeyFactory;
@@ -1617,16 +1622,16 @@ public final class Argon2Pbkdf2PasswordHasherEngine {
 
 ### 2.3 Pros, Cons & Hard Limits Matrix
 
-| Cryptographic Primitive | Primary Advantage | Hidden Overhead / Trade-off | Hard Cryptographic / Architectural Limit |
-| :--- | :--- | :--- | :--- |
-| **AES-256-GCM** | Hardware-accelerated AEAD; fast authenticated encryption | Nonce reuse is completely catastrophic; 64 GB single key limit | Maximum 64 GB payload per IV; maximum $2^{32}$ encryptions per key |
-| **ChaCha20-Poly1305** | High performance on devices lacking AES-NI hardware (ARM/mobile) | Lacks native instruction support on older x86 server hardware | Maximum 256 GB per stream; 96-bit nonce must never repeat |
-| **RSA-4096-OAEP** | Universal legacy interoperability; supported by all HSMs | Extremely slow ($100\times$ slower than ECC); high CPU footprint | Maximum plaintext size: 446 bytes with SHA-256 OAEP padding |
-| **Ed25519 Signatures** | Deterministic 64-byte signatures; no RNG failure vulnerability | Cannot be used for encryption (strictly digital signatures) | Maximum message size: practically unlimited ($2^{128}-1$ bytes) |
-| **X25519 Key Agreement** | Constant-time Montgomery curve Diffie-Hellman; simple API | Requires secondary KDF (HKDF) to derive symmetric cipher keys | 256-bit curve points; group order $\approx 2^{252}$ |
-| **Argon2id** | Defeats GPU/ASIC brute forcing via tunable memory cost | Heavy RAM consumption can cause JVM container OOM kills | Memory parameter must be calibrated to available container cgroup limits |
-| **PBKDF2-HMAC-SHA512**| Built directly into standard JDK with zero external dependencies | Highly susceptible to GPU parallel cracking compared to Argon2 | Iteration count must increase annually to keep pace with Moore's Law |
-| **PKCS#11 HSM Provider** | Master keys never touch JVM heap memory; FIPS 140-2 Level 3 | High network/driver latency per operation; native JNI memory overhead | Hardware throughput limited by physical HSM cryptographic acceleration cores |
+| Cryptographic Primitive  | Primary Advantage                                                | Hidden Overhead / Trade-off                                           | Hard Cryptographic / Architectural Limit                                     |
+| :----------------------- | :--------------------------------------------------------------- | :-------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| **AES-256-GCM**          | Hardware-accelerated AEAD; fast authenticated encryption         | Nonce reuse is completely catastrophic; 64 GB single key limit        | Maximum 64 GB payload per IV; maximum $2^{32}$ encryptions per key           |
+| **ChaCha20-Poly1305**    | High performance on devices lacking AES-NI hardware (ARM/mobile) | Lacks native instruction support on older x86 server hardware         | Maximum 256 GB per stream; 96-bit nonce must never repeat                    |
+| **RSA-4096-OAEP**        | Universal legacy interoperability; supported by all HSMs         | Extremely slow ($100\times$ slower than ECC); high CPU footprint      | Maximum plaintext size: 446 bytes with SHA-256 OAEP padding                  |
+| **Ed25519 Signatures**   | Deterministic 64-byte signatures; no RNG failure vulnerability   | Cannot be used for encryption (strictly digital signatures)           | Maximum message size: practically unlimited ($2^{128}-1$ bytes)              |
+| **X25519 Key Agreement** | Constant-time Montgomery curve Diffie-Hellman; simple API        | Requires secondary KDF (HKDF) to derive symmetric cipher keys         | 256-bit curve points; group order $\approx 2^{252}$                          |
+| **Argon2id**             | Defeats GPU/ASIC brute forcing via tunable memory cost           | Heavy RAM consumption can cause JVM container OOM kills               | Memory parameter must be calibrated to available container cgroup limits     |
+| **PBKDF2-HMAC-SHA512**   | Built directly into standard JDK with zero external dependencies | Highly susceptible to GPU parallel cracking compared to Argon2        | Iteration count must increase annually to keep pace with Moore's Law         |
+| **PKCS#11 HSM Provider** | Master keys never touch JVM heap memory; FIPS 140-2 Level 3      | High network/driver latency per operation; native JNI memory overhead | Hardware throughput limited by physical HSM cryptographic acceleration cores |
 
 ---
 
@@ -1669,13 +1674,13 @@ In Java 11+, `Cipher.getInstance()` delays the actual binding of the underlying 
 On modern x86-64 and ARM64 servers, software-based AES calculation is completely obsolete. The HotSpot C2 JIT compiler provides direct native assembly **intrinsics** for AES and GHASH:
 
 #### HotSpot C2 Intrinsics Verification Flags
-```bash
+```bash`
 # Verify C2 AES acceleration in production
 java -XX:+UnlockDiagnosticVMOptions -XX:+PrintIntrinsics -version | grep -i aes
 ```
 Under the hood, HotSpot maps `com.sun.crypto.provider.AESCrypt.encryptBlock()` directly to hardware machine instructions:
 
-```assembly
+```assembly`
 ; Disassembled HotSpot C2 native assembly for AES round execution
 vaesenc       %xmm1, %xmm0, %xmm0    ; AES Single Round Encryption
 vaesenc       %xmm2, %xmm0, %xmm0    ; AES Next Round Encryption
@@ -1719,14 +1724,14 @@ In Java 11+, `SecureRandom` on Linux utilizes the non-blocking `getrandom(2)` sy
 ### 3.4 JIT Dead Code Elimination (DCE) vs. Memory Zeroization
 
 When cleaning up sensitive key material, developers frequently write:
-```java
+```java`
 byte[] key = fetchKey();
 useKey(key);
 Arrays.fill(key, (byte) 0); // Intended to scrub memory
 ```
 
 #### The HotSpot C2 Compiler Trap
-During C2 Tier 4 compilation, the optimizer builds an Intermediate Representation (IR) Sea-of-Nodes graph. The Escape Analysis phase analyzes whether `key` is read anywhere after the `Arrays.fill()` invocation. 
+During C2 Tier 4 compilation, the optimizer builds an Intermediate Representation (IR) Sea-of-Nodes graph. The Escape Analysis phase analyzes whether `key` is read anywhere after the `Arrays.fill()` invocation.
 If the compiler proves:
 1. `key` does not escape the current method scope (or caller scope after inlining).
 2. No read operations occur after the loop.
@@ -1784,9 +1789,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 1: Reusing a Single `Cipher` Instance Concurrently Across Multiple Threads
 * **Interview Question:** "Can we define a `private static final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");` in a Spring singleton service to maximize performance?"
-* **Architecture Answer:** Absolutely not. `javax.crypto.Cipher` is fundamentally stateful and **NOT thread-safe**. When `cipher.init()`, `update()`, or `doFinal()` are invoked, the internal SPI updates intermediate buffers and cryptographic state counters. Concurrent invocations by multiple worker threads corrupt the state, resulting in `IllegalBlockSizeException`, `BadPaddingException`, or catastrophic data corruption.
+* **Architecture Answer:**Absolutely not. `javax.crypto.Cipher` is fundamentally stateful and**NOT thread-safe**. When `cipher.init()`, `update()`, or `doFinal()` are invoked, the internal SPI updates intermediate buffers and cryptographic state counters. Concurrent invocations by multiple worker threads corrupt the state, resulting in `IllegalBlockSizeException`, `BadPaddingException`, or catastrophic data corruption.
 * **Production Code:**
-  ```java
+  ```java`
   // ✅ SECURE: Create per-operation or use ThreadLocal
   private static final ThreadLocal<Cipher> CIPHER_POOL = ThreadLocal.withInitial(() -> {
       try {
@@ -1804,7 +1809,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "Why is `AES/ECB/PKCS5Padding` strictly banned in enterprise security audits even though it uses AES?"
 * **Architecture Answer:** Electronic Codebook (ECB) mode divides plaintext into 128-bit blocks and encrypts each block independently using the exact same secret key without an initialization vector. Identical plaintext blocks produce identical ciphertext blocks. This leaks structural patterns (such as the famous ECB Penguin bitmap) and allows attackers to rearrange or delete message blocks without detection.
 * **Production Code:**
-  ```java
+  ```java`
   // ❌ BANNED:
   Cipher.getInstance("AES/ECB/PKCS5Padding");
   // ✅ APPROVED:
@@ -1816,9 +1821,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 3: Recommended Initialization Vector (IV) Size for AES-GCM
 * **Interview Question:** "Can we use a 16-byte (128-bit) IV for AES-GCM since AES operates on 128-bit blocks?"
-* **Architecture Answer:** While the JCA allows 16-byte IVs, NIST SP 800-38D explicitly mandates a **96-bit (12-byte)** IV for GCM. When a 12-byte IV is provided, GCM uses it directly to form the initial counter block by appending a 32-bit counter starting at 1. If any other IV size is supplied (such as 16 bytes), the algorithm must first hash the entire IV through the GHASH function, introducing unnecessary CPU overhead and increasing the theoretical risk of counter collisions.
+* **Architecture Answer:**While the JCA allows 16-byte IVs, NIST SP 800-38D explicitly mandates a**96-bit (12-byte)** IV for GCM. When a 12-byte IV is provided, GCM uses it directly to form the initial counter block by appending a 32-bit counter starting at 1. If any other IV size is supplied (such as 16 bytes), the algorithm must first hash the entire IV through the GHASH function, introducing unnecessary CPU overhead and increasing the theoretical risk of counter collisions.
 * **Production Code:**
-  ```java
+  ```java`
   byte[] iv = new byte[12]; // Strictly 12 bytes (96 bits)
   SecureRandom.getInstanceStrong().nextBytes(iv);
   GCMParameterSpec spec = new GCMParameterSpec(128, iv);
@@ -1829,9 +1834,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 4: The Role of Additional Authenticated Data (AAD) in AEAD
 * **Interview Question:** "What is Additional Authenticated Data (AAD) in GCM mode and when should an architect use it?"
-* **Architecture Answer:** AAD is data that is authenticated by the cryptographic tag but is **not encrypted** in the ciphertext. It is used to bind context metadata (such as Tenant ID, Account Number, or Document ID) directly to the ciphertext envelope. If an attacker moves a valid ciphertext block from Tenant A's database row to Tenant B's database row, decryption fails with `AEADBadTagException` because the context AAD does not match.
+* **Architecture Answer:**AAD is data that is authenticated by the cryptographic tag but is**not encrypted** in the ciphertext. It is used to bind context metadata (such as Tenant ID, Account Number, or Document ID) directly to the ciphertext envelope. If an attacker moves a valid ciphertext block from Tenant A's database row to Tenant B's database row, decryption fails with `AEADBadTagException` because the context AAD does not match.
 * **Production Code:**
-  ```java
+  ```java`
   cipher.init(Cipher.ENCRYPT_MODE, key, gcmSpec);
   cipher.updateAAD(tenantId.getBytes(StandardCharsets.UTF_8)); // Context binding
   byte[] ciphertext = cipher.doFinal(plaintext);
@@ -1844,7 +1849,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "Why must API token and HMAC verification never use `Arrays.equals()` or `String.equals()`?"
 * **Architecture Answer:** Standard equality methods fail fast: they iterate through array indices and return `false` the moment they encounter the first mismatched byte. An attacker measuring the response time over thousands of HTTP requests can observe that a token with a matching first byte takes longer to return than one with a mismatching first byte. This timing side-channel allows remote reconstruction of secret tokens. `MessageDigest.isEqual()` executes in constant time.
 * **Production Code:**
-  ```java
+  ```java`
   // ✅ CONSTANT-TIME EQUALITY
   if (!MessageDigest.isEqual(expectedHmac, receivedHmac)) {
       throw new UnauthorizedException("Invalid signature");
@@ -1856,9 +1861,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 6: Difference Between `java.util.Random` and `java.security.SecureRandom`
 * **Interview Question:** "Why is `java.util.Random` completely unsuitable for generating password reset tokens?"
-* **Architecture Answer:** `java.util.Random` uses a 48-bit Linear Congruential Generator (LCG) with the formula $X_{n+1} = (aX_n + c) \pmod m$. It is mathematically deterministic and not cryptographically secure. By observing just two consecutive 32-bit outputs from `Random.nextInt()`, an attacker can calculate the internal 48-bit seed using Donald Knuth's algorithm and predict all future and past random numbers. `SecureRandom` uses cryptographically secure PRNGs backed by OS entropy.
+* **Architecture Answer:** `java.util.Random` uses a 48-bit Linear Congruential Generator (LCG) with the formula $X\_{n+1} = (aX\_n + c) \pmod m$. It is mathematically deterministic and not cryptographically secure. By observing just two consecutive 32-bit outputs from `Random.nextInt()`, an attacker can calculate the internal 48-bit seed using Donald Knuth's algorithm and predict all future and past random numbers. `SecureRandom` uses cryptographically secure PRNGs backed by OS entropy.
 * **Production Code:**
-  ```java
+  ```java`
   SecureRandom secureRandom = SecureRandom.getInstanceStrong();
   ```
 * **Production Trap:** Account takeover vulnerabilities where an attacker triggers a password reset, requests a token, reconstructs the LCG state, and calculates the victim's reset token.
@@ -1869,7 +1874,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "Why do Java security APIs accept passwords as `char[]` rather than `String`?"
 * **Architecture Answer:** In Java, `String` objects are immutable. Once created, a String cannot be altered or overwritten. It remains in heap memory until the garbage collector runs, and if it is interned, it persists in the string pool indefinitely. If an adversary triggers a heap dump (`jcmd GC.heap_dump`) or inspects memory pages, the password is recovered in plaintext. With `char[]`, the application can overwrite the memory with zeroes immediately after use via `Arrays.fill(password, '\0')`.
 * **Production Code:**
-  ```java
+  ```java`
   char[] password = console.readPassword();
   try {
       authenticate(password);
@@ -1885,7 +1890,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "What was the Java Unlimited Strength Jurisdiction Policy and is it still relevant in modern Java?"
 * **Architecture Answer:** Historically, US munitions export laws restricted cryptography in standard JRE distributions to 128-bit key lengths unless administrators manually downloaded and installed "Unlimited Strength" policy `.jar` files. Starting in Java 8u161 and Java 9+, Oracle made Unlimited Strength enabled by default (`crypto.policy=unlimited` in `java.security`). In modern Java (11, 17, 21), 256-bit AES works out of the box without manual configuration.
 * **Production Code:**
-  ```java
+  ```java`
   // Verify policy configuration programmatically
   int maxKeyLen = Cipher.getMaxAllowedKeyLength("AES"); // Returns Integer.MAX_VALUE
   ```
@@ -1897,7 +1902,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "What does an `AEADBadTagException` indicate and how should an application handle it?"
 * **Architecture Answer:** It indicates that the cryptographic authentication tag could not be verified. This means the ciphertext was tampered with in transit, the secret key is incorrect, the IV is mismatched, or the Additional Authenticated Data (AAD) was altered. The application must treat this as a security violation, immediately abort processing, release zero plaintext buffers, and log an audit event.
 * **Production Code:**
-  ```java
+  ```java`
   try {
       return cipher.doFinal(ciphertext);
   } catch (AEADBadTagException e) {
@@ -1911,9 +1916,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 10: SecretKeySpec vs. SecretKeyFactory
 * **Interview Question:** "When should an engineer use `SecretKeySpec` versus `SecretKeyFactory`?"
-* **Architecture Answer:** `SecretKeySpec` is a simple wrapper used to construct a `SecretKey` directly from an existing, raw cryptographic byte array (e.g., a pre-shared 32-byte AES key). `SecretKeyFactory` is used to **derive or translate** keys from human-readable passwords, passphrases, or opaque key specifications (such as `PBEKeySpec` for PBKDF2) using mathematical transformations.
+* **Architecture Answer:**`SecretKeySpec` is a simple wrapper used to construct a `SecretKey` directly from an existing, raw cryptographic byte array (e.g., a pre-shared 32-byte AES key). `SecretKeyFactory` is used to**derive or translate** keys from human-readable passwords, passphrases, or opaque key specifications (such as `PBEKeySpec` for PBKDF2) using mathematical transformations.
 * **Production Code:**
-  ```java
+  ```java`
   // From raw bytes:
   SecretKey key = new SecretKeySpec(raw32Bytes, "AES");
   // From password via factory:
@@ -1928,7 +1933,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "What is the difference between JKS and PKCS#12 KeyStores?"
 * **Architecture Answer:** JKS (Java KeyStore) is a proprietary, legacy format developed by Sun Microsystems that relied on weak SHA-1 password hashing and could not interoperate with non-Java systems. PKCS#12 (`.p12`) is an open, industry-standard cryptographic format (RFC 7292) supported natively by OpenSSL, browsers, and operating systems. PKCS#12 has been the default KeyStore format in Java since JDK 9.
 * **Production Code:**
-  ```java
+  ```java`
   KeyStore ks = KeyStore.getInstance("PKCS12");
   ks.load(new FileInputStream("vault.p12"), password);
   ```
@@ -1938,9 +1943,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 12: Cipher Block Chaining (CBC) Mode Vulnerabilities
 * **Interview Question:** "Why is `AES/CBC/PKCS5Padding` dangerous for web application session cookies?"
-* **Architecture Answer:** CBC mode is malleable and lacks built-in message integrity validation. If an application decrypts CBC ciphertext and returns differing responses based on whether the decrypted padding was valid or invalid, an attacker can launch a **Padding Oracle Attack**. By systematically modifying the ciphertext bytes and observing server responses, the attacker can decrypt the entire ciphertext in $O(256 \times N)$ requests without ever knowing the key.
+* **Architecture Answer:**CBC mode is malleable and lacks built-in message integrity validation. If an application decrypts CBC ciphertext and returns differing responses based on whether the decrypted padding was valid or invalid, an attacker can launch a**Padding Oracle Attack**. By systematically modifying the ciphertext bytes and observing server responses, the attacker can decrypt the entire ciphertext in $O(256 \times N)$ requests without ever knowing the key.
 * **Production Code:**
-  ```java
+  ```java`
   // Always migrate away from CBC to GCM
   Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
   ```
@@ -1952,7 +1957,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "When should an enterprise transition from SHA-256 to SHA-3 in Java?"
 * **Architecture Answer:** SHA-256 is based on the Merkle-Damgård construction and remains secure and fast (especially with hardware intrinsics). SHA-3 is based on the Keccak sponge construction. While SHA-256 is not broken, SHA-3 provides architectural diversity: if a fundamental mathematical flaw is ever discovered in the Merkle-Damgård construction, SHA-3 will remain immune. SHA-3 is fully supported in standard Java 9+ via `MessageDigest.getInstance("SHA3-256")`.
 * **Production Code:**
-  ```java
+  ```java`
   MessageDigest md = MessageDigest.getInstance("SHA3-256");
   byte[] hash = md.digest(data);
   ```
@@ -1964,7 +1969,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "How do you encrypt a 10 GB file in Java without causing an `OutOfMemoryError`?"
 * **Architecture Answer:** You must use `javax.crypto.CipherOutputStream` or `CipherInputStream` wrapping a streaming channel or file stream, or manually process the data in fixed chunks (e.g., 64 KB buffers) using `cipher.update()`. Calling `cipher.doFinal(entireFileBytes)` loads the entire 10 GB payload into JVM heap memory, causing immediate GC paralysis.
 * **Production Code:**
-  ```java
+  ```java`
   try (InputStream fis = new FileInputStream(largeFile);
        OutputStream fos = new FileOutputStream(encryptedFile);
        CipherOutputStream cos = new CipherOutputStream(fos, cipher)) {
@@ -1981,9 +1986,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 15: The Purpose of `SecureRandom.getInstanceStrong()`
 * **Interview Question:** "What is `SecureRandom.getInstanceStrong()` and what are its production risks?"
-* **Architecture Answer:** Introduced in Java 8, `getInstanceStrong()` inspects the `securerandom.strongAlgorithms` security property and returns the strongest configured entropy generator (typically binding to `/dev/random` on Linux). While mathematically ideal for generating master signing keys, **it can block the calling thread** if the operating system entropy pool estimator runs low. It should never be used inside high-throughput HTTP request loops.
+* **Architecture Answer:**Introduced in Java 8, `getInstanceStrong()` inspects the `securerandom.strongAlgorithms` security property and returns the strongest configured entropy generator (typically binding to `/dev/random` on Linux). While mathematically ideal for generating master signing keys,**it can block the calling thread** if the operating system entropy pool estimator runs low. It should never be used inside high-throughput HTTP request loops.
 * **Production Code:**
-  ```java
+  ```java`
   // Use once during bootstrap for master key generation:
   SecureRandom strongRng = SecureRandom.getInstanceStrong();
   // Use for high-throughput request handling:
@@ -1997,9 +2002,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 16: Hybrid Encryption Architecture (Combining RSA & AES)
 * **Interview Question:** "How do you encrypt a 50 MB document using RSA public key cryptography?"
-* **Architecture Answer:** You **never** encrypt a 50 MB document directly with RSA. RSA-4096 can only encrypt payloads smaller than 446 bytes. Instead, use **Hybrid Encryption**: generate an ephemeral 256-bit symmetric AES key, encrypt the 50 MB document with AES-GCM, and then encrypt the 32-byte AES key with the recipient's RSA public key using RSA-OAEP. Pack the wrapped key, IV, and AES ciphertext into a single envelope.
+* **Architecture Answer:**You**never**encrypt a 50 MB document directly with RSA. RSA-4096 can only encrypt payloads smaller than 446 bytes. Instead, use**Hybrid Encryption**: generate an ephemeral 256-bit symmetric AES key, encrypt the 50 MB document with AES-GCM, and then encrypt the 32-byte AES key with the recipient's RSA public key using RSA-OAEP. Pack the wrapped key, IV, and AES ciphertext into a single envelope.
 * **Production Code:**
-  ```java
+  ```java`
   // 1. Generate ephemeral AES key
   KeyGenerator kg = KeyGenerator.getInstance("AES");
   kg.init(256);
@@ -2024,7 +2029,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
   4. **Side-Channel Immunity:** Constant-time execution with zero data-dependent branches.
   5. **Deterministic:** Does not require a random nonce during signing, eliminating RNG failure risks.
 * **Production Code:**
-  ```java
+  ```java`
   KeyPairGenerator kpg = KeyPairGenerator.getInstance("Ed25519");
   KeyPair pair = kpg.generateKeyPair();
   ```
@@ -2036,7 +2041,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "How do you programmatically verify that an incoming client certificate was issued by an internal corporate Root CA?"
 * **Architecture Answer:** Use `java.security.cert.CertificateFactory` and `CertPathValidator`. Initialize a `PKIXParameters` instance containing the trusted Root CA anchor, pass the client certificate chain into `validator.validate()`, and ensure certificate revocation checks (CRL or OCSP) are properly configured.
 * **Production Code:**
-  ```java
+  ```java`
   TrustAnchor anchor = new TrustAnchor(rootCaCert, null);
   PKIXParameters params = new PKIXParameters(Collections.singleton(anchor));
   params.setRevocationEnabled(false); // In production, enable OCSP
@@ -2051,7 +2056,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "How should private key material be handled in JVM memory to minimize risk during a memory breach?"
 * **Architecture Answer:** Whenever possible, use HSMs or hardware enclaves via PKCS#11 so private keys never enter JVM memory. If keys must reside in the JVM, store them as raw byte arrays or wrapped objects, avoid serializing them into logging frameworks, and use explicit memory wiping (`Arrays.fill()`) on raw encoded byte arrays as soon as `KeyFactory.generatePrivate()` produces the key object.
 * **Production Code:**
-  ```java
+  ```java`
   PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(privateKeyBytes);
   PrivateKey pk = KeyFactory.getInstance("RSA").generatePrivate(spec);
   Arrays.fill(privateKeyBytes, (byte) 0); // Immediately scrub source bytes
@@ -2064,7 +2069,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "What is Perfect Forward Secrecy (PFS) and how does Java enforce it in TLS 1.3?"
 * **Architecture Answer:** PFS ensures that even if a server's long-term private key is compromised in the future, past recorded encrypted network traffic cannot be decrypted. In older TLS (RSA key exchange), compromising the server private key decrypted all historical traffic. In TLS 1.3 (standard in Java 11+), static RSA key exchange is completely removed; only ephemeral Diffie-Hellman schemes (ECDHE / DHE) are permitted.
 * **Production Code:**
-  ```java
+  ```java`
   // In Java 11+, TLS 1.3 is enabled by default with PFS cipher suites:
   SSLContext context = SSLContext.getInstance("TLSv1.3");
   ```
@@ -2076,7 +2081,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "What is the difference between `cipher.wrap(key)` and `cipher.doFinal(key.getEncoded())`?"
 * **Architecture Answer:** `Cipher.wrap()` is designed specifically to encrypt cryptographic keys. It supports specialized key-wrapping algorithms (such as RFC 3394 `AESWrap` / `KW`) that provide cryptographic integrity checks over the key data without requiring padding. Additionally, in hardware security modules (HSMs), `wrap()` allows exporting a key encrypted under an HSM master key without exposing the raw bytes to JVM memory space.
 * **Production Code:**
-  ```java
+  ```java`
   Cipher cipher = Cipher.getInstance("AESWrap");
   cipher.init(Cipher.WRAP_MODE, masterKek);
   byte[] wrappedKey = cipher.wrap(dek);
@@ -2089,7 +2094,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "How do two Java services establish an ephemeral shared secret over an untrusted Kafka topic?"
 * **Architecture Answer:** Use ECDH with the X25519 curve. Service A generates an ephemeral key pair and sends its public key to Service B. Service B does the same. Both services pass the other's public key into `KeyAgreement.getInstance("X25519")` and invoke `generateSecret()`. The resulting byte array is identical on both sides. They pass the secret through HKDF to derive matching AES-256 session keys.
 * **Production Code:**
-  ```java
+  ```java`
   KeyAgreement ka = KeyAgreement.getInstance("X25519");
   ka.init(myPrivateKey);
   ka.doPhase(peerPublicKey, true);
@@ -2103,7 +2108,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "Why is calling `Security.addProvider(new BouncyCastleProvider())` inside a singleton service constructor hazardous in Spring Boot?"
 * **Architecture Answer:** `Security.addProvider()` acquires a global JVM-wide synchronization monitor on `java.security.Security`. Calling it repeatedly or dynamically inside bean initializers causes severe lock contention across application threads. Furthermore, if the application is deployed in an application server with hot-reloading classloaders, registering provider instances dynamically prevents classloader garbage collection, causing a Metaspace `OutOfMemoryError`.
 * **Production Code:**
-  ```java
+  ```java`
   // Register ONCE in static initializer or bootstrap main():
   static {
       if (Security.getProvider("BC") == null) {
@@ -2119,7 +2124,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "Explain Bleichenbacher's attack against RSA and how Java developers must configure Ciphers to prevent it."
 * **Architecture Answer:** In PKCS#1 v1.5 padding, decrypted plaintext must begin with the byte sequence `0x00 0x02`. If a server decrypts an RSA ciphertext and returns an error whenever this padding format is violated, an attacker can send thousands of modified mathematical ciphertexts ($c' = c \cdot s^e \pmod n$) and observe whether the server accepts or rejects the padding. This allows full decryption of the message. To prevent this, developers must strictly configure `RSA/ECB/OAEPWithSHA-256AndMGF1Padding`.
 * **Production Code:**
-  ```java
+  ```java`
   // ✅ IMMUNE TO BLEICHENBACHER:
   Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
   ```
@@ -2131,7 +2136,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "What is a Hash Length Extension attack and why does HMAC protect against it?"
 * **Architecture Answer:** In Merkle-Damgård hash functions (MD5, SHA-1, SHA-256), the internal state after hashing message $M$ is simply the hash output itself. If an application authenticates messages via $\text{Hash}(Secret \parallel Message)$, an attacker who knows $Message$ and the resulting hash can append arbitrary new data to the end of the message and calculate the valid hash for the extended message without knowing the secret! HMAC protects against this by hashing the secret twice in nested rounds ($\text{Hash}(K \oplus opad \parallel \text{Hash}(K \oplus ipad \parallel M))$).
 * **Production Code:**
-  ```java
+  ```java`
   // ✅ SECURE AUTHENTICATION:
   Mac mac = Mac.getInstance("HmacSHA256");
   mac.init(secretKey);
@@ -2147,7 +2152,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
   2. Explicitly enforce the expected algorithm in server code.
   3. If expecting an asymmetric RSA signature, reject any token signed with an HMAC symmetric algorithm where the attacker used the server's public RSA key as the HMAC secret!
 * **Production Code:**
-  ```java
+  ```java`
   // Enforce explicit verification engine regardless of token header
   if (!"RS256".equals(jwtHeader.getAlgorithm())) {
       throw new SecurityException("Unsupported or malicious JWT algorithm header");
@@ -2161,7 +2166,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "What does FIPS compliance mean for a Java enterprise application and how is it enforced?"
 * **Architecture Answer:** FIPS (Federal Information Processing Standards) 140-2/140-3 requires that only NIST-approved cryptographic algorithms (AES, SHA-256, RSA-PSS) are used, non-approved algorithms (MD5, DES, RC4) are blocked, and cryptographic self-tests are executed at startup. In Java, this is enforced by configuring a FIPS-certified provider (such as Bouncy Castle FIPS `BCFIPS` or Red Hat Enterprise Linux FIPS-mode OpenJDK) as the primary security provider in `java.security`.
 * **Production Code:**
-  ```java
+  ```java`
   // Bouncy Castle FIPS Mode Initialization
   Security.insertProviderAt(new org.bouncycastle.jcajce.provider.BouncyCastleFipsProvider(), 1);
   ```
@@ -2171,9 +2176,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 28: Java Secure Socket Extension (JSSE) Custom TrustManagers
 * **Interview Question:** "Why is implementing an empty `X509TrustManager` fatal in microservices?"
-* **Architecture Answer:** Many developers bypass TLS certificate errors during development by implementing a `TrustManager` whose `checkServerTrusted()` method is empty (`public void checkServerTrusted(...) {}`). If this code reaches production, the JVM accepts **any** SSL certificate presented by any host, completely disabling identity verification and exposing all HTTPS traffic to Man-in-the-Middle (MitM) interception.
+* **Architecture Answer:**Many developers bypass TLS certificate errors during development by implementing a `TrustManager` whose `checkServerTrusted()` method is empty (`public void checkServerTrusted(...) {}`). If this code reaches production, the JVM accepts**any** SSL certificate presented by any host, completely disabling identity verification and exposing all HTTPS traffic to Man-in-the-Middle (MitM) interception.
 * **Production Code:**
-  ```java
+  ```java`
   // ❌ NEVER DO THIS IN PRODUCTION:
   public void checkServerTrusted(X509Certificate[] chain, String authType) {
       // Empty: accepts untrusted certificates!
@@ -2185,9 +2190,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 29: Post-Quantum Migration Strategy (Harvest Now, Decrypt Later)
 * **Interview Question:** "What is the 'Harvest Now, Decrypt Later' threat and how should enterprise Java architects prepare today?"
-* **Architecture Answer:** Hostile state actors are intercepting and archiving encrypted enterprise network traffic today. When cryptographically relevant quantum computers (CRQC) emerge, they will use Shor's algorithm to calculate the private keys and decrypt all historical records. To mitigate this, architects must adopt **Hybrid Key Exchange**: combine classical X25519 with post-quantum lattice schemes (ML-KEM / Kyber-768) in TLS and envelope encryption.
+* **Architecture Answer:**Hostile state actors are intercepting and archiving encrypted enterprise network traffic today. When cryptographically relevant quantum computers (CRQC) emerge, they will use Shor's algorithm to calculate the private keys and decrypt all historical records. To mitigate this, architects must adopt**Hybrid Key Exchange**: combine classical X25519 with post-quantum lattice schemes (ML-KEM / Kyber-768) in TLS and envelope encryption.
 * **Production Code:**
-  ```java
+  ```java`
   // In modern Bouncy Castle / JDK PQC extensions:
   KeyPairGenerator kpg = KeyPairGenerator.getInstance("ML-KEM-768");
   ```
@@ -2199,7 +2204,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "How does the JVM validate client identity during an mTLS handshake?"
 * **Architecture Answer:** During mTLS, the server requests a certificate from the client (`CertificateRequest`). The client presents its certificate chain from its `KeyStore`. The server's JSSE framework validates the chain against its configured `TrustStore`. If valid, the client sends a `CertificateVerify` message containing a digital signature over the handshake transcript signed with the client's private key, proving possession of the private key.
 * **Production Code:**
-  ```java
+  ```java`
   SSLContext sslContext = SSLContextBuilder.create()
       .loadKeyMaterial(clientKeyStore, keyPassword)
       .loadTrustMaterial(serverTrustStore, null)
@@ -2218,7 +2223,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
   2. Frequently executed (hot) methods: 325 bytes (`-XX:MaxInlineLevel=9`, `-XX:MaxInlineSize=325`).
   If a cryptographic hashing loop or matrix multiplication method exceeds 325 bytes of compiled bytecode, C2 will **refuse to inline it**. The method invocation overhead and failure of escape analysis causes massive throughput degradation.
 * **Production Code:**
-  ```bash
+  ```bash`
   # JVM diagnostic flag to inspect inlining decisions:
   -XX:+UnlockDiagnosticVMOptions -XX:+PrintInlining
   ```
@@ -2228,9 +2233,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 32: CPU Cache-Line Thrashing in Parallel AES Encryption
 * **Interview Question:** "How can high-concurrency encryption across 64 CPU cores induce False Sharing?"
-* **Architecture Answer:** If multiple worker threads encrypting data write their output counters or intermediate state into elements of a shared array that reside on the same 64-byte L1 CPU cache line, the CPU cache coherence protocol (MESI/MOESI) will constantly invalidate the cache lines across cores. This causes **False Sharing**, severely bottlenecking throughput. Each thread must operate on isolated memory buffers.
+* **Architecture Answer:**If multiple worker threads encrypting data write their output counters or intermediate state into elements of a shared array that reside on the same 64-byte L1 CPU cache line, the CPU cache coherence protocol (MESI/MOESI) will constantly invalidate the cache lines across cores. This causes**False Sharing**, severely bottlenecking throughput. Each thread must operate on isolated memory buffers.
 * **Production Code:**
-  ```java
+  ```java`
   // Prevent false sharing via ThreadLocal or @jdk.internal.vm.annotation.Contended
   ```
 * **Production Trap:** Multi-threaded throughput plateauing or dropping significantly as CPU core count increases from 16 to 64.
@@ -2241,7 +2246,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "Why does invoking `SecureRandom.nextBytes()` inside an API serving 50,000 requests/sec cause thread convoying?"
 * **Architecture Answer:** In Sun providers, `SecureRandom` implementations (`NativePRNG`, `SHA1PRNG`) serialize access to internal state via internal `synchronized` blocks. Under massive concurrent load across hundreds of virtual or carrier threads, threads stall in `BLOCKED` states waiting for the `SecureRandom` monitor.
 * **Production Code:**
-  ```java
+  ```java`
   // ✅ SECURE & LOCK-FREE PER THREAD:
   private static final ThreadLocal<SecureRandom> THREAD_LOCAL_RNG = 
       ThreadLocal.withInitial(() -> {
@@ -2260,7 +2265,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "How does encrypting off-heap native memory using Java 22+ Foreign Function & Memory (FFM) improve performance?"
 * **Architecture Answer:** Traditional Java encryption requires copying data from native OS network buffers into JVM heap `byte[]` arrays, encrypting them, and copying them back out. With Java 22+ Panama FFM (`Arena`, `MemorySegment`) and direct byte buffers, data can be encrypted in-place in off-heap memory, eliminating GC pauses, object allocation overhead, and double-copying.
 * **Production Code:**
-  ```java
+  ```java`
   try (Arena arena = Arena.ofConfined()) {
       MemorySegment segment = arena.allocate(1024 * 1024); // 1 MB off-heap
       ByteBuffer byteBuffer = segment.asByteBuffer();
@@ -2275,7 +2280,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "How do you prove to an auditor that your password wiping method wasn't eliminated by the C2 compiler?"
 * **Architecture Answer:** Write a volatile read barrier or consume the zeroed buffer via a benchmark black hole (such as JMH `Blackhole.consumeCPU()`). By ensuring that a volatile field read or observable branch depends on the zeroed memory, the C2 optimizer's escape analysis is legally prohibited from eliminating the write instructions.
 * **Production Code:**
-  ```java
+  ```java`
   public static void safeWipe(byte[] data) {
       Arrays.fill(data, (byte) 0);
       // Volatile read prevents DCE
@@ -2290,7 +2295,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "How did speculative execution vulnerabilities (Spectre) impact Java cryptography?"
 * **Architecture Answer:** Spectre Variant 1 (Bounds Check Bypass) allowed speculative execution to read memory locations outside array bounds before CPU branch verification completed, leaking secrets via CPU cache timing. In response, modern HotSpot builds insert speculative execution barriers (`Preconditions.checkIndex`) and compile cryptographic intrinsics without data-dependent table lookups (e.g., using S-box calculations directly in silicon via AES-NI rather than memory lookup tables).
 * **Production Code:**
-  ```bash
+  ```bash`
   # Ensure CPU microcode and JVM mitigations are active
   ```
 * **Production Trap:** Disabling CPU mitigations in production virtual machines to recover performance, compromising multi-tenant isolation.
@@ -2304,7 +2309,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
   2. Vary nonces and input buffers using `@State` objects.
   3. Prevent constant folding by generating data dynamically in setup methods.
 * **Production Code:**
-  ```java
+  ```java`
   @Benchmark
   public void benchmarkEncryption(BenchmarkState state, Blackhole bh) throws Exception {
       state.cipher.init(Cipher.ENCRYPT_MODE, state.key, state.spec);
@@ -2319,7 +2324,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "How can a Java application verify at startup whether hardware AES acceleration is physically active?"
 * **Architecture Answer:** Inspect HotSpot JVM flags via `ManagementFactory.getFlagMXBean()` or execute a micro-diagnostic loop measuring the cycles-per-byte ratio. If hardware acceleration is missing, log a critical warning to ops dashboards.
 * **Production Code:**
-  ```java
+  ```java`
   HotSpotDiagnosticMXBean bean = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);
   VMOption option = bean.getVMOption("UseAESIntrinsics");
   boolean isHardwareAccelerated = Boolean.parseBoolean(option.getValue());
@@ -2332,7 +2337,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "Under what architectural conditions is ChaCha20-Poly1305 faster than AES-GCM in Java?"
 * **Architecture Answer:** On servers equipped with AES-NI instructions, AES-256-GCM is substantially faster (often $3\times$ to $5\times$ faster) because AES operations execute directly on hardware silicon. However, on ARM or IoT architectures lacking hardware AES acceleration, AES in software is exceptionally slow and vulnerable to cache-timing attacks. ChaCha20 uses simple ARX (Add-Rotate-Xor) operations that run at maximum speed on any CPU without hardware support.
 * **Production Code:**
-  ```java
+  ```java`
   // In Java 11+:
   Cipher cipher = Cipher.getInstance("ChaCha20-Poly1305/None/NoPadding");
   ```
@@ -2344,7 +2349,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "How does encrypting 100,000 messages/second affect the Young Generation garbage collector?"
 * **Architecture Answer:** Every invocation allocating `new byte[12]` (IV), `new byte[16]` (Tag), and `new byte[N]` (Ciphertext) creates millions of short-lived objects. This triggers rapid Young Gen allocation churn and frequent Minor GC pauses. High-scale engines mitigate this by using pre-allocated thread-local buffers, direct byte buffers, or reusing buffers via `cipher.doFinal(inputBuffer, outputBuffer)`.
 * **Production Code:**
-  ```java
+  ```java`
   // Direct buffer reuse: zero heap allocation
   cipher.doFinal(inputByteBuffer, outputByteBuffer);
   ```
@@ -2356,7 +2361,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 * **Interview Question:** "Why do 500 JVM pods spinning up simultaneously on a bare-metal Kubernetes node experience cold-start timeouts?"
 * **Architecture Answer:** When hundreds of containers start concurrently, all JVMs invoke `SecureRandom` initialization routines. If the underlying Linux kernel's entropy pool is depleted and containers map to legacy `/dev/random`, all 500 JVMs block waiting for system entropy interrupts. The orchestrator liveness probes fail, killing the pods and creating a fatal restart loop.
 * **Production Code:**
-  ```bash
+  ```bash`
   # Ensure pods use non-blocking entropy in JAVA_OPTS:
   -Djava.security.egd=file:/dev/./urandom
   ```
@@ -2366,9 +2371,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 42: Constant-Time Modular Exponentiation in RSA
 * **Interview Question:** "How does Java prevent timing attacks against RSA private key operations?"
-* **Architecture Answer:** During RSA private key operations ($m = c^d \pmod n$), standard modular exponentiation takes differing amounts of time depending on the bit patterns of the private exponent $d$. SunJCE implements **RSA Blinding**: before modular exponentiation, the ciphertext is multiplied by a random secret value $r^e \pmod n$. The operation is executed on the blinded value, and $r^{-1}$ is multiplied back out at the end, completely randomizing computation time and neutralizing timing side-channels.
+* **Architecture Answer:**During RSA private key operations ($m = c^d \pmod n$), standard modular exponentiation takes differing amounts of time depending on the bit patterns of the private exponent $d$. SunJCE implements**RSA Blinding**: before modular exponentiation, the ciphertext is multiplied by a random secret value $r^e \pmod n$. The operation is executed on the blinded value, and $r^{-1}$ is multiplied back out at the end, completely randomizing computation time and neutralizing timing side-channels.
 * **Production Code:**
-  ```java
+  ```java`
   // RSA blinding is enabled by default in SunJCE
   ```
 * **Production Trap:** Third-party native JNI crypto libraries that disable blinding for micro-optimization, exposing private keys to local cache-timing attacks.
@@ -2379,13 +2384,13 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 43: Designing a Multi-Region Cloud KMS Envelope Encryption Architecture
 * **Interview Question:** "Architect an enterprise multi-region data-at-rest encryption system that can survive the total outage of AWS KMS in us-east-1."
-* **Architecture Answer:** Implement Envelope Encryption with **Multi-Region Keys (MRK)**:
+* **Architecture Answer:**Implement Envelope Encryption with**Multi-Region Keys (MRK)**:
   1. The payload is encrypted locally using an ephemeral Data Encryption Key (DEK).
   2. The DEK is encrypted using the primary regional KMS key and replicated to a secondary region's synchronized replica key.
   3. The storage metadata stores both wrapped DEK envelopes.
   4. If Region A goes dark, Region B unwraps the secondary DEK envelope using its local KMS replica key with zero data migration or re-encryption.
 * **Production Code:**
-  ```java
+  ```java`
   // Multi-Region Envelope Record containing dual wrapped keys
   public record MultiRegionEnvelope(
       byte[] usEast1WrappedDek,
@@ -2400,9 +2405,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 44: Hardware Security Module (HSM) PKCS#11 JNI Session Pooling
 * **Interview Question:** "Why will a naive single-connection HSM integration fail under enterprise transaction volume?"
-* **Architecture Answer:** Physical HSMs communicate over proprietary network protocols and JNI C-libraries. A single PKCS#11 session serializes commands through the hardware chip interface. High-volume architectures must implement a **PKCS#11 Session Pool**: a thread-safe object pool maintaining multiple active cryptographic sessions to distribute load across the HSM's physical cryptographic processing cores.
+* **Architecture Answer:**Physical HSMs communicate over proprietary network protocols and JNI C-libraries. A single PKCS#11 session serializes commands through the hardware chip interface. High-volume architectures must implement a**PKCS#11 Session Pool**: a thread-safe object pool maintaining multiple active cryptographic sessions to distribute load across the HSM's physical cryptographic processing cores.
 * **Production Code:**
-  ```java
+  ```java`
   // High-performance HSM Session Pool Facade
   public interface HsmSessionPool {
       HsmSession acquireSession() throws InterruptedException;
@@ -2415,13 +2420,13 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 45: Zero-Knowledge Key Management in SaaS Applications
 * **Interview Question:** "How do you architect a multi-tenant cloud application where even database administrators and platform engineers cannot read customer data?"
-* **Architecture Answer:** Implement **Client-Side Field-Level Encryption (CSFLE)** using customer-managed keys (BYOK - Bring Your Own Key):
+* **Architecture Answer:**Implement**Client-Side Field-Level Encryption (CSFLE)** using customer-managed keys (BYOK - Bring Your Own Key):
   1. Encryption occurs on the client device or isolated tenant proxy before reaching the central SaaS application.
   2. The master key resides exclusively in the customer's cloud KMS or on-premise HSM.
   3. The central database only ever stores ciphertext envelopes.
   4. The SaaS provider never possesses the master key, achieving zero-knowledge guarantees.
 * **Production Code:**
-  ```java
+  ```java`
   // Client-side encryption interceptor before network transmission
   ```
 * **Production Trap:** Logging unencrypted request payloads in ingress API gateway access logs, accidentally defeating the zero-knowledge model.
@@ -2430,9 +2435,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 46: Post-Quantum Cryptography Hybrid TLS 1.3 Key Exchange
 * **Interview Question:** "How does the Java security stack negotiate hybrid post-quantum key exchange in next-generation TLS?"
-* **Architecture Answer:** In hybrid PQC key exchange (e.g., `X25519Kyber768Draft00`), the client sends both an X25519 public key and an ML-KEM (Kyber) public key in its `ClientHello`. The server performs both key agreements and combines the resulting shared secrets using a Key Derivation Function: $\text{MasterSecret} = \text{HKDF}(\text{Secret}_{X25519} \parallel \text{Secret}_{Kyber})$. The connection remains secure as long as *either* algorithm remains unbroken.
+* **Architecture Answer:** In hybrid PQC key exchange (e.g., `X25519Kyber768Draft00`), the client sends both an X25519 public key and an ML-KEM (Kyber) public key in its `ClientHello`. The server performs both key agreements and combines the resulting shared secrets using a Key Derivation Function: $\text{MasterSecret} = \text{HKDF}(\text{Secret}\_{X25519} \parallel \text{Secret}\_{Kyber})$. The connection remains secure as long as *either* algorithm remains unbroken.
 * **Production Code:**
-  ```java
+  ```java`
   // Configured in modern JSSE via named groups:
   System.setProperty("jdk.tls.namedGroups", "x25519_kyber768,x25519,secp256r1");
   ```
@@ -2447,7 +2452,7 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
   2. The attestation document contains the enclave's public key, image measurement (PCR hashes), and hardware signature from the chip manufacturer.
   3. The Java service parses the document via standard JCA X.509 APIs, verifies the manufacturer's root certificate, checks PCR hashes against expected builds, and uses the enclave's attested public key to establish a secure tunnel.
 * **Production Code:**
-  ```java
+  ```java`
   // Parse and verify hardware attestation document
   ```
 * **Production Trap:** Skipping PCR measurement hash verification, allowing compromised enclave code to impersonate legitimate services.
@@ -2456,14 +2461,14 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 48: Automated Master Key Rotation Without Downtime
 * **Interview Question:** "How do you rotate a database master encryption key across 1 billion encrypted customer records without downtime?"
-* **Architecture Answer:** Use Envelope Encryption with **Key Version Headers**:
+* **Architecture Answer:**Use Envelope Encryption with**Key Version Headers**:
   1. Prefix all ciphertext records with a key version identifier (e.g., `v1:iv:ciphertext`).
   2. When rotating to `v2`, update the active encryption key for all *new* write operations to `v2`.
   3. The read pipeline maintains a version registry capable of decrypting `v1` and `v2`.
   4. Run an asynchronous background batch job to read `v1` records, decrypt them with `v1`, re-encrypt with `v2`, and save them back.
   5. Once all records reach `v2`, safely decommission the `v1` key.
 * **Production Code:**
-  ```java
+  ```java`
   public record VersionedEnvelope(int keyVersion, byte[] iv, byte[] payload) {}
   ```
 * **Production Trap:** Deleting the old master key immediately upon generating the new key, instantly rendering all un-migrated historical records permanently unreadable.
@@ -2472,14 +2477,14 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 49: Cryptographic Sanitization and Safe Deletion
 * **Interview Question:** "How do you guarantee GDPR 'Right to be Forgotten' compliance for data stored across immutable, append-only backups?"
-* **Architecture Answer:** Implement **Crypto-Shredding**:
+* **Architecture Answer:**Implement**Crypto-Shredding**:
   1. Encrypt each individual user's personal data with a unique, dedicated Data Encryption Key (DEK).
   2. Store the user's encrypted records in immutable storage (Kafka logs, S3 Glacier backups).
   3. Store the user's DEK in a centralized, mutable key vault.
   4. When a user requests deletion, destroy their individual DEK from the vault.
   5. Without the DEK, the immutable data is mathematically indistinguishable from random noise, legally and technically achieving permanent deletion without modifying immutable backups.
 * **Production Code:**
-  ```java
+  ```java`
   public void cryptoShredUser(String userId) {
       keyVault.deleteKey("dek:user:" + userId); // Irreversible data destruction
   }
@@ -2490,9 +2495,9 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 
 #### Scenario 50: Defense Against Quantum Grover's Algorithm
 * **Interview Question:** "Does quantum computing make all symmetric encryption obsolete?"
-* **Architecture Answer:** No. Quantum computers threaten asymmetric cryptography (RSA, ECC) via Shor's algorithm, which solves discrete logarithms and prime factorization in polynomial time. For symmetric ciphers (AES), quantum computers use **Grover's Algorithm**, which provides a quadratic speedup for brute-force searching ($O(\sqrt{N})$ instead of $O(N)$). This effectively halves the symmetric key length. Therefore, AES-128 is reduced to 64 bits of security (vulnerable), but **AES-256 is reduced to 128 bits of security**, which remains mathematically unbreakable for the foreseeable future.
+* **Architecture Answer:**No. Quantum computers threaten asymmetric cryptography (RSA, ECC) via Shor's algorithm, which solves discrete logarithms and prime factorization in polynomial time. For symmetric ciphers (AES), quantum computers use**Grover's Algorithm**, which provides a quadratic speedup for brute-force searching ($O(\sqrt{N})$ instead of $O(N)$). This effectively halves the symmetric key length. Therefore, AES-128 is reduced to 64 bits of security (vulnerable), but **AES-256 is reduced to 128 bits of security**, which remains mathematically unbreakable for the foreseeable future.
 * **Production Code:**
-  ```java
+  ```java`
   // Enforce 256-bit symmetric keys across all enterprise architectures
   keyGenerator.init(256);
   ```
@@ -2507,11 +2512,11 @@ public byte[] encryptPayload(javax.crypto.SecretKey, byte[]);
 ### Incident 1: The Catastrophic GCM Nonce Reuse Disaster
 * **Outage:** An international payments provider suffered a complete compromise of transaction payload integrity and confidentiality, allowing fraudulent modification of wire transfer amounts.
 * **Symptoms:** Security researchers demonstrated successful decryption of payment records without possessing the master key; fraudulent transactions were authorized without triggering HMAC/AEAD verification failures.
-* **Root Cause:** In an attempt to improve performance, developers generated AES-GCM IVs using a sequential counter initialized to 0. When multiple microservice instances restarted during a Kubernetes rolling update, every new pod reset its counter to 0, encrypting completely different customer transactions using the **exact same key and IV**. Attackers collected identical IV ciphertext pairs, derived the GHASH authentication key $H$, and forged arbitrary transaction tags.
+* **Root Cause:**In an attempt to improve performance, developers generated AES-GCM IVs using a sequential counter initialized to 0. When multiple microservice instances restarted during a Kubernetes rolling update, every new pod reset its counter to 0, encrypting completely different customer transactions using the**exact same key and IV**. Attackers collected identical IV ciphertext pairs, derived the GHASH authentication key $H$, and forged arbitrary transaction tags.
 * **Immediate Fix:** Replaced sequential counters with cryptographically secure random 96-bit nonces.
 * **Permanent Prevention:** Mandated `AeadAesGcmProductionEngine` via an ArchUnit test enforcing dynamic random IV generation.
 
-```java
+```java`
 // ❌ BUG: Sequential counter resets to 0 upon every application restart
 public class BuggyNonceGenerator {
     private static final AtomicLong counter = new AtomicLong(0);
@@ -2541,7 +2546,7 @@ public class SecureNonceGenerator {
 * **Immediate Fix:** Patched Kubernetes deployment manifests to pass `-Djava.security.egd=file:/dev/./urandom`.
 * **Permanent Prevention:** Replaced base image JDK with builds using modern non-blocking `getrandom(2)` syscalls and validated non-blocking entropy in CI pipeline tests.
 
-```java
+```java`
 // ❌ BUG: Blocking entropy source in Docker startup script
 // ENTRYPOINT ["java", "-Djava.security.egd=file:/dev/random", "-jar", "app.jar"]
 
@@ -2558,7 +2563,7 @@ public class SecureNonceGenerator {
 * **Immediate Fix:** Introduced a volatile memory barrier sink to force the JIT compiler to execute the memory clearing loop.
 * **Permanent Prevention:** Implemented `ZeroizingMemoryQuarantineEngine` across all authentication and key derivation handlers.
 
-```java
+```java`
 // ❌ BUG: C2 Compiler eliminates this loop entirely during optimization
 public static void clearPassword(byte[] password) {
     Arrays.fill(password, (byte) 0); // JIT removes this as Dead Code!
@@ -2585,7 +2590,7 @@ public static void safeClearPassword(byte[] password) {
 * **Immediate Fix:** Replaced `Arrays.equals()` with `MessageDigest.isEqual()`.
 * **Permanent Prevention:** Automated CI static analysis using SonarQube blocking any direct equality checks on cryptographic arrays.
 
-```java
+```java`
 // ❌ BUG: Early-terminating comparison leaks timing side-channel
 public boolean validateToken(byte[] expected, byte[] actual) {
     return Arrays.equals(expected, actual); // Leaks byte position!
@@ -2606,7 +2611,7 @@ public boolean validateToken(byte[] expected, byte[] actual) {
 * **Immediate Fix:** Wrapped `Cipher` instances in a `ThreadLocal` pool.
 * **Permanent Prevention:** Mandated `AeadAesGcmProductionEngine` which enforces thread isolation.
 
-```java
+```java`
 // ❌ BUG: Singleton service sharing stateful Cipher across threads
 @Service
 public class RecordEncryptionService {
@@ -2637,7 +2642,7 @@ public class RecordEncryptionService {
 * **Immediate Fix:** Upgraded to `RSA/ECB/OAEPWithSHA-256AndMGF1Padding`.
 * **Permanent Prevention:** Enforced modern OAEP padding across all asymmetric cipher instances.
 
-```java
+```java`
 // ❌ BUG: Vulnerable PKCS#1 v1.5 padding
 Cipher cipher = Cipher.getInstance("RSA/ECB/PKCS1Padding");
 
@@ -2654,7 +2659,7 @@ Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
 * **Immediate Fix:** Calibrated PBKDF2 iterations to 600,000 and introduced an adaptive rate-limiter in the API gateway.
 * **Permanent Prevention:** Offloaded password hashing to an isolated worker pool with strict queue limits and circuit breakers.
 
-```java
+```java`
 // ❌ BUG: Unbounded iterations executed directly on incoming HTTP threads
 public byte[] hash(char[] pass, byte[] salt) throws Exception {
     PBEKeySpec spec = new PBEKeySpec(pass, salt, 2_000_000, 256); // 2M iterations freezes CPU!
@@ -2677,7 +2682,7 @@ public byte[] hash(char[] pass, byte[] salt) throws Exception {
 * **Immediate Fix:** Issued an emergency emergency base-image hotfix with updated CA certificates and forced pod rolling restarts.
 * **Permanent Prevention:** Deployed automated Cert-Manager certificate rotation and Prometheus alerts triggered 30 days prior to certificate expiry.
 
-```java
+```java`
 // Automated Certificate Expiry Validation Guardrail
 public static void assertNotExpired(X509Certificate cert) throws CertificateExpiredException {
     cert.checkValidity(); // Throws CertificateExpiredException if current time past notAfter
@@ -2693,7 +2698,7 @@ public static void assertNotExpired(X509Certificate cert) throws CertificateExpi
 * **Immediate Fix:** Migrated all logins to dynamic unique 16-byte random salts per user.
 * **Permanent Prevention:** Deployed automated SonarQube rules and GitHub Secret Scanning blocking static salts.
 
-```java
+```java`
 // ❌ BUG: Hardcoded static salt string
 byte[] salt = "CompanyStaticSalt123".getBytes();
 
@@ -2711,7 +2716,7 @@ SecureRandom.getInstanceStrong().nextBytes(salt);
 * **Immediate Fix:** Converted BouncyCastle registration to a single `static` initialization block.
 * **Permanent Prevention:** Added an ArchUnit architecture test prohibiting invocations of `Security.addProvider()` outside bootstrap packages.
 
-```java
+```java`
 // ❌ BUG: Adding provider inside request processing pipeline
 public void processTenantRequest() {
     Security.addProvider(new BouncyCastleProvider()); // METASPACE LEAK!
@@ -2729,16 +2734,16 @@ static {
 
 ## ⚠️ Track 6: 8 Fatal Beginner Mistakes & Anti-Patterns
 
-| Anti-Pattern | Fatal Consequence | Production Fix | Architectural Principle |
-| :--- | :--- | :--- | :--- |
-| **1. Electronic Codebook (ECB) Mode** | Leaks structural patterns in data; identical plaintext produces identical ciphertext | Replace with `AES/GCM/NoPadding` | Semantic Security & IND-CPA |
-| **2. Static or Hardcoded Nonce/IV** | AES-GCM nonce collision leaks authentication key $H$, allowing complete decryption | Generate fresh 12-byte random IV via `SecureRandom` per encryption | Nonce Uniqueness in AEAD |
-| **3. String Storage of Passwords/Keys** | Secrets persist in JVM heap memory and string pools indefinitely | Use `char[]` and `byte[]`; zero memory immediately after use | Defensive Memory Hygiene |
-| **4. Insecure Random Generators (`java.util.Random`)** | Linear congruential generator state is reconstructed; tokens are forged | Use `java.security.SecureRandom` or `SecureRandom.getInstanceStrong()` | Cryptographic Unpredictability |
-| **5. Homegrown Cryptographic Algorithms** | Custom ciphers are easily broken by differential cryptanalysis | Use standardized JCA algorithms (NIST approved) | Schneier's Law ("Don't Roll Your Own") |
-| **6. Sharing `Cipher` Instances Across Threads** | State corruption, data scrambling, and race conditions | Use `ThreadLocal<Cipher>` or instantiate per operation | Thread Safety & Concurrency Isolation |
-| **7. Fast Hashes for Passwords (MD5/SHA-256)** | GPU clusters crack billions of hashes per second via rainbow tables | Use memory-hard KDFs (Argon2id, PBKDF2 with 600,000+ iterations) | Proof-of-Work Work Factor |
-| **8. Non-Constant-Time Token Comparison** | Remote microsecond timing attacks allow byte-by-byte token forgery | Use `MessageDigest.isEqual()` for all comparisons | Timing Side-Channel Immunity |
+| Anti-Pattern                                           | Fatal Consequence                                                                    | Production Fix                                                         | Architectural Principle                |
+| :----------------------------------------------------- | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------------- | :------------------------------------- |
+| **1. Electronic Codebook (ECB) Mode**                  | Leaks structural patterns in data; identical plaintext produces identical ciphertext | Replace with `AES/GCM/NoPadding`                                       | Semantic Security & IND-CPA            |
+| **2. Static or Hardcoded Nonce/IV**                    | AES-GCM nonce collision leaks authentication key $H$, allowing complete decryption   | Generate fresh 12-byte random IV via `SecureRandom` per encryption     | Nonce Uniqueness in AEAD               |
+| **3. String Storage of Passwords/Keys**                | Secrets persist in JVM heap memory and string pools indefinitely                     | Use `char[]` and `byte[]`; zero memory immediately after use           | Defensive Memory Hygiene               |
+| **4. Insecure Random Generators (`java.util.Random`)** | Linear congruential generator state is reconstructed; tokens are forged              | Use `java.security.SecureRandom` or `SecureRandom.getInstanceStrong()` | Cryptographic Unpredictability         |
+| **5. Homegrown Cryptographic Algorithms**              | Custom ciphers are easily broken by differential cryptanalysis                       | Use standardized JCA algorithms (NIST approved)                        | Schneier's Law ("Don't Roll Your Own") |
+| **6. Sharing `Cipher` Instances Across Threads**       | State corruption, data scrambling, and race conditions                               | Use `ThreadLocal<Cipher>` or instantiate per operation                 | Thread Safety & Concurrency Isolation  |
+| **7. Fast Hashes for Passwords (MD5/SHA-256)**         | GPU clusters crack billions of hashes per second via rainbow tables                  | Use memory-hard KDFs (Argon2id, PBKDF2 with 600,000+ iterations)       | Proof-of-Work Work Factor              |
+| **8. Non-Constant-Time Token Comparison**              | Remote microsecond timing attacks allow byte-by-byte token forgery                   | Use `MessageDigest.isEqual()` for all comparisons                      | Timing Side-Channel Immunity           |
 
 ---
 
@@ -2746,39 +2751,39 @@ static {
 
 ### Symmetric Encryption Modes Comparison
 
-| Dimension | AES-ECB | AES-CBC | AES-CTR | AES-GCM | ChaCha20-Poly1305 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Security Status** | ❌ Broken / Insecure | ⚠️ Vulnerable (Padding Oracle)| ⚠️ Stream only (No Auth) | ✅ Standard Gold Standard | ✅ Modern High Speed |
-| **Integrity / Auth Tag** | No | No (Requires HMAC) | No (Requires HMAC) | Yes (128-bit GMAC) | Yes (128-bit Poly1305) |
-| **Performance (x86)** | Very Fast | Fast | Very Fast | Maximum (AES-NI) | Very Fast |
-| **Performance (ARM)** | Moderate | Moderate | Moderate | Moderate (unless ARMv8 Crypto)| Maximum (Pure ARX) |
-| **Nonce Vulnerability** | None (No IV) | IV must be random | Nonce reuse fatal | Nonce reuse catastrophic | Nonce reuse catastrophic |
-| **Recommended Use** | NEVER | Legacy Only | Rarely | All Default Enterprise | Mobile / IoT / Non-AES-NI |
+| Dimension                | AES-ECB             | AES-CBC                        | AES-CTR                  | AES-GCM                        | ChaCha20-Poly1305         |
+| :----------------------- | :------------------ | :----------------------------- | :----------------------- | :----------------------------- | :------------------------ |
+| **Security Status**      | ❌ Broken / Insecure | ⚠️ Vulnerable (Padding Oracle) | ⚠️ Stream only (No Auth) | ✅ Standard Gold Standard       | ✅ Modern High Speed       |
+| **Integrity / Auth Tag** | No                  | No (Requires HMAC)             | No (Requires HMAC)       | Yes (128-bit GMAC)             | Yes (128-bit Poly1305)    |
+| **Performance (x86)**    | Very Fast           | Fast                           | Very Fast                | Maximum (AES-NI)               | Very Fast                 |
+| **Performance (ARM)**    | Moderate            | Moderate                       | Moderate                 | Moderate (unless ARMv8 Crypto) | Maximum (Pure ARX)        |
+| **Nonce Vulnerability**  | None (No IV)        | IV must be random              | Nonce reuse fatal        | Nonce reuse catastrophic       | Nonce reuse catastrophic  |
+| **Recommended Use**      | NEVER               | Legacy Only                    | Rarely                   | All Default Enterprise         | Mobile / IoT / Non-AES-NI |
 
 ---
 
 ### Asymmetric Algorithms Comparison
 
-| Dimension | RSA-2048 | RSA-4096 | ECDSA (P-256) | Ed25519 | X25519 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Primary Function** | Encryption / Sign | Encryption / Sign | Signatures Only | Signatures Only | Key Agreement Only |
-| **Public Key Size** | 256 bytes | 512 bytes | 64 bytes | 32 bytes | 32 bytes |
-| **Signature Size** | 256 bytes | 512 bytes | 64 bytes | 64 bytes | N/A |
-| **Signing Speed** | Slow | Very Slow | Fast | Blazing Fast | Blazing Fast |
-| **RNG Dependency** | High (in PKCS1/OAEP)| High | High (RNG fail leaks key!)| ZERO (Deterministic) | Constant-Time |
-| **Quantum Resistance**| ❌ Broken (Shor's) | ❌ Broken (Shor's) | ❌ Broken (Shor's) | ❌ Broken (Shor's) | ❌ Broken (Shor's) |
+| Dimension              | RSA-2048             | RSA-4096          | ECDSA (P-256)              | Ed25519              | X25519             |
+| :--------------------- | :------------------- | :---------------- | :------------------------- | :------------------- | :----------------- |
+| **Primary Function**   | Encryption / Sign    | Encryption / Sign | Signatures Only            | Signatures Only      | Key Agreement Only |
+| **Public Key Size**    | 256 bytes            | 512 bytes         | 64 bytes                   | 32 bytes             | 32 bytes           |
+| **Signature Size**     | 256 bytes            | 512 bytes         | 64 bytes                   | 64 bytes             | N/A                |
+| **Signing Speed**      | Slow                 | Very Slow         | Fast                       | Blazing Fast         | Blazing Fast       |
+| **RNG Dependency**     | High (in PKCS1/OAEP) | High              | High (RNG fail leaks key!) | ZERO (Deterministic) | Constant-Time      |
+| **Quantum Resistance** | ❌ Broken (Shor's)    | ❌ Broken (Shor's) | ❌ Broken (Shor's)          | ❌ Broken (Shor's)    | ❌ Broken (Shor's)  |
 
 ---
 
 ### Password Hashing Algorithms Comparison
 
-| Dimension | MD5 / SHA-256 | PBKDF2 (SHA-256) | Bcrypt | Scrypt | Argon2id |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Primary Metric** | Raw Throughput | CPU Iterations | CPU Work Factor | Memory + CPU Cost | Memory + CPU + Parallel |
-| **GPU / ASIC Resistance**| Zero (Instant Crack) | Weak | Moderate | Strong | Maximum |
-| **Native JDK Support** | Built-in | Built-in | Requires Library | Requires Library | Requires Library (BC) |
-| **Target Iteration / Cost**| N/A | $\ge 600,000$ | Cost Factor 12–14 | $N=32768, r=8, p=1$ | $m=64\text{MB}, t=3, p=4$ |
-| **Recommended Use** | Checksums Only | Standard Compliance | Web Applications | High-Security Vaults | Gold Standard / Modern |
+| Dimension                   | MD5 / SHA-256        | PBKDF2 (SHA-256)    | Bcrypt            | Scrypt               | Argon2id                  |
+| :-------------------------- | :------------------- | :------------------ | :---------------- | :------------------- | :------------------------ |
+| **Primary Metric**          | Raw Throughput       | CPU Iterations      | CPU Work Factor   | Memory + CPU Cost    | Memory + CPU + Parallel   |
+| **GPU / ASIC Resistance**   | Zero (Instant Crack) | Weak                | Moderate          | Strong               | Maximum                   |
+| **Native JDK Support**      | Built-in             | Built-in            | Requires Library  | Requires Library     | Requires Library (BC)     |
+| **Target Iteration / Cost** | N/A                  | $\ge 600,000$       | Cost Factor 12–14 | $N=32768, r=8, p=1$  | $m=64\text{MB}, t=3, p=4$ |
+| **Recommended Use**         | Checksums Only       | Standard Compliance | Web Applications  | High-Security Vaults | Gold Standard / Modern    |
 
 ---
 
@@ -2818,22 +2823,27 @@ static {
 
 ---
 
+| --- | --- | --- | --- |
+| --- | --- | --- | --- |
 ## 🏛️ Track 8: FAANG & FinTech Staff+ Architectural Deep-Dive Q&A
 
+| --- | --- | --- | --- |
+| --- | --- | --- | --- |
 ### Q1: How do you design an automated zero-downtime master key rotation pipeline for a petabyte-scale distributed database?
-**Staff Architecture Answer:**  
-At petabyte scale, re-encrypting all data at rest synchronously during key rotation is impossible. The architecture must decouple **Key Rotation** from **Data Re-Encryption** using a versioned Envelope Encryption model:
-1. **Master Key Hierarchy:** A Root Key Encryption Key (KEK) in a Cloud KMS or HSM encrypts ephemeral Data Encryption Keys (DEKs). Each database record contains an encrypted DEK and the ciphertext: `Record = [KeyVersion (2 bytes) | WrappedDEK (512 bytes) | IV (12 bytes) | Ciphertext + Tag]`.
-2. **Phase 1 (Key Version Promotion):** A new KEK version ($v2$) is generated in the KMS. The application configuration promotes $v2$ as the *active write key*. All incoming inserts and updates are encrypted using fresh DEKs wrapped with $v2$.
-3. **Phase 2 (Dual-Version Read Engine):** The read path inspects the 2-byte `KeyVersion` header. If $v1$, it unwrap the DEK using $v1$; if $v2$, it unwraps using $v2$. Zero downtime or read failures occur.
-4. **Phase 3 (Asynchronous Background Scrubbing):** An asynchronous distributed worker pool (e.g., Apache Spark or batch workers) scans the database during low-traffic windows. It unwraps the $v1$ DEK and re-wraps it under $v2$ **without decrypting the underlying data payload**! This re-wraps only the 32-byte DEK, consuming minimal CPU and I/O.
-5. **Phase 4 (Retirement):** Once telemetry verifies zero records remain on $v1$, the $v1$ KEK is marked retired.
+**Staff Architecture Answer:**
+At petabyte scale, re-encrypting all data at rest synchronously during key rotation is impossible. The architecture must decouple **Key Rotation**from**Data Re-Encryption** using a versioned Envelope Encryption model:
+| 1. **Master Key Hierarchy:** A Root Key Encryption Key (KEK) in a Cloud KMS or HSM encrypts ephemeral Data Encryption Keys (DEKs). Each database record contains an encrypted DEK and the ciphertext: `Record = [KeyVersion (2 bytes)` | WrappedDEK (512 bytes) | IV (12 bytes) | Ciphertext + Tag]`.` |
+| --- | --- | --- | --- |
+1. **Phase 1 (Key Version Promotion):** A new KEK version ($v2$) is generated in the KMS. The application configuration promotes $v2$ as the *active write key*. All incoming inserts and updates are encrypted using fresh DEKs wrapped with $v2$.
+2. **Phase 2 (Dual-Version Read Engine):** The read path inspects the 2-byte `KeyVersion` header. If $v1$, it unwrap the DEK using $v1$; if $v2$, it unwraps using $v2$. Zero downtime or read failures occur.
+3. **Phase 3 (Asynchronous Background Scrubbing):**An asynchronous distributed worker pool (e.g., Apache Spark or batch workers) scans the database during low-traffic windows. It unwraps the $v1$ DEK and re-wraps it under $v2$**without decrypting the underlying data payload**! This re-wraps only the 32-byte DEK, consuming minimal CPU and I/O.
+4. **Phase 4 (Retirement):** Once telemetry verifies zero records remain on $v1$, the $v1$ KEK is marked retired.
 
 ---
 
 ### Q2: How does carry-less multiplication (CLMUL) accelerate Galois/Counter Mode (GCM), and what happens when the processor lacks it?
-**Staff Architecture Answer:**  
-In AES-GCM, the authentication tag is computed using the GHASH function, which performs polynomial multiplication in the binary Galois field $GF(2^{128})$ modulo the irreducible polynomial $f(x) = x^{128} + x^7 + x^2 + x + 1$. 
+**Staff Architecture Answer:**
+In AES-GCM, the authentication tag is computed using the GHASH function, which performs polynomial multiplication in the binary Galois field $GF(2^{128})$ modulo the irreducible polynomial $f(x) = x^{128} + x^7 + x^2 + x + 1$.
 
 In standard binary arithmetic, addition is equivalent to XOR, but multiplication requires bit shifts and conditional polynomial reductions. On older CPUs lacking specialized instructions, GHASH had to be implemented using large precomputed lookup tables (e.g., 4 KB to 64 KB tables) or software shift-and-add loops. This had two catastrophic consequences:
 1. **Severe Performance Bottleneck:** Software table lookups took 15 to 30 CPU cycles per byte.
@@ -2844,18 +2854,18 @@ Modern x86 processors provide the `PCLMULQDQ` instruction, which multiplies two 
 ---
 
 ### Q3: Explain the cryptographic mechanics of the Bleichenbacher Million-Message Attack against PKCS#1 v1.5 and why constant-time error handling is insufficient to fix it.
-**Staff Architecture Answer:**  
+**Staff Architecture Answer:**
 Bleichenbacher's attack targets RSA decryption using PKCS#1 v1.5 padding. The padded message has the format:
 $$m = 0x00 \parallel 0x02 \parallel \text{Non-Zero Padding Bytes} \parallel 0x00 \parallel \text{Data}$$
-When an attacker sends an arbitrary ciphertext $c$, the server computes $m = c^d \pmod n$. 
+When an attacker sends an arbitrary ciphertext $c$, the server computes $m = c^d \pmod n$.
 
-If the server informs the client whether $m$ starts with $0x00 \, 0x02$ (either via an explicit `BadPaddingException`, an HTTP error code difference, or a microsecond response time difference), the server functions as a **Padding Oracle**. 
+If the server informs the client whether $m$ starts with $0x00 \, 0x02$ (either via an explicit `BadPaddingException`, an HTTP error code difference, or a microsecond response time difference), the server functions as a **Padding Oracle**.
 
 The attacker chooses random integers $s$, computes $c' = c \cdot s^e \pmod n$, and sends $c'$ to the server. If the server accepts the padding, the attacker learns that:
 $$2B \le (m \cdot s \pmod n) < 3B \quad \text{where } B = 2^{8(k-2)}$$
 By iteratively narrowing down the bounds through multiple chosen queries, the attacker reconstructs the entire plaintext in roughly $10^6$ requests.
 
-**Why constant-time error handling fails:**  
+**Why constant-time error handling fails:**
 Even if the error message is identical and returned in constant time, any difference in downstream processing (such as attempting to parse an invalid symmetric key length extracted from the improperly padded plaintext) leaks the oracle. Therefore, RFC 5246 and modern JCA implementations must generate a deterministic synthetic random secret upon padding failure and continue the handshake to completion, completely depriving the attacker of any observable feedback.
 
 ---

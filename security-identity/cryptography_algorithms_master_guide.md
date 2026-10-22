@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🔐 Java & Spring Cryptography Guide](java_spring_cryptography_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md)
+| [🏠 Back to Home](README.md) | [🔐 Java & Spring Cryptography Guide](java_spring_cryptography_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) |
+| ---------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------- |
 
 # 🛡️ The Master Cryptography Algorithms Encyclopedia & Engineering Manual
 
@@ -79,21 +80,21 @@ ChaCha20)    ECC)              BLAKE3)    Poly1305)               RSA-PSS)
 
 # 📊 Master Cryptographic Algorithms Decision Matrix
 
-| Algorithm | Category | Key / Block Size | Security Strength | Performance | Primary Real-World Application | Current Status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **AES-256-GCM** | Symmetric AEAD | 256-bit key, 128-bit block | Top Tier (Post-Quantum Resilient) | $>5\text{ GB/s}$ (AES-NI hardware) | TLS 1.3, Database columns, Disk encryption | **Gold Standard** |
-| **ChaCha20-Poly1305** | Symmetric AEAD | 256-bit key, 64-byte stream | Top Tier | Extreme on mobile/ARM without AES-NI | WireGuard VPN, Android TLS 1.3 | **Gold Standard** |
-| **RSA-4096 (OAEP)** | Asymmetric Cipher | 4096-bit key | High (Breaks under Quantum Shor's) | Slow ($\approx 1\text{ ms}$) | Legacy email encryption (S/MIME, PGP) | Legacy / Deprecating |
-| **X25519 (ECDH)** | Key Exchange | 256-bit key | High | Fast ($<50\ \mu\text{s}$) | TLS 1.3 Handshake, Signal Protocol | **Gold Standard** |
-| **Ed25519 (EdDSA)** | Digital Signature | 256-bit key, 64-byte sig | Highest (Side-channel immune) | Ultra-fast ($>50,000\text{ sigs/s}$) | SSH keys, Git commit signing, Crypto (Solana) | **Gold Standard** |
-| **ECDSA (secp256k1)** | Digital Signature | 256-bit key, 64-byte sig | High | Fast | Bitcoin, Ethereum transactions | Standard in Web3 |
-| **SHA-256** | Hash Function | 256-bit output | High (Collision resistant) | Very Fast ($500\text{ MB/s}$) | Git commit hashes, Blockchains, TLS certs | Standard |
-| **BLAKE3** | Tree Hash | 256-bit output | High | Extreme ($6.8\text{ GB/s}$ SIMD) | Distributed file systems, package managers | Modern High-Perf |
-| **HMAC-SHA256** | Message Auth (MAC) | Variable key, 256-bit tag | High | Very Fast | Stripe/GitHub Webhooks, AWS SigV4, JWTs | **Gold Standard** |
-| **Argon2id** | Password Hash (KDF) | Configurable (Memory-hard) | Winner of PHC | Tunable ($>50\text{ ms}$) | Linux LUKS2, 1Password, Bitwarden | **Gold Standard** |
-| **BCrypt** | Password Hash | 72-byte max pass, 184-bit salt | Strong | Tunable ($100\text{ ms}$) | Spring Security, Rails, Django auth | Legacy Standard |
-| **ML-KEM (Kyber)** | Post-Quantum KEM | 768 / 1024-bit security | Quantum-Proof (Module Lattices) | Fast ($<100\ \mu\text{s}$) | Hybrid TLS 1.3 (Chrome + Cloudflare) | **NIST FIPS 203 (2024)** |
-| **ML-DSA (Dilithium)** | Post-Quantum Signature | Matrix Lattice | Quantum-Proof | Fast | Future PKI, Federal identity certs | **NIST FIPS 204 (2024)** |
+| Algorithm              | Category               | Key / Block Size               | Security Strength                  | Performance                          | Primary Real-World Application                | Current Status           |
+| :--------------------- | :--------------------- | :----------------------------- | :--------------------------------- | :----------------------------------- | :-------------------------------------------- | :----------------------- |
+| **AES-256-GCM**| Symmetric AEAD         | 256-bit key, 128-bit block     | Top Tier (Post-Quantum Resilient)  | $>5\text{ GB/s}$ (AES-NI hardware)   | TLS 1.3, Database columns, Disk encryption    |**Gold Standard**        |
+| **ChaCha20-Poly1305**| Symmetric AEAD         | 256-bit key, 64-byte stream    | Top Tier                           | Extreme on mobile/ARM without AES-NI | WireGuard VPN, Android TLS 1.3                |**Gold Standard**        |
+| **RSA-4096 (OAEP)**    | Asymmetric Cipher      | 4096-bit key                   | High (Breaks under Quantum Shor's) | Slow ($\approx 1\text{ ms}$)         | Legacy email encryption (S/MIME, PGP)         | Legacy / Deprecating     |
+| **X25519 (ECDH)**| Key Exchange           | 256-bit key                    | High                               | Fast ($<50\ \mu\text{s}$)            | TLS 1.3 Handshake, Signal Protocol            |**Gold Standard**        |
+| **Ed25519 (EdDSA)**| Digital Signature      | 256-bit key, 64-byte sig       | Highest (Side-channel immune)      | Ultra-fast ($>50,000\text{ sigs/s}$) | SSH keys, Git commit signing, Crypto (Solana) |**Gold Standard**        |
+| **ECDSA (secp256k1)**  | Digital Signature      | 256-bit key, 64-byte sig       | High                               | Fast                                 | Bitcoin, Ethereum transactions                | Standard in Web3         |
+| **SHA-256**            | Hash Function          | 256-bit output                 | High (Collision resistant)         | Very Fast ($500\text{ MB/s}$)        | Git commit hashes, Blockchains, TLS certs     | Standard                 |
+| **BLAKE3**             | Tree Hash              | 256-bit output                 | High                               | Extreme ($6.8\text{ GB/s}$ SIMD)     | Distributed file systems, package managers    | Modern High-Perf         |
+| **HMAC-SHA256**| Message Auth (MAC)     | Variable key, 256-bit tag      | High                               | Very Fast                            | Stripe/GitHub Webhooks, AWS SigV4, JWTs       |**Gold Standard**        |
+| **Argon2id**| Password Hash (KDF)    | Configurable (Memory-hard)     | Winner of PHC                      | Tunable ($>50\text{ ms}$)            | Linux LUKS2, 1Password, Bitwarden             |**Gold Standard**        |
+| **BCrypt**             | Password Hash          | 72-byte max pass, 184-bit salt | Strong                             | Tunable ($100\text{ ms}$)            | Spring Security, Rails, Django auth           | Legacy Standard          |
+| **ML-KEM (Kyber)**| Post-Quantum KEM       | 768 / 1024-bit security        | Quantum-Proof (Module Lattices)    | Fast ($<100\ \mu\text{s}$)           | Hybrid TLS 1.3 (Chrome + Cloudflare)          |**NIST FIPS 203 (2024)** |
+| **ML-DSA (Dilithium)**| Post-Quantum Signature | Matrix Lattice                 | Quantum-Proof                      | Fast                                 | Future PKI, Federal identity certs            |**NIST FIPS 204 (2024)** |
 
 ---
 
@@ -139,7 +140,7 @@ Plaintext (16 bytes) ──► [ AddRoundKey ] ──► [ 10/12/14 Rounds: SubB
 - Database transparent data encryption (TDE): AWS RDS, PostgreSQL, MongoDB.
 
 ### Step-by-Step Usage: AES-256-GCM in Java 21
-```java
+```java`
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -201,20 +202,20 @@ public class AesGcmService {
 
 A raw block cipher only encrypts exactly 16 bytes. Modes of operation determine how to encrypt arbitrary-length data.
 
-| Mode | Authenticated (AEAD)? | Parallelizable? | Streaming? | Security Rating | Major Flaw / Critical Vulnerability |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **ECB** (Electronic Codebook) | No | Yes | No | **BROKEN / INSECURE** | Identical plaintext blocks produce identical ciphertext blocks (Leaking structural patterns). |
-| **CBC** (Cipher Block Chaining) | No | No (Sequential) | No | **VULNERABLE** | Padding Oracle attacks (POODLE, Lucky Thirteen) unless paired with HMAC-SHA256. |
-| **CTR** (Counter Mode) | No | Yes | Yes | Medium | Turns block cipher into stream cipher; disastrous if Counter/Nonce is reused. |
-| **GCM** (Galois/Counter Mode) | **Yes (AEAD)** | **Yes (SIMD)** | **Yes** | **GOLD STANDARD** | Nonce reuse leaks the authentication key $H$, permitting message forgery. |
-| **XTS** (XEX Tweakable Ciphertext Stealing)| No | Yes | No | **STANDARD (Disks)**| Designed strictly for block storage devices (BitLocker, LUKS); not for network protocols. |
+| Mode                                       | Authenticated (AEAD)? | Parallelizable? | Streaming? | Security Rating       | Major Flaw / Critical Vulnerability                                                           |
+| :----------------------------------------- | :-------------------- | :-------------- | :--------- | :-------------------- | :-------------------------------------------------------------------------------------------- |
+| **ECB**(Electronic Codebook)               | No                    | Yes             | No         | **BROKEN / INSECURE** | Identical plaintext blocks produce identical ciphertext blocks (Leaking structural patterns). |
+| **CBC**(Cipher Block Chaining)             | No                    | No (Sequential) | No         | **VULNERABLE**        | Padding Oracle attacks (POODLE, Lucky Thirteen) unless paired with HMAC-SHA256.               |
+| **CTR** (Counter Mode)                     | No                    | Yes             | Yes        | Medium                | Turns block cipher into stream cipher; disastrous if Counter/Nonce is reused.                 |
+| **GCM**(Galois/Counter Mode)               | **Yes (AEAD)**|**Yes (SIMD)**|**Yes**|**GOLD STANDARD**     | Nonce reuse leaks the authentication key $H$, permitting message forgery.                     |
+| **XTS**(XEX Tweakable Ciphertext Stealing) | No                    | Yes             | No         | **STANDARD (Disks)**  | Designed strictly for block storage devices (BitLocker, LUKS); not for network protocols.     |
 
 ---
 
 ## 1.3 ChaCha20-Poly1305 (Modern Stream Cipher)
 
 ### Why We Need It
-While AES is ultra-fast with hardware instructions, low-power mobile devices, smart watches, and microcontrollers often lack dedicated `AES-NI` hardware silicon. Software-based AES on such devices is slow and vulnerable to cache-timing attacks. Daniel J. Bernstein (DJB) designed **ChaCha20** paired with **Poly1305** to deliver high-speed, constant-time software encryption without hardware acceleration.
+While AES is ultra-fast with hardware instructions, low-power mobile devices, smart watches, and microcontrollers often lack dedicated `AES-NI` hardware silicon. Software-based AES on such devices is slow and vulnerable to cache-timing attacks. Daniel J. Bernstein (DJB) designed **ChaCha20**paired with**Poly1305** to deliver high-speed, constant-time software encryption without hardware acceleration.
 
 ### How It Works Internally
 - **ChaCha20**: A stream cipher based on a 512-bit state (16 32-bit words) using an **ARX network (Addition, Rotation, XOR)**. It executes 20 rounds (10 column rounds, 10 diagonal rounds) using only basic integer addition, XOR, and bitwise rotations.
@@ -230,11 +231,11 @@ While AES is ultra-fast with hardware instructions, low-power mobile devices, sm
 
 ### Real-World Adoption
 - Default cipher in **WireGuard VPN**.
-- Mandatory cipher in **TLS 1.3** and **SSH**.
+- Mandatory cipher in **TLS 1.3**and**SSH**.
 - Android OS internal file-based encryption.
 
 ### Step-by-Step Usage: Node.js Crypto API
-```javascript
+```javascript`
 const crypto = require('crypto');
 
 function encryptChaCha20(plaintext, key) {
@@ -282,8 +283,8 @@ console.log("Decrypted:", decryptChaCha20(encrypted, key));
    - 56-bit key, 64-bit block size.
    - *Why Broken*: 56-bit keyspace can be brute-forced in under 24 hours using specialized hardware (EFF Deep Crack). **Status: Broken / Never use.**
 2. **3DES (Triple DES - EDE)**:
-   - Encrypts with Key 1, Decrypts with Key 2, Encrypts with Key 3 ($E_{K3}(D_{K2}(E_{K1}(P)))$).
-   - *Why Retired*: 64-bit block size makes it vulnerable to **Sweet32 collision attacks** after encrypting $\approx 32\text{ GB}$ of data under the same key. **Status: Deprecated by NIST in 2023.**
+   - Encrypts with Key 1, Decrypts with Key 2, Encrypts with Key 3 ($E\_{K3}(D\_{K2}(E\_{K1}(P)))$).
+   - *Why Retired*: 64-bit block size makes it vulnerable to **Sweet32 collision attacks**after encrypting $\approx 32\text{ GB}$ of data under the same key.**Status: Deprecated by NIST in 2023.**
 3. **Blowfish (1993)**:
    - Designed by Bruce Schneier. Fast, unpatented Feistel cipher.
    - *Limitation*: 64-bit block size also suffers from Sweet32 collisions. Succeeded by Twofish.
@@ -315,7 +316,7 @@ RSA relies on the **Factoring Problem**: multiplying two large prime numbers ($p
 7. **Decryption**: $M \equiv C^d \pmod N$.
 
 ### Critical Requirement: OAEP (Optimal Asymmetric Encryption Padding)
-Never use "Textbook RSA" ($M^e \pmod N$) or PKCS#1 v1.5 padding! They are vulnerable to **Bleichenbacher's Million Message Attack** (padding oracle). Always use **RSA-OAEP (RFC 8017)** with SHA-256.
+Never use "Textbook RSA" ($M^e \pmod N$) or PKCS#1 v1.5 padding! They are vulnerable to **Bleichenbacher's Million Message Attack**(padding oracle). Always use**RSA-OAEP (RFC 8017)** with SHA-256.
 
 ### Pros & Cons
 - **Pros**: Universally supported across every operating system, HSM, and smartcard on earth.
@@ -341,7 +342,7 @@ Diffie-Hellman (1976) allows two parties (Alice and Bob) to negotiate a shared s
 
 ### Ephemeral Diffie-Hellman (DHE) & Forward Secrecy
 If static private keys are used, an adversary who records encrypted traffic today and steals the server's private key 5 years later can decrypt all historical traffic.
-**Ephemeral DH (DHE / ECDHE)** generates fresh, one-time temporary keypairs for **every single session**. Stealing tomorrow's server key cannot decrypt yesterday's recorded traffic. This property is **Perfect Forward Secrecy (PFS)**.
+**Ephemeral DH (DHE / ECDHE)**generates fresh, one-time temporary keypairs for**every single session**. Stealing tomorrow's server key cannot decrypt yesterday's recorded traffic. This property is **Perfect Forward Secrecy (PFS)**.
 
 ---
 
@@ -367,7 +368,7 @@ $$y^2 = x^3 + ax + b \pmod p$$
    - Features efficient endomorphisms. Selected by Satoshi Nakamoto for **Bitcoin**, and later adopted by **Ethereum**.
 
 ### Step-by-Step Usage: High-Speed X25519 Key Exchange in Python
-```python
+```python`
 from cryptography.hazmat.primitives.asymmetric import x25519
 
 # Step 1: Alice generates private/public keypair
@@ -391,7 +392,7 @@ print(f"Negotiated 256-bit Shared Secret: {alice_shared_key.hex()[:32]}...")
 
 # ✍️ Part 3: Digital Signatures & Asymmetric Authentication
 
-Digital signatures guarantee **Authenticity** and **Non-Repudiation**.
+Digital signatures guarantee **Authenticity**and**Non-Repudiation**.
 
 ---
 
@@ -420,7 +421,7 @@ EdDSA (Edwards-curve Digital Signature Algorithm) running on **Curve25519 (Ed255
 3. **Extreme Performance**: Verifies $>50,000$ signatures per second on standard server hardware.
 
 ### Step-by-Step Usage: Ed25519 in Java 21
-```java
+```java`
 import java.nio.charset.StandardCharsets;
 import java.security.*;
 
@@ -454,18 +455,18 @@ public class Ed25519Signer {
 ## 3.4 BLS Signatures (Boneh–Lynn–Shacham)
 
 ### Why We Need It
-In Proof-of-Stake blockchains with hundreds of thousands of validators (e.g. Ethereum), verifying 500,000 individual ECDSA signatures per block would freeze the network. **BLS Signatures** utilize bilinear pairings on elliptic curves (e.g. BLS12-381) to **aggregate thousands of distinct signatures into a single 48-byte signature**. A validator can verify that 100,000 nodes signed a block in a single mathematical check!
+In Proof-of-Stake blockchains with hundreds of thousands of validators (e.g. Ethereum), verifying 500,000 individual ECDSA signatures per block would freeze the network. **BLS Signatures**utilize bilinear pairings on elliptic curves (e.g. BLS12-381) to**aggregate thousands of distinct signatures into a single 48-byte signature**. A validator can verify that 100,000 nodes signed a block in a single mathematical check!
 
 ---
 
 # 🧩 Part 4: Cryptographic Hash Functions
 
 A cryptographic hash function maps arbitrary-length input data to a fixed-size byte string.
-
+## Properties of Secure Cryptographic Hashes:
 ### Properties of Secure Cryptographic Hashes:
 1. **Pre-image Resistance (One-Way)**: Given hash $H$, it is computationally impossible to find message $M$ such that $\text{hash}(M) = H$.
-2. **Second Pre-image Resistance (Weak Collision Resistance)**: Given $M_1$, it is impossible to find $M_2 \neq M_1$ such that $\text{hash}(M_1) = \text{hash}(M_2)$.
-3. **Collision Resistance (Strong Collision Resistance)**: It is impossible to find *any* two arbitrary messages $M_1 \neq M_2$ such that $\text{hash}(M_1) = \text{hash}(M_2)$.
+2. **Second Pre-image Resistance (Weak Collision Resistance)**: Given $M\_1$, it is impossible to find $M\_2 \neq M\_1$ such that $\text{hash}(M\_1) = \text{hash}(M\_2)$.
+3. **Collision Resistance (Strong Collision Resistance)**: It is impossible to find *any* two arbitrary messages $M\_1 \neq M\_2$ such that $\text{hash}(M\_1) = \text{hash}(M\_2)$.
 4. **Avalanche Effect**: Flipping a single bit in the input flips $\approx 50\%$ of the output bits randomly.
 
 ---
@@ -480,16 +481,17 @@ A cryptographic hash function maps arbitrary-length input data to a fixed-size b
 - Designed by the NSA and published by NIST in 2001.
 - Built on the **Merkle–Damgård construction** with the Davies-Meyer compression function.
 - **Length Extension Vulnerability**:
-  - Because Merkle-Damgård exposes internal state at the end of every block, an attacker who knows $\text{hash}(Secret || Message)$ can append extra data and compute a valid hash **without knowing the Secret**!
-  - *Fix*: Never use raw $\text{SHA-256}(Key || Message)$ for authentication. Always use **HMAC-SHA256**.
+| - Because Merkle-Damgård exposes internal state at the end of every block, an attacker who knows $\text{hash}(Secret |     | Message)$ can append extra data and compute a valid hash **without knowing the Secret**! |
+| -------------------------------------------------------------------------------------------------------------------- | --- | ---------------------------------------------------------------------------------------- |
+| - *Fix*: Never use raw $\text{SHA-256}(Key                                                                           |     | Message)$ for authentication. Always use **HMAC-SHA256**.                                |
 
 ---
 
 ## 4.3 SHA-3 Family & Keccak (Sponge Construction)
 - Winner of the 9-year NIST public competition (2015).
-- Built on the **Sponge Construction** (Keccak permutation) consisting of an **Absorbing Phase** and a **Squeezing Phase**.
+- Built on the **Sponge Construction**(Keccak permutation) consisting of an**Absorbing Phase**and a**Squeezing Phase**.
 - **Immune to Length Extension Attacks** by design.
-- Supports variable-length outputs: **SHAKE128** and **SHAKE256** (Extendable-Output Functions - XOF).
+- Supports variable-length outputs: **SHAKE128**and**SHAKE256** (Extendable-Output Functions - XOF).
 
 ---
 
@@ -502,7 +504,7 @@ A cryptographic hash function maps arbitrary-length input data to a fixed-size b
 
 # 🛡️ Part 5: Message Authentication Codes (MAC)
 
-A MAC authenticates a message using a shared secret key, verifying both **Integrity** and **Authenticity**.
+A MAC authenticates a message using a shared secret key, verifying both **Integrity**and**Authenticity**.
 
 ---
 
@@ -515,7 +517,7 @@ $$\text{HMAC}(K, M) = H\Big((K' \oplus \text{opad}) \mathbin{\Vert} H\big((K' \o
 - $\text{opad} = 0\text{x}5\text{C}5\text{C}\dots$ (Outer Pad)
 
 ### Step-by-Step Usage: Webhook Signature Verification in Node.js
-```javascript
+```javascript`
 const crypto = require('crypto');
 
 function verifyWebhook(payloadString, signatureHeader, secretKey) {
@@ -615,7 +617,7 @@ Today, production browsers (Google Chrome) and edge CDNs (Cloudflare) negotiate 
 
 ## 7.2 Zero-Knowledge Proofs (ZKP)
 
-A Zero-Knowledge Proof allows a **Prover** to prove to a **Verifier** that a statement is mathematically true without revealing any information beyond the statement's validity.
+A Zero-Knowledge Proof allows a **Prover**to prove to a**Verifier** that a statement is mathematically true without revealing any information beyond the statement's validity.
 
 ### The 3 Mathematical Properties:
 1. **Completeness**: If the statement is true and both parties follow the protocol, the verifier will always be convinced.
@@ -624,13 +626,13 @@ A Zero-Knowledge Proof allows a **Prover** to prove to a **Verifier** that a sta
 
 ### zk-SNARKs vs zk-STARKs
 
-| Dimension | zk-SNARKs (Groth16, PLONK) | zk-STARKs (Scalable Transparent ARKs) |
-| :--- | :--- | :--- |
-| **Proof Size** | Ultra-compact ($\approx 200 - 400\text{ bytes}$) | Larger ($\approx 10 - 100\text{ KB}$) |
-| **Verification Speed** | Constant time ($<5\text{ ms}$) | Fast ($<20\text{ ms}$) |
-| **Trusted Setup?** | **Required** (Toxic waste ceremony in Groth16) | **No Trusted Setup** (Uses public randomness) |
-| **Quantum Resistance**| Vulnerable (Uses Elliptic Curve Pairings) | **Quantum Resistant** (Uses Collision-Resistant Hashes) |
-| **Real-World Use** | Zcash, Tornado Cash, Aztec | StarkNet, dYdX, Polygon Miden |
+| Dimension              | zk-SNARKs (Groth16, PLONK)                       | zk-STARKs (Scalable Transparent ARKs)                   |
+| :--------------------- | :----------------------------------------------- | :------------------------------------------------------ |
+| **Proof Size**         | Ultra-compact ($\approx 200 - 400\text{ bytes}$) | Larger ($\approx 10 - 100\text{ KB}$)                   |
+| **Verification Speed** | Constant time ($<5\text{ ms}$)                   | Fast ($<20\text{ ms}$)                                  |
+| **Trusted Setup?**|**Required**(Toxic waste ceremony in Groth16)    | **No Trusted Setup** (Uses public randomness)           |
+| **Quantum Resistance**| Vulnerable (Uses Elliptic Curve Pairings)        |**Quantum Resistant** (Uses Collision-Resistant Hashes) |
+| **Real-World Use**     | Zcash, Tornado Cash, Aztec                       | StarkNet, dYdX, Polygon Miden                           |
 
 ### Real-World Production Applications
 1. **Confidential Transactions & Privacy Blockchains**: Proving a wallet has sufficient balance to transfer tokens without revealing the sender, receiver, or transaction amount.
@@ -670,8 +672,8 @@ Adi Shamir proved that any secret number $S$ can be divided into $n$ distinct sh
 - Any $k - 1$ shares reveal **zero mathematical information** about the secret.
 
 It uses polynomial interpolation over finite fields:
-$$f(x) = S + a_1 x + a_2 x^2 + \dots + a_{k-1} x^{k-1} \pmod p$$
-The secret is the y-intercept $f(0) = S$. Any $k$ points $(x_i, f(x_i))$ determine the unique degree-$(k-1)$ polynomial via **Lagrange Interpolation**.
+$$f(x) = S + a\_1 x + a\_2 x^2 + \dots + a\_{k-1} x^{k-1} \pmod p$$
+The secret is the y-intercept $f(0) = S$. Any $k$ points $(x\_i, f(x\_i))$ determine the unique degree-$(k-1)$ polynomial via **Lagrange Interpolation**.
 
 ### Threshold Signatures (TSS - MPC Wallets)
 Instead of having a single private key stored on an AWS server or phone, a private key is split across 3 independent servers:
@@ -715,11 +717,11 @@ What is your engineering objective?
 ---
 
 # 🎓 Part 9: Staff-Level Cryptographic Security Traps & Interview Bank
-
+## 1. What is the mathematical vulnerability of AES-GCM IV reuse?
 ### 1. What is the mathematical vulnerability of AES-GCM IV reuse?
 AES-GCM combines CTR mode encryption with the GHASH authenticator over Galois Field $\text{GF}(2^{128})$. If the same key $K$ and IV are used to encrypt two distinct messages:
-1. The keystreams match: $C_1 \oplus C_2 = P_1 \oplus P_2$, leaking the XOR difference of plaintexts.
-2. The GHASH polynomial can be solved as a system of linear equations, enabling an attacker to recover the secret hash subkey $H = \text{AES}_K(0^{128})$. Once $H$ is known, the attacker can forge authentication tags for arbitrary forged ciphertexts.
+1. The keystreams match: $C\_1 \oplus C\_2 = P\_1 \oplus P\_2$, leaking the XOR difference of plaintexts.
+2. The GHASH polynomial can be solved as a system of linear equations, enabling an attacker to recover the secret hash subkey $H = \text{AES}\_K(0^{128})$. Once $H$ is known, the attacker can forge authentication tags for arbitrary forged ciphertexts.
 
 ### 2. Why is `MessageDigest.isEqual()` mandatory when verifying HMAC signatures?
 Standard comparison operators (`String.equals()` or `==`) abort execution at the very first mismatched byte. An attacker transmits millions of HTTP requests with varying candidate bytes, measuring response latency with nanosecond precision. Latency peaks when the first byte is correct, then the second byte, allowing full signature extraction in minutes (**Remote Timing Attack**). `MessageDigest.isEqual()` executes in constant time by bitwise-ORing differences across all bytes.
@@ -737,16 +739,19 @@ A classical computer requires $2^k$ operations to brute-force a $k$-bit symmetri
 
 ## ⚖️ Cryptography Master Cheat Sheet
 
-| Use Case | Recommended Algorithm | Key Size / Spec | Java / Node Provider |
-| :--- | :--- | :--- | :--- |
-| **Payload Encryption** | AES-GCM | 256-bit Key, 96-bit IV, 128-bit Tag | `AES/GCM/NoPadding` |
-| **Mobile Encryption** | ChaCha20-Poly1305 | 256-bit Key, 96-bit Nonce | `chacha20-poly1305` |
-| **Key Exchange** | X25519 (ECDH) | Curve25519 (32 bytes) | `X25519` |
-| **Digital Signatures** | Ed25519 (EdDSA) | 256-bit Key, 64-byte Sig | `Ed25519` |
-| **Password Storage** | Argon2id | Memory: 64MB, Passes: 3, Threads: 1 | `Argon2PasswordEncoder` |
-| **Webhook Tamper Check**| HMAC-SHA256 | 256-bit Key (Constant-time compare)| `HmacSHA256` |
-| **Subkey Derivation** | HKDF | RFC 5869 Extract & Expand | `HKDF` |
-| **Post-Quantum KEM** | ML-KEM (Kyber-768)| FIPS 203 Standard | Bouncy Castle PQC |
+| Use Case                 | Recommended Algorithm | Key Size / Spec                     | Java / Node Provider    |
+| :----------------------- | :-------------------- | :---------------------------------- | :---------------------- |
+| **Payload Encryption**   | AES-GCM               | 256-bit Key, 96-bit IV, 128-bit Tag | `AES/GCM/NoPadding`     |
+| **Mobile Encryption**    | ChaCha20-Poly1305     | 256-bit Key, 96-bit Nonce           | `chacha20-poly1305`     |
+| **Key Exchange**         | X25519 (ECDH)         | Curve25519 (32 bytes)               | `X25519`                |
+| **Digital Signatures**   | Ed25519 (EdDSA)       | 256-bit Key, 64-byte Sig            | `Ed25519`               |
+| **Password Storage**     | Argon2id              | Memory: 64MB, Passes: 3, Threads: 1 | `Argon2PasswordEncoder` |
+| **Webhook Tamper Check** | HMAC-SHA256           | 256-bit Key (Constant-time compare) | `HmacSHA256`            |
+| **Subkey Derivation**    | HKDF                  | RFC 5869 Extract & Expand           | `HKDF`                  |
+| **Post-Quantum KEM**     | ML-KEM (Kyber-768)    | FIPS 203 Standard                   | Bouncy Castle PQC       |
 
+| --- | --- | --- | --- |
+| --- | --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🔐 Java & Spring Cryptography Guide](java_spring_cryptography_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md)
+| [🏠 Back to Home](README.md) | [🔐 Java & Spring Cryptography Guide](java_spring_cryptography_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) |
+| --- | --- | --- | --- |

@@ -1,0 +1,110 @@
+syntax = "proto3";
+
+package com.cheatsheet.grpc.payment;
+
+option java_multiple_files = true;
+option java_package = "com.cheatsheet.grpc.payment.v1";
+option java_outer_classname = "PaymentProto";
+
+import "google/protobuf/timestamp.proto";
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_PENDING = 1;
+  PAYMENT_STATUS_AUTHORIZED = 2;
+  PAYMENT_STATUS_SETTLED = 3;
+  PAYMENT_STATUS_DECLINED = 4;
+  PAYMENT_STATUS_REFUNDED = 5;
+}
+
+// ============================================================================
+// UNARY RPC MESSAGES
+// ============================================================================
+
+message PaymentRequest {
+  string transaction_id = 1;
+  string merchant_id = 2;
+  int64 amount_in_cents = 3;
+  string currency_code = 4;
+  string card_token = 5;
+  map<string, string> metadata = 6;
+  google.protobuf.Timestamp request_time = 7;
+}
+
+message PaymentResponse {
+  string transaction_id = 1;
+  PaymentStatus status = 2;
+  string authorization_code = 3;
+  string decline_reason = 4;
+  int64 fee_in_cents = 5;
+  google.protobuf.Timestamp processed_time = 6;
+}
+
+// ============================================================================
+// SERVER-STREAMING MESSAGES
+// ============================================================================
+
+message StreamSettlementRequest {
+  string merchant_id = 1;
+  google.protobuf.Timestamp start_date = 2;
+  google.protobuf.Timestamp end_date = 3;
+}
+
+message SettlementEvent {
+  string settlement_id = 1;
+  string merchant_id = 2;
+  int64 amount_in_cents = 3;
+  string status = 4;
+  google.protobuf.Timestamp settled_at = 5;
+}
+
+// ============================================================================
+// CLIENT-STREAMING MESSAGES
+// ============================================================================
+
+message PaymentBatchSummary {
+  int32 processed_count = 1;
+  int64 total_amount_in_cents = 2;
+  string status = 3;
+  google.protobuf.Timestamp completed_at = 4;
+}
+
+// ============================================================================
+// BIDIRECTIONAL STREAMING MESSAGES
+// ============================================================================
+
+message FraudCheckRequest {
+  string transaction_id = 1;
+  int64 amount_in_cents = 2;
+  string ip_address = 3;
+  string device_fingerprint = 4;
+}
+
+message FraudScore {
+  string transaction_id = 1;
+  double risk_score = 2;
+  bool is_flagged = 3;
+  string risk_category = 4;
+}
+
+// ============================================================================
+// SERVICE DEFINITION
+// ============================================================================
+
+service PaymentMeshService {
+  // 1. Unary RPC
+  rpc AuthorizePayment(PaymentRequest) returns (PaymentResponse);
+
+  // 2. Server-Streaming RPC
+  rpc StreamSettlementHistory(StreamSettlementRequest) returns (stream SettlementEvent);
+
+  // 3. Client-Streaming RPC
+  rpc BatchProcessPayments(stream PaymentRequest) returns (PaymentBatchSummary);
+
+  // 4. Bidirectional Streaming RPC
+  rpc RealTimeFraudEvaluation(stream FraudCheckRequest) returns (stream FraudScore);
+}

@@ -1,21 +1,23 @@
-[🏠 Back to Home](../../README.md) | [🍃 Spring Ecosystem](spring_core_ioc_boot.md) | [☕ Core Java Internals](../01_java_core/java_interview_master_guide.md) | [☁️ Spring Cloud Resilience](spring_cloud_microservices_resilience.md)
+| [🏠 Back to Home](../../README.md) | [🍃 Spring Ecosystem](spring_core_ioc_boot.md) | [☕ Core Java Internals](../01_java_core/java_interview_master_guide.md) | [☁️ Spring Cloud Resilience](spring_cloud_microservices_resilience.md) |
+| --- | --- | --- | --- |
 
 # Spring Boot Actuator, Micrometer & Enterprise Observability: The Production Master Guide
 
-> **Document Identity:** [`interview_prep/02_spring_framework/spring_actuator_observability_micrometer.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_actuator_observability_micrometer.md)  
-> **Topic Domain:** Production Telemetry, Distributed Tracing & Health Monitoring (`SP-GAP-09` / `S15`)  
-> **Target Framework:** Spring Boot 3.2.x / 3.3.x / 3.4.x, Spring Framework 6.x, Micrometer 1.12+, Micrometer Tracing, OpenTelemetry W3C, Prometheus  
-> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & Site Reliability Engineer (SRE)  
-> **Applicable Java Versions:** Java 17 LTS | Java 21 LTS | Java 25 LTS  
+> **Document Identity:** [`interview_prep/02_spring_framework/spring_actuator_observability_micrometer.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_actuator_observability_micrometer.md)
+> **Topic Domain:** Production Telemetry, Distributed Tracing & Health Monitoring (`SP-GAP-09` / `S15`)
+> **Target Framework:** Spring Boot 3.2.x / 3.3.x / 3.4.x, Spring Framework 6.x, Micrometer 1.12+, Micrometer Tracing, OpenTelemetry W3C, Prometheus
+> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & Site Reliability Engineer (SRE)
+| > **Applicable Java Versions:** Java 17 LTS | Java 21 LTS | Java 25 LTS |
+| --- | --- | --- |
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into high-cardinality tag defense, W3C trace context propagation across asynchronous thread boundaries, and the Micrometer Observation API, here is the essential high-level context: what Spring observability represents, why production telemetry is critical, and where it fits into modern cloud architectures.*
+* Before diving into high-cardinality tag defense, W3C trace context propagation across asynchronous thread boundaries, and the Micrometer Observation API, here is the essential high-level context: what Spring observability represents, why production telemetry is critical, and where it fits into modern cloud architectures.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: Spring Boot Actuator and Micrometer form the standard telemetry engine for enterprise Java applications. **Spring Boot Actuator** exposes operational endpoints (`/health`, `/metrics`, `/prometheus`, `/loggers`, `/heapdump`) revealing the internal state, readiness, and configuration of a running service. **Micrometer** is the "SLF4J for metrics and distributed tracing"—a vendor-neutral instrumentation facade that allows application code to record metrics (Counters, Timers, Gauges, DistributionSummaries) and traces once, and seamlessly stream them to monitoring backends (Prometheus, Datadog, Dynatrace, New Relic, OpenTelemetry, Zipkin, Tempo).
+* **Plain-English Definition**: Spring Boot Actuator and Micrometer form the standard telemetry engine for enterprise Java applications. **Spring Boot Actuator**exposes operational endpoints (`/health`, `/metrics`, `/prometheus`, `/loggers`, `/heapdump`) revealing the internal state, readiness, and configuration of a running service.**Micrometer** is the "SLF4J for metrics and distributed tracing"—a vendor-neutral instrumentation facade that allows application code to record metrics (Counters, Timers, Gauges, DistributionSummaries) and traces once, and seamlessly stream them to monitoring backends (Prometheus, Datadog, Dynatrace, New Relic, OpenTelemetry, Zipkin, Tempo).
 * **Everyday Analogy**: Imagine piloting a commercial airliner through dense fog at 35,000 feet:
   - An application *without* Actuator and Micrometer is like flying with blacked-out cockpit windows and dead flight instruments; you only discover an engine failure when the plane collides with the ground (a production outage reported by angry customers).
   - **Actuator** is the primary flight instruments display: showing whether the engines are running (`/health`), fuel pump status, cabin pressure, and flight recorder systems.
@@ -26,7 +28,7 @@
 ### 1.2 Why Does It Exist? (The Pain Point Before It Existed)
 * **The "Black Box" Microservices Nightmare**: In traditional monoliths, diagnosing issues meant logging into a single server and running `tail -f catalina.out`. In a microservices mesh with 200 distributed services across Kubernetes, an HTTP 500 error on the frontend checkout could be caused by an out-of-memory crash in billing, a lock timeout in inventory, a DNS glitch in authentication, or a network partition. Without correlated traces, tracking down an incident took hours of manual log grepping across disparate servers.
 * **Vendor Lock-In and Brittle Monitoring APIs**: Before Micrometer, teams tied their application code directly to proprietary monitoring libraries (Dropwizard Metrics, StatsD, AWS CloudWatch SDK, Datadog Java SDK). If the enterprise switched cloud vendors or moved from Datadog to Prometheus, engineers had to rewrite hundreds of metric recording calls across dozens of git repositories.
-* **The Kubernetes Health Probe Trap**: Kubernetes requires two distinct health checks: **Liveness** (is the process alive or deadlocked?) and **Readiness** (is the process ready to accept network traffic?). Naive health endpoints checked database connectivity for liveness; when the database suffered a 5-second transient network blip, Kubernetes instantly restarted all 100 stateless application pods simultaneously—turning a minor database hiccup into a total cascading cluster blackout.
+* **The Kubernetes Health Probe Trap**: Kubernetes requires two distinct health checks: **Liveness**(is the process alive or deadlocked?) and**Readiness** (is the process ready to accept network traffic?). Naive health endpoints checked database connectivity for liveness; when the database suffered a 5-second transient network blip, Kubernetes instantly restarted all 100 stateless application pods simultaneously—turning a minor database hiccup into a total cascading cluster blackout.
 * **The High-Cardinality Outage Vector**: Early metric systems allowed unconstrained tags. An engineer tagging metric timers with `userId` or `orderId` created 50 million unique time-series in memory, instantly crashing Prometheus and triggering fatal JVM `OutOfMemoryError` on production application instances.
 
 ### 1.3 How Does It Solve Real-World Enterprise Problems?
@@ -45,15 +47,15 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Telemetry Dimension | Legacy Dropwizard Metrics | Proprietary Vendor SDKs | Spring Actuator + Micrometer |
-| :--- | :--- | :--- | :--- |
-| **Data Model** | Hierarchical (`app.order.create.timer`) | Proprietary Dimensional | **Standard Dimensional Tags (`name + tags`)** |
-| **Tracing Integration** | None (Separate library needed) | Siloed Vendor Tracing | **Unified via Micrometer Tracing & Observation API** |
-| **Backend Portability** | Low (Requires bridge adapters) | Zero (Severe vendor lock-in) | **100% Pluggable (Prometheus, OTLP, Datadog, Zipkin)** |
-| **Kubernetes Probe Awareness** | Manual custom endpoints | None | **Native Liveness & Readiness Probe Groups** |
-| **Context Propagation** | Manual ThreadLocal hacking | Vendor-specific hooks | **Standardized `ContextSnapshot` & W3C `traceparent`** |
-| **Runtime Overhead** | Minimal | Variable ($5\text{--}15\%$ CPU) | **Extremely Low ($< 1\%$ CPU via RingBuffer & HdrHistogram)** |
-| **Production Recommendation** | ❌ Deprecated | ⚠️ Avoid for multi-cloud | 🚀 **De Facto Enterprise Standard (Spring Boot 3+)** |
+| Telemetry Dimension            | Legacy Dropwizard Metrics               | Proprietary Vendor SDKs         | Spring Actuator + Micrometer                                  |
+| :----------------------------- | :-------------------------------------- | :------------------------------ | :------------------------------------------------------------ |
+| **Data Model**| Hierarchical (`app.order.create.timer`) | Proprietary Dimensional         |**Standard Dimensional Tags (`name + tags`)**                 |
+| **Tracing Integration**| None (Separate library needed)          | Siloed Vendor Tracing           |**Unified via Micrometer Tracing & Observation API**          |
+| **Backend Portability**| Low (Requires bridge adapters)          | Zero (Severe vendor lock-in)    |**100% Pluggable (Prometheus, OTLP, Datadog, Zipkin)**        |
+| **Kubernetes Probe Awareness**| Manual custom endpoints                 | None                            |**Native Liveness & Readiness Probe Groups**                  |
+| **Context Propagation**| Manual ThreadLocal hacking              | Vendor-specific hooks           |**Standardized `ContextSnapshot` & W3C `traceparent`**        |
+| **Runtime Overhead**| Minimal                                 | Variable ($5\text{--}15\%$ CPU) |**Extremely Low ($< 1\%$ CPU via RingBuffer & HdrHistogram)** |
+| **Production Recommendation**  | ❌ Deprecated                            | ⚠️ Avoid for multi-cloud        | 🚀**De Facto Enterprise Standard (Spring Boot 3+)**           |
 
 ---
 
@@ -116,12 +118,12 @@ Headers: traceparent, tracestate                                                
 
 #### 1. Liveness Probe vs. Readiness Probe
 * **ELI5**: A doctor checking if a patient is alive (heart beating) versus checking if the patient is ready to run a marathon (healthy and hydrated). If the patient is asleep, don't bury them (don't restart the pod); just don't send them onto the running track yet (don't route traffic).
-* **Under-the-Hood Mechanics**: 
+* **Under-the-Hood Mechanics**:
   - **Liveness** (`/actuator/health/liveness`): Inspects the internal state of the JVM process. Only checks if internal threads are alive, event loops are spinning, and no unrecoverable deadlocks have occurred. If liveness fails, Kubernetes issues `SIGKILL` and restarts the container.
   - **Readiness** (`/actuator/health/readiness`): Inspects availability of critical external runtime components (database connection pool, message broker consumer connection, cache cluster). If readiness fails, Kubernetes updates the Endpoints resource, removing the pod from service routing without restarting it.
 * **Production Failure Mode**: Checking a remote database inside a Liveness probe. When the database undergoes a brief failover, all 50 pods fail liveness simultaneously and enter a catastrophic CrashLoopBackOff spiral.
 * **Micro-Code Proof**:
-```yaml
+```yaml`
 management:
   endpoint:
     health:
@@ -139,7 +141,7 @@ management:
 * **Under-the-Hood Mechanics**: An aggregation interface (`org.springframework.boot.actuate.health.CompositeHealthContributor`) that groups multiple child `HealthIndicator` or `HealthContributor` beans into a single named tree node. Status aggregation is governed by `StatusAggregator` (default priority: `DOWN`, `OUT_OF_SERVICE`, `UP`, `UNKNOWN`).
 * **Production Failure Mode**: A single non-critical third-party analytics health contributor returning `Status.DOWN`, causing the entire application's aggregate health check to report `DOWN`.
 * **Micro-Code Proof**:
-```java
+```java`
 @Component("paymentSubsystemHealth")
 public class PaymentSubsystemHealth implements CompositeHealthContributor {
     private final Map<String, HealthContributor> contributors = Map.of(
@@ -162,7 +164,7 @@ public class PaymentSubsystemHealth implements CompositeHealthContributor {
 * **Under-the-Hood Mechanics**: Configuring `management.server.port=8081` spins up a completely separate embedded web server instance (Netty or Tomcat connector) with its own security filter chain, thread pool, and network interface binding, separate from application traffic on `server.port=8080`.
 * **Production Failure Mode**: Exposing Actuator endpoints on the public internet on port 8080 without authentication, allowing attackers to access `/actuator/env` (exposing secrets) or trigger `/actuator/heapdump` (downloading customer PII).
 * **Micro-Code Proof**:
-```properties
+```properties`
 server.port=8080
 management.server.port=8081
 management.server.address=127.0.0.1
@@ -174,7 +176,7 @@ management.endpoints.web.exposure.include=health,prometheus,info
 * **Under-the-Hood Mechanics**: Interacts directly with the underlying logging framework (Logback `LoggerContext` or Log4j2 `LoggerContext`). Issues an in-memory modification of the configured logging level for the specified package or class hierarchy. Requires no restarts and affects only that specific running JVM instance.
 * **Production Failure Mode**: Setting the root logger (`ROOT`) to `DEBUG` or `TRACE` on a high-throughput production instance, generating 50 GB of disk writes per minute, saturating node I/O, and crashing the host.
 * **Micro-Code Proof**:
-```bash
+```bash`
 # Dynamically switch com.example.payment to DEBUG at runtime
 curl -X POST http://localhost:8081/actuator/loggers/com.example.payment \
      -H "Content-Type: application/json" \
@@ -190,7 +192,7 @@ curl -X POST http://localhost:8081/actuator/loggers/com.example.payment \
 * **Under-the-Hood Mechanics**: Dimensional metrics combine a static meter name with an arbitrary list of key-value `Tag` pairs. Monitoring systems like Prometheus and Datadog index these tags as separate dimensions, enabling queries like `sum(rate(order_success_total[5m])) by (payment)` without requiring custom metric paths for every permutation.
 * **Production Failure Mode**: Placing arbitrary high-cardinality values (e.g. `orderId`, `email`, `creditCardNumber`) into tag values, causing the Prometheus TSDB memory index to explode exponentially.
 * **Micro-Code Proof**:
-```java
+```java`
 // Idiomatic dimensional counter in Micrometer
 meterRegistry.counter("orders.placed", 
     "payment.type", "credit_card", 
@@ -204,7 +206,7 @@ meterRegistry.counter("orders.placed",
 * **Under-the-Hood Mechanics**: In TSDB architectures, every unique combination of metric name and tag key-values creates an independent **Time Series**. If a tag has $1,000,000$ unique values (e.g., `userId`), Micrometer allocates $1,000,000$ distinct `Meter` objects in heap RAM, and Prometheus allocates $1,000,000$ time-series blocks in memory and disk, resulting in rapid OOM crashes.
 * **Production Failure Mode**: Tagging HTTP request timers with `http.uri` without template stripping (e.g., `/orders/b4f912-88a` instead of `/orders/{orderId}`), generating millions of distinct meters.
 * **Micro-Code Proof**:
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: High cardinality tag explosion
 Timer.builder("http.request")
     .tag("uri", request.getRequestURI()) // Raw URI with ID: /users/982348234
@@ -221,7 +223,7 @@ Timer.builder("http.request")
 * **Under-the-Hood Mechanics**: An interceptor interface (`io.micrometer.core.instrument.config.MeterFilter`) applied to a `MeterRegistry`. Executes during meter creation to mutate meter IDs, append common tags, remap high-cardinality tag keys, enforce maximum meter count limits (`MeterFilter.maximumAllowableTags`), or outright deny registration.
 * **Production Failure Mode**: Failing to configure a defensive maximum tag limit, leaving the JVM defenseless against malicious or accidental tag explosions from third-party libraries.
 * **Micro-Code Proof**:
-```java
+```java`
 @Bean
 public MeterFilter meterTagLimiter() {
     return MeterFilter.maximumAllowableTags("http.server.requests", 
@@ -234,7 +236,7 @@ public MeterFilter meterTagLimiter() {
 * **Under-the-Hood Mechanics**: Micrometer's `Timer` can maintain an in-memory High Dynamic Range Histogram (`HdrHistogram`) or publish Prometheus histogram bucket boundaries (`le` tags). Instead of computing percentiles on the client side (which cannot be aggregated across multiple microservice replicas), Micrometer emits histogram buckets allowing Prometheus to calculate cluster-wide p99 latency via `histogram_quantile(0.99, sum(rate(...)) by (le))`.
 * **Production Failure Mode**: Calculating client-side percentiles (`.publishPercentiles(0.99)`) and attempting to average them across 20 pods in Grafana (`avg(http_server_requests_p99)`), which produces mathematically invalid percentile statistics.
 * **Micro-Code Proof**:
-```java
+```java`
 Timer.builder("order.checkout.latency")
     .description("Order checkout latency timer")
     .publishPercentileHistogram() // Emits Prometheus 'le' histogram buckets
@@ -258,7 +260,7 @@ Timer.builder("order.checkout.latency")
   - `01`: Trace flags (`01` = sampled for recording, `00` = not sampled).
 * **Production Failure Mode**: Stripping or overwriting the `traceparent` header at an edge reverse proxy, severing the correlation between frontend browser user sessions and backend microservice spans.
 * **Micro-Code Proof**:
-```http
+```http`
 GET /api/v1/orders HTTP/1.1
 Host: payment-service.internal
 traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
@@ -266,13 +268,13 @@ tracestate: congo=t61rcWkgMzE,rojo=00f067a
 ```
 
 #### 10. Trace Baggage vs. Trace Tags
-* **ELI5**: A **Tag** is a note written on an envelope meant only for the current post office sorting desk. **Baggage** is a sealed letter tucked inside the package that travels along to every future post office across the entire world journey.
+* **ELI5**: A **Tag**is a note written on an envelope meant only for the current post office sorting desk.**Baggage** is a sealed letter tucked inside the package that travels along to every future post office across the entire world journey.
 * **Under-the-Hood Mechanics**:
   - **Span Tag**: Key-value metadata attached *only* to the current individual span (e.g., `db.statement`, `http.status_code`). Never propagated downstream over the network.
   - **Baggage**: Key-value metadata (e.g., `tenantId`, `customerId`, `marketSegment`) propagated across all network hops via HTTP headers (`baggage: tenantId=acme-corp`) and Kafka record headers.
 * **Production Failure Mode**: Overloading baggage with large payloads (e.g., full JSON user profiles), adding massive header bandwidth bloat to every internal RPC call.
 * **Micro-Code Proof**:
-```java
+```java`
 // Storing baggage that propagates downstream
 BaggageField tenantField = BaggageField.create("tenant.id");
 tenantField.updateValue("tenant-enterprise-492");
@@ -283,7 +285,7 @@ tenantField.updateValue("tenant-enterprise-492");
 * **Under-the-Hood Mechanics**: Micrometer's `io.micrometer.context.ContextSnapshot`. Captures active `ThreadLocal` values (MDC logging context, SecurityContext, active Span) from the calling thread and establishes them on the target thread during task execution, clearing them immediately in a `finally` block to prevent thread contamination.
 * **Production Failure Mode**: Submitting a task to `CompletableFuture.supplyAsync()` or a custom `ExecutorService` without context snapshotting, causing downstream logs to have blank `traceId` values and creating orphaned traces in Grafana Tempo.
 * **Micro-Code Proof**:
-```java
+```java`
 // Propagating context cleanly across thread boundary
 ContextSnapshot snapshot = ContextSnapshot.captureAll();
 executor.submit(() -> {
@@ -299,7 +301,7 @@ executor.submit(() -> {
 * **Under-the-Hood Mechanics**: Replaces separate `MeterRegistry` and `Tracer` calls with a unified lifecycle abstraction (`ObservationRegistry`, `ObservationConvention`, `ObservationHandler`). An observation has lifecycle events: `start()`, `event()`, `error()`, and `stop()`. Handlers attached to the registry automatically produce metrics, spans, and log statements from the single observation instance.
 * **Production Failure Mode**: Writing custom logging, manual span opening, and manual timer recording in three separate try-catch blocks across service classes, leading to inconsistent tag names and drift between metrics and traces.
 * **Micro-Code Proof**:
-```java
+```java`
 Observation.createNotStarted("order.fulfillment", observationRegistry)
     .lowCardinalityKeyValue("order.type", "digital")
     .highCardinalityKeyValue("order.id", order.getId())
@@ -317,7 +319,7 @@ Observation.createNotStarted("order.fulfillment", observationRegistry)
 The simplest production-ready setup for Spring Boot 3 Actuator and Prometheus metrics.
 
 #### Maven Dependencies (`pom.xml`)
-```xml
+```xml`
 <dependencies>
     <!-- Core Actuator -->
     <dependency>
@@ -346,7 +348,7 @@ The simplest production-ready setup for Spring Boot 3 Actuator and Prometheus me
 ```
 
 #### Application Configuration (`application.yml`)
-```yaml
+```yaml`
 server:
   port: 8080
 
@@ -377,7 +379,7 @@ management:
 ```
 
 #### Minimal Working Controller
-```java
+```java`
 package com.example.telemetry;
 
 import io.micrometer.core.instrument.Counter;
@@ -430,7 +432,7 @@ public class MinimalOrderController {
 
 Guarding against tag explosion, sanitizing HTTP error codes, and protecting against metric abuse.
 
-```java
+```java`
 package com.example.telemetry.config;
 
 import io.micrometer.core.instrument.Tag;
@@ -502,7 +504,7 @@ public class DefensiveTelemetryConfiguration {
 
 A complete, production-grade business service leveraging `@Observed` and declarative observation conventions.
 
-```java
+```java`
 package com.example.telemetry.service;
 
 import io.micrometer.observation.Observation;
@@ -570,7 +572,7 @@ public class EnterpriseOrderFulfillmentService {
 * **Purpose**: Advanced Kubernetes probe management with circuit-breaker-aware health status, degraded availability scoring, and isolated downstream checks.
 * **Architecture**: Implements `CompositeHealthContributor` and `HealthIndicator` with non-blocking timeouts to prevent actuator thread exhaustion.
 
-```java
+```java`
 package com.example.telemetry.engine;
 
 import org.springframework.boot.actuate.health.*;
@@ -684,7 +686,7 @@ public class EnterpriseHealthContributorEngine implements CompositeHealthContrib
 * **Purpose**: Production defense shielding Prometheus from catastrophic memory leaks caused by dynamic user IDs, customer tokens, and malformed URI paths.
 * **Architecture**: Implements `MeterFilter` with an LRU tracking cache, regex token stripping, and synthetic tag substitution.
 
-```java
+```java`
 package com.example.telemetry.engine;
 
 import io.micrometer.core.instrument.Meter;
@@ -782,7 +784,7 @@ public class HighCardinalityTagDefenseEngine implements MeterFilter {
 * **Purpose**: Unified multi-protocol observation engine converting business operations into correlated metrics, tracing spans, and log MDC fields via a custom `ObservationConvention`.
 * **Architecture**: Implements `ObservationConvention<Observation.Context>` and custom `ObservationHandler`.
 
-```java
+```java`
 package com.example.telemetry.engine;
 
 import io.micrometer.common.KeyValue;
@@ -915,7 +917,7 @@ public class MicrometerObservationPipelineEngine {
 * **Purpose**: Cross-boundary distributed tracing pipeline propagating W3C `traceparent` and dynamic baggage fields over HTTP and Kafka message headers.
 * **Architecture**: Integrates Micrometer Tracing's `Tracer` with Spring 6 `RestClient` and custom request interceptors.
 
-```java
+```java`
 package com.example.telemetry.engine;
 
 import io.micrometer.tracing.BaggageField;
@@ -1006,7 +1008,7 @@ public class DistributedTracePropagationEngine {
 * **Purpose**: Guarantees zero trace-context loss when offloading computational tasks to thread pools, `@Async` methods, or Project Loom Virtual Threads.
 * **Architecture**: Combines Micrometer's `ContextSnapshot` and Spring's `TaskDecorator`.
 
-```java
+```java`
 package com.example.telemetry.engine;
 
 import io.micrometer.context.ContextSnapshot;
@@ -1096,7 +1098,7 @@ public class AsyncContextPropagationEngine {
 * **Purpose**: Custom enterprise management endpoint exposing internal thread states, circuit breaker statuses, and cache statistics with role-based security.
 * **Architecture**: Spring Boot `@Endpoint`, `@ReadOperation`, `@WriteOperation`, and `@Selector`.
 
-```java
+```java`
 package com.example.telemetry.engine;
 
 import org.springframework.boot.actuate.endpoint.annotation.*;
@@ -1171,7 +1173,7 @@ public class DynamicActuatorManagementEngine {
 * **Purpose**: Telemetry generation configured to match Google SRE Multiwindow Multi-Burn-Rate alerting rules and RED method specifications.
 * **Architecture**: Emits Prometheus histogram quantiles (`le` tags) and SLO threshold counters.
 
-```java
+```java`
 package com.example.telemetry.engine;
 
 import io.micrometer.core.instrument.MeterRegistry;
@@ -1214,7 +1216,7 @@ public class PrometheusAlertRulesTelemetryEngine {
 ```
 
 #### Production Prometheus Alerting Rules (`prometheus-alerts.yml`)
-```yaml
+```yaml`
 groups:
   - name: CheckoutServiceSreAlerts
     rules:
@@ -1255,7 +1257,7 @@ groups:
 * **Purpose**: Full distributed tracing propagation across Kafka event publishing and asynchronous consumer processing without dropping parent span links.
 * **Architecture**: Spring Kafka `RecordMessageConverter`, Spring `ConsumerRecord` trace header extraction, and custom Span joiner.
 
-```java
+```java`
 package com.example.telemetry.engine;
 
 import io.micrometer.tracing.Span;
@@ -1385,7 +1387,7 @@ Every `Meter` registered in Micrometer occupies memory on the JVM heap. Understa
 
 Distributed tracing engines historically stored the active `Span` and `TraceContext` in a standard `ThreadLocal`:
 
-```java
+```java`
 // Legacy ThreadLocal storage:
 private static final ThreadLocal<TraceContext> CURRENT_CONTEXT = new ThreadLocal<>();
 ```
@@ -1395,7 +1397,7 @@ private static final ThreadLocal<TraceContext> CURRENT_CONTEXT = new ThreadLocal
 2. In Java 21 with Project Loom, applications frequently spawn **100,000 Virtual Threads**. If each virtual thread inherits a bulky `ThreadLocalMap` containing tracing contexts, baggage dictionaries, and security credentials, the JVM allocates millions of `ThreadLocalMap.Entry` objects on the heap, bloating idle memory by hundreds of megabytes.
 3. **Carrier Thread Unmounting Safety**: Micrometer Tracing 1.2+ isolates context storage to ensure virtual threads can cleanly unmount from carrier threads during blocking I/O calls (`VirtualThread.park()`) without leaving stale tracing baggage on the underlying OS `ForkJoinWorkerThread`.
 4. Modern frameworks leverage Java 21 `ScopedValue` where available:
-```java
+```java`
 // Java 21 ScopedValue: Immutable, lightweight, zero allocation across Loom threads
 public final static ScopedValue<TraceContext> SCOPED_TRACE_CONTEXT = ScopedValue.newInstance();
 
@@ -1419,7 +1421,7 @@ When annotating a method with `@Observed` or `@Timed`:
    // Call via Spring Proxy:
    invokeinterface #18, 1 // Interface Method method2:()V (triggers DynamicAdvisedInterceptor)
    ```
-3. **Remediation**: Use AspectJ compile-time weaving (CTW) or programmatic `Observation.observe()` for methods invoked within the same class instance.
+1. **Remediation**: Use AspectJ compile-time weaving (CTW) or programmatic `Observation.observe()` for methods invoked within the same class instance.
 
 ---
 
@@ -1430,10 +1432,10 @@ When annotating a method with `@Observed` or `@Timed`:
 ### Tier 1: Foundational Architecture & Configuration (Scenarios 1–12)
 
 #### Scenario 1: What is the architectural difference between Spring Boot Actuator and Micrometer?
-* 🎯 **Direct Architectural Answer**: Actuator is the **management endpoint framework** built specifically for Spring Boot (exposing operational HTTP/JMX interfaces like `/health`, `/metrics`, `/env`). Micrometer is the **vendor-neutral metrics and tracing instrumentation facade** that Actuator embeds internally. Actuator provides the endpoints; Micrometer provides the measurement instruments and metric dimensional registry.
+* 🎯 **Direct Architectural Answer**: Actuator is the **management endpoint framework**built specifically for Spring Boot (exposing operational HTTP/JMX interfaces like `/health`, `/metrics`, `/env`). Micrometer is the**vendor-neutral metrics and tracing instrumentation facade** that Actuator embeds internally. Actuator provides the endpoints; Micrometer provides the measurement instruments and metric dimensional registry.
 * 💡 **Why Naive Answers Fail**: Candidates confuse them as competitors, failing to realize Actuator delegates all metric collection and time-series aggregation to Micrometer.
 * 💻 **Working Code Proof**:
-```java
+```java`
 // Micrometer records the metric:
 meterRegistry.counter("api.calls").increment();
 // Actuator exposes it over HTTP via:
@@ -1445,7 +1447,7 @@ meterRegistry.counter("api.calls").increment();
 * 🎯 **Direct Architectural Answer**: Liveness (`/actuator/health/liveness`) checks if the internal process is deadlocked or broken; failure causes Kubernetes to destroy and restart the container (`SIGKILL`). Readiness (`/actuator/health/readiness`) checks if the service can handle client traffic (database connection pool healthy, cache available); failure causes Kubernetes to stop routing traffic to the pod without killing it.
 * 💡 **Why Naive Answers Fail**: Pointing both probes to the root `/actuator/health` endpoint causes a cascading cluster restart loop whenever an external dependency (like MySQL) experiences transient latency.
 * 💻 **Working Code Proof**:
-```yaml
+```yaml`
 livenessProbe:
   httpGet:
     path: /actuator/health/liveness
@@ -1460,7 +1462,7 @@ readinessProbe:
 #### Scenario 3: How does Micrometer prevent tag explosion from dynamic HTTP URIs?
 * 🎯 **Direct Architectural Answer**: By default, Spring MVC instruments `http.server.requests` using the **pattern matching route template** (e.g. `/users/{id}`) rather than the raw request URL (`/users/129841`). If requests bypass Spring MVC controllers (e.g., hitting static handlers or 404 routes), a custom `MeterFilter` must be applied to collapse unmapped URIs into static sentinel values.
 * 💻 **Working Code Proof**:
-```java
+```java`
 @Bean
 public MeterFilter uriTagFilter() {
     return MeterFilter.maximumAllowableTags("http.server.requests", "uri", 100, MeterFilter.deny());
@@ -1475,7 +1477,7 @@ public MeterFilter uriTagFilter() {
   - **Timer**: Measures both short-duration latency distributions and execution counts simultaneously.
   - **DistributionSummary**: Measures the distribution of values not representing time (payload sizes in bytes, batch record counts).
 * 💻 **Working Code Proof**:
-```java
+```java`
 DistributionSummary payloadSizeSummary = DistributionSummary.builder("http.payload.bytes")
     .baseUnit("bytes")
     .publishPercentileHistogram()
@@ -1486,7 +1488,7 @@ payloadSizeSummary.record(requestBody.length);
 #### Scenario 5: Why is `Gauge.builder()` vulnerable to premature garbage collection?
 * 🎯 **Direct Architectural Answer**: Micrometer's `Gauge` maintains a **WeakReference** to the observed target object by default. If the measured object is an ephemeral instance not strongly referenced elsewhere, it gets garbage collected, and the gauge starts reporting `NaN` or `0.0`.
 * 💻 **Working Code Proof**:
-```java
+```java`
 // ❌ BUG: Lambda creates an anonymous object that gets garbage collected
 Gauge.builder("active.sessions", () -> getSessionCount()).register(registry);
 
@@ -1499,7 +1501,7 @@ Gauge.builder("active.sessions", sessionManager, SessionManager::getActiveCount)
 #### Scenario 6: How do you expose Actuator endpoints on an isolated management port?
 * 🎯 **Direct Architectural Answer**: Configure `management.server.port=8081` in `application.yml`. Spring Boot starts a distinct management web server with separate thread pools and security interceptors.
 * 💻 **Working Code Proof**:
-```yaml
+```yaml`
 management:
   server:
     port: 8081
@@ -1513,7 +1515,7 @@ management:
 #### Scenario 8: How do you customize the Spring Boot `/info` endpoint?
 * 🎯 **Direct Architectural Answer**: Implement an `InfoContributor` bean or enable Git/Build info property contributors (`management.info.git.mode=full`, `management.info.env.enabled=true`).
 * 💻 **Working Code Proof**:
-```java
+```java`
 @Component
 public class CustomBuildInfoContributor implements InfoContributor {
     @Override
@@ -1527,7 +1529,7 @@ public class CustomBuildInfoContributor implements InfoContributor {
 #### Scenario 9: What is the purpose of `MeterRegistryCustomizer`?
 * 🎯 **Direct Architectural Answer**: A callback interface executed after a `MeterRegistry` is created but before any application meters are registered. Used to attach common tags (environment, region, cluster) to all meters globally.
 * 💻 **Working Code Proof**:
-```java
+```java`
 @Bean
 public MeterRegistryCustomizer<MeterRegistry> commonTags() {
     return registry -> registry.config().commonTags("region", "eu-west-1");
@@ -1544,7 +1546,7 @@ traceId: 4bf92f3577b34da6a3ce929d0e0e4736 (32 hex characters)
 #### Scenario 11: How do you inspect and update logger levels dynamically at runtime?
 * 🎯 **Direct Architectural Answer**: Send a GET request to `/actuator/loggers/{package}` to inspect, and a POST request with `{"configuredLevel": "DEBUG"}` to modify the Logback/Log4j2 logger level in memory.
 * 💻 **Working Code Proof**:
-```bash
+```bash`
 curl -X POST http://localhost:8081/actuator/loggers/org.hibernate.SQL \
   -H "Content-Type: application/json" -d '{"configuredLevel":"DEBUG"}'
 ```
@@ -1562,7 +1564,7 @@ curl -X POST http://localhost:8081/actuator/loggers/org.hibernate.SQL \
 #### Scenario 14: How does Spring Boot correlate SLF4J logs with distributed traces?
 * 🎯 **Direct Architectural Answer**: Micrometer Tracing automatically pushes the active `traceId` and `spanId` into SLF4J's Mapped Diagnostic Context (MDC). In the Logback configuration, the pattern `%X{traceId:-}` and `%X{spanId:-}` extracts and renders these IDs on every log line.
 * 💻 **Working Code Proof**:
-```xml
+```xml`
 <property name="LOG_PATTERN" 
   value="%d{yyyy-MM-dd HH:mm:ss} [%thread] [traceId=%X{traceId} spanId=%X{spanId}] %-5level %logger{36} - %msg%n"/>
 ```
@@ -1586,9 +1588,9 @@ curl -X POST http://localhost:8081/actuator/loggers/org.hibernate.SQL \
 * 🎯 **Direct Architectural Answer**: Configure `management.tracing.sampling.probability=0.10` in `application.yml`. The tracer uses probabilistic sampling, recording spans only for 1 out of 10 incoming requests while maintaining trace continuity for downstream calls once sampled.
 
 #### Scenario 21: How do you secure Actuator endpoints with Spring Security 6?
-* 🎯 **Direct Architectural Answer**: Configure a distinct `SecurityFilterChain` mapped strictly to the management port or `/actuator/**` path pattern, requiring an `ACTUATOR_ADMIN` authority and TLS certificate authentication.
+* 🎯 **Direct Architectural Answer**: Configure a distinct `SecurityFilterChain` mapped strictly to the management port or `/actuator/**` path pattern, requiring an `ACTUATOR_ADMIN` authority and TLS certificate authentication.**
 * 💻 **Working Code Proof**:
-```java
+```java`
 @Bean
 @Order(1)
 public SecurityFilterChain actuatorSecurity(HttpSecurity http) throws Exception {
@@ -1631,7 +1633,7 @@ public SecurityFilterChain actuatorSecurity(HttpSecurity http) throws Exception 
 * 🎯 **Direct Architectural Answer**: Scraping Prometheus causes the JVM to iterate over all registered meters and acquire read locks on histogram data structures. If thousands of application threads are heavily contending on writing to those exact same meters, lock contention spikes scrape latency. Mitigate by using `MeterFilter` to prune unused metrics and separate scrape worker threads.
 
 #### Scenario 30: How do you prevent sensitive environment secrets from leaking via `/actuator/env`?
-* 🎯 **Direct Architectural Answer**: Configure `management.endpoint.env.keys-to-sanitize=password,secret,key,token,.*credentials.*,vcap_services`. Spring Boot automatically masks matching configuration keys with `******`.
+* 🎯 **Direct Architectural Answer**: Configure `management.endpoint.env.keys-to-sanitize=password,secret,key,token,.*credentials.*,vcap_services`. Spring Boot automatically masks matching configuration keys with `******`.**
 
 #### Scenario 31: How do you implement a fallback strategy when OpenTelemetry collector endpoints become unavailable?
 * 🎯 **Direct Architectural Answer**: Configure the OTLP exporter with an in-memory ring buffer with a drop-on-overflow policy (`BatchSpanProcessor` with `maxQueueSize` and `dropOnQueueFull=true`). Spans are dropped silently rather than blocking application threads.
@@ -1644,7 +1646,7 @@ public SecurityFilterChain actuatorSecurity(HttpSecurity http) throws Exception 
 
 #### Scenario 34: How do you trace asynchronous workflows orchestrating multiple `CompletableFuture` stages?
 * 🎯 **Direct Architectural Answer**: Use `ContextSnapshot.wrap()` on every lambda callback or configure an explicit `Executor` with `ContextSnapshot` TaskDecorator:
-```java
+```java`
 CompletableFuture.supplyAsync(supplier, snapshotExecutor)
     .thenApplyAsync(function, snapshotExecutor);
 ```
@@ -1721,7 +1723,7 @@ CompletableFuture.supplyAsync(supplier, snapshotExecutor)
 * 🚨 **What Happened**: At 2:00 AM on Black Friday, 80 production instances of the Payment Gateway service crashed with `java.lang.OutOfMemoryError: Java heap space`. As soon as pods restarted, they crashed again within 3 minutes.
 * 📉 **The Symptoms**: Prometheus scrape times exploded from 50ms to 25 seconds; JVM old generation memory climbed linearly to 100%; CPU hovered at 95% due to frantic Full GC cycles.
 * 🔍 **Root Cause**: A newly deployed credit card validation method included the customer's masked credit card token inside a Micrometer timer tag:
-```java
+```java`
 // ❌ BUG: Dynamic token in metric tag created 4,000,000 unique Meter instances
 Timer.builder("payment.card.validation")
     .tag("card.token", request.getCardToken()) // Token changes on every swipe!
@@ -1729,7 +1731,7 @@ Timer.builder("payment.card.validation")
     .record(() -> validateCard(request));
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Use static categorical tags; move token to high-cardinality trace baggage
 Timer.builder("payment.card.validation")
     .tag("card.network", request.getCardNetwork()) // Low-cardinality: VISA, MC, AMEX
@@ -1753,7 +1755,7 @@ Timer.builder("payment.card.validation")
 * 📉 **The Symptoms**: Kubernetes event logs showed all pods receiving `Unhealthy: Liveness probe failed` simultaneously; database CPU spiked to 100% as 120 restarting pods hammered it with fresh connection handshakes simultaneously.
 * 🔍 **Root Cause**: The Kubernetes Helm chart configured the container `livenessProbe` to query the root Actuator health endpoint `/actuator/health`, which checked database connectivity synchronously.
 * ❌ **The Broken Configuration**:
-```yaml
+```yaml`
 # ❌ BUG: Liveness checking external database availability
 livenessProbe:
   httpGet:
@@ -1762,7 +1764,7 @@ livenessProbe:
   failureThreshold: 2
 ```
 * ✅ **The Refactored Production Fix**:
-```yaml
+```yaml`
 # ✅ REFACTORED: Separate Liveness (internal process) from Readiness (external traffic)
 livenessProbe:
   httpGet:
@@ -1789,7 +1791,7 @@ readinessProbe:
 * 📉 **The Symptoms**: Traces showed an API latency of 12ms terminating at the controller; backend fulfillment logs showed `traceId=null, spanId=null`; correlating customer complaints with database records took 14 hours.
 * 🔍 **Root Cause**: The engineering team offloaded order processing to an asynchronous `@Async` executor without configuring trace context propagation. The worker thread started with a completely blank `ThreadLocalMap`.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: Submitting task to standard un-instrumented executor loses trace context
 @Async
 public void processFulfillment(Order order) {
@@ -1798,7 +1800,7 @@ public void processFulfillment(Order order) {
 }
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Install Micrometer TaskDecorator on the Async ThreadPool
 @Bean
 public Executor taskExecutor() {
@@ -1827,14 +1829,14 @@ public Executor taskExecutor() {
 * 📉 **The Symptoms**: Thread dumps showed all 8 underlying OS Carrier Threads (`ForkJoinWorkerThread`) stuck in `WAITING` state; 50,000 virtual threads pinned to carrier threads.
 * 🔍 **Root Cause**: A custom logging filter used a legacy distributed tracing wrapper that acquired a `synchronized` lock around a blocking socket write when serializing baggage headers.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: Synchronized block around I/O pins virtual thread to carrier thread!
 public synchronized void sendTraceBaggage(Socket socket, String baggage) throws IOException {
     socket.getOutputStream().write(baggage.getBytes()); // Carrier thread pinned!
 }
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Use ReentrantLock to allow virtual thread unmounting during I/O
 private final ReentrantLock lock = new ReentrantLock();
 
@@ -1854,9 +1856,9 @@ public void sendTraceBaggage(Socket socket, String baggage) throws IOException {
 ### Incident 5: The Public Actuator Security Leak CVE
 * 🚨 **What Happened**: A security auditing firm discovered that an enterprise customer's production database credentials, API keys, and internal IP topology were publicly accessible on the internet.
 * 📉 **The Symptoms**: Security scanners sent a GET request to `https://api.company.com/actuator/env` and received plaintext AWS access keys and database passwords in JSON format.
-* 🔍 **Root Cause**: The application ran Actuator on the default application port (`8080`) with `management.endpoints.web.exposure.include=*`, and the Kubernetes ingress controller routed all traffic paths directly to port 8080 without filtering `/actuator/**`.
+* 🔍 **Root Cause**: The application ran Actuator on the default application port (`8080`) with `management.endpoints.web.exposure.include=*`, and the Kubernetes ingress controller routed all traffic paths directly to port 8080 without filtering `/actuator/**`.**
 * ❌ **The Broken Configuration**:
-```yaml
+```yaml`
 # ❌ BUG: Publicly exposing all endpoints on default traffic port
 management:
   endpoints:
@@ -1865,7 +1867,7 @@ management:
         include: "*"
 ```
 * ✅ **The Refactored Production Fix**:
-```yaml
+```yaml`
 # ✅ REFACTORED: Isolated management port + explicit whitelist + key masking
 server:
   port: 8080
@@ -1881,7 +1883,7 @@ management:
     env:
       keys-to-sanitize: "password,secret,key,token,.*credentials.*"
 ```
-* 🛡️ **Permanent Guardrail**: The Kubernetes Ingress configuration rejects any incoming external traffic targeting `/actuator/**` at the ingress controller boundary.
+* 🛡️ **Permanent Guardrail**: The Kubernetes Ingress configuration rejects any incoming external traffic targeting `/actuator/**` at the ingress controller boundary.**
 
 ---
 
@@ -1890,14 +1892,14 @@ management:
 * 📉 **The Symptoms**: Profiling with async-profiler showed 70% of CPU time during scrape intervals spent inside `ConcurrentHashMap` bucket iterations and `HdrHistogram` memory copies inside `/actuator/prometheus`.
 * 🔍 **Root Cause**: The application registered 40,000 custom meters, and Prometheus scraped on a tight 15-second interval. Generating the text-format scrape response took 450ms of CPU compute on the main thread pool.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: Registering fine-grained meters for every SKU variation
 for (Sku sku : allCatalogSkus) { // 40,000 items
     meterRegistry.counter("catalog.item.views", "sku", sku.getId());
 }
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Aggregate metrics by category; track individual SKUs in database analytics
 meterRegistry.counter("catalog.category.views", "category", sku.getCategory());
 ```
@@ -1910,12 +1912,12 @@ meterRegistry.counter("catalog.category.views", "category", sku.getCategory());
 * 📉 **The Symptoms**: Every Kafka consumer span had a brand-new `traceId`, completely severed from the upstream REST API that published the event.
 * 🔍 **Root Cause**: The Kafka producer published raw strings using a basic `KafkaTemplate` without enabling Micrometer observation and header propagation.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: Manual string publishing drops Spring Kafka observation interceptors
 kafkaTemplate.send("orders-topic", orderId, jsonPayload);
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Enable observation on KafkaTemplate
 @Bean
 public KafkaTemplate<String, String> kafkaTemplate(ProducerFactory<String, String> pf) {
@@ -1933,7 +1935,7 @@ public KafkaTemplate<String, String> kafkaTemplate(ProducerFactory<String, Strin
 * 📉 **The Symptoms**: MAT heap dump analysis revealed 5,000,000 retained `com.example.OrderContext` objects being held by `io.micrometer.core.instrument.internal.DefaultGauge`.
 * 🔍 **Root Cause**: Developers registered a new `Gauge` instance inside an order processing method, mistakenly thinking `Gauge.builder()` acted like a Counter.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: Registering a Gauge inside a per-request method leaks the context object!
 public void process(OrderContext context) {
     Gauge.builder("order.active.value", context, OrderContext::getValue)
@@ -1942,7 +1944,7 @@ public void process(OrderContext context) {
 }
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Register singleton Gauge once; update state via AtomicDouble
 @Component
 public class OrderMetrics {
@@ -1966,7 +1968,7 @@ public class OrderMetrics {
 * 📉 **The Symptoms**: Kubernetes events showed pods constantly toggling between `Ready` and `Unready` states every 10 seconds.
 * 🔍 **Root Cause**: The readiness probe had `periodSeconds: 2` and `timeoutSeconds: 1`. Under peak traffic, the single thread answering the health check on port 8080 experienced an 1,100ms queuing delay, causing the probe to time out and Kubernetes to pull the pod out of the load balancer.
 * ❌ **The Broken Configuration**:
-```yaml
+```yaml`
 # ❌ BUG: Aggressive 1s timeout causes false-positive unready states
 readinessProbe:
   httpGet:
@@ -1976,7 +1978,7 @@ readinessProbe:
   timeoutSeconds: 1 # Queuing delay of 1.1s marks pod unready!
 ```
 * ✅ **The Refactored Production Fix**:
-```yaml
+```yaml`
 # ✅ REFACTORED: Realistic probe thresholds + isolated management port
 readinessProbe:
   httpGet:
@@ -1995,7 +1997,7 @@ readinessProbe:
 * 📉 **The Symptoms**: Metric alerts alerted on one name; traces were stored under a completely different span name (`servlet.request`), forcing engineers to cross-reference spreadsheets during an outage.
 * 🔍 **Root Cause**: The team manually wrote a Micrometer `Timer` in a filter and a separate OpenTelemetry `Tracer` span in a controller with differing naming conventions.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: Duplicate, uncoordinated manual instrumentation
 timer.record(() -> {
     Span span = tracer.nextSpan().name("servlet.request").start(); // Drift!
@@ -2003,7 +2005,7 @@ timer.record(() -> {
 });
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Use unified Micrometer Observation API
 Observation.createNotStarted("http.server.requests", observationRegistry)
     .observe(() -> executeRequest());
@@ -2018,23 +2020,23 @@ Observation.createNotStarted("http.server.requests", observationRegistry)
 
 ### Anti-Pattern Reference Matrix
 
-| # | The Anti-Pattern | Why It Will Hurt You | What You Should Do Instead |
-|---|---|---|---|
-| **1** | **Network Calls in Liveness Probes** | Transient DB/Redis blip causes K8s to kill and restart all pods in a cascading loop. | Use Liveness **only** for internal thread checks; check external dependencies in Readiness. |
-| **2** | **High-Cardinality Metric Tags** | Storing `userId`, `orderId`, or raw URLs creates millions of time-series, crashing Prometheus with OOM. | Store high-cardinality values as **Trace Tags/Baggage**, never as Metric Tags. |
-| **3** | **Client-Side Percentile Averaging** | Running `avg(http_server_requests_p99)` across 20 pods in Grafana produces mathematically invalid statistics. | Publish raw histogram buckets (`.publishPercentileHistogram()`) and use `histogram_quantile()`. |
-| **4** | **Unprotected Actuator on Port 8080** | Public internet clients access `/actuator/env` or trigger `/actuator/heapdump`, leaking secrets and PII. | Bind management endpoints to private `management.server.port=8081` with Spring Security. |
-| **5** | **Lost Context across Async Threads** | Offloading tasks to `CompletableFuture` without `ContextSnapshot` loses `traceId` in downstream logs. | Configure `TaskDecorator` with `ContextSnapshot.captureAll()` on all executors. |
-| **6** | **Ephemeral Object Gauges** | Registering `Gauge.builder()` inside per-request methods creates permanent references, leaking memory. | Register singleton Gauges once at startup observing `AtomicDouble` or a long-lived service. |
-| **7** | **Carrier Pinning in Loom Tracing** | Using `synchronized` around tracing baggage I/O pins OS carrier threads, collapsing concurrency. | Use `ReentrantLock` for locks spanning network/disk I/O operations. |
-| **8** | **Duplicating Metrics and Traces** | Manually creating both a `Timer` and a `Span` with differing names causes drift and cognitive overload. | Use the unified **Micrometer Observation API** (`@Observed` or `Observation.observe()`). |
+| #     | The Anti-Pattern                      | Why It Will Hurt You                                                                                          | What You Should Do Instead                                                                      |
+| ----- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **1**|**Network Calls in Liveness Probes**  | Transient DB/Redis blip causes K8s to kill and restart all pods in a cascading loop.                          | Use Liveness**only** for internal thread checks; check external dependencies in Readiness.      |
+| **2**|**High-Cardinality Metric Tags**      | Storing `userId`, `orderId`, or raw URLs creates millions of time-series, crashing Prometheus with OOM.       | Store high-cardinality values as**Trace Tags/Baggage**, never as Metric Tags.                   |
+| **3**|**Client-Side Percentile Averaging**  | Running `avg(http_server_requests_p99)` across 20 pods in Grafana produces mathematically invalid statistics. | Publish raw histogram buckets (`.publishPercentileHistogram()`) and use `histogram_quantile()`. |
+| **4**|**Unprotected Actuator on Port 8080** | Public internet clients access `/actuator/env` or trigger `/actuator/heapdump`, leaking secrets and PII.      | Bind management endpoints to private `management.server.port=8081` with Spring Security.        |
+| **5**|**Lost Context across Async Threads** | Offloading tasks to `CompletableFuture` without `ContextSnapshot` loses `traceId` in downstream logs.         | Configure `TaskDecorator` with `ContextSnapshot.captureAll()` on all executors.                 |
+| **6**|**Ephemeral Object Gauges**           | Registering `Gauge.builder()` inside per-request methods creates permanent references, leaking memory.        | Register singleton Gauges once at startup observing `AtomicDouble` or a long-lived service.     |
+| **7**|**Carrier Pinning in Loom Tracing**   | Using `synchronized` around tracing baggage I/O pins OS carrier threads, collapsing concurrency.              | Use `ReentrantLock` for locks spanning network/disk I/O operations.                             |
+| **8**|**Duplicating Metrics and Traces**    | Manually creating both a `Timer` and a `Span` with differing names causes drift and cognitive overload.       | Use the unified**Micrometer Observation API** (`@Observed` or `Observation.observe()`).         |
 
 ---
 
 ### Deep Dives with Code
 
 #### Anti-Pattern 1: Network Calls in Liveness Probes
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Checking PostgreSQL inside Liveness probe
 @Component
 public class BrokenLivenessIndicator implements HealthIndicator {
@@ -2068,7 +2070,7 @@ public class CorrectReadinessIndicator implements HealthIndicator {
 ```
 
 #### Anti-Pattern 2: High-Cardinality Metric Tags
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Dynamic IDs in metric tags
 meterRegistry.counter("user.login", 
     "user.id", user.getId(), // 1,000,000 distinct users = 1,000,000 time series!
@@ -2136,14 +2138,14 @@ if (currentSpan != null) {
 
 ### Rapid Comparison Decision Table
 
-| Telemetry Framework | Micrometer + Actuator | OpenTelemetry Java Agent | Dropwizard Metrics | Prometheus Simpleclient |
-| :--- | :--- | :--- | :--- | :--- |
-| **Integration Style** | Native Spring Boot Framework | Java Bytecode Agent (`-javaagent`) | Legacy Library | Native Java Client |
-| **Code Footprint** | Zero agent overhead; native beans | External JAR injection required | Requires manual wrapping | Prometheus-specific |
-| **Tracing Support** | **Built-in (Micrometer Tracing)** | Built-in | None | None |
-| **Observation API** | **Yes (`@Observed`, unified)** | Semantic Conventions | No | No |
-| **Vendor Portability**| 100% (Prometheus, OTLP, Datadog) | High (OTLP standard) | Low | Low (Prometheus only) |
-| **Best Used For** | **Spring Boot Microservices** | Polyglot / Legacy JVM apps | Legacy monolithic codebases | Standalone non-Spring daemons |
+| Telemetry Framework    | Micrometer + Actuator             | OpenTelemetry Java Agent           | Dropwizard Metrics          | Prometheus Simpleclient       |
+| :--------------------- | :-------------------------------- | :--------------------------------- | :-------------------------- | :---------------------------- |
+| **Integration Style**  | Native Spring Boot Framework      | Java Bytecode Agent (`-javaagent`) | Legacy Library              | Native Java Client            |
+| **Code Footprint**     | Zero agent overhead; native beans | External JAR injection required    | Requires manual wrapping    | Prometheus-specific           |
+| **Tracing Support**|**Built-in (Micrometer Tracing)** | Built-in                           | None                        | None                          |
+| **Observation API**|**Yes (`@Observed`, unified)**    | Semantic Conventions               | No                          | No                            |
+| **Vendor Portability** | 100% (Prometheus, OTLP, Datadog)  | High (OTLP standard)               | Low                         | Low (Prometheus only)         |
+| **Best Used For**|**Spring Boot Microservices**     | Polyglot / Legacy JVM apps         | Legacy monolithic codebases | Standalone non-Spring daemons |
 
 ---
 
@@ -2190,7 +2192,7 @@ if (currentSpan != null) {
      3. Notifies `TracingObservationHandler` (which creates an OpenTelemetry `Span`, starts timing, and updates MDC `traceId`/`spanId`).
      4. Executes the business code.
      5. Intercepts any thrown `Throwable`, records error metadata on both metric tags and span attributes, ends the span, records the timer, and cleans up the thread context in a `finally` block.
-2. **Selection Rule**:
+1. **Selection Rule**:
    - Use **`Timer.record()`** for low-level, high-frequency internal data structure operations (e.g., cache hits, local ring buffer lookups executing $> 50,000$ times/sec) where distributed spans would cause excessive heap allocation.
    - Use **`Observation.observe()`** for all business service boundaries, external RPC calls, database queries, and messaging events where unified metrics, distributed trace waterfalls, and correlated logging are required.
 

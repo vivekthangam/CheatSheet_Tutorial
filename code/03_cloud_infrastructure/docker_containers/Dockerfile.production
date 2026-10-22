@@ -1,0 +1,68 @@
+# ==============================================================================
+# DOCKERFILE.PRODUCTION: Hardened Enterprise Multi-Stage Container Blueprint
+# Features: BuildKit Cache Mounts, Secret Injection, Non-Root User, Tini PID 1,
+#           cgroups v2 Awareness, JVM MaxRAMPercentage, and Read-Only Root Support
+# ==============================================================================
+# syntax=docker/dockerfile:1.7-labs
+
+# ------------------------------------------------------------------------------
+# Stage 1: Dependency & Compilation Engine (Maven Build Cache Layer)
+# ------------------------------------------------------------------------------
+FROM eclipse-temurin:21-jdk-jammy AS builder
+
+WORKDIR /build
+
+# 1. Cache Maven repository dependencies across builds using BuildKit cache mount
+COPY pom.xml .
+RUN --mount=type=cache,target=/root/.m2 \
+    ./mvnw dependency:go-offline -B || mvn dependency:go-offline -B
+
+# 2. Copy source code and compile fat JAR (avoiding source code invalidating m2 cache)
+COPY src ./src
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn clean package -DskipTests -B && \
+    cp target/*.jar app.jar
+
+# ------------------------------------------------------------------------------
+# Stage 2: Hardened Runtime Substrate (Zero Tooling, Unprivileged Execution)
+# ------------------------------------------------------------------------------
+FROM eclipse-temurin:21-jre-jammy AS runtime
+
+# 1. Install tini for PID 1 zombie process reaping and signal propagation
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends tini curl && \
+    rm -rf /var/lib/apt/lists/*
+
+# 2. Create unprivileged, dedicated runtime user and group (UID/GID 10001)
+RUN groupadd -g 10001 appgroup && \
+    useradd -u 10001 -g appgroup -s /sbin/nologin -d /app -M appuser
+
+WORKDIR /app
+
+# 3. Create non-root writable scratch directory for tmpfs mounts
+RUN mkdir -p /app/tmp /app/logs && \
+    chown -R appuser:appgroup /app
+
+# 4. Copy compiled immutable artifact from builder stage
+COPY --from=builder --chown=appuser:appgroup /build/app.jar /app/app.jar
+
+# 5. Drop all privileges: Run strictly as non-root user
+USER 10001:10001
+
+# 6. Expose unprivileged high port
+EXPOSE 8080
+
+# 7. Configure container-native JVM flags & cgroups v2 resource awareness
+ENV JAVA_OPTS="-XX:+UseContainerSupport \
+               -XX:MaxRAMPercentage=75.0 \
+               -XX:InitialRAMPercentage=50.0 \
+               -XX:+ExitOnOutOfMemoryError \
+               -Djava.security.egd=file:/dev/./urandom \
+               -Djava.io.tmpdir=/app/tmp"
+
+# 8. Container Healthcheck verifying application responsiveness
+HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=3 \
+    CMD curl -f http://127.0.0.1:8080/actuator/health/liveness || exit 1
+
+# 9. Inviolable Exec-Form Entrypoint utilizing tini as PID 1 subreaper
+ENTRYPOINT ["/usr/bin/tini", "--", "sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

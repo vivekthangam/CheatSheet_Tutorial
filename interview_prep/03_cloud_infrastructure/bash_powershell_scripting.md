@@ -27,18 +27,19 @@
 
 ---
 
-### Scenario 1: Unofficial Bash Strict Mode: `set -euo pipefail`
+## Scenario 1: Unofficial Bash Strict Mode: `set -euo pipefail`
 **Interviewer Evaluation:** Assesses defensive scripting practices, preventing silent script failures, uninitialized variable explosions, and pipeline exit masking.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 By default, Bash is notoriously forgiving: it executes uninitialized variables as empty strings, ignores failing commands, and evaluates pipelines based solely on the exit code of the *last* command in the chain.
 - **The Strict Mode Directives**:
   1. `set -e` (`errexit`): Immediately aborts the script if any command exits with a non-zero status.
   2. `set -u` (`nounset`): Treats any uninitialized variable as an error and aborts immediately. (Prevents `rm -rf "$DIR/"` from evaluating to `rm -rf "/"` when `$DIR` is unset!).
-  3. `set -o pipefail`: By default, in `command1 | command2 | command3`, the pipeline returns the exit status of `command3`. If `command1` crashes with exit code 1 but `command3` succeeds, Bash considers the whole line successful! With `pipefail`, the pipeline fails if **any** command in the chain fails.
-  4. `IFS=$'\n\t'`: Configures the Internal Field Separator to split only on newlines and tabs, preventing accidental word-splitting on spaces in file names.
+| 3. `set -o pipefail`: By default, in `command1` | command2 | command3`, the pipeline returns the exit status of `command3`. If `command1` crashes with exit code 1 but `command3` succeeds, Bash considers the whole line successful! With `pipefail`, the pipeline fails if **any** command in the chain fails.` |
+| ----------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  1. `IFS=$'\n\t'`: Configures the Internal Field Separator to split only on newlines and tabs, preventing accidental word-splitting on spaces in file names.
 
-```bash
+```bash`
 #!/usr/bin/env bash
 set -euo pipefail
 IFS=$'\n\t'
@@ -49,9 +50,10 @@ readonly RETENTION_DAYS=7
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "How do you execute a command that is allowed to fail without tripping `set -e` and aborting your entire script?"
-*Answer:* Append `|| true` to the command, or wrap it in an `if` block:
-```bash
+* Trap:* "How do you execute a command that is allowed to fail without tripping `set -e` and aborting your entire script?"
+| *Answer:* Append `` |     | true` to the command, or wrap it in an `if` block:` |
+| ------------------- | --- | --------------------------------------------------- |
+```bash`
 # Permitted to fail without aborting script:
 systemctl is-active my-service || true
 ```
@@ -66,7 +68,7 @@ If a script creates temporary files in `/tmp` and crashes midway or is killed by
 - **The `trap` Built-In**:
   Registers an exit handler that is guaranteed to execute upon script termination (`EXIT`) or when specific signals (`SIGINT`, `SIGTERM`) are received.
 
-```bash
+```bash`
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -88,7 +90,7 @@ trap cleanup EXIT INT TERM
 ---
 
 # Layer 2: Text Processing Engines: `awk`, `sed` & `xargs`
-
+## Scenario 3: High-Performance Stream Processing with `awk`
 ---
 
 ### Scenario 3: High-Performance Stream Processing with `awk`
@@ -102,7 +104,7 @@ trap cleanup EXIT INT TERM
   - `NF`: Number of fields in the current line.
   - `$1, $2, ... $NF`: Individual columns.
 
-```bash
+```bash`
 # Production SRE Analysis: Parse NGINX access log and calculate Top 10 IP addresses by HTTP 500 error count:
 awk '$9 ~ /^50/ { count[$1]++ } END { for (ip in count) print count[ip], ip }' /var/log/nginx/access.log | sort -rn | head -n 10
 ```
@@ -118,7 +120,7 @@ Processing 5,000 files sequentially in a bash loop takes hours. `xargs -P` execu
 - `-n <max-args>`: Passes $N$ arguments per process invocation.
 - `-0` / `--null`: Handles filenames with spaces safely when paired with `find -print0`.
 
-```bash
+```bash`
 # Compressing 10,000 log files using 8 parallel CPU cores safely:
 find /var/log/archive/ -type f -name "*.log" -print0 | xargs -0 -n 1 -P 8 gzip -9
 ```
@@ -126,7 +128,7 @@ find /var/log/archive/ -type f -name "*.log" -print0 | xargs -0 -n 1 -P 8 gzip -
 ---
 
 # Layer 3: PowerShell Core Architecture: The Object Pipeline
-
+## Scenario 5: PowerShell .NET Object Pipeline vs Unix Text Streams
 ---
 
 ### Scenario 5: PowerShell .NET Object Pipeline vs Unix Text Streams
@@ -140,7 +142,7 @@ find /var/log/archive/ -type f -name "*.log" -print0 | xargs -0 -n 1 -P 8 gzip -
    - Passes live, strongly-typed **.NET Objects** between Cmdlets (`[System.IO.FileInfo]`, `[System.Diagnostics.Process]`).
    - Downstream Cmdlets query structured properties directly without string manipulation (`$_.CPU`, `$_.Size`).
 
-```powershell
+```powershell`
 # PowerShell: Filter processes consuming > 500MB RAM, sort by CPU, and export structured JSON:
 Get-Process | 
     Where-Object { $_.WorkingSet -gt 500MB } | 
@@ -152,7 +154,7 @@ Get-Process |
 ---
 
 # Layer 4: Ultra-Deep Real-World War-Room Incidents
-
+## Scenario 6: War Room: The Unquoted Variable Root Directory Wipeout (`rm -rf`)
 ---
 
 ### Scenario 6: War Room: The Unquoted Variable Root Directory Wipeout (`rm -rf`)
@@ -177,18 +179,18 @@ The server immediately became unresponsive. System binaries, `/bin`, and `/etc` 
 ---
 
 # Layer 5: Rapid-Fire Cheat Sheet & Interview Summary Matrix
-
+## Essential Bash Special Variables Reference
 ---
 
 ### Essential Bash Special Variables Reference
 
-| Variable | Meaning | Example / Usage |
-| :--- | :--- | :--- |
-| `$?` | Exit status of the most recently executed command | `0` = Success, `1-255` = Error |
-| `$$` | Process ID (PID) of the current script | Used for creating unique `/tmp` files |
-| `$#` | Number of positional arguments passed to script | `if [ "$#" -lt 2 ]; then exit 1; fi` |
-| `$@` | All positional arguments as separate quoted words | `for arg in "$@"; do ... done` |
-| `$_` | Last argument of the previous command | Quick reuse of paths or arguments |
+| Variable | Meaning                                           | Example / Usage                       |
+| :------- | :------------------------------------------------ | :------------------------------------ |
+| `$?`     | Exit status of the most recently executed command | `0` = Success, `1-255` = Error        |
+| `$$`     | Process ID (PID) of the current script            | Used for creating unique `/tmp` files |
+| `$#`     | Number of positional arguments passed to script   | `if [ "$#" -lt 2 ]; then exit 1; fi`  |
+| `$@`     | All positional arguments as separate quoted words | `for arg in "$@"; do ... done`        |
+| `$_`     | Last argument of the previous command             | Quick reuse of paths or arguments     |
 
 ---
 

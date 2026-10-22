@@ -1,4 +1,5 @@
-[🏠 Back to Home](../README.md) | [🌐 Frontend Terms Encyclopedia](../frontend_polyglot_technical_terms_master_guide.md) | [🟦 TypeScript Master Guide](../frontend-web/typescript_master_guide.md) | [🟨 JavaScript Scenarios](javascript_scenarios_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🅰️ Angular Scenarios](angular_scenarios_master_guide.md)
+| [🏠 Back to Home](../README.md) | [🌐 Frontend Terms Encyclopedia](../frontend_polyglot_technical_terms_master_guide.md) | [🟦 TypeScript Master Guide](../frontend-web/typescript_master_guide.md) | [🟨 JavaScript Scenarios](javascript_scenarios_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🅰️ Angular Scenarios](angular_scenarios_master_guide.md) |
+| ------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------- |
 
 # 🟦 Modern TypeScript (v5.x) & Type System Internals: 200+ Production Interview Scenarios Master Guide
 
@@ -7,7 +8,7 @@
 [![Type System](https://img.shields.io/badge/Type%20System-Turing%20Complete-green.svg?style=for-the-badge)](https://github.com/microsoft/TypeScript)
 [![Level](https://img.shields.io/badge/Tier-1%20Panels-Staff%20%2F%20Principal-red.svg?style=for-the-badge)](https://github.com/)
 
-An exhaustive, battle-tested compilation of **real-world production interview scenarios** covering the enterprise TypeScript landscape: **Compiler Architecture (`tsc`, Scanner, Parser, Binder, Checker, Emitter), Structural Typing vs Nominal Branding, Function Variance (Parameter Contravariance & Return Covariance under `--strictFunctionTypes`), Recursive Conditional Types & `infer` pattern matching, Cartesian Product Union Explosion in `checker.ts`, Template Literal Type parsers, Const Enums vs POJO const assertions, TC39 Stage-3 Decorator mechanics, Declaration Files (`.d.ts`) & Module Augmentation, Monorepo Project References (`composite: true`), and Type-Safe RPC/API Validation with Zod/ArkType**.
+An exhaustive, battle-tested compilation of **real-world production interview scenarios**covering the enterprise TypeScript landscape:**Compiler Architecture (`tsc`, Scanner, Parser, Binder, Checker, Emitter), Structural Typing vs Nominal Branding, Function Variance (Parameter Contravariance & Return Covariance under `--strictFunctionTypes`), Recursive Conditional Types & `infer` pattern matching, Cartesian Product Union Explosion in `checker.ts`, Template Literal Type parsers, Const Enums vs POJO const assertions, TC39 Stage-3 Decorator mechanics, Declaration Files (`.d.ts`) & Module Augmentation, Monorepo Project References (`composite: true`), and Type-Safe RPC/API Validation with Zod/ArkType**.
 
 Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**:
 1. **Exact Question Asked by Tier-1 Product Panels (with detailed scenario context)**
@@ -30,7 +31,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: Compiler Architecture, `checker.ts`, AST & Compilation Bottlenecks
-
+## Q1: How does TypeScript's type checker (`checker.ts`) evaluate union types, and how does a Cartesian product explosion of conditional and mapped types cause the compiler to crash with `JavaScript heap out of memory` during CI/CD?
 ### Q1: How does TypeScript's type checker (`checker.ts`) evaluate union types, and how does a Cartesian product explosion of conditional and mapped types cause the compiler to crash with `JavaScript heap out of memory` during CI/CD?
 
 - **Scenario Context:** In a large enterprise financial dashboard with 250,000 lines of TypeScript, a developer introduces a generic table grid component with deep nested sorting, filtering, and cell projection options. Suddenly, local builds run fine with warmed caches, but CI/CD pipeline builds consistently fail after 8 minutes with `FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory`.
@@ -46,15 +47,15 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
     - TypeScript conditional types **distribute** over naked type parameters in unions:
       $$T \text{ extends } U ? X : Y \quad \text{where } T = A \mid B \mid C \implies (A \text{ extends } U ? X : Y) \mid (B \text{ extends } U ? X : Y) \mid (C \text{ extends } U ? X : Y)$$
     - If a type utility maps over two independent union types:
-      $$\text{type Combine}<T, U> = T \text{ extends any} ? (U \text{ extends any} ? [T, U] : \text{never}) : \text{never}$$
+      $$\text{type Combine}`<T, U>` = T \text{ extends any} ? (U \text{ extends any} ? [T, U] : \text{never}) : \text{never}$$
       When $T$ contains 20 keys and $U$ contains 20 keys, the type checker creates $20 \times 20 = 400$ permutations.
     - When nested across 3 levels (e.g., table columns, sort orders, and filter predicates), the checker evaluates:
       $$N^K = 30 \times 30 \times 30 = 27,000 \text{ type instantiations}$$
     - Each `Type` object created by `checker.ts` consumes heap memory for relation caches, symbol tables, and flags. When instantiations exceed the V8 default 2GB/4GB heap limit, the Node.js process crashes.
   - **Mitigation & Resolution:**
-    1. **Prevent Unintended Distribution:** Wrap tuple operands in square brackets to treat the union as a single monolithic type: `[T] extends [U] ? X : Y`.
-    2. **Limit Generic Instantiation Depth:** Use interface declarations instead of type aliases for object models, because `interface` definitions are cached by symbol identity, whereas `type` aliases evaluate eagerly.
-    3. **Compiler Profiling:** Run `tsc --diagnostics` and `tsc --generateCpuProfile profile.cpuprofile` to pinpoint the offending type definition.
+    6. **Prevent Unintended Distribution:** Wrap tuple operands in square brackets to treat the union as a single monolithic type: `[T] extends [U] ? X : Y`.
+    7. **Limit Generic Instantiation Depth:** Use interface declarations instead of type aliases for object models, because `interface` definitions are cached by symbol identity, whereas `type` aliases evaluate eagerly.
+    8. **Compiler Profiling:** Run `tsc --diagnostics` and `tsc --generateCpuProfile profile.cpuprofile` to pinpoint the offending type definition.
 - **Follow-Up Trap:** *"Why does the build succeed locally in VS Code or during incremental compilation, but fails during CI/CD clean runs?"*
   - *Winning Answer:* "Locally, VS Code uses the Language Service server (`tsserver`) which type-checks lazily only the files currently open in the editor window and caches intermediate symbol graphs. CI/CD runs `tsc --noEmit` on the entire project root with `--incremental false` or a cold `.tsbuildinfo` cache, forcing `checker.ts` to evaluate all 27,000 type instantiations concurrently across all modules, exhausting the V8 heap."
 
@@ -66,7 +67,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Validate compile-time safety without recursive heap crash.
 
 - **Sample Code:**
-```typescript
+```typescript`
 // ==========================================
 // 1. THE EXPLOSIVE CARTESIAN TRAP (AVOID IN PRODUCTION)
 // ==========================================
@@ -124,7 +125,7 @@ export const activeQueries = buildSafeQuery<UserAccount>([
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 tsc --diagnostics result:
 Explosive formulation: Total type instantiations: 1,482,910 | Check time: 7.84s | Memory: 3.1 GB
 Optimized formulation: Total type instantiations:     4,120 | Check time: 0.32s | Memory: 142 MB
@@ -143,8 +144,8 @@ Outcome: 99.7% reduction in type instantiations, eliminating CI/CD heap crashes.
     - If `type AccountId = string` and `type OrderId = string`, both types are aliases for the identical underlying primitive shape. The type checker treats them as completely interchangeable.
   - **Nominal Branding Mechanics:**
     - Nominal typing requires an explicit declaration of identity.
-    - We attach a compile-time-only brand tag to primitives using an intersection (`string & { readonly [__brand]: 'AccountId' }`).
-    - By using a `declare const __brand: unique symbol`, the brand key cannot be accidentally forged at runtime by object literal syntax.
+    - We attach a compile-time-only brand tag to primitives using an intersection (`string & { readonly [__brand]: 'AccountId' }`).__
+    - By using a `declare const __brand: unique symbol`, the brand key cannot be accidentally forged at runtime by object literal syntax.__
     - At runtime, the branded value is **100% plain primitive string/number**. There is zero object allocation, zero memory overhead, and zero performance penalty.
   - **Type Constructor & Smart Constructors:**
     - Create asserting or parsing functions that validate runtime constraints (UUID format, positive numbers) before asserting the brand tag via `as Brand<T, B>`.
@@ -159,7 +160,7 @@ Outcome: 99.7% reduction in type instantiations, eliminating CI/CD heap crashes.
   3. Enforce compile-time parameter ordering in financial transfer execution.
 
 - **Sample Code:**
-```typescript
+```typescript`
 // Declare a unique symbol known only to the type system
 declare const BrandTag: unique symbol;
 
@@ -223,7 +224,7 @@ executeTransfer(alice, bob, order, amount);
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 tsc --noEmit compilation result:
 error TS2345: Argument of type 'OrderId' is not assignable to parameter of type 'AccountId'.
   Type 'OrderId' is not assignable to type '{ readonly [BrandTag]: "AccountId"; }'.
@@ -247,7 +248,7 @@ Zero wrapper allocations, absolute compile-time ordering guarantees.
   - **Subtyping Variance Hierarchy:**
     - Let $S \le T$ denote that $S$ is a subtype of $T$ ($S$ is more specific, e.g., `Dog` extends `Animal`).
     - **Covariant (Preserves Direction):** $F(S) \le F(T)$. Return types are covariant. If a function promises to return a `Dog`, it safely satisfies a consumer expecting an `Animal`.
-    - **Contravariant (Reverses Direction):** $F(T) \le F(S)$. Function parameters are contravariant. A handler that can accept **any `Animal`** can safely be passed where a handler expecting a `Dog` is required:
+    - **Contravariant (Reverses Direction):**$F(T) \le F(S)$. Function parameters are contravariant. A handler that can accept**any `Animal`** can safely be passed where a handler expecting a `Dog` is required:
       $$(\text{animal: Animal}) \implies \text{void} \quad \le \quad (\text{dog: Dog}) \implies \text{void}$$
     - **Bivariant:** Both covariant and contravariant simultaneously.
     - **Invariant:** $F(S) \le F(T)$ only if $S = T$.
@@ -263,7 +264,7 @@ Zero wrapper allocations, absolute compile-time ordering guarantees.
       `interface Array<T> { push(...items: T[]): number; }`
     - If `push` were strictly contravariant, `Dog[]` would not be assignable to `Animal[]` (because `push(dog)` vs `push(animal)` parameter types would conflict).
     - To maintain array subtyping convenience, TypeScript retained method bivariance.
-  - **Production Rule:** Never use method declaration syntax in interfaces for callbacks or event listeners; **always use function property syntax** (`prop: (e: Event) => void`) to enforce contravariant type safety.
+  - **Production Rule:**Never use method declaration syntax in interfaces for callbacks or event listeners;**always use function property syntax** (`prop: (e: Event) => void`) to enforce contravariant type safety.
 - **Follow-Up Trap:** *"If return types are covariant and parameters are contravariant, what is the variance of a generic type `type Transform<T> = (arg: T) => T`?"*
   - *Winning Answer:* "Because `T` appears in both a contravariant position (the argument) and a covariant position (the return value), the overall type `Transform<T>` is **invariant** with respect to `T`. `Transform<Dog>` is neither a subtype nor a supertype of `Transform<Animal>`."
 
@@ -275,7 +276,7 @@ Zero wrapper allocations, absolute compile-time ordering guarantees.
   3. Validate runtime safety on polymorphism.
 
 - **Sample Code:**
-```typescript
+```typescript`
 class AppEvent {
   constructor(public readonly timestamp: number) {}
 }
@@ -339,7 +340,7 @@ safeBus.subscribe(validGeneralHandler); // 100% Type-safe
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 With safeBus.subscribe(handleSpecificClick):
 error TS2345: Argument of type '(event: MouseClickEvent) => void' is not assignable to parameter of type '(event: AppEvent) => void'.
   Types of parameters 'event' and 'event' are incompatible.
@@ -360,7 +361,7 @@ Outcome: Strict contravariance catches the missing property at compile time.
     - Interfaces open up for extension: multiple `interface Request` declarations in the same namespace combine their members into a single unified type.
   - **Module Augmentation Mechanics:**
     - To augment an external ES module, you must use `declare module 'module-name'`:
-      ```typescript
+      ```typescript`
       import 'express';
       declare module 'express' {
         interface Request {
@@ -382,10 +383,10 @@ Outcome: Strict contravariance catches the missing property at compile time.
 ---
 
 # Category 2: Advanced Type Gymnastics & Recursive Type System Mechanics
-
+## Q5: How do you implement a compile-time JSON / Path-based Type Navigator using Template Literal Types, Recursive Conditional Types, and `infer` pattern matching?
 ### Q5: How do you implement a compile-time JSON / Path-based Type Navigator using Template Literal Types, Recursive Conditional Types, and `infer` pattern matching?
 
-- **Scenario Context:** You are architecting a state management and form validation library (similar to React Hook Form or TanStack Form). You need a function `get(object, "user.address.coordinates.lat")` where the path string is **100% autocompleted and type-checked at compile time**, and the return type is automatically inferred as the exact primitive type at that nested location (e.g. `number`), while rejecting invalid paths at compile time.
+- **Scenario Context:**You are architecting a state management and form validation library (similar to React Hook Form or TanStack Form). You need a function `get(object, "user.address.coordinates.lat")` where the path string is**100% autocompleted and type-checked at compile time**, and the return type is automatically inferred as the exact primitive type at that nested location (e.g. `number`), while rejecting invalid paths at compile time.
 - **What the Interviewer Evaluates:** Template Literal Types (`${P}.${K}`), Recursive Type limits (tail-call recursion in TS 4.5+), Key remapping with `as`, `infer` extraction from dot-delimited strings, and handling object vs array vs primitive terminal nodes.
 - **Standout Technical Answer:**
   - **Type-Level String Tokenization:**
@@ -396,7 +397,8 @@ Outcome: Strict contravariance catches the missing property at compile time.
     - Base Case: When there are no more dots (`Path extends keyof TRecord`), return `TRecord[Path]`.
   - **Generating All Valid Paths (`NestedPaths<T>`):**
     - A mapped type traverses all keys `K of T`.
-    - If `T[K]` is an object (and not a primitive, Date, or Function), it returns `K | ${K}.${NestedPaths<T[K]>}`.
+| - If `T[K]` is an object (and not a primitive, Date, or Function), it returns `K` | ${K}.${NestedPaths<T[K]>}`.` |
+| --------------------------------------------------------------------------------- | ---------------------------- |
     - Tail recursion optimization applies to prevent "Type instantiation is excessively deep and possibly infinite" (`TS2589`).
 - **Follow-Up Trap:** *"What happens when `TRecord` contains circular references or infinite self-referencing types like DOM nodes or ASTs?"*
   - *Winning Answer:* "Without a recursion depth limiter, circular types cause TypeScript to immediately error with `TS2589`. In production libraries, we maintain a depth-counter tuple `Depth extends [any, ...any[]]` and terminate recursion when the tuple reaches a safe limit (e.g., length 5), returning `unknown` or `any` beyond that threshold."
@@ -410,7 +412,7 @@ Outcome: Strict contravariance catches the missing property at compile time.
   4. Build a runtime `deepGet` function enforcing strict compile-time validation.
 
 - **Sample Code:**
-```typescript
+```typescript`
 // Depth limiter tuple to prevent infinite loops on circular objects
 type Prev = [never, 0, 1, 2, 3, 4, 5, ...never[]];
 
@@ -489,7 +491,7 @@ const verified = deepGet(user, 'profile.contact.verified'); // Inferred as boole
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Autocomplete options in IDE when typing deepGet(user, "profile."):
 - "profile.personal"
 - "profile.personal.firstName"
@@ -532,11 +534,12 @@ Zero runtime reflection overhead, zero string casting.
 - **What the Interviewer Evaluates:** Discriminated Unions (tagged unions), Exhaustiveness checking via the `never` type, custom type predicates (`val is Target`), assertion functions (`asserts condition`), and compiler flow analysis.
 - **Standout Technical Answer:**
   - **The Discriminated Union Pattern:**
-    - Each variant shares a common literal property with unique values (the discriminator, e.g. `kind: 'STRIPE' | 'PAYPAL'`).
+| - Each variant shares a common literal property with unique values (the discriminator, e.g. `kind: 'STRIPE'` | 'PAYPAL'`).` |
+| ------------------------------------------------------------------------------------------------------------ | ------------ |
     - Flow control statements (`switch (event.kind)`) automatically narrow the type inside each `case` block without type casting.
   - **Exhaustive Compile-Time Checking:**
     - In the `default:` branch of the `switch`, assign the remaining narrowed variable to `never`:
-      ```typescript
+      ```typescript`
       default:
         const _exhaustiveCheck: never = event;
         throw new Error(`Unhandled payment variant: ${_exhaustiveCheck}`);
@@ -556,7 +559,7 @@ Zero runtime reflection overhead, zero string casting.
   3. Validate compile-time errors when a union variant is unhandled.
 
 - **Sample Code:**
-```typescript
+```typescript`
 export interface StripePayment {
   provider: 'STRIPE';
   chargeId: string;
@@ -619,7 +622,7 @@ console.log(processTransaction(sampleStripe));
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Execution Output:
 "Processed Stripe charge ch_3N89xL2eZvKYlo2C01jF8721 for $49.99"
 
@@ -644,21 +647,22 @@ Guarantees 100% switch exhaustiveness across all microservice transactions.
   - **Handling Array and Primitive Terminals:**
     - If `T` is an array `(infer Item)[]`, we must recursively apply `DeepOmit<Item, K>[]`.
     - If `T` is a primitive, function, or Date, we return `T` unchanged.
-- **Follow-Up Trap:** *"Why does `keyof (A | B)` result in the INTERSECTION of keys rather than the UNION of keys?"*
-  - *Winning Answer:* "Because TypeScript enforces type safety: if you have a variable of type `A | B`, the only properties guaranteed to exist on that value at runtime without narrowing are the properties present on **both** `A` and `B` ($A \cap B$). To get the union of all possible keys across variants, you must distribute: `T extends any ? keyof T : never`."
+| - **Follow-Up Trap:** *"Why does `keyof (A`                                                      | B)` result in the INTERSECTION of keys rather than the UNION of keys?"*`                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| - *Winning Answer:* "Because TypeScript enforces type safety: if you have a variable of type `A` | B`, the only properties guaranteed to exist on that value at runtime without narrowing are the properties present on **both** `A` and `B` ($A \cap B$). To get the union of all possible keys across variants, you must distribute: `T extends any ? keyof T : never`."` |
 
 ---
-
+## Q9: Numeric Enums vs String Enums vs Const Enums vs `as const` Objects: Why do production guidelines ban TypeScript Enums?
 # Category 3: Runtime Safety, Code Generation & Production Traps
 
-### Q9: Numeric Enums vs String Enums vs Const Enums vs `as const` Objects: Why do production guidelines ban TypeScript Enums?
+## Q9: Numeric Enums vs String Enums vs Const Enums vs `as const` Objects: Why do production guidelines ban TypeScript Enums?
 
 - **Scenario Context:** In a large microservice ecosystem migrating from CommonJS to ESM and Vite/esbuild, developers encounter two major issues: tree-shaking fails to remove unused enum definitions, and tests fail with `ReferenceError: UserRole is not defined` when bundling with Babel/swc without the TypeScript type-checker plugin.
 - **What the Interviewer Evaluates:** Transpilation code emission for enums (IIFEs), reverse-mapping behavior on numeric enums, bundler tree-shaking limitations, Isolated Modules (`--isolatedModules`), and the modern standard of `const` object maps with indexed access.
 - **Standout Technical Answer:**
   - **The Double-Sided Trap of Numeric Enums:**
     - TypeScript numeric enums generate a reverse mapping at runtime:
-      ```javascript
+      ```javascript`
       var Status;
       (function (Status) {
         Status[Status["Active"] = 0] = "Active";
@@ -671,7 +675,7 @@ Guarantees 100% switch exhaustiveness across all microservice transactions.
     - `const enum` inlines literal values at compile time and emits no JavaScript object.
     - Trap: Breaks under single-file transpilers (Babel, SWC, esbuild, Vite) that process one file at a time without access to other `.ts` files, triggering compile errors under `--isolatedModules`.
   - **The Enterprise Industry Standard: POJO + `as const`:**
-    ```typescript
+    ```typescript`
     export const UserRole = {
       ADMIN: 'ADMIN',
       EDITOR: 'EDITOR',
@@ -686,7 +690,7 @@ Guarantees 100% switch exhaustiveness across all microservice transactions.
 - **Follow-Up Trap:** *"Can you iterate over keys of an `as const` object at runtime?"*
   - *Winning Answer:* "Yes! Because `UserRole` is a standard runtime object, `Object.values(UserRole)` and `Object.keys(UserRole)` work natively without reverse-mapping bugs, whereas numeric enums return both strings and numbers when iterated with `Object.keys()`."
 
-#### Production Code Example - Q9: POJO Const Assertions vs Legacy Enums
+### Production Code Example - Q9: POJO Const Assertions vs Legacy Enums
 
 - **Execution Steps:**
   1. Contrast legacy enum emitted code with the POJO `as const` pattern.
@@ -694,7 +698,7 @@ Guarantees 100% switch exhaustiveness across all microservice transactions.
   3. Validate bundler tree-shaking efficiency.
 
 - **Sample Code:**
-```typescript
+```typescript`
 // ==========================================
 // 1. LEGACY ENUM (AVOID IN MODERN ENTERPRISE)
 // ==========================================
@@ -752,7 +756,7 @@ console.log(`Response Code: ${res.statusCode}, Valid: ${isKnownHttpStatus(res.st
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 JavaScript Emitted Output comparison:
 Legacy Enum:
   var LegacyHttpStatus; (function (LegacyHttpStatus) { ... })(LegacyHttpStatus || ...); [IIFE Bloat]
@@ -776,7 +780,8 @@ isKnownHttpStatus(999) === false
     - TC39 Stage 3 Decorators are standard JavaScript. They do not mutate property descriptors directly; instead, they return a replacement function or wrapper.
   - **New Context Object:**
     - Modern decorators receive `(target, context)` where `context` is a strongly typed object:
-      - `context.kind`: `'class'` | `'method'` | `'getter'` | `'setter'` | `'accessor'` | `'field'`
+| - `context.kind`: `'class'` | `'method'` | `'getter'` | `'setter'` | `'accessor'` | `'field'` |
+| --------------------------- | ---------- | ---------- | ---------- | ------------ | --------- |
       - `context.name`: property or class identifier
       - `context.addInitializer()`: allows scheduling initialization logic when an instance is created.
   - **The New `accessor` Keyword:**
@@ -797,14 +802,14 @@ isKnownHttpStatus(999) === false
     1. Set `"composite": true` in each package's `tsconfig.json`. This forces `declaration: true` and generates `.d.ts` declaration files.
     2. Set `"declarationMap": true` to allow VS Code "Go to Definition" to jump directly to the original `.ts` source file rather than the compiled `.d.ts`.
     3. In the root `tsconfig.json`, declare references:
-       ```json
+       ```json`
        "references": [
          { "path": "./packages/core" },
          { "path": "./packages/ui" },
          { "path": "./packages/api" }
        ]
        ```
-    4. Build using `tsc -b --incremental`.
+    1. Build using `tsc -b --incremental`.
   - **The Speed Multiplier:**
     - `tsc -b` calculates a topological DAG (Directed Acyclic Graph) of the workspace.
     - It type-checks upstream packages once, outputs `.d.ts` and `.tsbuildinfo`, and checks downstream packages **only against the upstream `.d.ts` declaration boundaries**, reducing type-check times by up to **90%**!
@@ -823,7 +828,7 @@ isKnownHttpStatus(999) === false
     - `req.body as PaymentRequest` is a dangerous compiler directive that tells TypeScript to skip validation, offering zero runtime security.
   - **Schema-Driven Single Source of Truth:**
     - Use a schema validation library to define the runtime validation rules once:
-      ```typescript
+      ```typescript`
       export const PaymentRequestSchema = z.object({
         accountId: z.string().uuid(),
         amountCents: z.number().int().positive(),
@@ -831,7 +836,7 @@ isKnownHttpStatus(999) === false
       }).strict(); // Strips unexpected injected properties!
       ```
     - Infer the static TypeScript type directly from the runtime schema:
-      ```typescript
+      ```typescript`
       export type PaymentRequest = z.infer<typeof PaymentRequestSchema>;
       ```
     - Guaranteed zero drift between runtime validation and compile-time types.
@@ -842,64 +847,64 @@ isKnownHttpStatus(999) === false
 
 # 📊 50-Item Quick-Fire Production Scenario Matrix
 
-| # | Exact Scenario | Core Mechanism | Critical Risk / Trap | Production Solution |
-|---|---|---|---|---|
-| **1** | Generic array mapping produces `(string \| number)[]` instead of tuple | Array literal widening | Inability to access element by fixed index | Use `as const` or tuple type `[string, number]` |
-| **2** | Passing `obj` with extra properties to typed function | Excess Property Checks | Only applies to object literals; passing variable bypasses check | Enable strict structural checks or sanitize input |
-| **3** | `keyof any` evaluation | Evaluates to `string \| number \| symbol` | Assuming keys can only be `string` | Constrain keys using `keyof T & string` |
-| **4** | Recursive tree traversal exceeds compiler limit | `TS2589: Type instantiation excessively deep` | Build failure on deeply nested ASTs | Use depth limiter tuple `[any, ...any[]]` |
-| **5** | Type guard inside callback loses narrowed type | Lexical scope invalidation | Compiler assumes callback can run asynchronously after mutation | Capture narrowed variable into a `const` before closure |
-| **6** | `typeof null === 'object'` type narrowing trap | JS legacy bug | Narrowing `if (typeof x === 'object')` allows `null` to pass | Use `if (x !== null && typeof x === 'object')` |
-| **7** | `Object.keys(obj)` returns `string[]` instead of `(keyof T)[]` | Subtyping & Excess properties | TypeScript cannot guarantee object doesn't have extra keys at runtime | Create typed utility wrapper `typedKeys<T>(obj: T): (keyof T)[]` |
-| **8** | Using `any` vs `unknown` in external data boundaries | `any` disables type checker; `unknown` enforces narrowing | Unchecked runtime property access causing crashes | Always parse external payloads as `unknown` |
-| **9** | Polymorphic `this` typing in builder pattern classes | Method chaining subtyping | Returning `this` loses subclass specific methods if typed as base | Return `this` type explicitly: `method(): this` |
-| **10** | `in` operator narrowing on union types | Discriminator narrowing | Narrowing fails if both union variants share the property name | Use discriminated literal or unique property names |
-| **11** | Merging interfaces with incompatible property types | `TS2717: Subsequent declaration error` | Breakage in monorepo shared namespaces | Use type aliases with intersection or distinct namespaces |
-| **12** | Non-null assertion operator `!` used before async fetch | Erased at compile time | `TypeError: Cannot read properties of undefined` at runtime | Replace `!` with explicit conditional check or optional chaining |
-| **13** | Modifying `Array.prototype` in enterprise app | Ambient global pollution | Breaks `for..in` loops and third-party libraries | Use standalone pure utility functions |
-| **14** | `Record<string, T>` allows accessing non-existent keys | Index signatures assume all keys exist | `undefined` returned at runtime without type error | Enable `noUncheckedIndexedAccess: true` in `tsconfig.json` |
-| **15** | Distributive conditional type filtering out `never` | `never` is an empty union | `[never] extends [never]` evaluates differently than naked `never` | Wrap in brackets `[T] extends [never]` |
-| **16** | Function overloading vs Union parameters | Overload signature maintenance | Overload order matters; first matching signature wins | Prefer union parameter types when structural shapes allow |
-| **17** | `import type` vs `import` bundling impact | Transpiler elision | Importing classes with `import` causes bundler to retain dead code | Use `import type` for type-only imports to guarantee complete erasure |
-| **18** | Template literal type union cardinality explosion | Combinatorial expansion | `${A}_${B}_${C}` on large unions freezes `tsc` | Restructure types to avoid multi-union cartesian strings |
-| **19** | Generic constraint with default type parameter | `T extends Base = Default` | Default must be valid subtype of constraint | Verify default satisfies `extends` clause |
-| **20** | `Partial<T>` makes all fields optional, including IDs | Entity update payload flaws | Accidentally allowing updates without primary key | Use `Omit<T, 'id'> & Partial<T>` |
-| **21** | Type narrowing lost after awaiting a Promise | Concurrency interleaving | State could have mutated during async gap | Re-verify condition or snapshot state before await |
-| **22** | `satisfies` operator (TS 4.9+) vs Type Annotation `:` | Type widening vs retention | Type annotation `:` widens literals; `satisfies` preserves exact type | Use `satisfies` to validate schema while retaining exact literals |
-| **23** | Ambient namespace collision with local variable | Name shadowing | Global types shadow local identifiers | Avoid ambient global namespaces; use explicit ES modules |
-| **24** | `readonly` array assigned to mutable parameter | Subtyping variance conflict | Compile error `Target does not allow mutation` | Keep immutability end-to-end or defensively copy with `.slice()` |
-| **25** | Unchecked cast `as unknown as Target` | Brute-force type bypass | Completely eliminates compiler safety net | Refactor to use runtime type predicates or zod validation |
-| **26** | `const` type parameters (TS 5.0+) | `<const T>` generic modifier | Prevents widening of object literals passed to generics | Use `<const T>` to automatically infer literal shapes |
-| **27** | Index signature masking declared properties | Catch-all property type conflict | Specific properties must be assignable to index signature type | Use mapped types or discriminated unions instead of loose records |
-| **28** | Optional chaining `obj?.prop` on function invocation | `obj?.fn()` vs `obj?.fn?.()` | `obj?.fn()` crashes if `fn` is undefined when `obj` is present | Use `obj?.fn?.()` if function itself can be optional |
-| **29** | Private identifier `#private` vs TS `private` modifier | Runtime vs Compile-time privacy | TS `private` is accessible at runtime via reflection; `#` is hard-private | Use `#field` for true ECMAScript runtime encapsulation |
-| **30** | Covariance of Readonly arrays | `ReadonlyArray<Dog>` assignable to `ReadonlyArray<Animal>` | Safe because elements cannot be inserted | Leverage `readonly` for polymorphic collections |
-| **31** | `ReturnType<typeof fn>` with overloaded functions | Resolves to LAST overload | Inability to extract return type of earlier overloads | Restructure function or extract types manually |
-| **32** | `Extract<T, U>` vs `Exclude<T, U>` | Union manipulation | Inverting logic causes subtle filtering bugs | Double-check logic: `Extract` keeps matching; `Exclude` strips |
-| **33** | `noImplicitOverride` flag | Class inheritance safety | Renaming parent method silently turns subclass method into dead code | Enable `noImplicitOverride: true` and use `override` keyword |
-| **34** | `verbatimModuleSyntax` (TS 5.0+) | ESM compliance | Replaces deprecated `isolatedModules` and `preserveValueImports` | Enable for modern Vite/Rollup/Node ESM builds |
-| **35** | `Awaited<T>` utility type | Unwrapping nested Promises | Resolves `Promise<Promise<string>>` to `string` | Use `Awaited<ReturnType<typeof asyncFn>>` |
-| **36** | Type-safe EventEmitter implementation | Event name to payload map | Emitting wrong payload for event name | Use generic interface mapped across event record |
-| **37** | Dynamic module import typing `import('./mod')` | Code-splitting type extraction | Returns `Promise<typeof import('./mod')>` | Use `Awaited<typeof import(...)>` for lazy module types |
-| **38** | `Parameters<T>` extraction on generic functions | Widens to constraint | Fails to extract concrete instantiated arguments | Provide concrete wrapper or type parameters |
-| **39** | Intersection of primitive types `string & number` | Incompatible types | Evaluates to `never` | Indicates flawed type logic or impossible constraints |
-| **40** | `exactOptionalPropertyTypes` flag | Distinguishing missing key vs `undefined` | `{ a?: string }` rejects `{ a: undefined }` when enabled | Enable to prevent accidental serialization of `undefined` |
-| **41** | Deep mutable clone losing brand tags | Object cloning strips branded symbols | Branded primitives lose compile-time guarantees | Re-assert brand tags at factory function exit |
-| **42** | `ConstructorParameters<T>` on abstract classes | Abstract constructor types | Abstract classes cannot be instantiated with `new` | Use `AbstractConstructorParameters<T>` |
-| **43** | Circular type alias references | `type A = { b: B }; type B = { a: A };` | Works with interfaces and object properties; fails with bare unions | Use `interface` for recursive data structures |
-| **44** | Self-referencing JSON type definition | Infinite nesting | `type JSON = string \| number \| boolean \| null \| JSON[] \| { [key: string]: JSON }` | Supported natively in modern TS; keep interfaces clean |
-| **45** | Weak type detection | Objects with only optional properties | Passing completely unrelated object literal raises compile error | Ensure at least one required property or use explicit cast |
-| **46** | Invariant generic interface simulation | Forcing invariance | By default, TS infers variance based on usage | Use `interface Container<in out T>` (TS 4.7+ explicit variance) |
-| **47** | `stripInternal` compiler option | Hiding internal APIs in `.d.ts` | Prevents exposing private monorepo utilities in npm packages | Add `/** @internal */` JSDoc tag and enable `stripInternal: true` |
-| **48** | Generic inference failure with default values | TypeScript chooses default over argument | Argument type fails constraint | Annotate type explicitly at call site |
-| **49** | `preserveConstEnums` flag | Debugging vs production code size | Emits const enum objects into JS output for debugging | Keep false in production; prefer `as const` objects |
-| **50** | `tsc --traceResolution` | Diagnosing module resolution failures | Pinpoints why a specific module cannot be found in monorepo | Run `tsc --traceResolution` to inspect file search paths |
-
+| #      | Exact Scenario                                                 | Core Mechanism                                             | Critical Risk / Trap                                                      | Production Solution                                                   | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| ------ | -------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------- | -------- | ------------------------- | ------------------------------------------------------ | --- |
+| **1**  | Generic array mapping produces `(string \``                    | number)[]` instead of tuple`                               | Array literal widening                                                    | Inability to access element by fixed index                            | Use `as const` or tuple type `[string, number]` | -                                       | -        | -                         | -                                                      | ``  |
+| **2**  | Passing `obj` with extra properties to typed function          | Excess Property Checks                                     | Only applies to object literals; passing variable bypasses check          | Enable strict structural checks or sanitize input                     | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **3**  | `keyof any` evaluation                                         | Evaluates to `string \``                                   | number \                                                                  | symbol``                                                              | Assuming keys can only be `string`              | Constrain keys using `keyof T & string` | -        | -                         | -                                                      | ``  |
+| **4**  | Recursive tree traversal exceeds compiler limit                | `TS2589: Type instantiation excessively deep`              | Build failure on deeply nested ASTs                                       | Use depth limiter tuple `[any, ...any[]]`                             | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **5**  | Type guard inside callback loses narrowed type                 | Lexical scope invalidation                                 | Compiler assumes callback can run asynchronously after mutation           | Capture narrowed variable into a `const` before closure               | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **6**  | `typeof null === 'object'` type narrowing trap                 | JS legacy bug                                              | Narrowing `if (typeof x === 'object')` allows `null` to pass              | Use `if (x !== null && typeof x === 'object')`                        | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **7**  | `Object.keys(obj)` returns `string[]` instead of `(keyof T)[]` | Subtyping & Excess properties                              | TypeScript cannot guarantee object doesn't have extra keys at runtime     | Create typed utility wrapper `typedKeys<T>(obj: T): (keyof T)[]`      | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **8**  | Using `any` vs `unknown` in external data boundaries           | `any` disables type checker; `unknown` enforces narrowing  | Unchecked runtime property access causing crashes                         | Always parse external payloads as `unknown`                           | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **9**  | Polymorphic `this` typing in builder pattern classes           | Method chaining subtyping                                  | Returning `this` loses subclass specific methods if typed as base         | Return `this` type explicitly: `method(): this`                       | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **10** | `in` operator narrowing on union types                         | Discriminator narrowing                                    | Narrowing fails if both union variants share the property name            | Use discriminated literal or unique property names                    | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **11** | Merging interfaces with incompatible property types            | `TS2717: Subsequent declaration error`                     | Breakage in monorepo shared namespaces                                    | Use type aliases with intersection or distinct namespaces             | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **12** | Non-null assertion operator `!` used before async fetch        | Erased at compile time                                     | `TypeError: Cannot read properties of undefined` at runtime               | Replace `!` with explicit conditional check or optional chaining      | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **13** | Modifying `Array.prototype` in enterprise app                  | Ambient global pollution                                   | Breaks `for..in` loops and third-party libraries                          | Use standalone pure utility functions                                 | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **14** | `Record<string, T>` allows accessing non-existent keys         | Index signatures assume all keys exist                     | `undefined` returned at runtime without type error                        | Enable `noUncheckedIndexedAccess: true` in `tsconfig.json`            | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **15** | Distributive conditional type filtering out `never`            | `never` is an empty union                                  | `[never] extends [never]` evaluates differently than naked `never`        | Wrap in brackets `[T] extends [never]`                                | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **16** | Function overloading vs Union parameters                       | Overload signature maintenance                             | Overload order matters; first matching signature wins                     | Prefer union parameter types when structural shapes allow             | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **17** | `import type` vs `import` bundling impact                      | Transpiler elision                                         | Importing classes with `import` causes bundler to retain dead code        | Use `import type` for type-only imports to guarantee complete erasure | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **18** | Template literal type union cardinality explosion              | Combinatorial expansion                                    | `${A}_${B}_${C}` on large unions freezes `tsc`                            | Restructure types to avoid multi-union cartesian strings              | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **19** | Generic constraint with default type parameter                 | `T extends Base = Default`                                 | Default must be valid subtype of constraint                               | Verify default satisfies `extends` clause                             | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **20** | `Partial<T>` makes all fields optional, including IDs          | Entity update payload flaws                                | Accidentally allowing updates without primary key                         | Use `Omit<T, 'id'> & Partial<T>`                                      | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **21** | Type narrowing lost after awaiting a Promise                   | Concurrency interleaving                                   | State could have mutated during async gap                                 | Re-verify condition or snapshot state before await                    | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **22** | `satisfies` operator (TS 4.9+) vs Type Annotation `:`          | Type widening vs retention                                 | Type annotation `:` widens literals; `satisfies` preserves exact type     | Use `satisfies` to validate schema while retaining exact literals     | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **23** | Ambient namespace collision with local variable                | Name shadowing                                             | Global types shadow local identifiers                                     | Avoid ambient global namespaces; use explicit ES modules              | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **24** | `readonly` array assigned to mutable parameter                 | Subtyping variance conflict                                | Compile error `Target does not allow mutation`                            | Keep immutability end-to-end or defensively copy with `.slice()`      | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **25** | Unchecked cast `as unknown as Target`                          | Brute-force type bypass                                    | Completely eliminates compiler safety net                                 | Refactor to use runtime type predicates or zod validation             | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **26** | `const` type parameters (TS 5.0+)                              | `<const T>` generic modifier                               | Prevents widening of object literals passed to generics                   | Use `<const T>` to automatically infer literal shapes                 | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **27** | Index signature masking declared properties                    | Catch-all property type conflict                           | Specific properties must be assignable to index signature type            | Use mapped types or discriminated unions instead of loose records     | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **28** | Optional chaining `obj?.prop` on function invocation           | `obj?.fn()` vs `obj?.fn?.()`                               | `obj?.fn()` crashes if `fn` is undefined when `obj` is present            | Use `obj?.fn?.()` if function itself can be optional                  | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **29** | Private identifier `#private` vs TS `private` modifier         | Runtime vs Compile-time privacy                            | TS `private` is accessible at runtime via reflection; `#` is hard-private | Use `#field` for true ECMAScript runtime encapsulation                | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **30** | Covariance of Readonly arrays                                  | `ReadonlyArray<Dog>` assignable to `ReadonlyArray<Animal>` | Safe because elements cannot be inserted                                  | Leverage `readonly` for polymorphic collections                       | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **31** | `ReturnType<typeof fn>` with overloaded functions              | Resolves to LAST overload                                  | Inability to extract return type of earlier overloads                     | Restructure function or extract types manually                        | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **32** | `Extract<T, U>` vs `Exclude<T, U>`                             | Union manipulation                                         | Inverting logic causes subtle filtering bugs                              | Double-check logic: `Extract` keeps matching; `Exclude` strips        | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **33** | `noImplicitOverride` flag                                      | Class inheritance safety                                   | Renaming parent method silently turns subclass method into dead code      | Enable `noImplicitOverride: true` and use `override` keyword          | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **34** | `verbatimModuleSyntax` (TS 5.0+)                               | ESM compliance                                             | Replaces deprecated `isolatedModules` and `preserveValueImports`          | Enable for modern Vite/Rollup/Node ESM builds                         | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **35** | `Awaited<T>` utility type                                      | Unwrapping nested Promises                                 | Resolves `Promise<Promise<string>>` to `string`                           | Use `Awaited<ReturnType<typeof asyncFn>>`                             | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **36** | Type-safe EventEmitter implementation                          | Event name to payload map                                  | Emitting wrong payload for event name                                     | Use generic interface mapped across event record                      | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **37** | Dynamic module import typing `import('./mod')`                 | Code-splitting type extraction                             | Returns `Promise<typeof import('./mod')>`                                 | Use `Awaited<typeof import(...)>` for lazy module types               | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **38** | `Parameters<T>` extraction on generic functions                | Widens to constraint                                       | Fails to extract concrete instantiated arguments                          | Provide concrete wrapper or type parameters                           | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **39** | Intersection of primitive types `string & number`              | Incompatible types                                         | Evaluates to `never`                                                      | Indicates flawed type logic or impossible constraints                 | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **40** | `exactOptionalPropertyTypes` flag                              | Distinguishing missing key vs `undefined`                  | `{ a?: string }` rejects `{ a: undefined }` when enabled                  | Enable to prevent accidental serialization of `undefined`             | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **41** | Deep mutable clone losing brand tags                           | Object cloning strips branded symbols                      | Branded primitives lose compile-time guarantees                           | Re-assert brand tags at factory function exit                         | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **42** | `ConstructorParameters<T>` on abstract classes                 | Abstract constructor types                                 | Abstract classes cannot be instantiated with `new`                        | Use `AbstractConstructorParameters<T>`                                | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **43** | Circular type alias references                                 | `type A = { b: B }; type B = { a: A };`                    | Works with interfaces and object properties; fails with bare unions       | Use `interface` for recursive data structures                         | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **44** | Self-referencing JSON type definition                          | Infinite nesting                                           | `type JSON = string \``                                                   | number \                                                              | boolean \                                       | null \                                  | JSON[] \ | { [key: string]: JSON }`` | Supported natively in modern TS; keep interfaces clean | ``  |
+| **45** | Weak type detection                                            | Objects with only optional properties                      | Passing completely unrelated object literal raises compile error          | Ensure at least one required property or use explicit cast            | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **46** | Invariant generic interface simulation                         | Forcing invariance                                         | By default, TS infers variance based on usage                             | Use `interface Container<in out T>` (TS 4.7+ explicit variance)       | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **47**| `stripInternal` compiler option                                | Hiding internal APIs in `.d.ts`                            | Prevents exposing private monorepo utilities in npm packages              | Add `/** @internal */` JSDoc tag and enable `stripInternal: true`     | -                                               | -                                       | -        | -                         | -                                                      |**  |
+| **48** | Generic inference failure with default values                  | TypeScript chooses default over argument                   | Argument type fails constraint                                            | Annotate type explicitly at call site                                 | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **49** | `preserveConstEnums` flag                                      | Debugging vs production code size                          | Emits const enum objects into JS output for debugging                     | Keep false in production; prefer `as const` objects                   | -                                               | -                                       | -        | -                         | -                                                      | -   |
+| **50** | `tsc --traceResolution`                                        | Diagnosing module resolution failures                      | Pinpoints why a specific module cannot be found in monorepo               | Run `tsc --traceResolution` to inspect file search paths              | -                                               | -                                       | -        | -                         | -                                                      | -   |
+## Outage 1: CI/CD Build Freeze from Recursive Union Explosion (`O(N^K)` Combinatorial Type Explosion)
 ---
 
 # 🔥 Real-World War Room Outage Forensics
 
-### Outage 1: CI/CD Build Freeze from Recursive Union Explosion (`O(N^K)` Combinatorial Type Explosion)
+## Outage 1: CI/CD Build Freeze from Recursive Union Explosion (`O(N^K)` Combinatorial Type Explosion)
 - **Incident Summary:** An enterprise SaaS deployment pipeline hung indefinitely during `npm run build`, exhausting CI runner memory (8GB) and blocking all production deployments for 4 hours.
 - **Root Cause Analysis:** A developer created an auto-mocking type utility `DeepMock<T>` that recursively mapped over all getters, methods, and nested objects of a 150-field domain model. Because naked type parameters were used inside a conditional type, the compiler attempted to calculate the union of all method permutations across the model graph ($O(N^4)$), creating over 2,800,000 type instantiations in `checker.ts`.
 - **Resolution & Post-Mortem:**
@@ -927,15 +932,15 @@ isKnownHttpStatus(999) === false
 
 # ⚖️ Production TypeScript Performance Diagnostic Matrix
 
-| Compiler Flag / Diagnostic | Default | Recommended Production | Performance & Safety Impact |
-|---|---|---|---|
-| `strict` | `false` | `true` | Enables all strict type-checking options (`noImplicitAny`, `strictNullChecks`, etc.) |
-| `strictFunctionTypes` | `false` | `true` | Enforces contravariant parameter checking on function properties, catching callback bugs |
-| `noUncheckedIndexedAccess` | `false` | `true` | Adds `undefined` to index access lookups (`arr[0]`), eliminating undefined reference crashes |
-| `exactOptionalPropertyTypes` | `false` | `true` | Enforces distinction between omitted property and property set to `undefined` |
-| `skipLibCheck` | `false` | `true` | Skips type checking of `.d.ts` files in `node_modules`, cutting build times by **50% to 75%** |
-| `incremental` | `false` | `true` | Emits `.tsbuildinfo` file caching compilation graph, reducing warm build times to sub-seconds |
-| `composite` | `false` | `true` (Monorepos) | Enables project references and discrete DAG compilation across monorepo packages |
-| `isolatedModules` | `false` | `true` | Guarantees code can be safely transpiled by single-file bundlers (Vite, SWC, esbuild, Babel) |
-| `verbatimModuleSyntax` | `false` | `true` (ESM) | Eliminates ambiguous import elision; enforces explicit `import type` syntax |
-| `assumeChangesOnlyAffectDirectDependencies` | `false` | `true` (Huge Codebases) | Tells `tsc` to avoid re-checking distant downstream files in watch mode |
+| Compiler Flag / Diagnostic                  | Default | Recommended Production  | Performance & Safety Impact                                                                   |
+| ------------------------------------------- | ------- | ----------------------- | --------------------------------------------------------------------------------------------- |
+| `strict`                                    | `false` | `true`                  | Enables all strict type-checking options (`noImplicitAny`, `strictNullChecks`, etc.)          |
+| `strictFunctionTypes`                       | `false` | `true`                  | Enforces contravariant parameter checking on function properties, catching callback bugs      |
+| `noUncheckedIndexedAccess`                  | `false` | `true`                  | Adds `undefined` to index access lookups (`arr[0]`), eliminating undefined reference crashes  |
+| `exactOptionalPropertyTypes`                | `false` | `true`                  | Enforces distinction between omitted property and property set to `undefined`                 |
+| `skipLibCheck`                              | `false` | `true`                  | Skips type checking of `.d.ts` files in `node_modules`, cutting build times by **50% to 75%** |
+| `incremental`                               | `false` | `true`                  | Emits `.tsbuildinfo` file caching compilation graph, reducing warm build times to sub-seconds |
+| `composite`                                 | `false` | `true` (Monorepos)      | Enables project references and discrete DAG compilation across monorepo packages              |
+| `isolatedModules`                           | `false` | `true`                  | Guarantees code can be safely transpiled by single-file bundlers (Vite, SWC, esbuild, Babel)  |
+| `verbatimModuleSyntax`                      | `false` | `true` (ESM)            | Eliminates ambiguous import elision; enforces explicit `import type` syntax                   |
+| `assumeChangesOnlyAffectDirectDependencies` | `false` | `true` (Huge Codebases) | Tells `tsc` to avoid re-checking distant downstream files in watch mode                       |

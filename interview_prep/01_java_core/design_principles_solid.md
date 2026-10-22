@@ -1,12 +1,13 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md) | [🛠️ Companion IDE Project](file:///d:/project/github/1/CheatSheet_Tutorial/code/01_java_core/design_principles_solid/)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md) | [🛠️ Companion IDE Project](file:///d:/project/github/1/CheatSheet_Tutorial/code/01_java_core/design_principles_solid/) |
+| ---------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 
 # Software Design Principles & SOLID Architecture: Enterprise Architecture & Production Masterclass
 
-> **Document Identity:** [`interview_prep/01_java_core/design_principles_solid.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/design_principles_solid.md)  
-> **Topic Domain:** SOLID Principles (SRP, OCP, LSP, ISP, DIP), Pragmatic Principles (DRY, KISS, YAGNI, AHA), Behavioral Dynamics (Law of Demeter, Tell Don't Ask, CQS/CQRS), Structural Patterns (Composition Over Inheritance, Fragile Base Class), HotSpot `vtable`/`itable` Dispatch Mechanics, and Hexagonal Clean Architecture (`J02`)  
-> **Target Framework / Runtime:** Java 17 LTS / 21 LTS / 25 LTS, OpenJDK HotSpot JVM  
-> **Architecture Level:** Principal / Staff+ Enterprise Architect & Clean Code Systems Lead  
-> **Target Depth:** 50 Production Scenarios, 10 SEV-1 Architecture Outage Post-Mortems, HotSpot Assembly/vtable Internals, and Companion Production Code Project  
+> **Document Identity:** [`interview_prep/01_java_core/design_principles_solid.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/design_principles_solid.md)
+> **Topic Domain:** SOLID Principles (SRP, OCP, LSP, ISP, DIP), Pragmatic Principles (DRY, KISS, YAGNI, AHA), Behavioral Dynamics (Law of Demeter, Tell Don't Ask, CQS/CQRS), Structural Patterns (Composition Over Inheritance, Fragile Base Class), HotSpot `vtable`/`itable` Dispatch Mechanics, and Hexagonal Clean Architecture (`J02`)
+> **Target Framework / Runtime:** Java 17 LTS / 21 LTS / 25 LTS, OpenJDK HotSpot JVM
+> **Architecture Level:** Principal / Staff+ Enterprise Architect & Clean Code Systems Lead
+> **Target Depth:** 50 Production Scenarios, 10 SEV-1 Architecture Outage Post-Mortems, HotSpot Assembly/vtable Internals, and Companion Production Code Project
 > 🛠️ **Companion IDE Project:** [`code/01_java_core/design_principles_solid/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/01_java_core/design_principles_solid/)
 
 ---
@@ -78,7 +79,7 @@
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into HotSpot vtable/itable method resolution, polymorphic dynamic dispatch, fragile base class inheritance cascading regressions, and 2,000-line god class deadlocks, here is the essential high-level context: what software design principles represent, why software rots over time, what concrete catastrophic outages design failures produce, and where architectural principles anchor sustainable enterprise engineering.*
+* Before diving into HotSpot vtable/itable method resolution, polymorphic dynamic dispatch, fragile base class inheritance cascading regressions, and 2,000-line god class deadlocks, here is the essential high-level context: what software design principles represent, why software rots over time, what concrete catastrophic outages design failures produce, and where architectural principles anchor sustainable enterprise engineering.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: **Software Design Principles & SOLID** are formal, battle-tested structural heuristics that govern how software modules, classes, and interfaces are organized. Coined by Robert C. Martin (Uncle Bob) and Barbara Liskov, SOLID stands for:
@@ -98,7 +99,7 @@
 * **Architectural Tier Placement**: Design principles govern the **Domain Core & Structural Architecture Tier**. They dictate how the Domain Layer, Application Use Cases, and Infrastructure Ports interact across Hexagonal / Clean Architecture boundaries.
 
 ### 1.2 Why Does It Exist? (The Pain Point Before It Existed)
-* **The Inevitable Trajectory of Software Rot**: In small prototypes, quick hacks work. But as companies grow, 50 different engineers modify the same code over 5 years. Without strict architectural guardrails, software succumbs to **Rigidity** (a change in one place breaks 20 other places), **Fragility** (the software breaks in areas that have no conceptual relationship to the edit), and **Immobility** (code cannot be reused in another service because it brings along massive unwanted dependencies).
+* **The Inevitable Trajectory of Software Rot**: In small prototypes, quick hacks work. But as companies grow, 50 different engineers modify the same code over 5 years. Without strict architectural guardrails, software succumbs to **Rigidity**(a change in one place breaks 20 other places),**Fragility**(the software breaks in areas that have no conceptual relationship to the edit), and**Immobility** (code cannot be reused in another service because it brings along massive unwanted dependencies).
 * **The Concrete Headaches in Enterprise Production**:
   - 💥 **Headache 1: The God Class Concurrency Deadlock**: A 4,000-line `OrderManager` class handling validation, database saves, payment charging, PDF generation, and email dispatch becomes an unmaintainable bottleneck where concurrent threads dead-lock on shared internal mutable locks.
   - 💥 **Headache 2: The Cascading Subclass Outage (LSP Violation)**: A child class throws an unexpected `UnsupportedOperationException` or alters validation invariants, silently crashing an upstream batch billing pipeline that processed 100,000 customers.
@@ -121,20 +122,20 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Principle / Pattern | Violation Warning Sign (Smell) | Clean Architecture Refactoring | Production Risk If Ignored |
-| :--- | :--- | :--- | :--- |
-| **SRP (Single Responsibility)** | Classes $>500$ lines, multiple actors modifying same file | Split into dedicated Use Cases & Domain Services | Concurrency deadlocks, high merge friction |
-| **OCP (Open/Closed)** | Cascading `switch(type)` or `if(instanceof)` chains | Strategy Pattern, Spring Component Registry | Regressions in existing features when adding new types |
-| **LSP (Liskov Substitution)** | Subclass throws `UnsupportedOperationException` | Separate interfaces, Favor Composition | Upstream caller crashes on runtime polymorphism |
-| **ISP (Interface Segregation)** | Client classes implement methods with empty bodies | Split fat interface into lean role interfaces | Unnecessary recompilation, bloated mock setups in tests |
-| **DIP (Dependency Inversion)** | Core domain imports AWS/SQL/Kafka client libraries | Hexagonal Ports (interfaces) & Infrastructure Adapters | High coupling; impossible to mock; vendor lock-in |
+| Principle / Pattern             | Violation Warning Sign (Smell)                            | Clean Architecture Refactoring                         | Production Risk If Ignored                              |
+| :------------------------------ | :-------------------------------------------------------- | :----------------------------------------------------- | :------------------------------------------------------ |
+| **SRP (Single Responsibility)** | Classes $>500$ lines, multiple actors modifying same file | Split into dedicated Use Cases & Domain Services       | Concurrency deadlocks, high merge friction              |
+| **OCP (Open/Closed)**           | Cascading `switch(type)` or `if(instanceof)` chains       | Strategy Pattern, Spring Component Registry            | Regressions in existing features when adding new types  |
+| **LSP (Liskov Substitution)**   | Subclass throws `UnsupportedOperationException`           | Separate interfaces, Favor Composition                 | Upstream caller crashes on runtime polymorphism         |
+| **ISP (Interface Segregation)** | Client classes implement methods with empty bodies        | Split fat interface into lean role interfaces          | Unnecessary recompilation, bloated mock setups in tests |
+| **DIP (Dependency Inversion)**  | Core domain imports AWS/SQL/Kafka client libraries        | Hexagonal Ports (interfaces) & Infrastructure Adapters | High coupling; impossible to mock; vendor lock-in       |
 
 ---
 
 ## Guide Architecture Overview
 
 ![Software Design Principles & SOLID 8-Layer Enterprise Architecture Roadmap](../../assets/images/solid/solid_architecture_roadmap.jpg)
-
+### 🏛️ Foundational Architectural Mental Model: How Enterprise Systems Are Structured
 #### 🏛️ Foundational Architectural Mental Model: How Enterprise Systems Are Structured
 
 For any engineer new to enterprise software architecture, the most critical concept to understand is **Separation of Concerns across Layers**.
@@ -143,16 +144,16 @@ In small school projects, you might write an entire application in a single file
 
 To prevent chaos, enterprise systems are engineered as an **8-Layer Software Substrate**. Each layer has a strict boundary and a dedicated purpose:
 
-| Layer in Roadmap | What Is Its Purpose? (Core Responsibility) | What Breaks in Production If You Ignore It? | Real-World Enterprise Equivalent |
-| :--- | :--- | :--- | :--- |
-| **Layer 8: Decision Matrix & Heuristics** | Provides objective mathematical formulas and metrics (e.g. LCOM4, coupling scores) to decide *when* to refactor code. | Teams argue endlessly in code reviews; code is either prematurely over-engineered or allowed to rot into unmaintainable spaghetti. | **Engineering Standards & Architecture Review Boards (ARB)** |
-| **Layer 7: War-Room Diagnostics & Forensics** | Diagnostic playbooks and post-mortems derived from historic global software disasters to recognize fatal risks before deployment. | Repeating catastrophic mistakes that cost companies hundreds of millions of dollars in fines, outages, and lost trades. | **SRE War Rooms, Incident RCA (Root Cause Analysis)** |
-| **Layer 6: Anti-Patterns & Smells** | Early-warning indicators of architectural degradation (God Classes, 2,000-line switch statements, fat repositories). | High defect escape rate, slow development velocity, and fear among engineers to touch existing code. | **Static Code Analyzers (SonarQube, ArchUnit, Checkstyle)** |
-| **Layer 5: Structural Principles** | Rules governing how large modules, packages, and frameworks interconnect (Composition Over Inheritance, Clean Architecture). | Fragile Base Class regressions: changing one line in a parent class unexpectedly breaks 40 descendant child services. | **Package Boundaries & Hexagonal Ports/Adapters** |
-| **Layer 4: Behavioral Principles** | Rules governing how objects communicate and exchange data at runtime (Law of Demeter, Tell Don't Ask, CQS). | "Train-wreck" dot chains (`a.getB().getC().getD()`), pervasive `NullPointerException`s, and uncontrolled state mutations during reads. | **Message-Driven Workflows & Encapsulated Domain Methods** |
-| **Layer 3: Pragmatic Principles** | Common-sense engineering guardrails: KISS (Simplicity), YAGNI (Build only what is needed now), DRY vs AHA (Avoid hasty abstractions). | Over-engineering: spending 3 months building a generic distributed caching cluster when an in-memory hash map was sufficient. | **Agile Delivery & Minimum Viable Architecture (MVA)** |
-| **Layer 2: SOLID Invariant Engines** | The five foundational object-oriented design contracts: Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, Dependency Inversion. | Fragile codebases where adding one new feature requires modifying 50 unrelated files, causing merge conflicts and regressions. | **Domain-Driven Design (DDD) & Core Business Services** |
-| **Layer 1: Runtime & Language Foundations** | The underlying execution platform: JVM HotSpot memory layout, dynamic method dispatch (`vtable`/`itable`), C2 JIT compilation, and CPU caches. | Invisible performance bottlenecks: CPU cache line thrashing, megamorphic dispatch de-optimizations, and excessive garbage collection pauses. | **HotSpot JVM, Operating System Kernel & Hardware CPU** |
+| Layer in Roadmap                              | What Is Its Purpose? (Core Responsibility)                                                                                                                    | What Breaks in Production If You Ignore It?                                                                                                  | Real-World Enterprise Equivalent                             |
+| :-------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------- |
+| **Layer 8: Decision Matrix & Heuristics**| Provides objective mathematical formulas and metrics (e.g. LCOM4, coupling scores) to decide *when* to refactor code.                                         | Teams argue endlessly in code reviews; code is either prematurely over-engineered or allowed to rot into unmaintainable spaghetti.           |**Engineering Standards & Architecture Review Boards (ARB)** |
+| **Layer 7: War-Room Diagnostics & Forensics**| Diagnostic playbooks and post-mortems derived from historic global software disasters to recognize fatal risks before deployment.                             | Repeating catastrophic mistakes that cost companies hundreds of millions of dollars in fines, outages, and lost trades.                      |**SRE War Rooms, Incident RCA (Root Cause Analysis)**        |
+| **Layer 6: Anti-Patterns & Smells**| Early-warning indicators of architectural degradation (God Classes, 2,000-line switch statements, fat repositories).                                          | High defect escape rate, slow development velocity, and fear among engineers to touch existing code.                                         |**Static Code Analyzers (SonarQube, ArchUnit, Checkstyle)**  |
+| **Layer 5: Structural Principles**| Rules governing how large modules, packages, and frameworks interconnect (Composition Over Inheritance, Clean Architecture).                                  | Fragile Base Class regressions: changing one line in a parent class unexpectedly breaks 40 descendant child services.                        |**Package Boundaries & Hexagonal Ports/Adapters**            |
+| **Layer 4: Behavioral Principles**| Rules governing how objects communicate and exchange data at runtime (Law of Demeter, Tell Don't Ask, CQS).                                                   | "Train-wreck" dot chains (`a.getB().getC().getD()`), pervasive `NullPointerException`s, and uncontrolled state mutations during reads.       |**Message-Driven Workflows & Encapsulated Domain Methods**   |
+| **Layer 3: Pragmatic Principles**| Common-sense engineering guardrails: KISS (Simplicity), YAGNI (Build only what is needed now), DRY vs AHA (Avoid hasty abstractions).                         | Over-engineering: spending 3 months building a generic distributed caching cluster when an in-memory hash map was sufficient.                |**Agile Delivery & Minimum Viable Architecture (MVA)**       |
+| **Layer 2: SOLID Invariant Engines**| The five foundational object-oriented design contracts: Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, Dependency Inversion. | Fragile codebases where adding one new feature requires modifying 50 unrelated files, causing merge conflicts and regressions.               |**Domain-Driven Design (DDD) & Core Business Services**      |
+| **Layer 1: Runtime & Language Foundations**| The underlying execution platform: JVM HotSpot memory layout, dynamic method dispatch (`vtable`/`itable`), C2 JIT compilation, and CPU caches.                | Invisible performance bottlenecks: CPU cache line thrashing, megamorphic dispatch de-optimizations, and excessive garbage collection pauses. |**HotSpot JVM, Operating System Kernel & Hardware CPU**      |
 
 ---
 
@@ -180,7 +181,7 @@ To prevent chaos, enterprise systems are engineered as an **8-Layer Software Sub
 
 ![HotSpot JVM Runtime Substrate Architecture](../../assets/images/jvm/hotspot_jvm_substrate_architecture.jpg)
 
-- **Monomorphic vs Megamorphic Call Sites**: When interfaces follow ISP and have only 1 or 2 concrete implementations active at runtime, HotSpot's C2 JIT compiler optimizes call sites into **Monomorphic Inline Caches** or **Bimorphic Inline Caches**, inlining the method body directly and eliminating virtual method table (`vtable`) lookup overhead. If violations of OCP lead to 3+ implementations at the same call site, the site becomes **Megamorphic**, forcing a slow indirect jump through the `itable` on every invocation and disabling inlining.
+- **Monomorphic vs Megamorphic Call Sites**: When interfaces follow ISP and have only 1 or 2 concrete implementations active at runtime, HotSpot's C2 JIT compiler optimizes call sites into **Monomorphic Inline Caches**or**Bimorphic Inline Caches**, inlining the method body directly and eliminating virtual method table (`vtable`) lookup overhead. If violations of OCP lead to 3+ implementations at the same call site, the site becomes **Megamorphic**, forcing a slow indirect jump through the `itable` on every invocation and disabling inlining.
 - **CPU Cache Locality & God Classes**: God classes containing dozens of fields scatter object data across multiple CPU cache lines. When methods execute, the CPU encounters repeated L1/L2 data cache misses. Segregating responsibilities into cohesive, compact objects packs related fields into single 64-byte hardware cache lines, drastically boosting CPU throughput.
 
 ##### 4. Production Failure Modes & SRE Diagnostics
@@ -193,9 +194,12 @@ To prevent chaos, enterprise systems are engineered as an **8-Layer Software Sub
 
 ## 🛠️ Real-World Production Project & Code Cheatsheet: Hexagonal SOLID Order & Payment Engine
 
-> **Attached Domain Project:** `Enterprise Hexagonal Order & Payment Processing Architecture` (`com.cheatsheet.solid`)  
-> **Target Tooling:** Java 21 LTS | Clean Hexagonal Architecture | SOLID Invariant Engine | Ports & Adapters | Strategy Pattern  
-> **Companion Code Mirror:** [`code/01_java_core/design_principles_solid/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/01_java_core/design_principles_solid/)  
+| --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | --- |
+> **Attached Domain Project:** `Enterprise Hexagonal Order & Payment Processing Architecture` (`com.cheatsheet.solid`)
+| > **Target Tooling:** Java 21 LTS | Clean Hexagonal Architecture | SOLID Invariant Engine | Ports & Adapters | Strategy Pattern |
+| --- | --- | --- | --- | --- |
+> **Companion Code Mirror:** [`code/01_java_core/design_principles_solid/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/01_java_core/design_principles_solid/)
 > **Key Technologies Demonstrated:** Single Responsibility Actor Segregation, Open/Closed Polymorphic Strategy Registry, Liskov Substitution Behavioral Invariants, Interface Segregation Role Contracts (`PaymentProcessor` vs `RefundableProcessor`), Dependency Inversion via Domain Ports, Tell-Don't-Ask Rich Entities.
 
 ---
@@ -204,7 +208,7 @@ To prevent chaos, enterprise systems are engineered as an **8-Layer Software Sub
 
 The following production-grade implementation demonstrates the 5 SOLID principles working harmoniously inside a hexagonal domain model:
 
-```java
+```java`
 package com.cheatsheet.solid.engine;
 
 import java.math.BigDecimal;
@@ -348,13 +352,13 @@ public class OrderCheckoutUseCase {
 
 ### 2. Positive vs Negative Execution Paths (Failure Boundaries)
 
-| Phase | Positive Path (Staff-Grade Standard) | Negative Path (Chaos & Failure Invariants) | Detection & Automated Recovery Mechanism |
-| :--- | :--- | :--- | :--- |
-| **SRP (Single Responsibility)** | Distinct services for checkout, tax calculation, and receipt PDF generation. | Monolithic "God Class" handling HTTP routing, database queries, and raw PDF generation in one file. | Static analysis tracking LCOM4 (Lack of Cohesion); flag any class exceeding LCOM4 $> 1.0$. |
-| **OCP (Open/Closed)** | New payment providers (e.g. ApplePay, Klarna) registered via `PaymentGatewayRegistry` without touching existing code. | Cascading 500-line `switch(provider)` statement; editing it risks breaking existing Stripe and PayPal logic. | Unit test verifying new strategy registration dynamically without modifying core `CheckoutService`. |
-| **LSP (Liskov Substitution)** | Subtypes honor all supertype invariants; pre-conditions not strengthened, post-conditions not weakened. | Subclass throws `UnsupportedOperationException` on mandatory base interface methods (e.g. `refund()`). | Compiler contract check via Interface Segregation (`RefundablePaymentGateway`). |
-| **ISP (Interface Segregation)** | Clients depend only on specific role interfaces (`PaymentGateway` vs `RefundablePaymentGateway`). | "Fat" repository interface forcing read-only reporting microservices to implement `delete()` and `update()`. | Architecture test (ArchUnit) verifying consumer packages only import dedicated role interfaces. |
-| **DIP (Dependency Inversion)** | Domain layer defines Repository port interfaces; database adapters reside in outer infrastructure package. | Domain entity classes import Spring Data annotations or Hibernate `EntityManager` directly. | ArchUnit rule: `noClasses().that().resideInAPackage("..domain..").should().dependOnClassesThat().resideIn("..infrastructure..")`. |
+| Phase                           | Positive Path (Staff-Grade Standard)                                                                                  | Negative Path (Chaos & Failure Invariants)                                                                   | Detection & Automated Recovery Mechanism                                                                                          |
+| :------------------------------ | :-------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| **SRP (Single Responsibility)** | Distinct services for checkout, tax calculation, and receipt PDF generation.                                          | Monolithic "God Class" handling HTTP routing, database queries, and raw PDF generation in one file.          | Static analysis tracking LCOM4 (Lack of Cohesion); flag any class exceeding LCOM4 $> 1.0$.                                        |
+| **OCP (Open/Closed)**           | New payment providers (e.g. ApplePay, Klarna) registered via `PaymentGatewayRegistry` without touching existing code. | Cascading 500-line `switch(provider)` statement; editing it risks breaking existing Stripe and PayPal logic. | Unit test verifying new strategy registration dynamically without modifying core `CheckoutService`.                               |
+| **LSP (Liskov Substitution)**   | Subtypes honor all supertype invariants; pre-conditions not strengthened, post-conditions not weakened.               | Subclass throws `UnsupportedOperationException` on mandatory base interface methods (e.g. `refund()`).       | Compiler contract check via Interface Segregation (`RefundablePaymentGateway`).                                                   |
+| **ISP (Interface Segregation)** | Clients depend only on specific role interfaces (`PaymentGateway` vs `RefundablePaymentGateway`).                     | "Fat" repository interface forcing read-only reporting microservices to implement `delete()` and `update()`. | Architecture test (ArchUnit) verifying consumer packages only import dedicated role interfaces.                                   |
+| **DIP (Dependency Inversion)**  | Domain layer defines Repository port interfaces; database adapters reside in outer infrastructure package.            | Domain entity classes import Spring Data annotations or Hibernate `EntityManager` directly.                  | ArchUnit rule: `noClasses().that().resideInAPackage("..domain..").should().dependOnClassesThat().resideIn("..infrastructure..")`. |
 
 ---
 
@@ -364,7 +368,7 @@ public class OrderCheckoutUseCase {
 * **Outage Incident**: An automated nightly subscription refund batch crashed halfway through execution, leaving thousands of customers unrefunded and double-billing credit cards.
 * **Root Cause**: A newly added `CryptoPaymentGateway` subclass implemented `PaymentGateway` whose signature included `refund()`. Because cryptocurrency payments cannot be reversed on-chain, the developer threw `UnsupportedOperationException`. When the batch processor iterated through payments polymorphically, it crashed on the crypto record.
 
-```java
+```java`
 // ❌ BUG: Subclass violates LSP by throwing UnsupportedOperationException on base method!
 public interface PaymentGateway {
     void charge(BigDecimal amount);
@@ -401,7 +405,7 @@ public class StripeGateway implements RefundableGateway {
 * **Outage Incident**: Inventory was oversold during Black Friday; a product with 5 physical stock items was sold 12 times concurrently.
 * **Root Cause**: The domain entity was anemic (only getters and setters). Multiple concurrent threads called `stock = item.getStock()`, evaluated `if (stock > 0)` outside the entity, and called `item.setStock(stock - 1)`, causing lost updates.
 
-```java
+```java`
 // ❌ BUG: Anemic Domain Model violates Tell, Don't Ask; state logic leaked to caller!
 InventoryItem item = repo.findById(id);
 if (item.getAvailableQuantity() >= requested) { // Race condition here!
@@ -427,7 +431,7 @@ public class InventoryItem {
 * **Outage Incident**: An analytics dashboard began reporting zero metrics after a common utility update.
 * **Root Cause**: A parent class `BaseCounter` modified its internal implementation of `add()` to call `addAll()`. A subclass `InstrumentedCounter` that overrode both `add()` and `addAll()` to count elements ended up double-counting every element added.
 
-```java
+```java`
 // ❌ BUG: Inheritance exposes fragile internal method chaining
 public class BaseCounter {
     public void add(String item) { /* add 1 */ }
@@ -459,7 +463,7 @@ public class InstrumentedCounter {
 #### Sec 1: Defensive Copying to Prevent Invariant Tampering
 * **Vulnerability Vector**: An untrusted caller passes a mutable list of price adjustments or roles to an immutable user session object. Later, the caller modifies the original list reference in memory, bypassing permission checks and elevating privileges after construction.
 
-```java
+```java`
 // 🚨 VULNERABILITY: Storing raw reference allows external caller to mutate internal state
 public final class UserPermissions {
     private final List<String> roles;
@@ -483,7 +487,7 @@ public final class UserPermissions {
 #### Sec 2: Fail-Fast Boundary Invariant Enforcement
 * **Vulnerability Vector**: An endpoint receives negative payment amounts or null currency codes. The application continues processing, executing database queries and queuing Kafka messages before failing deep in the payment gateway, corrupting audit ledgers.
 
-```java
+```java`
 // 🛡️ MITIGATION: Fail-Fast value objects enforcing domain invariants immediately on instantiation
 public record Money(BigDecimal amount, Currency currency) {
     public Money {
@@ -503,7 +507,7 @@ public record Money(BigDecimal amount, Currency currency) {
 #### Arch 1: Replacing Cascading Switch Statements with Strategy Pattern
 * **Anti-Pattern**: Using large `switch` statements over type enums across multiple classes, violating OCP and forcing modifications in dozens of places whenever a new type is introduced.
 
-```java
+```java`
 // ⚠️ ANTI-PATTERN: Violates OCP; new discount type requires editing this switch!
 public BigDecimal calculateDiscount(CustomerType type, BigDecimal total) {
     return switch (type) {
@@ -529,7 +533,7 @@ public class VipDiscountStrategy implements DiscountStrategy {
 #### Arch 2: Law of Demeter Violation ("Train Wrecks")
 * **Anti-Pattern**: Navigating deep object graphs (`order.getCustomer().getAddress().getCity()`), tightly coupling callers to the internal structure of intermediate classes.
 
-```java
+```java`
 // ⚠️ ANTI-PATTERN: Train wreck violates Law of Demeter and creates NPE risk
 String zip = order.getCustomer().getAddress().getZipCode();
 
@@ -596,7 +600,7 @@ The architecture diagram above contrasts the dangerous anti-pattern with the cle
 
 ##### ❌ The Violation: Coupled Multi-Actor God Class
 
-```java
+```java`
 // Anti-Pattern: Violating SRP. 3 distinct actors force changes to this single class!
 public class Employee {
     private String id;
@@ -644,7 +648,7 @@ public class Employee {
 
 ##### ✅ The Enterprise Solution: Actor-Isolated Services
 
-```java
+```java`
 // 1. Pure Domain Entity (State & Invariants only)
 public record Employee(
     String id,
@@ -723,7 +727,7 @@ public class EmployeeJpaRepository {
 <details>
 <summary>View Legacy ASCII SRP Actor Coupling Comparison</summary>
 
-```text
+```text`
 ❌ Violating SRP (Coupled Actors):
 Employee ───► calculatePay() [Finance]
          ───► reportHours()  [Operations]
@@ -741,7 +745,7 @@ EmployeeRepository ──► save()         [DBA / Persistence Actor]
 
 ### Scenario 2: SRP in Microservices & Database Schemas
 
-**Interviewer Evaluation:** Extends SRP from class design to distributed microservice boundaries and evaluates the **Database-per-Service** pattern.
+**Interviewer Evaluation:**Extends SRP from class design to distributed microservice boundaries and evaluates the**Database-per-Service** pattern.
 
 #### 💡 Foundational Concept: SRP at the System Scale (Bounded Contexts)
 
@@ -764,9 +768,9 @@ If both microservices connect to the same central MySQL database and perform SQL
 
 Each microservice **exclusively owns its private data store**. No other service is ever permitted to connect directly to that database:
 - `InventoryService` owns its private PostgreSQL database.
-- `OrderService` interacts with inventory **strictly through explicit API contracts** (synchronous gRPC/REST) or **asynchronous domain events** (Kafka/RabbitMQ).
+- `OrderService` interacts with inventory **strictly through explicit API contracts**(synchronous gRPC/REST) or**asynchronous domain events** (Kafka/RabbitMQ).
 
-```java
+```java`
 // ✅ Enterprise Implementation: Asynchronous Event-Driven Decoupling
 @Service
 public class OrderCheckoutService {
@@ -793,7 +797,7 @@ public class OrderCheckoutService {
 }
 ```
 
-```java
+```java`
 // ✅ Inventory Service acts independently on the event within its own bounded context
 @Component
 public class InventoryOrderEventListener {
@@ -830,7 +834,7 @@ To eliminate guesswork, computer scientists Chidamber and Kemerer invented **LCO
 
 Think of any Java class as an **Undirected Mathematical Graph** $G = (V, E)$:
 - **Vertices ($V$)**: Every method defined in the class.
-- **Edges ($E$)**: An edge connects Method $M_1$ and Method $M_2$ if and only if **both methods read or write to at least one common instance variable (field)**, or if $M_1$ calls $M_2$.
+- **Edges ($E$)**: An edge connects Method $M\_1$ and Method $M\_2$ if and only if **both methods read or write to at least one common instance variable (field)**, or if $M\_1$ calls $M\_2$.
 
 Now, count the number of **Connected Components** in the graph:
 1. **$\text{LCOM4} = 1$ (Healthy, Cohesive Class)**:
@@ -843,7 +847,7 @@ Now, count the number of **Connected Components** in the graph:
 
 ##### ❌ The Violation: A Class with LCOM4 = 2 (Two Disjoint Clusters)
 
-```java
+```java`
 public class UserAccountManager {
     // Cluster A State (User Authentication)
     private String username;
@@ -889,9 +893,9 @@ public class UserAccountManager {
 
 #### 🛡️ Automated Architectural Enforcement (CI/CD Quality Gate)
 
-In modern enterprise pipelines, teams don't rely on manual code reviews to catch LCOM4 degradation. They enforce it using **ArchUnit** or **SonarQube**:
+In modern enterprise pipelines, teams don't rely on manual code reviews to catch LCOM4 degradation. They enforce it using **ArchUnit**or**SonarQube**:
 
-```java
+```java`
 @AnalyzeClasses(packages = "com.enterprise.billing")
 public class ArchitectureFitnessTest {
 
@@ -929,7 +933,7 @@ Under OCP, we design a stable **Abstraction Contract** (e.g., the `TaxRule` inte
 #### 💻 Production Code Walkthrough
 
 ##### ❌ The Violation: The Cascading Switch Anti-Pattern
-```java
+```java`
 // Anti-Pattern: Violating OCP. Every new country requires editing and re-testing this critical class!
 public class FragileTaxCalculator {
     public BigDecimal calculateTax(Order order) {
@@ -951,7 +955,7 @@ public class FragileTaxCalculator {
 ```
 
 ##### ✅ The Enterprise Solution: The Polymorphic Strategy Pattern (OCP)
-```java
+```java`
 // 1. The Cartridge Slot (Interface closed for modification)
 public interface TaxRule {
     Country getCountry();
@@ -1020,14 +1024,14 @@ In monolithic single-class design, we achieve OCP through interfaces and polymor
 
 In naive systems, when an order is completed, the developer writes an ever-growing sequence of synchronous calls inside `OrderService.checkout()`:
 
-```java
+```java`
 // Anti-Pattern: Violates OCP. Every new business requirement mutates OrderService!
 @Service
 public class FragileOrderService {
     public void checkout(Order order) {
         paymentGateway.charge(order);
         inventoryService.reserve(order);
-        
+
         // Every single week, a new department demands another notification:
         emailService.sendReceipt(order);            // Customer Support
         smsService.sendDeliveryEstimate(order);     // Logistics
@@ -1050,7 +1054,7 @@ Under Event-Driven Architecture, `OrderService` is **closed for modification**:
 - It performs the checkout, saves the order, and publishes a single immutable **Domain Event** (`OrderPlacedEvent`) to an event bus or message broker (Spring `ApplicationEventPublisher`, Kafka, or RabbitMQ).
 - The system is **open for extension**: Any department can attach new business reactions by registering independent event listeners. `OrderService` does not know, and does not care, who is listening!
 
-```java
+```java`
 // 1. The Core Service is CLOSED FOR MODIFICATION
 @Service
 public class OrderService {
@@ -1126,15 +1130,15 @@ When taken to an extreme, developers create:
 
 Formulated by Martin Fowler and Don Roberts, the **Rule of Three** provides the optimal pragmatic heuristic for when to apply OCP:
 
-| Occurrence | Recommended Action | Economic Rationale |
-| :--- | :--- | :--- |
-| **First Time** | Write simple, direct, concrete code. Do NOT create an interface. | You do not yet know the true axes of variation. Guessing creates the wrong abstraction. |
-| **Second Time** | Duplicate or write a simple `if-else` branch. | Duplication is far cheaper than the wrong abstraction! Two cases do not establish a pattern. |
-| **Third Time** | **Refactor to an OCP Polymorphic Strategy / Port**. | With 3 real concrete variations, the true common abstraction is mathematically proven. |
+| Occurrence      | Recommended Action                                               | Economic Rationale                                                                           |
+| :-------------- | :--------------------------------------------------------------- | :------------------------------------------------------------------------------------------- |
+| **First Time**  | Write simple, direct, concrete code. Do NOT create an interface. | You do not yet know the true axes of variation. Guessing creates the wrong abstraction.      |
+| **Second Time** | Duplicate or write a simple `if-else` branch.                    | Duplication is far cheaper than the wrong abstraction! Two cases do not establish a pattern. |
+| **Third Time**|**Refactor to an OCP Polymorphic Strategy / Port**.              | With 3 real concrete variations, the true common abstraction is mathematically proven.       |
 
 #### 📊 Decision Rubric: Concrete Code vs OCP Strategy
 
-```text
+```text`
 Do you have at least 2 distinct production variations today?
    ├── NO  ──► KEEP IT CONCRETE. No interfaces, no strategies. (KISS & YAGNI)
    └── YES ──► Will adding a new variation require modifying audited, high-risk code?
@@ -1211,7 +1215,7 @@ In a `Square`, width and height are **strictly coupled**: changing one *must* ch
 #### 💻 Production Code Walkthrough: How the Square Breaks Callers
 
 ##### ❌ The Violation: Inheriting Behavior That Cannot Be Honored
-```java
+```java`
 // Base Class: Promises that width and height are independent dimensions
 public class Rectangle {
     protected int width;
@@ -1247,7 +1251,7 @@ public class Square extends Rectangle {
 ```
 
 ##### 💥 The Failure at the Calling Site
-```java
+```java`
 // A client service designed to work with any valid Rectangle
 public class GeometryService {
     public void verifyResize(Rectangle rectangle) {
@@ -1268,7 +1272,7 @@ public class GeometryService {
 ##### ✅ The Clean Architectural Solution: Favor Composition & Immutable Shapes
 Do not force an inheritance hierarchy where behavior differs. Instead, treat shapes as distinct, immutable implementations of a shared query contract:
 
-```java
+```java`
 // High-level query contract: Guarantees only area calculation
 public interface Shape {
     int getArea();
@@ -1317,7 +1321,7 @@ public record Square(int side) implements Shape {
 
 Even world-class frameworks can contain LSP violations. One of the most famous examples exists right inside the core Java Collections Framework:
 
-```java
+```java`
 List<String> mutableList = new ArrayList<>();
 mutableList.add("Engine A");
 
@@ -1363,7 +1367,7 @@ Soon, an interface has 30 methods. This is known as a **Fat Interface** (or Polu
 #### 💻 Production Refactoring: Splitting Fat Interfaces into Lean Role Interfaces
 
 ##### ❌ The Violation: The Monolithic Fat Interface
-```java
+```java`
 // Anti-Pattern: Fat monolithic interface forcing clients to depend on methods they don't need
 public interface OrderManagementService {
     // 1. Read Operations (Used by UI dashboards)
@@ -1383,7 +1387,7 @@ public interface OrderManagementService {
 ```
 
 ##### ✅ The Enterprise Solution: Segregated Role Interfaces
-```java
+```java`
 // -------------------------------------------------------------
 // Segregated Role Interfaces: Each contract serves a single actor/role
 // -------------------------------------------------------------
@@ -1412,7 +1416,7 @@ public interface OrderMaintenance {
 ```
 
 ##### How Clients Inject Only the Specific Contract They Need:
-```java
+```java`
 // Read-Only Dashboard Service depends STRICTLY on OrderReader:
 // It has zero knowledge of, and zero access to, delete or purge methods!
 @Service
@@ -1440,7 +1444,7 @@ public class OrderDashboardService {
 
 Spring Data is one of the most elegant real-world implementations of the Interface Segregation Principle in enterprise Java. Rather than creating a single massive `Database` interface, Spring Data organizes operations into a hierarchy of specialized role interfaces:
 
-```text
+```text`
 Repository<T, ID>                     (Marker Interface: Exposes zero methods)
        ▲
        │
@@ -1458,7 +1462,7 @@ If you have a microservice that should NEVER delete records (e.g. an immutable f
 
 Instead, use ISP by extending the base `Repository` marker interface and declaring **only** read operations:
 
-```java
+```java`
 import org.springframework.data.repository.Repository;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -1499,7 +1503,7 @@ Imagine an enterprise e-commerce backend with a single endpoint: `GET /api/v1/pr
 ##### The Architectural Solution: Backend-For-Frontend (BFF) Pattern
 The **Backend-for-Frontend (BFF)** pattern implements ISP at the API Gateway layer by creating dedicated, client-tailored API surfaces:
 
-```text
+```text`
                                ┌──────────────┐
                                │  Mobile App  │
                                └──────┬───────┘
@@ -1541,7 +1545,7 @@ The principle is governed by two fundamental rules:
 
 ##### The Fundamental Architectural Flaw of Traditional Design
 In traditional layered systems, high-level code directly imports low-level code:
-```java
+```java`
 // Traditional: High-level business logic directly imports and calls low-level database details!
 import org.postgresql.Driver; 
 
@@ -1574,7 +1578,7 @@ The architectural diagram above illustrates the transformation:
    - The business policy is completely dependent on database driver mechanics.
 2. **✅ The Right Section (Hexagonal Architecture with DIP - Inverted Vector)**:
    - **Core Domain Boundary**: Contains `OrderService (Use Case)` and the abstract interface `OrderRepository (Domain Port)`. Both belong to the domain package.
-   - **Infrastructure Boundary**: Contains `PostgresOrderAdapter (Detail)`. Notice the dashed green arrow labeled **"Implements Contract (180° Inverted Dependency Arrow)"** pointing **INWARD** from Infrastructure to Domain.
+   - **Infrastructure Boundary**: Contains `PostgresOrderAdapter (Detail)`. Notice the dashed green arrow labeled **"Implements Contract (180° Inverted Dependency Arrow)"**pointing**INWARD** from Infrastructure to Domain.
    - **The Architectural Guarantee**: The Core Domain has zero compile-time references, zero imports, and zero knowledge of PostgreSQL!
 
 ---
@@ -1582,7 +1586,7 @@ The architectural diagram above illustrates the transformation:
 #### 💻 Production Code Walkthrough
 
 ##### ❌ The Violation: Direct Concrete Coupling
-```java
+```java`
 // Anti-Pattern: High-level business use case directly coupled to low-level PostgreSQL driver
 public class OrderService {
     // HARD DEPENDENCY: Tightly coupled to concrete database implementation
@@ -1607,7 +1611,7 @@ public class OrderService {
 ```
 
 ##### ✅ The Enterprise Solution: Hexagonal Ports & Adapters (DIP)
-```java
+```java`
 // -------------------------------------------------------------
 // 1. CORE DOMAIN LAYER (Zero external framework/database imports!)
 // -------------------------------------------------------------
@@ -1695,7 +1699,7 @@ public class InMemoryOrderTestAdapter implements OrderRepositoryPort {
 <details>
 <summary>View Legacy ASCII Dependency Inversion Comparison</summary>
 
-```text
+```text`
 Without DIP (Traditional):
 [ OrderService (Domain) ] ──────────► [ PostgresOrderDao (DB) ]
 
@@ -1718,7 +1722,7 @@ With DIP (Clean / Hexagonal):
 
 In technical interviews and design reviews, engineers often use the terms **DIP**, **IoC**, and **DI** interchangeably. They are NOT the same thing! Conflating them reveals a shallow understanding of software architecture:
 
-```text
+```text`
 ┌─────────────────────────────────────────────────────────────────┐
 │ Dependency Inversion Principle (DIP)                            │
 │ ──► The High-Level Architectural Principle (WHAT to build)     │
@@ -1744,19 +1748,19 @@ In technical interviews and design reviews, engineers often use the terms **DIP*
 
 #### 📊 The Definitive Architectural Comparison
 
-| Dimension | Dependency Inversion Principle (DIP) | Inversion of Control (IoC) | Dependency Injection (DI) |
-| :--- | :--- | :--- | :--- |
-| **Classification** | **Architectural Principle** (Design Goal) | **Architectural Paradigm** (Design Style) | **Design Pattern / Technique** (Mechanism) |
-| **Origin / Formulation** | Robert C. Martin (Uncle Bob, 1996) | Michael Mattsson (1996) / Hollywood Rule | Martin Fowler (2004) |
-| **Core Question** | *"What should my source code depend on?"* | *"Who drives the application execution thread?"* | *"How do objects obtain their dependencies?"* |
-| **Key Invariant** | Depend on interfaces, never on concrete vendor SDKs. | The framework orchestrates lifecycles; it invokes your custom code. | Never use `new` inside a business service to create collaborating services. |
+| Dimension                | Dependency Inversion Principle (DIP)                                           | Inversion of Control (IoC)                                                           | Dependency Injection (DI)                                                            |
+| :----------------------- | :----------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| **Classification**|**Architectural Principle**(Design Goal)                                       | **Architectural Paradigm**(Design Style)                                             | **Design Pattern / Technique** (Mechanism)                                           |
+| **Origin / Formulation** | Robert C. Martin (Uncle Bob, 1996)                                             | Michael Mattsson (1996) / Hollywood Rule                                             | Martin Fowler (2004)                                                                 |
+| **Core Question**        | *"What should my source code depend on?"*                                      | *"Who drives the application execution thread?"*                                     | *"How do objects obtain their dependencies?"*                                        |
+| **Key Invariant**        | Depend on interfaces, never on concrete vendor SDKs.                           | The framework orchestrates lifecycles; it invokes your custom code.                  | Never use `new` inside a business service to create collaborating services.          |
 | **Non-Software Analogy** | A power socket: lamps depend on an electrical standard, not the nuclear plant. | A movie audition: the director calls the actor, the actor doesn't call the director. | Handing a worker a wrench rather than forcing them to forge one inside the workshop. |
 
 #### 💻 Production Code Walkthrough: DIP + DI Without Any Framework
 
 Notice: **You do NOT need Spring or any framework to practice DIP and DI!**
 
-```java
+```java`
 // 1. DIP: High-level business domain defines its own contract
 public interface PaymentGatewayPort {
     PaymentReceipt charge(CustomerId customerId, BigDecimal amount);
@@ -1798,10 +1802,10 @@ public class ApplicationLauncher {
         // Wiring dependencies at the outer edge of the application
         StripeClient rawSdk = new StripeClient("sk_live_secret_key");
         PaymentGatewayPort paymentAdapter = new StripePaymentAdapter(rawSdk);
-        
+
         // Injecting into business service
         CheckoutService checkoutService = new CheckoutService(paymentAdapter);
-        
+
         // Framework/Engine initiates program flow (IoC)
         HttpServer.startEndpoint("/checkout", (req, res) -> checkoutService.executeCheckout(req.user(), req.cart()));
     }
@@ -1818,7 +1822,7 @@ public class ApplicationLauncher {
 
 When junior developers start using Spring Boot, `@Autowired` on private fields appears magical:
 
-```java
+```java`
 // ❌ THE ANTI-PATTERN: Field Injection
 @Service
 public class UserService {
@@ -1854,7 +1858,7 @@ While it saves 4 lines of typing, **the official Spring Framework team explicitl
 
 ##### ❌ The Anti-Pattern: Field Injection
 
-```java
+```java`
 @Service
 public class FragileBillingService {
     @Autowired private PaymentGateway paymentGateway;
@@ -1871,7 +1875,7 @@ public class FragileBillingService {
 
 ##### ✅ The Enterprise Solution: Pure Constructor Injection (Immutable & Fast)
 
-```java
+```java`
 @Service
 public class EnterpriseBillingService {
     // 1. Thread-safe, immutable invariants guaranteed by Java compiler
@@ -1899,7 +1903,7 @@ public class EnterpriseBillingService {
 
 ##### ⚡ The Ultimate Benefit: Pure JUnit 5 Testing in 2 Milliseconds!
 
-```java
+```java`
 class EnterpriseBillingServiceTest {
 
     @Test
@@ -1981,7 +1985,7 @@ In software engineering lore, code duplication has a bad reputation. But seasone
 ##### The Trajectory of a Failed Hasty Abstraction
 When an abstraction is created too early (before the true domain requirements are understood), the following predictable lifecycle occurs:
 
-```text
+```text`
 Day 1: Developer A notices 2 methods with 80% similar lines. Extracts a shared helper method:
        processTransaction(Data data)
 
@@ -2015,13 +2019,13 @@ In modern software engineering, the greatest enemy of KISS is **Resume-Driven De
 ##### Monolith vs Distributed Microservices: A Real-World Comparison
 Consider a financial accounting application handling **100 transactions per second** for 25,000 corporate clients:
 
-| Dimension | The Over-Engineered Architecture (Violating KISS) | The Pragmatic Architecture (Adhering to KISS) |
-|---|---|---|
-| **Architecture** | 18 Kubernetes microservices, Apache Kafka event streams, CQRS, distributed event sourcing, and Cassandra. | A modular Spring Boot monolith with clear package boundaries and PostgreSQL. |
-| **Data Consistency** | Eventual consistency; requires complex distributed Saga orchestrators and compensating rollback transactions. | 100% ACID consistency using standard relational database transactions (`@Transactional`). |
-| **Operational Overhead** | Requires a dedicated DevOps/SRE team to monitor distributed tracing (Jaeger), network latency, and service meshes (Istio). | Deploys as a single container; standard metrics in Prometheus and Grafana. |
-| **Bug Diagnosis** | A single failed trade requires tracking distributed trace IDs across 8 services and 4 asynchronous queues. | A single stack trace in the application logs pins down the exact line of code in 30 seconds. |
-| **Monthly Cloud Cost** | $\$25,000 / \text{month}$ in AWS Kubernetes cluster, managed Kafka, and cross-AZ network transfer fees. | $\$1,200 / \text{month}$ for redundant multi-AZ PostgreSQL and two application instances. |
+| Dimension                | The Over-Engineered Architecture (Violating KISS)                                                                          | The Pragmatic Architecture (Adhering to KISS)                                                |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Architecture**         | 18 Kubernetes microservices, Apache Kafka event streams, CQRS, distributed event sourcing, and Cassandra.                  | A modular Spring Boot monolith with clear package boundaries and PostgreSQL.                 |
+| **Data Consistency**     | Eventual consistency; requires complex distributed Saga orchestrators and compensating rollback transactions.              | 100% ACID consistency using standard relational database transactions (`@Transactional`).    |
+| **Operational Overhead** | Requires a dedicated DevOps/SRE team to monitor distributed tracing (Jaeger), network latency, and service meshes (Istio). | Deploys as a single container; standard metrics in Prometheus and Grafana.                   |
+| **Bug Diagnosis**        | A single failed trade requires tracking distributed trace IDs across 8 services and 4 asynchronous queues.                 | A single stack trace in the application logs pins down the exact line of code in 30 seconds. |
+| **Monthly Cloud Cost**   | $\$25,000 / \text{month}$ in AWS Kubernetes cluster, managed Kafka, and cross-AZ network transfer fees.                    | $\$1,200 / \text{month}$ for redundant multi-AZ PostgreSQL and two application instances.    |
 
 **The Architectural Takeaway**: Always choose the simplest architectural substrate that satisfies your non-functional requirements (throughput, latency, compliance). Introduce distributed complexity only when physical performance or team organizational scale strictly demands it!
 
@@ -2079,7 +2083,7 @@ You don't need a 3-month "refactoring sprint" (which product managers will alway
 
 ##### ❌ The Legacy Code You Inherited (The Broken Window)
 
-```java
+```java`
 public class OrderDiscountCalculator {
     // Cryptic names, magic numbers, deep 4-level indentation
     public double calc(Order o, int t) {
@@ -2100,7 +2104,7 @@ public class OrderDiscountCalculator {
 
 ##### ✅ Applying the Boy Scout Rule (Cleaned Up During Feature Work)
 
-```java
+```java`
 public class OrderDiscountCalculator {
     private static final double VIP_DISCOUNT_THRESHOLD = 100.0;
     private static final double VIP_DISCOUNT_RATE = 0.15;
@@ -2151,7 +2155,7 @@ Junior developers often spend hours writing convoluted code trying to save nanos
 
 #### 🚀 The Enterprise Performance Protocol
 
-```text
+```text`
 Step 1: Make It Work    ──► Implement correct business logic covered by unit tests.
 Step 2: Make It Right   ──► Refactor into clean, readable SOLID architecture.
 Step 3: Measure First   ──► Profile production workloads with Async-Profiler or JFR (Java Flight Recorder).
@@ -2160,7 +2164,7 @@ Step 4: Make It Fast    ──► Optimize ONLY the verified hot-spot (the criti
 
 #### 💻 Production Code Example: Idiomatic Clean Code vs Premature Optimization
 
-```java
+```java`
 // ❌ PREMATURE OPTIMIZATION: Convoluted bitwise mask for user permissions
 // Impossible to read; breaks when permission count exceeds 64!
 public boolean hasPermission(long permissionMask, int permissionBit) {
@@ -2216,7 +2220,7 @@ When an engineer calls a method in your library, they form an immediate mental m
 
 ##### ❌ The Violation: Astonishing Side-Effects and Mutations
 
-```java
+```java`
 public class UserService {
     // ASTONISHMENT 1: Name implies pure read, but it mutates the database!
     // ASTONISHMENT 2: Returns null instead of Optional!
@@ -2234,7 +2238,7 @@ public class UserService {
 
 ##### ✅ The Enterprise Solution: Transparent, Non-Astonishing API Design
 
-```java
+```java`
 public class UserService {
     // 1. Pure Query: Zero side-effects, explicit Optional return
     public Optional<User> findUserById(String id) {
@@ -2279,7 +2283,7 @@ It should **never** invoke methods on an object returned by another method call!
 ---
 
 #### 💥 The Anti-Pattern: "Train Wreck" Method Chains
-```java
+```java`
 // ❌ Train Wreck (Severe LoD Violation):
 String zipCode = order.getCustomer().getProfile().getAddress().getZipCode();
 ```
@@ -2294,7 +2298,7 @@ String zipCode = order.getCustomer().getProfile().getAddress().getZipCode();
 #### 💻 Production Code Walkthrough
 
 ##### ❌ The Violation: External Navigation Through Nested Objects
-```java
+```java`
 public class ShippingLabelGenerator {
     public ShippingLabel generateLabel(Order order) {
         // Calling class micromanages the navigation across 4 foreign domain classes!
@@ -2308,7 +2312,7 @@ public class ShippingLabelGenerator {
 ```
 
 ##### ✅ The Enterprise Solution: Encapsulated Domain Delegation
-```java
+```java`
 // Top-Level Domain Entity: Provides high-level business queries
 public class Order {
     private final Customer customer;
@@ -2347,7 +2351,7 @@ public class ShippingLabelGenerator {
 
 One of the most frequent habits of developers transitioning from school to enterprise systems is writing **Anemic Domain Models**: creating Java classes that are nothing more than collections of private fields with public getters and setters:
 
-```java
+```java`
 // An Anemic Data Bag (Procedural Anti-Pattern)
 public class BankAccount {
     private BigDecimal balance;
@@ -2367,7 +2371,7 @@ The **Tell, Don't Ask (TDA)** principle changes this mindset:
 Consider two concurrent checkout requests attempting to debit the same wallet:
 
 ##### ❌ The "Asking" Anti-Pattern (Vulnerable to Concurrency Race Conditions)
-```java
+```java`
 @Service
 public class WalletService {
     @Transactional
@@ -2390,7 +2394,7 @@ public class WalletService {
 ```
 
 ##### ✅ The "Telling" Solution (Rich Domain Model)
-```java
+```java`
 // Rich Domain Entity: Encapsulates state, business validation, and atomic mutation together!
 public class Wallet {
     private final WalletId id;
@@ -2453,7 +2457,7 @@ Formulated by Eiffel creator Bertrand Meyer, **Command-Query Separation (CQS)** 
 ---
 
 #### 💥 The Anti-Pattern: Mutating State Inside a Query
-```java
+```java`
 // ❌ Dangerous CQS Violation: Method is named like a Query, but acts like a Command!
 public User getUserByUsername(String username) {
     User user = database.find(username);
@@ -2472,7 +2476,7 @@ public User getUserByUsername(String username) {
 3. **Integration Test Polluting**: Simply verifying whether a user exists in a test suite modifies the database, invalidating test assertions.
 
 ##### ✅ The Clean Separation:
-```java
+```java`
 // 1. Pure Query: Read-only, cacheable, zero side-effects
 public Optional<User> findUserByUsername(String username) {
     return database.find(username);
@@ -2496,7 +2500,7 @@ In small applications, developers use a single database (like PostgreSQL) for bo
 
 However, in high-throughput enterprise systems (like Amazon or Netflix), this shared model collapses under **Conflicting Database Optimization Demands**:
 
-```text
+```text`
 ┌────────────────────────────────────────┐     ┌────────────────────────────────────────┐
 │ The Write Path (Command)               │     │ The Read Path (Query)                  │
 ├────────────────────────────────────────┤     ├────────────────────────────────────────┤
@@ -2514,7 +2518,7 @@ When write traffic and complex analytical read queries hit the same database, he
 
 **Command Query Responsibility Segregation (CQRS)** solves this by physically splitting the read and write architectures:
 
-```text
+```text`
                ┌───────────────────────┐
                │    HTTP API Gateway   │
                └───────────┬───────────┘
@@ -2541,12 +2545,12 @@ When write traffic and complex analytical read queries hit the same database, he
 
 1. **The Command Path**: The client issues a `POST /orders`. The `OrderCommandService` validates business invariants and writes to a normalized PostgreSQL database with zero read indexes for maximum insert throughput.
 2. **The Asynchronous Projection**: A Change Data Capture (CDC) tool (e.g., Debezium) captures the database transaction log and publishes an `OrderPlacedEvent` to Apache Kafka.
-3. **The Query Path**: An independent projection worker consumes the Kafka stream and updates a denormalized read model in **Elasticsearch** (for full-text search) and **Redis** (for sub-millisecond user dashboard lookups).
+3. **The Query Path**: An independent projection worker consumes the Kafka stream and updates a denormalized read model in **Elasticsearch**(for full-text search) and**Redis** (for sub-millisecond user dashboard lookups).
 4. **The Result**: The read model is eventually consistent (typically updated within 50ms), and 100,000 read queries per second can never slow down a single checkout write!
 
 #### 💻 Production Code Example: Clean Segregation of Commands and Queries
 
-```java
+```java`
 // 1. Immutable Command (Carries intent to mutate state)
 public record PlaceOrderCommand(
     CustomerId customerId,
@@ -2607,7 +2611,7 @@ In software architecture, the worst defects are not the ones that crash with a l
 
 Never represent domain concepts using primitive strings and integers (**The "Stringly-Typed" Anti-Pattern**). Instead, encapsulate validation directly inside immutable Domain Primitives (Java 17 Records):
 
-```java
+```java`
 // ✅ Enterprise Solution: Self-Validating Domain Primitive (Fail-Fast)
 public record CurrencyCode(String code) {
     private static final Set<String> VALID_ISO_CODES = Currency.getAvailableCurrencies()
@@ -2654,7 +2658,7 @@ public record Money(BigDecimal amount, CurrencyCode currency) {
 
 Many developers believe that declaring fields `private final` guarantees that an object is immutable:
 
-```java
+```java`
 // ❌ FALSE IMMUTABILITY: Encapsulation leak!
 public final class UserPermissions {
     private final List<String> roles;
@@ -2678,7 +2682,7 @@ public final class UserPermissions {
 
 To ensure true immutability, an object must make a **defensive copy on both input (constructor) and output (getter)**:
 
-```java
+```java`
 public final class UserPermissions {
     private final List<String> roles;
     private final Date validUntil;
@@ -2730,7 +2734,7 @@ An operation is **Idempotent** if executing it multiple times produces the exact
 
 ##### Implementation via Idempotency-Key Header:
 
-```java
+```java`
 @RestController
 @RequestMapping("/api/v1/payments")
 public class PaymentApiController {
@@ -2807,7 +2811,7 @@ Inheritance is **the tightest form of coupling possible in OOP**:
 Consider an engineering team building a telemetry framework. They need a `Set` that counts how many total items have been added to it over its lifetime.
 
 ##### ❌ The Violation: Inheriting from `HashSet` (IS-A)
-```java
+```java`
 import java.util.Collection;
 import java.util.HashSet;
 
@@ -2835,7 +2839,7 @@ public class InstrumentedHashSet<E> extends HashSet<E> {
 
 ##### 💥 The Step-by-Step Runtime Failure
 Now, a caller adds three items to the set:
-```java
+```java`
 InstrumentedHashSet<String> set = new InstrumentedHashSet<>();
 set.addAll(List.of("Order-1", "Order-2", "Order-3"));
 
@@ -2848,7 +2852,7 @@ System.out.println("Items added: " + set.getAddCount());
 1. The client called `addAll()`, which incremented `addCount` by 3 (`addCount = 3`).
 2. `InstrumentedHashSet.addAll()` called `super.addAll()`.
 3. Inside the JDK, `HashSet.addAll()` is implemented as:
-   ```java
+   ```java`
    public boolean addAll(Collection<? extends E> c) {
        boolean modified = false;
        for (E e : c)
@@ -2857,9 +2861,9 @@ System.out.println("Items added: " + set.getAddCount());
        return modified;
    }
    ```
-4. Because of dynamic dispatch, `HashSet.addAll()` called `InstrumentedHashSet.add()` for each of the 3 items!
-5. `InstrumentedHashSet.add()` incremented `addCount` 3 more times!
-6. **Result**: `addCount` is 6 instead of 3!
+1. Because of dynamic dispatch, `HashSet.addAll()` called `InstrumentedHashSet.add()` for each of the 3 items!
+2. `InstrumentedHashSet.add()` incremented `addCount` 3 more times!
+3. **Result**: `addCount` is 6 instead of 3!
 
 ##### The Insidious Danger of Inheritance:
 - Even if you "fix" this by removing `addCount += c.size()` in `addAll()`, what happens if the next Java version optimizes `HashSet.addAll()` to perform a direct memory block copy that *doesn't* invoke `add()`?
@@ -2872,7 +2876,7 @@ System.out.println("Items added: " + set.getAddCount());
 
 Instead of extending `HashSet` (`IS-A`), wrap an instance of `Set` inside a private field (`HAS-A`) and implement the `Set` interface by delegating (forwarding) calls:
 
-```java
+```java`
 import java.util.Collection;
 import java.util.Set;
 import java.util.Objects;
@@ -2957,7 +2961,7 @@ The concentric diagram illustrates the four isolation layers:
 #### 💻 Production Code Walkthrough
 
 ##### ❌ The Violation: Framework-Contaminated Domain Model
-```java
+```java`
 // Anti-Pattern: Domain entity contaminated with Spring, JPA, and Jackson web annotations
 package com.corp.domain;
 
@@ -2989,7 +2993,7 @@ public class Order {
 ```
 
 ##### ✅ The Enterprise Solution: Pure Concentric Clean Architecture
-```java
+```java`
 // -------------------------------------------------------------
 // 1. CENTER CORE: Core Domain Entity (Pure Java, ZERO dependencies)
 // -------------------------------------------------------------
@@ -3060,7 +3064,7 @@ public class OrderRestController {
 
 #### ⚙️ Compile-Time JPMS Module Boundary Enforcement
 In modern Java 17/21, you can enforce Clean Architecture boundaries at **compile-time** using Java Platform Module System (`module-info.java`) or ArchUnit:
-```java
+```java`
 // core-domain/src/main/java/module-info.java
 module com.corp.domain {
     // Core domain exports its models, but REQUIRES ZERO external frameworks!
@@ -3092,7 +3096,7 @@ Formulated in 1981 by internet pioneer Jon Postel in the original TCP specificat
 
 In modern microservice architectures, this principle is the foundation of the **Tolerant Reader Pattern**:
 
-```text
+```text`
 ┌────────────────────────────────────────┐     ┌────────────────────────────────────────┐
 │ Conservative When Sending (The Server) │     │ Liberal When Receiving (The Client)    │
 ├────────────────────────────────────────┤     ├────────────────────────────────────────┤
@@ -3113,7 +3117,7 @@ If the Billing service uses Jackson's default configuration, Jackson throws an `
 
 ##### ✅ The Enterprise Solution: The Tolerant Reader Configuration
 
-```java
+```java`
 @Configuration
 public class JacksonToleranceConfig {
 
@@ -3123,10 +3127,10 @@ public class JacksonToleranceConfig {
         return JsonMapper.builder()
             // 1. LIBERAL IN RECEIVING: Ignore new fields introduced by other teams!
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
-            
+
             // 2. CONSERVATIVE IN SENDING: Omit null values to keep payloads compact
             .serializationInclusion(JsonInclude.Include.NON_NULL)
-            
+
             // 3. Write ISO-8601 timestamps instead of numeric timestamps
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
             .findAndAddModules()
@@ -3153,17 +3157,17 @@ Over 3 to 5 years of production bug fixes:
 
 #### ⚖️ When Are Comments Good vs Bad?
 
-| Comment Type | Verdict | Rule & Enterprise Rationale |
-| :--- | :--- | :--- |
-| **Comments explaining WHAT code does** | ❌ **ANTI-PATTERN** | Code should explain *what* it does through intention-revealing names. Extract methods instead! |
-| **Comments explaining WHY code exists** | ✅ **BEST PRACTICE** | Explaining non-obvious business rules, legal compliance, or workarounds for third-party vendor bugs. |
-| **Apology Comments ("TODO: Fix hack")** | ❌ **ANTI-PATTERN** | Either fix the code now, or file a tracked Jira issue. Code comments are where TODOs go to die. |
+| Comment Type                            | Verdict            | Rule & Enterprise Rationale                                                                          |
+| :-------------------------------------- | :----------------- | :--------------------------------------------------------------------------------------------------- |
+| **Comments explaining WHAT code does**  | ❌**ANTI-PATTERN**  | Code should explain *what* it does through intention-revealing names. Extract methods instead!       |
+| **Comments explaining WHY code exists** | ✅**BEST PRACTICE** | Explaining non-obvious business rules, legal compliance, or workarounds for third-party vendor bugs. |
+| **Apology Comments ("TODO: Fix hack")** | ❌**ANTI-PATTERN**  | Either fix the code now, or file a tracked Jira issue. Code comments are where TODOs go to die.      |
 
 #### 💻 Production Code Walkthrough
 
 ##### ❌ The Anti-Pattern: Obscure Code with Stale/Apology Comments
 
-```java
+```java`
 public class PayrollManager {
     // Checks if employee can get bonus and calculates it
     // Updated: Actually only for fulltime workers (Comment is already getting stale!)
@@ -3180,7 +3184,7 @@ public class PayrollManager {
 
 ##### ✅ The Clean Refactoring: Self-Documenting Code + "Why" Comments
 
-```java
+```java`
 public class EnterprisePayrollService {
     private static final BigDecimal SENIOR_BONUS_PERCENTAGE = new BigDecimal("0.12");
 
@@ -3227,7 +3231,7 @@ Under **Trunk-Based Development**, developers merge small pull requests (under 3
 - Incomplete features are safely deployed to production continuously, but **hidden behind dynamic Feature Flags**.
 - **Decoupling Deployment from Release**: *Deployment* is a technical operation (pushing bytes to production servers). *Release* is a business decision (flipping a toggle in LaunchDarkly or Unleash to expose the feature to users).
 
-```java
+```java`
 @Service
 public class CheckoutController {
     private final LegacyCheckoutEngine legacyEngine;
@@ -3278,7 +3282,7 @@ Think of a well-written newspaper article:
 
 A newspaper would be jarring to read if the headline said: *"Mayor Signs Infrastructure Bill"*, and the second sentence immediately discussed the chemical molecular bonding of the asphalt used in the road! Yet, junior developers write code like this all the time:
 
-```java
+```java`
 // ❌ VIOLATING SLAP: Mixes high-level business intent with raw low-level plumbing!
 public void processDailyCustomerReport(String customerId) {
     // High-Level Step: Business intent
@@ -3300,7 +3304,7 @@ A developer reading `processDailyCustomerReport` wants to understand the busines
 
 ##### ✅ Refactoring to Comply with SLAP
 
-```java
+```java`
 // ✅ COMPLYING WITH SLAP: All statements exist at the same high level of abstraction!
 public void processDailyCustomerReport(String customerId) {
     Customer customer = loadCustomer(customerId);
@@ -3328,14 +3332,14 @@ private byte[] generateEncryptedReport(Customer customer) {
 To understand why this outage happened, imagine you are writing a software program for an online company that collects monthly subscription fees:
 - You have an interface or base class called `BankAccount` that has a method: `void debit(BigDecimal amount)`.
 - The entire billing system is designed around a simple rule: *"Give me any `BankAccount`, and when I call `debit()`, it will withdraw money."*
-- If someone creates a new type of account (a subclass), but that subclass **refuses to withdraw money** and throws an unexpected crash exception instead, that subclass is **lying** to the system!
+- If someone creates a new type of account (a subclass), but that subclass **refuses to withdraw money**and throws an unexpected crash exception instead, that subclass is**lying** to the system!
 - It pretends to be a `BankAccount`, but it does not behave like one. This is a classic violation of the **Liskov Substitution Principle (LSP)**.
 
 ---
 
 #### 🚨 The Production Incident Post-Mortem
 
-```text
+```text`
 ==================================================================================================
                            SEV-1 WAR ROOM INCIDENT POST-MORTEM #36
 ==================================================================================================
@@ -3362,7 +3366,7 @@ REMEDIATION       : Split into BankAccount and ManualAuthorizedAccount via ISP &
 #### 💻 The Fatal Code vs The Senior Enterprise Solution
 
 ##### ❌ The Fatal LSP Violation
-```java
+```java`
 // Base class defining the contract
 public class BankAccount {
     protected BigDecimal balance;
@@ -3401,7 +3405,7 @@ public class MidnightBillingService {
 ```
 
 ##### 🔍 SRE Log Output During the Outage:
-```text
+```text`
 2026-03-12 00:15:34.201 ERROR [batch-worker-1] com.corp.billing.MidnightBillingService:
 Fatal unhandled exception during automated billing cycle:
 java.lang.UnsupportedOperationException: Cryptocurrency accounts cannot be debited automatically; requires manual multi-sig approval.
@@ -3417,7 +3421,7 @@ java.lang.UnsupportedOperationException: Cryptocurrency accounts cannot be debit
 
 Instead of forcing all accounts into a single fat base class, break capabilities into distinct interfaces. If an account cannot be debited automatically, **it must not implement the automated debit interface!**
 
-```java
+```java`
 // 1. Capability Interface: ONLY accounts that support direct, automatic debiting implement this!
 public interface DirectDebitable {
     DebitResult executeDirectDebit(Money amount);
@@ -3518,7 +3522,7 @@ In a modern web application (like Spring Boot):
 
 ![Deadlock Circular Wait RCA Diagram](../../assets/images/concurrency/deadlock_circular_wait_rca.jpg)
 
-```text
+```text`
 ==================================================================================================
                            SEV-1 WAR ROOM INCIDENT POST-MORTEM #37
 ==================================================================================================
@@ -3547,7 +3551,7 @@ REMEDIATION       : Decompose into single-purpose services; eliminate synchroniz
 #### 💻 The Fatal Code vs The Senior Enterprise Solution
 
 ##### ❌ The Fatal God Class Anti-Pattern
-```java
+```java`
 // ❌ ANTI-PATTERN: The 6,000-line God Class with synchronized instance methods
 @Service
 public class AccountManager { // Violates Single Responsibility Principle!
@@ -3574,7 +3578,7 @@ public class AccountManager { // Violates Single Responsibility Principle!
 
 ##### 🔍 SRE Diagnostics: Taking a Thread Dump
 During the outage, the on-call Site Reliability Engineer (SRE) ran `jstack <PID>` to inspect the JVM threads. The thread dump revealed the smoking gun:
-```text
+```text`
 Found one Java-level deadlock:
 =============================
 "http-nio-8080-exec-12":
@@ -3604,7 +3608,7 @@ Total Threads: 200 | RUNNABLE: 2 | BLOCKED: 198 | TIMED_WAITING: 0
 1. **Deconstruct the God Class**: Break `AccountManager` into single-responsibility services: `UserProfileService`, `FundTransferService`, and `AuditLoggingService`.
 2. **Eliminate Class-Level Synchronized Blocks**: Never lock an entire singleton service. Use database row-level locking (`SELECT ... FOR UPDATE` with ordered IDs) or optimistic locking (`@Version`).
 
-```java
+```java`
 // 1. Single Responsibility: Focused entirely on User Profiles (No payment logic!)
 @Service
 public class UserProfileService {
@@ -3668,7 +3672,7 @@ public class FundTransferService {
 #### 💡 Foundational Concept for New Engineers: The Fragility of Dot Chaining
 
 In Java, when you see code that looks like this:
-```java
+```java`
 String city = order.getCustomer().getProfile().getAddress().getCity().toUpperCase();
 ```
 This is called a **"Train Wreck"** (or dot-chaining).
@@ -3681,7 +3685,7 @@ This is called a **"Train Wreck"** (or dot-chaining).
 
 #### 🚨 The Production Incident Post-Mortem
 
-```text
+```text`
 ==================================================================================================
                            SEV-1 WAR ROOM INCIDENT POST-MORTEM #38
 ==================================================================================================
@@ -3699,20 +3703,20 @@ REMEDIATION       : Encapsulate carrier lookup; use Optional and polymorphic Ord
 1. For Black Friday, the marketing department launched a new promotional product: **Electronic Gift Cards**.
 2. Electronic gift cards do not require physical shipping.
 3. In the checkout confirmation email notification worker, a developer had written:
-   ```java
+   ```java`
    String trackingUrl = order.getShippingInfo().getCarrier().getTrackingUrl().toString();
    ```
-4. For physical items (laptops, shoes), `getShippingInfo()` and `getCarrier()` returned valid UPS/FedEx tracking objects.
-5. But for Digital Gift Cards, there was no shipping carrier! `getCarrier()` returned `null`.
-6. When the email worker attempted to call `.getTrackingUrl()` on `null`, it threw a `NullPointerException`.
-7. Because this line of code was inside the main database transaction of the checkout service, the entire checkout rolled back! The customer's credit card was not billed, and the order was canceled.
+1. For physical items (laptops, shoes), `getShippingInfo()` and `getCarrier()` returned valid UPS/FedEx tracking objects.
+2. But for Digital Gift Cards, there was no shipping carrier! `getCarrier()` returned `null`.
+3. When the email worker attempted to call `.getTrackingUrl()` on `null`, it threw a `NullPointerException`.
+4. Because this line of code was inside the main database transaction of the checkout service, the entire checkout rolled back! The customer's credit card was not billed, and the order was canceled.
 
 ---
 
 #### 💻 The Fatal Code vs The Senior Enterprise Solution
 
 ##### ❌ The Fatal Train-Wreck Dot Chain
-```java
+```java`
 // Anti-Pattern: Violating Law of Demeter by navigating 4 levels deep!
 @Service
 public class OrderNotificationService {
@@ -3730,7 +3734,7 @@ public class OrderNotificationService {
 ```
 
 ##### 🔍 APM Sentry / Datadog Error Stack Trace:
-```text
+```text`
 java.lang.NullPointerException: Cannot invoke "com.corp.shipping.Carrier.getTrackingUrl()"
 because the return value of "com.corp.shipping.ShippingInfo.getCarrier()" is null
     at com.corp.notification.OrderNotificationService.dispatchConfirmation(OrderNotificationService.java:34)
@@ -3745,7 +3749,7 @@ because the return value of "com.corp.shipping.ShippingInfo.getCarrier()" is nul
 1. **Ask the Order Directly**: The notification service should only talk to `Order`. It should never need to know how `ShippingInfo` or `Carrier` are structured internally.
 2. **Return `Optional<T>` for Nullable Data**: If something might not exist (like tracking URLs for digital gift cards), return `Optional<URI>` so the compiler forces the caller to handle both cases safely!
 
-```java
+```java`
 // 1. Clean Domain Model complying with Law of Demeter
 public class Order {
     private final OrderId id;
@@ -3819,14 +3823,14 @@ When you split your application into separate Microservices talking over HTTP or
 - It must open a TCP connection and perform a TLS security handshake.
 - It must send data packets across network switches and cables.
 - The remote server must read the packets and parse the JSON back into Java objects.
-- This takes **20 to 100 milliseconds** ($0.05$ seconds)—which is **10,000,000 times slower** than an in-memory method call!
+- This takes **20 to 100 milliseconds**($0.05$ seconds)—which is**10,000,000 times slower** than an in-memory method call!
 - If you split a simple application into 20 microservices before you have millions of users, you haven't built a scalable system—you've built a distributed latency nightmare!
 
 ---
 
 #### 🚨 The Production Incident Post-Mortem
 
-```text
+```text`
 ==================================================================================================
                            SEV-1 WAR ROOM INCIDENT POST-MORTEM #39
 ==================================================================================================
@@ -3857,7 +3861,7 @@ REMEDIATION       : Collapse 24 microservices into Modular Monolith with in-memo
 #### 💻 Distributed Latency Waterfall vs Modular Monolith Fix
 
 ##### 🔍 SRE Diagnostics: Distributed Tracing Waterfall (Jaeger / Zipkin)
-```text
+```text`
 [GET /api/v1/products/123]  TOTAL TIME: 4,820 ms
 ├── [HTTP] GET /catalog/123 ................................. [4,780 ms]
 │   ├── [HTTP] GET /pricing/123 ............................. [1,200 ms]
@@ -3876,7 +3880,7 @@ The engineering team dismantled the 24 microservices and recombined them into a 
 - Each domain remained strictly isolated inside its own Java package (`com.corp.pricing`, `com.corp.inventory`).
 - Instead of HTTP REST calls across Kubernetes networks, services communicated via **direct Java method calls** or Spring application events.
 
-```java
+```java`
 // Package: com.corp.catalog.application
 package com.corp.catalog.application;
 
@@ -3914,12 +3918,12 @@ public class ProductCompositeQueryService {
 ```
 
 ##### 📊 The Transformation Results:
-| Metric | 24 Premature Microservices | Modular Java Monolith | Improvement |
-| :--- | :--- | :--- | :--- |
-| **Page Load Latency** | 4,820 ms | **18 ms** | **267x Faster!** |
-| **AWS Cloud Hosting Bill** | $18,400 / month | **$1,150 / month** | **94% Cost Reduction!** |
-| **Deployment Complexity** | 24 Dockerfiles, 24 Helm charts | 1 Jar file, 1 Pipeline | **Zero Deployment Headaches** |
-| **Local Dev Setup Time** | 4 hours (needed 32GB RAM Mac) | 2 minutes (`./mvnw spring-boot:run`) | **Instant Developer Productivity** |
+| Metric                     | 24 Premature Microservices     | Modular Java Monolith                | Improvement                        |
+| :------------------------- | :----------------------------- | :----------------------------------- | :--------------------------------- |
+| **Page Load Latency**| 4,820 ms                       |**18 ms**|**267x Faster!**                   |
+| **AWS Cloud Hosting Bill**| $18,400 / month                |**$1,150 / month**|**94% Cost Reduction!**            |
+| **Deployment Complexity**| 24 Dockerfiles, 24 Helm charts | 1 Jar file, 1 Pipeline               |**Zero Deployment Headaches**      |
+| **Local Dev Setup Time**| 4 hours (needed 32GB RAM Mac)  | 2 minutes (`./mvnw spring-boot:run`) |**Instant Developer Productivity** |
 
 ##### 🎓 Architectural Lesson for New Engineers:
 > **Start with a modular monolith.** Do not split into microservices until your team grows so large (dozens of independent squads) that organizational coordination requires independent deployment pipelines. Network boundaries are expensive; use in-memory package boundaries first.
@@ -3949,7 +3953,7 @@ Imagine an online concert ticket sale:
 
 ![Race Condition Non-Atomic Bytecode Trap Diagram](../../assets/images/concurrency/race_condition_bytecode_trap.jpg)
 
-```text
+```text`
 ==================================================================================================
                            SEV-1 WAR ROOM INCIDENT POST-MORTEM #40
 ==================================================================================================
@@ -3966,22 +3970,22 @@ REMEDIATION       : Rich Domain Model with atomic domain methods and pessimistic
 ##### What Went Wrong (Root Cause Analysis):
 1. The domain entity `InventoryItem` followed the classic JavaBean anti-pattern: private fields with public `get` and `set` methods for everything.
 2. All business logic was written inside a Spring service class:
-   ```java
+   ```java`
    InventoryItem item = repo.findById(itemId);
    if (item.getStock() >= requestedQty) {
        item.setStock(item.getStock() - requestedQty); // ❌ Vulnerable to race condition!
        repo.save(item);
    }
    ```
-3. Under 8,000 requests per second, hundreds of concurrent threads read the identical `item.getStock()` value before any thread could finish writing the updated value back to PostgreSQL.
-4. Each thread overwrote the stock count based on stale data, completely losing track of accurate inventory levels.
+1. Under 8,000 requests per second, hundreds of concurrent threads read the identical `item.getStock()` value before any thread could finish writing the updated value back to PostgreSQL.
+2. Each thread overwrote the stock count based on stale data, completely losing track of accurate inventory levels.
 
 ---
 
 #### 💻 The Fatal Code vs The Senior Enterprise Solution
 
 ##### ❌ The Fatal Anemic Setter Anti-Pattern
-```java
+```java`
 // ❌ ANTI-PATTERN: Dumb data holder with zero encapsulation
 @Entity
 @Table(name = "inventory_items")
@@ -4020,7 +4024,7 @@ public class VulnerableOrderService {
    `UPDATE inventory_items SET stock = :newStock, version = version + 1 WHERE id = :id AND version = :expectedVersion`.
    If another thread updated the row first, the version won't match, and the database rejects the second update by throwing an `OptimisticLockException`!
 
-```java
+```java`
 // 1. Rich Domain Entity with Encapsulation and Optimistic Locking
 @Entity
 @Table(name = "inventory_items")
@@ -4111,7 +4115,7 @@ In software development:
 
 #### 🚨 The Production Incident Post-Mortem
 
-```text
+```text`
 ==================================================================================================
                            SEV-1 WAR ROOM INCIDENT POST-MORTEM #41
 ==================================================================================================
@@ -4141,7 +4145,7 @@ REMEDIATION       : Strategy Pattern for trading rules, dead-code deletion, auto
 
 #### 💻 Visual Breakdown of the Architectural Failure
 
-```text
+```text`
                                   CENTRAL TOGGLE: "FLAG_RLP = TRUE"
                                                  │
                         ┌────────────────────────┴────────────────────────┐
@@ -4163,7 +4167,7 @@ REMEDIATION       : Strategy Pattern for trading rules, dead-code deletion, auto
 
 ##### 1. Immutable Infrastructure & Automated Canary Deployments
 - Never allow human engineers to log in and manually copy files onto servers.
-- Modern deployments use **Canary Deployments** and **Blue/Green Deployments**:
+- Modern deployments use **Canary Deployments**and**Blue/Green Deployments**:
   - A container image (Docker) is built once and verified by an automated CI/CD pipeline.
   - New versions are rolled out to 1% of traffic first. Automated health checks monitor error rates and financial metrics. If anomalies occur, traffic is rolled back in seconds with zero human intervention.
 
@@ -4175,7 +4179,7 @@ REMEDIATION       : Strategy Pattern for trading rules, dead-code deletion, auto
 - When adding a new business workflow (like NYSE RLP trading), **never reuse legacy configuration flags or hack existing conditional switches**.
 - Create a distinct, new strategy implementation with its own explicitly named feature flag (e.g. `feature.nyse-rlp-trading.v1.enabled`).
 
-```java
+```java`
 // ✅ Modern Enterprise Feature Flag Strategy (e.g. using LaunchDarkly or Unleash)
 public interface TradingStrategy {
     StrategyId getStrategyId();
@@ -4223,7 +4227,7 @@ public class TradingEngineRouter {
 #### 💡 Foundational Concept for New Engineers: The Fragility of Type Switches
 
 When you are learning to code, it feels very natural to write:
-```java
+```java`
 switch (user.getAccountType()) {
     case STANDARD -> applyStandardFee();
     case PREMIUM -> applyPremiumDiscount();
@@ -4240,7 +4244,7 @@ However, as an enterprise application grows over several years:
 #### 💻 Production Code Walkthrough
 
 ##### ❌ The Anti-Pattern: Scattered Type Switches
-```java
+```java`
 // Anti-Pattern: Business logic scattered across enum switches in multiple files
 public class FeeCalculationService {
     public BigDecimal calculateTransactionFee(AccountType type, BigDecimal amount) {
@@ -4262,7 +4266,7 @@ public class FeeCalculationService {
 ##### ✅ The Clean Enterprise Solution: Polymorphic Strategy Pattern with Spring Boot
 Instead of switching on an enum, turn each account behavior into its own dedicated strategy class. Use Spring's auto-wiring or Java 21 Sealed Interfaces:
 
-```java
+```java`
 // 1. Define the Strategy Interface
 public interface FeeCalculationStrategy {
     AccountType supportedType();
@@ -4352,7 +4356,7 @@ When using Spring Data JPA, creating database query methods is so easy that deve
 #### 💻 Production Code Walkthrough
 
 ##### ❌ The Anti-Pattern: The 85-Method Fat Repository
-```java
+```java`
 // ❌ ANTI-PATTERN: Fat repository mixing authentication, marketing, and reporting queries
 public interface UserRepository extends JpaRepository<User, Long> {
     // Auth concerns
@@ -4373,7 +4377,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 ##### ✅ The Clean Enterprise Solution: Segregated Role Repositories & Projections
 Split queries based on the specific Bounded Context or functional role that needs them:
 
-```java
+```java`
 // 1. Dedicated Repository for Authentication & Security
 public interface UserSecurityRepository extends Repository<User, Long> {
     Optional<User> findByEmail(String email);
@@ -4411,12 +4415,12 @@ public interface UserAdminSearchRepository extends JpaRepository<User, Long>, Jp
 #### 💡 Foundational Concept for New Engineers: Primitive Obsession
 
 Consider this method written by a beginner:
-```java
+```java`
 public void registerUser(String email, String phoneNumber, String zipCode, String ssn) { ... }
 ```
 - In Java, all `String` variables look identical to the compiler.
 - If a developer accidentally writes:
-  ```java
+  ```java`
   registerUser(phoneNumber, email, ssn, zipCode); // ❌ ACCIDENTAL SWAP!
   ```
 - **The compiler does not complain!** The code compiles cleanly, the pull request gets merged, and customer phone numbers are silently stored in the email database column!
@@ -4427,7 +4431,7 @@ public void registerUser(String email, String phoneNumber, String zipCode, Strin
 #### 💻 Production Code Walkthrough
 
 ##### ❌ The Anti-Pattern: Stringly-Typed Method Signatures
-```java
+```java`
 public class CustomerService {
     // ❌ DANGEROUS: All 4 arguments are Strings! It is terrifyingly easy to swap them accidentally.
     public void onboardCustomer(String email, String phone, String currency, String balance) {
@@ -4443,7 +4447,7 @@ public class CustomerService {
 ##### ✅ The Clean Enterprise Solution: Strongly-Typed Value Objects (Java 17 Records)
 Wrap primitives in immutable Value Objects. In Java 17+, **Records** provide the perfect, zero-boilerplate syntax:
 
-```java
+```java`
 // 1. Self-Validating Value Object for Email
 public record EmailAddress(String value) {
     private static final Pattern EMAIL_REGEX = Pattern.compile("^[A-Za-z0-9+_.-]+@(.+)$");
@@ -4509,7 +4513,7 @@ public class EnterpriseOnboardingService {
 
 When you write code that calls an external library, Java often forces you to handle a checked exception (like `IOException` or `SQLException`).
 Beginners often write:
-```java
+```java`
 try {
     processPayment();
 } catch (Exception e) {
@@ -4518,7 +4522,7 @@ try {
 ```
 ##### Why This Causes Disasters in Production:
 1. **It Catches Everything**: `catch (Exception)` catches not just network drops, but also programming bugs (`NullPointerException`, `IndexOutOfBoundsException`), and thread control signals (`InterruptedException`).
-2. **Breaks Database Rollbacks in Spring Boot**: In Spring, when a `@Transactional` method runs, Spring only rolls back the database transaction if an **uncaught exception** escapes the method! If you catch and swallow the exception, Spring assumes everything succeeded and **permanently commits half-finished, corrupted data to your database!**
+2. **Breaks Database Rollbacks in Spring Boot**: In Spring, when a `@Transactional` method runs, Spring only rolls back the database transaction if an **uncaught exception**escapes the method! If you catch and swallow the exception, Spring assumes everything succeeded and**permanently commits half-finished, corrupted data to your database!**
 3. **Destroys the Root Cause**: Future on-call engineers debugging an incident see only "Payment failed" with zero stack trace, making diagnosis impossible.
 
 ---
@@ -4526,7 +4530,7 @@ try {
 #### 💻 Production Code Walkthrough
 
 ##### ❌ The Anti-Pattern: Swallowing Exceptions in a Transaction
-```java
+```java`
 @Service
 public class DangerousOrderService {
     @Transactional
@@ -4548,7 +4552,7 @@ public class DangerousOrderService {
 
 ##### ✅ The Clean Enterprise Solution: Specific Catching, Context Wrapping & Thread Safety
 
-```java
+```java`
 @Service
 public class RobustOrderService {
     private static final Logger log = LoggerFactory.getLogger(RobustOrderService.class);
@@ -4602,7 +4606,7 @@ In simple terms:
 ##### The Real-World Bug:
 Imagine a developer writes a method called `public Customer getCustomer(String id)`.
 Inside, they write:
-```java
+```java`
 public Customer getCustomer(String id) {
     Customer customer = repo.findById(id);
     customer.incrementLoginCounter(); // ❌ SECRET MUTATION INSIDE A QUERY!
@@ -4618,12 +4622,12 @@ Suddenly, every user's login counter jumps to 50,000, database write queues free
 #### 💻 Production Code Walkthrough
 
 ##### ❌ The Anti-Pattern: Mutating State Inside a Query
-```java
+```java`
 public class UserProfileService {
     // ❌ VIOLATION: Method looks like a getter, but secretly performs database writes!
     public UserProfile fetchUserProfile(String userId) {
         UserProfile profile = profileRepository.find(userId);
-        
+
         // Secret side effect: Updates "lastViewedTimestamp" and writes audit record to DB!
         profile.setLastViewed(Instant.now());
         profileRepository.update(profile);
@@ -4636,7 +4640,7 @@ public class UserProfileService {
 
 ##### ✅ The Clean Enterprise Solution: Strict Command-Query Separation
 
-```java
+```java`
 @Service
 public class CleanUserProfileService {
     private final UserProfileRepository profileRepository;
@@ -4690,7 +4694,7 @@ In software and systems engineering:
 
 #### 🚨 The Historical Aviation Catastrophe Post-Mortem
 
-```text
+```text`
 ==================================================================================================
                            SEV-1 SAFETY-CRITICAL FORENSIC POST-MORTEM #47
 ==================================================================================================
@@ -4719,7 +4723,7 @@ REMEDIATION       : Triple-redundant sensor voting arbiter, dual-sensor cross-ch
 
 #### 💻 Architectural Comparison: The Flawed MCAS vs The Triple-Redundancy Voting Fix
 
-```text
+```text`
                        ❌ FLAWED 737 MAX ARCHITECTURE (Single Point of Failure)
 ┌──────────────────────┐
 │ Left AoA Sensor      │──────(ACTIVE DATA SOURCE)──────┐
@@ -4752,7 +4756,7 @@ REMEDIATION       : Triple-redundant sensor voting arbiter, dual-sensor cross-ch
 
 In mission-critical distributed systems, automated decisions must be validated across multiple independent inputs:
 
-```java
+```java`
 // Enterprise Java Implementation of Consensus Voting Pattern
 public class FlightControlArbiter {
     private static final double MAXIMUM_ALLOWABLE_SENSOR_DELTA = 5.5; // Degrees
@@ -4805,7 +4809,7 @@ This sounds wonderful on a PowerPoint slide, but in real software engineering, *
 
 #### 🚨 The Historical IT Catastrophe Post-Mortem
 
-```text
+```text`
 ==================================================================================================
                       SEV-1 ENTERPRISE ARCHITECTURE FORENSIC POST-MORTEM #48
 ==================================================================================================
@@ -4830,9 +4834,9 @@ REMEDIATION       : Decentralized autonomous Bounded Contexts with standardized 
 
 #### 🛡️ The Modern Architecture Solution: Autonomous Bounded Contexts & Open APIs
 
-Instead of building a single monstrous centralized database, modern enterprise architecture uses **Domain-Driven Design (DDD)** and **Standardized Open APIs (HL7 / FHIR)**:
+Instead of building a single monstrous centralized database, modern enterprise architecture uses **Domain-Driven Design (DDD)**and**Standardized Open APIs (HL7 / FHIR)**:
 
-```text
+```text`
        ❌ FAILED CENTRALIZED MONOLITH (NPfIT)
 ┌─────────────────────────────────────────────────────────┐
 │         ONE GIANT CENTRALIZED NATIONAL DATABASE         │
@@ -4863,7 +4867,7 @@ Instead of building a single monstrous centralized database, modern enterprise a
 1. **Database-per-Domain**: Let the Emergency department run an ultra-fast database tailored to emergency trauma; let the cancer lab run a genomics data store.
 2. **Standardized Interoperability APIs**: Unify organizations using **APIs, not shared databases**. By adopting international healthcare open standards like **HL7 FHIR (Fast Healthcare Interoperability Resources)**, independent hospital systems can securely exchange patient summaries over HTTP JSON without sharing a single database table.
 
-```java
+```java`
 // Modern Healthcare Interoperability: Exchanging records via FHIR JSON APIs
 @RestController
 @RequestMapping("/fhir/r4/Patient")
@@ -4915,18 +4919,18 @@ Here is the essential checklist that every professional software engineer must i
 
 Use this quick-reference lookup matrix during design reviews and technical interviews:
 
-| System Symptom / Problem | Underlying Anti-Pattern | Violated Principle | Recommended Design Pattern | Enterprise Java Refactoring |
-| :--- | :--- | :--- | :--- | :--- |
-| **New payment method requires editing 10 existing switch statements** | Scattered Type Enums | **OCP** | Strategy Pattern | Auto-wired `Map<PaymentType, PaymentStrategy>` |
-| **A 5,000-line service class modified by 4 different departments** | God Class Monolith | **SRP** | Actor-driven decomposition | Split into `UserProfileService`, `BillingService`, `AuditService` |
-| **Subclass throws `UnsupportedOperationException` in batch job** | Degenerate Subtyping | **LSP** | Capability Interface Segregation | Segregate `DirectDebitable` from generic `Account` |
-| **Client class forced to implement 25 empty dummy methods** | Fat Interface | **ISP** | Role Interfaces | Break into `OrderReader`, `OrderWriter`, `OrderAuditor` |
-| **Domain entity directly imports `org.postgresql.*` or AWS SDK** | Framework Coupling | **DIP** | Hexagonal Architecture | Introduce Domain Ports; implement in Infrastructure Adapters |
-| **Cascading `NullPointerExceptions` across 4-level dot chains** | Train-Wreck Navigation | **Law of Demeter** | Encapsulated Delegation | Replace `a.getB().getC()` with `a.findC()` returning `Optional<C>` |
-| **Concurrent updates silently overwrite inventory counts** | Anemic Domain Model | **TDA** | Rich Domain Model | Replace public setters with `@Version` + `item.reserveStock(qty)` |
-| **Harmless monitoring health-check corrupts database audit metrics** | Side-Effects in Queries | **CQS** | Command-Query Separation | Make GET queries `@Transactional(readOnly = true)` |
-| **Subclass double-counts items after calling `super.addAll()`** | Fragile Base Class | **Composition** | Forwarding Wrapper | Wrap `Set` as private delegate field (`HAS-A`) |
-| **24 microservices cause 4.8-second page load times** | Premature Decomposition | **YAGNI / KISS** | Modular Monolith | Recombine into clean in-memory packages inside one Spring Boot JAR |
-| **Stale comments state the exact opposite of what code does** | Stale Comments | **Self-Documenting Code** | Intention-Revealing Methods | Extract descriptive private methods; reserve comments for "WHY" |
-| **Merge hell after 2-month branch isolation** | Long-Lived Feature Branches | **Continuous Integration** | Trunk-Based Development | Commit to main daily behind dynamic Feature Flags |
+| System Symptom / Problem                                              | Underlying Anti-Pattern     | Violated Principle         | Recommended Design Pattern       | Enterprise Java Refactoring                                        |
+| :-------------------------------------------------------------------- | :-------------------------- | :------------------------- | :------------------------------- | :----------------------------------------------------------------- |
+| **New payment method requires editing 10 existing switch statements**| Scattered Type Enums        |**OCP**                    | Strategy Pattern                 | Auto-wired `Map<PaymentType, PaymentStrategy>`                     |
+| **A 5,000-line service class modified by 4 different departments**| God Class Monolith          |**SRP**                    | Actor-driven decomposition       | Split into `UserProfileService`, `BillingService`, `AuditService`  |
+| **Subclass throws `UnsupportedOperationException` in batch job**| Degenerate Subtyping        |**LSP**                    | Capability Interface Segregation | Segregate `DirectDebitable` from generic `Account`                 |
+| **Client class forced to implement 25 empty dummy methods**| Fat Interface               |**ISP**                    | Role Interfaces                  | Break into `OrderReader`, `OrderWriter`, `OrderAuditor`            |
+| **Domain entity directly imports `org.postgresql.*` or AWS SDK**| Framework Coupling          |**DIP**                    | Hexagonal Architecture           | Introduce Domain Ports; implement in Infrastructure Adapters       |
+| **Cascading `NullPointerExceptions` across 4-level dot chains**| Train-Wreck Navigation      |**Law of Demeter**         | Encapsulated Delegation          | Replace `a.getB().getC()` with `a.findC()` returning `Optional<C>` |
+| **Concurrent updates silently overwrite inventory counts**| Anemic Domain Model         |**TDA**                    | Rich Domain Model                | Replace public setters with `@Version` + `item.reserveStock(qty)`  |
+| **Harmless monitoring health-check corrupts database audit metrics**| Side-Effects in Queries     |**CQS**                    | Command-Query Separation         | Make GET queries `@Transactional(readOnly = true)`                 |
+| **Subclass double-counts items after calling `super.addAll()`**| Fragile Base Class          |**Composition**            | Forwarding Wrapper               | Wrap `Set` as private delegate field (`HAS-A`)                     |
+| **24 microservices cause 4.8-second page load times**| Premature Decomposition     |**YAGNI / KISS**           | Modular Monolith                 | Recombine into clean in-memory packages inside one Spring Boot JAR |
+| **Stale comments state the exact opposite of what code does**| Stale Comments              |**Self-Documenting Code**  | Intention-Revealing Methods      | Extract descriptive private methods; reserve comments for "WHY"    |
+| **Merge hell after 2-month branch isolation**| Long-Lived Feature Branches |**Continuous Integration** | Trunk-Based Development          | Commit to main daily behind dynamic Feature Flags                  |
 

@@ -31,13 +31,13 @@ Modern web applications are no longer static hyperlinked documents—they are **
 ### 3. What Exact Problems Do WebSockets Solve? (Section 1.4)
 WebSockets dismantle the 5 fundamental bottlenecks of HTTP:
 
-| Bottleneck | Traditional HTTP / Polling | WebSocket (RFC 6455) Solution |
-| :--- | :--- | :--- |
-| **1. Half-Duplex Delivery** | Server cannot initiate contact. Client must poll. | **True Full-Duplex**: Server pushes the microsecond an event occurs. |
-| **2. Header Bandwidth Bloat** | 500 to 2,000 bytes of headers per message. | **2 to 10 bytes** of framing overhead ($99.8\%$ bandwidth reduction). |
-| **3. Connection Churn** | Repeated TCP 3-way handshakes + TLS 1.3 negotiations. | Single TCP + TLS handshake reused for millions of messages. |
+| Bottleneck                      | Traditional HTTP / Polling                                     | WebSocket (RFC 6455) Solution                                                             |
+| :------------------------------ | :------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
+| **1. Half-Duplex Delivery**| Server cannot initiate contact. Client must poll.              |**True Full-Duplex**: Server pushes the microsecond an event occurs.                      |
+| **2. Header Bandwidth Bloat**| 500 to 2,000 bytes of headers per message.                     |**2 to 10 bytes** of framing overhead ($99.8\%$ bandwidth reduction).                     |
+| **3. Connection Churn**         | Repeated TCP 3-way handshakes + TLS 1.3 negotiations.          | Single TCP + TLS handshake reused for millions of messages.                               |
 | **4. Server Memory Starvation** | Thread-per-request servers hold thousands of hanging requests. | Non-blocking asynchronous I/O (`epoll`) sustains 100,000+ sockets in $< 1\text{ GB}$ RAM. |
-| **5. Lack of Binary Support** | Binary requires Base64 string encoding ($+33.3\%$ bloat). | Native binary framing (`ArrayBuffer`, `Blob`, Protobuf, raw audio/video). |
+| **5. Lack of Binary Support**   | Binary requires Base64 string encoding ($+33.3\%$ bloat).      | Native binary framing (`ArrayBuffer`, `Blob`, Protobuf, raw audio/video).                 |
 
 ### 4. Comprehensive Pros & Cons Matrix (Section 1.5)
 
@@ -154,7 +154,7 @@ In operating systems (Linux, Windows, macOS), a **Socket** is a software abstrac
 * **The Web Security Problem**: Classical TCP sockets allow arbitrary byte transmission to any port. Web browsers **strictly forbade** client-side JavaScript from opening raw TCP sockets. If arbitrary TCP sockets were allowed in the browser, a malicious webpage could scan your home router, send raw spam emails via SMTP (port 25), or hijack internal company databases via raw SQL commands!
 
 ### 2. Enter WebSocket (RFC 6455 - 2011)
-A **WebSocket** is an internet protocol standardized by the IETF in RFC 6455 that provides **full-duplex, bidirectional, persistent communication over a single TCP connection directly from inside the browser**.
+A **WebSocket**is an internet protocol standardized by the IETF in RFC 6455 that provides**full-duplex, bidirectional, persistent communication over a single TCP connection directly from inside the browser**.
 * It solves the security dilemma by starting as a **standard HTTP/1.1 request** (which browsers and firewalls already allow on port 80/443).
 * If the server agrees, both parties execute the **HTTP 101 Switching Protocols** handshake.
 * From that microsecond forward, HTTP is discarded! The underlying TCP socket remains permanently open for raw, bi-directional message frames with only **2 to 10 bytes of framing overhead**.
@@ -264,7 +264,7 @@ Opening a new HTTPS connection requires:
 - TCP 3-way handshake: 1 RTT (Round Trip Time).
 - TLS 1.3 cryptographic handshake: 1 RTT.
 - HTTP Request & Response: 1 RTT.
-- Total: **3 Round Trips** before data is seen ($150\text{ms} - 300\text{ms}$ on mobile networks). WebSockets perform this negotiation **once**, keeping the TLS pipe hot for hours.
+- Total: **3 Round Trips**before data is seen ($150\text{ms} - 300\text{ms}$ on mobile networks). WebSockets perform this negotiation**once**, keeping the TLS pipe hot for hours.
 
 ### 4. Problem 4: Server Thread & Memory Starvation from Long-Polling
 Under HTTP long-polling, servers must hold thousands of incoming HTTP requests suspended in memory awaiting events. In thread-per-request web servers (Tomcat, Apache, older Python WSGI), holding 10,000 connections open requires 10,000 OS threads, consuming 10 GB to 20 GB of RAM and causing context-switching thrashing. WebSockets use non-blocking asynchronous I/O (`epoll` on Linux, `kqueue` on BSD/macOS), allowing a single Node.js or Go thread to sustain 100,000+ idle sockets in under 1 GB of RAM.
@@ -280,27 +280,27 @@ Before choosing WebSockets, architects must weigh their massive performance adva
 
 ### 🌟 The Advantages (Pros)
 
-| Advantage | Technical Mechanism | Real-World Impact |
-| :--- | :--- | :--- |
-| **True Bi-Directional Push** | Full-duplex TCP stream | Server pushes events instantaneously without waiting for client requests. |
-| **Microscopic Protocol Overhead** | 2-byte header for payloads $< 126$ bytes | 500x bandwidth savings compared to HTTP polling in high-frequency streams. |
-| **Ultra-Low Latency** | Direct socket write without HTTP parser delay | Latency drops from hundreds of milliseconds down to the physical speed of light in fiber ($\approx 1-10\text{ms}$). |
-| **Native Binary Transport** | Direct byte buffer transmission (`ArrayBuffer`, `Blob`) | Zero Base64 overhead for Protobuf, MessagePack, audio, and video streaming. |
-| **Single Persistent Connection** | Eliminates repeated TCP/TLS handshakes | Reduces server CPU utilization spent on cryptographic session handshakes by up to 90%. |
-| **Fine-Grained Heartbeats** | Built-in Ping (`0x9`) and Pong (`0xA`) control frames | Rapid detection of network drops and dead peer sockets at the protocol level. |
+| Advantage                         | Technical Mechanism                                     | Real-World Impact                                                                                                   |
+| :-------------------------------- | :------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------ |
+| **True Bi-Directional Push**      | Full-duplex TCP stream                                  | Server pushes events instantaneously without waiting for client requests.                                           |
+| **Microscopic Protocol Overhead** | 2-byte header for payloads $< 126$ bytes                | 500x bandwidth savings compared to HTTP polling in high-frequency streams.                                          |
+| **Ultra-Low Latency**             | Direct socket write without HTTP parser delay           | Latency drops from hundreds of milliseconds down to the physical speed of light in fiber ($\approx 1-10\text{ms}$). |
+| **Native Binary Transport**       | Direct byte buffer transmission (`ArrayBuffer`, `Blob`) | Zero Base64 overhead for Protobuf, MessagePack, audio, and video streaming.                                         |
+| **Single Persistent Connection**  | Eliminates repeated TCP/TLS handshakes                  | Reduces server CPU utilization spent on cryptographic session handshakes by up to 90%.                              |
+| **Fine-Grained Heartbeats**       | Built-in Ping (`0x9`) and Pong (`0xA`) control frames   | Rapid detection of network drops and dead peer sockets at the protocol level.                                       |
 
 ---
 
 ### ⚠️ The Disadvantages & Operational Challenges (Cons)
 
-| Disadvantage | Why It Occurs | Engineering Remedy |
-| :--- | :--- | :--- |
-| **Stateful Infrastructure** | WebSockets are persistent TCP connections bound to a single server's RAM. | Cannot use simple round-robin DNS. Must implement a shared backplane (Redis Pub/Sub, NATS) to bridge nodes. |
-| **Zero CDN Edge Caching** | WebSockets bypass the HTTP request/response caching layer entirely. | Never use WebSockets for static assets or cacheable data; restrict them strictly to dynamic, live state. |
-| **Intermediary Proxy & Firewall Drops** | Corporate deep-packet inspection (DPI) proxies and cloud load balancers (AWS ALB, Cloudflare) kill idle sockets after 60–100s. | Must enforce dual heartbeats (server Ping/Pong + client application keep-alives every 25 seconds). |
-| **Memory Bound by Open Connections** | Each open socket consumes OS file descriptors, kernel receive/transmit buffers, and runtime object memory. | Must tune Linux `sysctl` (`net.ipv4.tcp_rmem`, `fs.file-max`) and enforce strict backpressure guards. |
-| **Reconnection Stampedes (Thundering Herd)** | When a server restarts or redeploys, all 50,000 connected clients disconnect and try to reconnect simultaneously. | Must implement Exponential Backoff with Full Jitter in all client SDKs to smooth reconnect spikes. |
-| **No Native Request-Response Semantics** | In raw WebSockets, sending a message does not return a response. It is a blind `send()`. | Must build an application-level message envelope with unique `correlationId` or use Socket.IO ACKs. |
+| Disadvantage                                 | Why It Occurs                                                                                                                  | Engineering Remedy                                                                                          |
+| :------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| **Stateful Infrastructure**                  | WebSockets are persistent TCP connections bound to a single server's RAM.                                                      | Cannot use simple round-robin DNS. Must implement a shared backplane (Redis Pub/Sub, NATS) to bridge nodes. |
+| **Zero CDN Edge Caching**                    | WebSockets bypass the HTTP request/response caching layer entirely.                                                            | Never use WebSockets for static assets or cacheable data; restrict them strictly to dynamic, live state.    |
+| **Intermediary Proxy & Firewall Drops**      | Corporate deep-packet inspection (DPI) proxies and cloud load balancers (AWS ALB, Cloudflare) kill idle sockets after 60–100s. | Must enforce dual heartbeats (server Ping/Pong + client application keep-alives every 25 seconds).          |
+| **Memory Bound by Open Connections**         | Each open socket consumes OS file descriptors, kernel receive/transmit buffers, and runtime object memory.                     | Must tune Linux `sysctl` (`net.ipv4.tcp_rmem`, `fs.file-max`) and enforce strict backpressure guards.       |
+| **Reconnection Stampedes (Thundering Herd)** | When a server restarts or redeploys, all 50,000 connected clients disconnect and try to reconnect simultaneously.              | Must implement Exponential Backoff with Full Jitter in all client SDKs to smooth reconnect spikes.          |
+| **No Native Request-Response Semantics**     | In raw WebSockets, sending a message does not return a response. It is a blind `send()`.                                       | Must build an application-level message envelope with unique `correlationId` or use Socket.IO ACKs.         |
 
 ---
 
@@ -321,18 +321,18 @@ The official RFC 6455 specification establishes several architectural primitives
 
 ## 1.7 The Grand Comparison Matrix: Short Polling vs Long Polling vs SSE vs WebSockets vs Socket.IO
 
-| Feature / Attribute | Short Polling | Long Polling | Server-Sent Events (SSE) | Raw WebSocket (RFC 6455) | Socket.IO |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Underlying Transport** | Repeated HTTP GETs | Hanging HTTP GETs | Single HTTP/1.1 or HTTP/2 stream | **Raw TCP (Upgraded)** | HTTP Long-Poll $\to$ WebSocket |
-| **Directionality** | Half-Duplex (Req/Res) | Half-Duplex (Req/Res) | **Unidirectional (Server $\to$ Client)** | **Full-Duplex (Bidirectional)** | **Full-Duplex (Bidirectional)** |
-| **Framing Overhead** | Very High (500–2000B) | Very High (500–2000B) | Low (`data: ...\n\n`) | **Minimal (2 to 10 bytes)** | Minimal once upgraded |
-| **Reconnection** | Manual (`setInterval`) | Manual retry loop | **Automatic (`EventSource`)** | Manual application logic | **Automatic (Built-in backoff)** |
-| **HTTP/2 Multiplexing** | Yes | Yes | **YES (Shares 1 TCP socket)** | No (Requires dedicated TCP) | No (Dedicated socket once upgraded) |
-| **Binary Support** | Base64 strings only | Base64 strings only | No (UTF-8 text only) | **YES (ArrayBuffer, Blob)** | **YES (Native binary buffers)** |
-| **Corporate Proxies** | 100% Friendly | 95% Friendly | 99% Friendly | ~85% (Some corporate DPI blocks WS) | **100% (Falls back to long-polling)**|
-| **Rooms & Multiplexing**| No | No | No | Must build in user code | **Built-in (`io.to('room')`)** |
-| **Request Acknowledgements**| Native HTTP status | Native HTTP status | No | Must build correlation IDs | **Built-in (`socket.emit(..., ack)`)**|
-| **Best Used For** | Infrequent checks (>2m)| Legacy fallback | **AI token streams, news, alerts** | **High-frequency games, trading, chat**| **Fast apps needing rooms & ACKs** |
+| Feature / Attribute          | Short Polling           | Long Polling          | Server-Sent Events (SSE)                 | Raw WebSocket (RFC 6455)                | Socket.IO                              |
+| :--------------------------- | :---------------------- | :-------------------- | :--------------------------------------- | :-------------------------------------- | :------------------------------------- |
+| **Underlying Transport**| Repeated HTTP GETs      | Hanging HTTP GETs     | Single HTTP/1.1 or HTTP/2 stream         |**Raw TCP (Upgraded)**                  | HTTP Long-Poll $\to$ WebSocket         |
+| **Directionality**| Half-Duplex (Req/Res)   | Half-Duplex (Req/Res) |**Unidirectional (Server $\to$ Client)**|**Full-Duplex (Bidirectional)**|**Full-Duplex (Bidirectional)**        |
+| **Framing Overhead**| Very High (500–2000B)   | Very High (500–2000B) | Low (`data: ...\n\n`)                    |**Minimal (2 to 10 bytes)**             | Minimal once upgraded                  |
+| **Reconnection**| Manual (`setInterval`)  | Manual retry loop     |**Automatic (`EventSource`)**| Manual application logic                |**Automatic (Built-in backoff)**       |
+| **HTTP/2 Multiplexing**| Yes                     | Yes                   |**YES (Shares 1 TCP socket)**            | No (Requires dedicated TCP)             | No (Dedicated socket once upgraded)    |
+| **Binary Support**| Base64 strings only     | Base64 strings only   | No (UTF-8 text only)                     |**YES (ArrayBuffer, Blob)**|**YES (Native binary buffers)**        |
+| **Corporate Proxies**| 100% Friendly           | 95% Friendly          | 99% Friendly                             | ~85% (Some corporate DPI blocks WS)     |**100% (Falls back to long-polling)**  |
+| **Rooms & Multiplexing**| No                      | No                    | No                                       | Must build in user code                 |**Built-in (`io.to('room')`)**         |
+| **Request Acknowledgements**| Native HTTP status      | Native HTTP status    | No                                       | Must build correlation IDs              |**Built-in (`socket.emit(..., ack)`)** |
+| **Best Used For**| Infrequent checks (>2m) | Legacy fallback       |**AI token streams, news, alerts**|**High-frequency games, trading, chat**|**Fast apps needing rooms & ACKs**     |
 
 ---
 
@@ -395,7 +395,7 @@ CLIENT                                                               SERVER
 ```
 
 ### The Client Handshake Request:
-```http
+```http`
 GET /chat HTTP/1.1
 Host: api.yourcompany.com
 Upgrade: websocket
@@ -416,7 +416,7 @@ To prove to the browser that the server actually understands RFC 6455 (and isn't
 $$\text{Sec-WebSocket-Accept} = \text{Base64}(\text{SHA-1}(\text{Sec-WebSocket-Key} + \text{"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"}))$$
 
 ### The Server Handshake Response:
-```http
+```http`
 HTTP/1.1 101 Switching Protocols
 Upgrade: websocket
 Connection: Upgrade
@@ -430,7 +430,7 @@ Once the client receives this `101 Switching Protocols` response, the HTTP proto
 
 Every message sent over a WebSocket is formatted into one or more binary frames:
 
-```text
+```text`
  0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-------+-+-------------+-------------------------------+
@@ -510,16 +510,16 @@ Frames in WebSockets fall into two strict categories:
 
 When closing a WebSocket, the initiating party transmits a 2-byte unsigned integer status code followed by an optional UTF-8 explanation string:
 
-| Code | Name | Meaning & Production Usage |
-| :--- | :--- | :--- |
-| **1000** | `Normal Closure` | Clean, deliberate disconnection (user clicked "Log Out"). |
-| **1001** | `Going Away` | Server is shutting down or user navigated away from page. |
-| **1002** | `Protocol Error` | Endpoint received invalid bytes or an unmasked client frame. |
-| **1003** | `Unsupported Data` | Server only accepts text, but client sent a binary frame. |
-| **1006** | `Abnormal Closure` | **The Most Famous Code!** Never sent over the wire; reserved for browser runtimes when the TCP connection abruptly dies without a close handshake (e.g. Wi-Fi drop, crash, firewall reset). |
-| **1008** | `Policy Violation` | Authentication token expired, rate limit exceeded, or origin forbidden. |
-| **1009** | `Message Too Big` | Incoming payload exceeded maximum buffer size limit (e.g. > 1 MB). |
-| **1011** | `Internal Server Error`| Server encountered an unhandled exception while processing the frame. |
+| Code     | Name                    | Meaning & Production Usage                                                                                                                                                                  |
+| :------- | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **1000** | `Normal Closure`        | Clean, deliberate disconnection (user clicked "Log Out").                                                                                                                                   |
+| **1001** | `Going Away`            | Server is shutting down or user navigated away from page.                                                                                                                                   |
+| **1002** | `Protocol Error`        | Endpoint received invalid bytes or an unmasked client frame.                                                                                                                                |
+| **1003** | `Unsupported Data`      | Server only accepts text, but client sent a binary frame.                                                                                                                                   |
+| **1006**| `Abnormal Closure`      |**The Most Famous Code!** Never sent over the wire; reserved for browser runtimes when the TCP connection abruptly dies without a close handshake (e.g. Wi-Fi drop, crash, firewall reset). |
+| **1008** | `Policy Violation`      | Authentication token expired, rate limit exceeded, or origin forbidden.                                                                                                                     |
+| **1009** | `Message Too Big`       | Incoming payload exceeded maximum buffer size limit (e.g. > 1 MB).                                                                                                                          |
+| **1011** | `Internal Server Error` | Server encountered an unhandled exception while processing the frame.                                                                                                                       |
 
 ---
 
@@ -531,7 +531,7 @@ When closing a WebSocket, the initiating party transmits a 2-byte unsigned integ
 When a mobile user enters a tunnel or turns on Airplane mode, the phone's radio powers down immediately **without sending a TCP FIN or RST packet**. The server has no physical way of knowing the client is gone. Without heartbeats, the server keeps the socket in memory for **2 hours** (the default OS TCP timeout), leaking file descriptors until the server crashes with `EMFILE: too many open files`.
 
 * **The Production Solution**: Run a 30-second ping/pong sweep:
-```typescript
+```typescript`
 // Server terminates dead sockets every 30 seconds
 setInterval(() => {
   wss.clients.forEach((ws: any) => {
@@ -553,7 +553,7 @@ setInterval(() => {
 If an ingress gateway restarts and disconnects 50,000 active clients simultaneously, fixed-interval reconnection causes a **Thundering Herd Storm**. All 50,000 clients fire a TLS handshake at the exact same millisecond, instantly crashing the server again in an infinite crash loop.
 
 * **The Production Standard**: **Exponential Backoff with Full Jitter**:
-```typescript
+```typescript`
 function calculateBackoffWithJitter(attempt: number, baseDelayMs = 1000, maxDelayMs = 30000): number {
   const exponentialDelay = Math.min(maxDelayMs, baseDelayMs * Math.pow(2, attempt));
   // Full Jitter: Uniformly distribute between 0 and exponentialDelay
@@ -566,7 +566,7 @@ function calculateBackoffWithJitter(attempt: number, baseDelayMs = 1000, maxDela
 ## 3.3 Rule 3: Horizontal Scaling Requires a Shared Backplane (Redis Pub/Sub)
 > **WebSockets are stateful; memory is isolated per node.**
 
-If Alice connects to **Pod A** and Bob connects to **Pod B**, Pod A cannot send a message to Bob because Bob's TCP socket lives exclusively in Pod B's RAM!
+If Alice connects to **Pod A**and Bob connects to**Pod B**, Pod A cannot send a message to Bob because Bob's TCP socket lives exclusively in Pod B's RAM!
 
 * **The Production Solution**: Connect all pods to a distributed Pub/Sub backplane (Redis, RabbitMQ, or NATS). When Alice sends a message, Pod A publishes the event to Redis. Every pod receives the event and broadcasts it to its own locally connected sockets.
 
@@ -597,7 +597,7 @@ Here is a 100% complete, runnable, production-grade WebSocket platform featuring
 ## 4.1 Component 1: Production WebSocket Server with Rooms, Heartbeats & Backpressure
 
 Save as `src/websocket/server.ts`:
-```typescript
+```typescript`
 import http from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
 
@@ -754,7 +754,7 @@ server.listen(PORT);
 ## 4.2 Component 2: Complete HTML5 & TypeScript Resilient Browser Client
 
 ### The HTML5 User Interface (`public/index.html`)
-```html
+```html`
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -795,7 +795,7 @@ server.listen(PORT);
 ---
 
 ### The Resilient Client Class (`public/client.js`)
-```typescript
+```typescript`
 // Production Resilient WebSocket Client with Full Jitter Backoff
 class ResilientWebSocketClient {
   private ws: WebSocket | null = null;
@@ -945,7 +945,7 @@ function appendLog(text: string) {
 
 When scaling WebSocket pods behind an AWS Application Load Balancer or NGINX Ingress, use Redis Pub/Sub to bridge messages across nodes:
 
-```typescript
+```typescript`
 // src/websocket/redisBackplane.ts
 import { createClient } from 'redis';
 
@@ -985,7 +985,7 @@ export class RedisWebSocketBackplane {
 ## 5.1 Raw HTTP 101 Upgrade Request & Response Headers
 
 ### 1. Client HTTP Upgrade Request (Wire Capture):
-```http
+```http`
 GET / HTTP/1.1
 Host: localhost:4000
 Connection: Upgrade
@@ -997,7 +997,7 @@ User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
 ```
 
 ### 2. Server 101 Switching Protocols Response:
-```http
+```http`
 HTTP/1.1 101 Switching Protocols
 Upgrade: websocket
 Connection: Upgrade
@@ -1010,7 +1010,7 @@ Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
 
 When the client sends the text `"Hello"`:
 
-```text
+```text`
 Byte 0: 0x81  -> FIN = 1, Opcode = 0x1 (Text Frame)
 Byte 1: 0x85  -> MASK = 1, Payload Length = 5 bytes
 Bytes 2-5:    -> 0x37 0xFA 0x21 0x3D (The 4-Byte Random Masking Key)
@@ -1030,7 +1030,7 @@ Result = "Hello"
 ## 5.3 Terminal & Browser Console Lifecycle Logs
 
 ### Server Terminal Output:
-```text
+```text`
 🚀 WebSocket Engine listening on ws://localhost:4000
 ⚡ [CONNECTED] New client from 127.0.0.1
 📌 Client joined room: [stock_feed]
@@ -1042,7 +1042,7 @@ Result = "Hello"
 ```
 
 ### Browser Client Console Output:
-```text
+```text`
 🔌 Attempting connection to ws://localhost:4000...
 ✅ [CONNECTED] WebSocket connection open!
 📌 Joined room: [stock_feed]
@@ -1061,7 +1061,7 @@ Result = "Hello"
 
 WebSockets drastically reduce network utilization and CPU cycles compared to polling:
 
-```text
+```text`
 ======================================================
      REAL-TIME PROTOCOL PERFORMANCE BENCHMARK
 ======================================================
@@ -1082,7 +1082,7 @@ Bandwidth at 10,000 users  14.2 MB/s       42 KB/s
 
 ## 6.1 The Engine.IO State Machine (Long-Polling to WebSocket Upgrade)
 
-Socket.IO is **not** a raw WebSocket implementation; it is a higher-level framework built on top of **Engine.IO**.
+Socket.IO is **not**a raw WebSocket implementation; it is a higher-level framework built on top of**Engine.IO**.
 
 ```
 [ BROWSER ]                                                [ SERVER ]
@@ -1126,7 +1126,7 @@ Socket.IO is **not** a raw WebSocket implementation; it is a higher-level framew
 In raw WebSockets, sending a message is purely fire-and-forget. You do not know if the server processed it.
 Socket.IO introduces **RPC-style Acknowledgements (ACKs)**:
 
-```typescript
+```typescript`
 // Client sends message and waits for server ACK callback
 socket.emit('place_order', { item: 'Laptop', price: 999 }, (response: any) => {
   console.log('Server confirmed order placement:', response.orderId);
@@ -1195,7 +1195,7 @@ socket.on('place_order', (data, callback) => {
 - **The Physics**: When a mobile phone driving on a highway enters a mountain tunnel or switches cell towers, the cellular radio abruptly loses signal. The phone never has the chance to send a TCP `FIN` packet, nor does the cell tower send a TCP `RST`.
 - **Operating System Reality**: In standard TCP, if neither end sends bytes, a connection can remain in `ESTABLISHED` state for **up to 2 hours** (Linux default `tcp_keepalive_time = 7200`). To the server, the socket is alive and consuming memory.
 - **The Production Fix**: Enforce application-level or protocol-level heartbeat sweeps every 30 seconds:
-  ```typescript
+  ```typescript`
   // Server-side zombie reaper
   const interval = setInterval(() => {
     wss.clients.forEach((ws: TrackedSocket) => {
@@ -1214,12 +1214,12 @@ socket.on('place_order', (data, callback) => {
 ## 8.2 Reconnection Storms & Thundering Herd on Rolling Deploys
 - **The Failure Symptom**: During a routine Kubernetes rolling deployment, as new pods replace old pods, the ingress controller (Envoy, NGINX, AWS ALB) spikes to 100% CPU, latency shoots to 30 seconds, and the entire API gateway crashes.
 - **The Physics**: If 100,000 clients are disconnected simultaneously when Pod A shuts down, and client SDKs contain naive retry logic:
-  ```typescript
+  ```typescript`
   // ❌ DISASTROUS: All 100,000 clients hit the gateway at the EXACT same second!
   ws.onclose = () => setTimeout(connect, 1000);
   ```
   100,000 concurrent TLS 1.3 cryptographic handshakes hit the gateway within 500ms. TLS RSA/ECDHE handshakes are CPU-intensive; the ingress CPU saturates, dropping connections, which triggers *another* wave of retries in an infinite cascading death loop.
-- **The Production Fix**: Implement **Exponential Backoff with Full Jitter** and configure Kubernetes **Graceful Connection Draining** (`preStop` hook draining 2% of sockets per second over 60 seconds):
+- **The Production Fix**: Implement **Exponential Backoff with Full Jitter**and configure Kubernetes**Graceful Connection Draining** (`preStop` hook draining 2% of sockets per second over 60 seconds):
   $$\text{Delay} = \text{random}(0,\, \min(60000,\, 1000 \times 2^{\text{attempt}}))$$
 
 ---
@@ -1240,7 +1240,7 @@ socket.on('place_order', (data, callback) => {
 - **The Physics**: Suppose a market ticker produces 5,000 trade events/second ($2\text{ MB/sec}$). 95% of users are on high-speed fiber and consume the stream easily. However, 5% of users are on congested 3G mobile networks and can only download $50\text{ KB/sec}$.
   Because TCP guarantees reliable delivery, the server OS cannot simply discard bytes. Node.js buffers unsent frames in memory inside `ws.bufferedAmount`. If 1,000 slow clients accumulate 2 MB of backlog every second, the server allocates 2 GB of RAM in seconds, exhausting the V8 heap.
 - **The Production Fix**: Apply **Backpressure Drop Guards**:
-  ```typescript
+  ```typescript`
   // Check outbound queue before transmitting ephemeral data
   if (ws.bufferedAmount > 1024 * 1024) { // 1 MB backlog threshold
     // Drop non-critical tick; send only consolidated snapshot when buffer clears
@@ -1258,7 +1258,7 @@ socket.on('place_order', (data, callback) => {
   - Message 1 (`DEPOSIT`) is routed to Pod A $\to$ publishes to Kafka topic $\to$ processed by Billing Service.
   - Message 2 (`ORDER`) is sent over WebSocket $\to$ published to Redis $\to$ processed by Trading Engine.
   If the Trading Engine processes Message 2 before the Billing Service finishes committing Message 1 to the database, a race condition occurs.
-- **The Production Fix**: Every state-changing message must include an **Incrementing Sequence Number (`seq`)** and a **Monotonic Timestamp**. The receiver must buffer out-of-order events in a sliding window resequencing queue until missing sequence numbers arrive.
+- **The Production Fix**: Every state-changing message must include an **Incrementing Sequence Number (`seq`)**and a**Monotonic Timestamp**. The receiver must buffer out-of-order events in a sliding window resequencing queue until missing sequence numbers arrive.
 
 ---
 
@@ -1266,7 +1266,7 @@ socket.on('place_order', (data, callback) => {
 - **The Failure Symptom**: A high-performance server hardware box (64 cores, 128 GB RAM) crashes when reaching exactly 1,024 concurrent connections with `Error: accept EMFILE`.
 - **The Physics**: In Unix/Linux, **everything is a file**. Every open TCP socket consumes one file descriptor (FD). By default, Linux distros restrict non-root processes to `ulimit -n 1024`.
 - **The Production Fix**: Tune Linux kernel parameters in `/etc/security/limits.conf` and `/etc/sysctl.conf`:
-  ```ini
+  ```ini`
   # /etc/security/limits.conf
   * soft nofile 1048576
   * hard nofile 1048576
@@ -1286,7 +1286,7 @@ socket.on('place_order', (data, callback) => {
 - **The Failure Symptom**: An attacker tricks an authenticated user into clicking an evil link `https://evil-phishing.com`. The attacker's script initiates a WebSocket to `wss://bank.com/ws`. The connection succeeds, and the attacker reads the user's private financial data.
 - **The Physics**: Browsers automatically attach ambient credentials (cookies, HTTP basic auth) to WebSocket upgrade requests—even when the upgrade is initiated by a foreign cross-origin website! Unlike standard REST requests, the **Same-Origin Policy (SOP) does NOT block WebSocket connections by default**!
 - **The Production Fix**: The server MUST strictly validate the `Origin` header during the HTTP 101 upgrade handshake:
-  ```typescript
+  ```typescript`
   server.on("upgrade", (req, socket, head) => {
     const origin = req.headers.origin;
     if (!isAllowedOrigin(origin)) {
@@ -1312,7 +1312,7 @@ socket.on('place_order', (data, callback) => {
 
 ### 1. Assuming `new WebSocket()` is Immediately Ready to Send
 * **The Mistake**: Calling `.send()` immediately on the next line after instantiation.
-```javascript
+```javascript`
 // ❌ BAD: Throws "DOMException: The connection has not been established"
 const ws = new WebSocket("wss://api.example.com");
 ws.send(JSON.stringify({ action: "LOGIN" }));
@@ -1339,7 +1339,7 @@ ws.addEventListener("open", () => {
 
 ### 5. Memory Leaks in React `useEffect` / Single Page Apps
 * **The Mistake**: Opening a WebSocket inside a component without cleaning up.
-```javascript
+```javascript`
 // ❌ BAD: Creates a new socket on every re-render; never closes old ones!
 function ChatComponent() {
   useEffect(() => {
@@ -1398,11 +1398,11 @@ function ChatComponent() {
 
 # Track 10: Real-World Production Outage War Stories (Post-Mortems)
 
-### Incident 1: The Rolling Restart Thundering Herd Ingress Meltdown
+## Incident 1: The Rolling Restart Thundering Herd Ingress Meltdown
 - **Severity**: Sev-1 Outage (Complete platform downtime for 38 minutes).
 - **Root Cause**: During a scheduled zero-downtime deployment, 120,000 active WebSockets were terminated across 20 pods. All client apps used naive reconnection (`setTimeout(connect, 1000)`). 120,000 TLS handshakes flooded the Envoy Ingress within 1,200ms, pinning CPU at 100% and triggering cascading gateway timeouts.
 - **Immediate Mitigation**: Scaled Envoy ingress pods by 10x and rate-limited handshake requests at Cloudflare.
-- **Permanent Architectural Fix**: Implemented **Exponential Backoff with Full Jitter** in client SDKs, smoothing reconnection attempts across a 60-second window, and configured **Graceful Pod Termination** draining 2% of sockets every second.
+- **Permanent Architectural Fix**: Implemented **Exponential Backoff with Full Jitter**in client SDKs, smoothing reconnection attempts across a 60-second window, and configured**Graceful Pod Termination** draining 2% of sockets every second.
 
 ### Incident 2: The Fast Producer Memory Exhaustion Crash
 - **Severity**: Sev-2 Outage (Crypto trading gateway restarting continuously under market volatility).
@@ -1414,32 +1414,32 @@ function ChatComponent() {
 
 # Track 11: Enterprise 30-Point Production Audit Checklist
 
-| Phase | Audit Checkpoint | Production Requirement |
-| :--- | :--- | :--- |
-| **Security** | 1. Origin Header Validation | Reject connections with unauthorized `Origin` to eliminate CSWSH. |
-| | 2. Handshake Authentication | Use short-lived ephemeral handshake tickets; avoid long-lived tokens in query strings. |
-| | 3. WSS Only | Enforce TLS encryption (`wss://`) across 100% of production traffic. |
-| | 4. Frame Payload Capping | Set strict `maxPayload` limit (e.g. 1 MB) to prevent memory allocation attacks. |
-| | 5. Connection Rate Limiter | Limit IP handshakes to 10 connections/second via Token Bucket. |
-| **Resilience** | 6. Control Ping/Pong | Automated server-side heartbeat every 30s terminating unresponsive sockets. |
-| | 7. Application Keep-Alives | Client sends ping every 25s to keep AWS ALB / Cloudflare proxies open. |
-| | 8. Reconnection Jitter | Exponential backoff with Full Jitter in all client SDKs. |
-| | 9. Graceful Pod Draining | Server drains active sockets at 2% per second during SIGTERM deployments. |
-| | 10. Zombie Detection | Terminate sockets whose `isAlive` flag is false upon consecutive sweeps. |
-| **Performance**| 11. Backpressure Checks | Check `ws.bufferedAmount` before sending; drop or throttle for slow clients. |
-| | 12. Non-blocking Handlers | Offload heavy processing to background worker threads or message queues. |
-| | 13. Compression Tuning | Enable `permessage-deflate` only for messages $> 1024\text{ bytes}$. |
-| | 14. Binary Serialization | Prefer Protobuf or MessagePack over JSON for high-frequency telemetry. |
-| | 15. Room Multicasting | Use server-side room indexing to avoid $O(N)$ socket iteration loops. |
-| **Scaling** | 16. Shared Pub/Sub Backplane| Redis, RabbitMQ, or NATS bridging messages across all cluster pods. |
-| | 17. Sticky Sessions | Ingress configured with cookie-based session affinity for Socket.IO polling. |
-| | 18. Linux File Descriptors | Configure `fs.file-max = 2097152` and `ulimit -n 65536` on host servers. |
-| | 19. Epoll Socket Scaling | Tune TCP receive and write buffers (`net.ipv4.tcp_rmem`, `tcp_wmem`). |
-| | 20. Dedicated Ingress | Separate high-connection WebSocket ingress from stateless REST ingress. |
-| **Observability**| 21. Connection Metrics | Monitor active connections count in real-time Prometheus dashboards. |
-| | 22. Disconnect Reason Codes | Track RFC close status code distribution (1000 vs 1006 vs 1008). |
-| | 23. Frame Latency Sampling | Measure round-trip ping/pong latency distribution (p50, p95, p99). |
-| | 24. Outbound Queue Size | Alert when `bufferedAmount` exceeds threshold across $> 5\%$ of clients. |
-| | 25. Error Telemetry | Log and alert on protocol error codes (1002, 1009, 1011). |
+| Phase             | Audit Checkpoint             | Production Requirement                                                                 |
+| :---------------- | :--------------------------- | :------------------------------------------------------------------------------------- |
+| **Security**      | 1. Origin Header Validation  | Reject connections with unauthorized `Origin` to eliminate CSWSH.                      |
+|                   | 2. Handshake Authentication  | Use short-lived ephemeral handshake tickets; avoid long-lived tokens in query strings. |
+|                   | 3. WSS Only                  | Enforce TLS encryption (`wss://`) across 100% of production traffic.                   |
+|                   | 4. Frame Payload Capping     | Set strict `maxPayload` limit (e.g. 1 MB) to prevent memory allocation attacks.        |
+|                   | 5. Connection Rate Limiter   | Limit IP handshakes to 10 connections/second via Token Bucket.                         |
+| **Resilience**    | 6. Control Ping/Pong         | Automated server-side heartbeat every 30s terminating unresponsive sockets.            |
+|                   | 7. Application Keep-Alives   | Client sends ping every 25s to keep AWS ALB / Cloudflare proxies open.                 |
+|                   | 8. Reconnection Jitter       | Exponential backoff with Full Jitter in all client SDKs.                               |
+|                   | 9. Graceful Pod Draining     | Server drains active sockets at 2% per second during SIGTERM deployments.              |
+|                   | 10. Zombie Detection         | Terminate sockets whose `isAlive` flag is false upon consecutive sweeps.               |
+| **Performance**   | 11. Backpressure Checks      | Check `ws.bufferedAmount` before sending; drop or throttle for slow clients.           |
+|                   | 12. Non-blocking Handlers    | Offload heavy processing to background worker threads or message queues.               |
+|                   | 13. Compression Tuning       | Enable `permessage-deflate` only for messages $> 1024\text{ bytes}$.                   |
+|                   | 14. Binary Serialization     | Prefer Protobuf or MessagePack over JSON for high-frequency telemetry.                 |
+|                   | 15. Room Multicasting        | Use server-side room indexing to avoid $O(N)$ socket iteration loops.                  |
+| **Scaling**       | 16. Shared Pub/Sub Backplane | Redis, RabbitMQ, or NATS bridging messages across all cluster pods.                    |
+|                   | 17. Sticky Sessions          | Ingress configured with cookie-based session affinity for Socket.IO polling.           |
+|                   | 18. Linux File Descriptors   | Configure `fs.file-max = 2097152` and `ulimit -n 65536` on host servers.               |
+|                   | 19. Epoll Socket Scaling     | Tune TCP receive and write buffers (`net.ipv4.tcp_rmem`, `tcp_wmem`).                  |
+|                   | 20. Dedicated Ingress        | Separate high-connection WebSocket ingress from stateless REST ingress.                |
+| **Observability** | 21. Connection Metrics       | Monitor active connections count in real-time Prometheus dashboards.                   |
+|                   | 22. Disconnect Reason Codes  | Track RFC close status code distribution (1000 vs 1006 vs 1008).                       |
+|                   | 23. Frame Latency Sampling   | Measure round-trip ping/pong latency distribution (p50, p95, p99).                     |
+|                   | 24. Outbound Queue Size      | Alert when `bufferedAmount` exceeds threshold across $> 5\%$ of clients.               |
+|                   | 25. Error Telemetry          | Log and alert on protocol error codes (1002, 1009, 1011).                              |
 
 ---

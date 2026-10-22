@@ -104,15 +104,15 @@ Using WebSockets for these one-way streams introduces unnecessary stateful opera
 ### 3. What Exact Problems Does SSE Solve? (Section 1.4)
 SSE dismantles the core architectural problems of both HTTP Polling and WebSockets:
 
-| Bottleneck | Traditional HTTP Polling | WebSockets (RFC 6455) | Server-Sent Events (SSE) Solution |
-| :--- | :--- | :--- | :--- |
-| **Communication Flow** | Client must pull repeatedly | Full-Duplex (Bidirectional) | **Unidirectional Push (Server $\to$ Client)** |
-| **Protocol Layer** | Standard HTTP | Upgrades away from HTTP to raw TCP | **Pure Standard HTTP/1.1, HTTP/2, HTTP/3** |
-| **Header Overhead** | 500–2,000B per poll request | 2–10B per binary frame | **0B headers** after initial HTTP handshake |
-| **Reconnection Handling** | Manual `setInterval` logic | Manual backoff state machine | **Automatic native browser retry** with exponential backoff |
-| **Message Loss on Reconnect** | High probability of missed data | Requires custom application ACK/replay | **Native `Last-Event-ID` resumption** built into browser |
-| **Corporate Firewall Traversal**| 100% Friendly | Often blocked by corporate DPI proxies | **100% Friendly** (Standard HTTPS port 443) |
-| **Multiplexing** | Requires separate sockets | Requires 1 TCP connection per socket | **Shares single HTTP/2 TCP connection** across tabs |
+| Bottleneck                       | Traditional HTTP Polling        | WebSockets (RFC 6455)                  | Server-Sent Events (SSE) Solution                           |
+| :------------------------------- | :------------------------------ | :------------------------------------- | :---------------------------------------------------------- |
+| **Communication Flow**| Client must pull repeatedly     | Full-Duplex (Bidirectional)            |**Unidirectional Push (Server $\to$ Client)**               |
+| **Protocol Layer**| Standard HTTP                   | Upgrades away from HTTP to raw TCP     |**Pure Standard HTTP/1.1, HTTP/2, HTTP/3**                  |
+| **Header Overhead**| 500–2,000B per poll request     | 2–10B per binary frame                 |**0B headers** after initial HTTP handshake                 |
+| **Reconnection Handling**| Manual `setInterval` logic      | Manual backoff state machine           |**Automatic native browser retry** with exponential backoff |
+| **Message Loss on Reconnect**| High probability of missed data | Requires custom application ACK/replay |**Native `Last-Event-ID` resumption** built into browser    |
+| **Corporate Firewall Traversal**| 100% Friendly                   | Often blocked by corporate DPI proxies |**100% Friendly** (Standard HTTPS port 443)                 |
+| **Multiplexing**| Requires separate sockets       | Requires 1 TCP connection per socket   |**Shares single HTTP/2 TCP connection** across tabs         |
 
 ### 4. Comprehensive Pros & Cons Matrix (Section 1.5)
 
@@ -318,26 +318,26 @@ When an LLM generates a 500-word response, generation takes 4 to 8 seconds.
 
 ### 🌟 The Advantages (Pros)
 
-| Advantage | Technical Reality | Production Impact |
-| :--- | :--- | :--- |
-| **Pure Standard HTTP** | Runs over HTTP/1.1, HTTP/2, and HTTP/3 | Traverses 100% of corporate proxies, firewalls, and CDNs without configuration. |
-| **Native Browser Auto-Reconnect** | Handled by browser `EventSource` engine | Zero lines of JavaScript required for exponential backoff or reconnect handling. |
-| **Built-in Resumption (`Last-Event-ID`)**| Browser caches last `id:` directive | Automatic zero-data-loss recovery across network drops. |
-| **HTTP/2 Multiplexing** | Interleaves streams over 1 TCP socket | 20 open dashboard streams across 10 tabs consume only **one** TCP connection. |
-| **Human-Readable UTF-8 Framing** | Text-based `data: ...\n\n` syntax | Debuggable directly in terminal via `curl -N` or browser DevTools Network tab. |
-| **Native Event Filtering** | Named event routing (`event: trade`) | Clean subscriber syntax: `es.addEventListener('trade', handler)`. |
+| Advantage                                 | Technical Reality                       | Production Impact                                                                |
+| :---------------------------------------- | :-------------------------------------- | :------------------------------------------------------------------------------- |
+| **Pure Standard HTTP**                    | Runs over HTTP/1.1, HTTP/2, and HTTP/3  | Traverses 100% of corporate proxies, firewalls, and CDNs without configuration.  |
+| **Native Browser Auto-Reconnect**         | Handled by browser `EventSource` engine | Zero lines of JavaScript required for exponential backoff or reconnect handling. |
+| **Built-in Resumption (`Last-Event-ID`)** | Browser caches last `id:` directive     | Automatic zero-data-loss recovery across network drops.                          |
+| **HTTP/2 Multiplexing**                   | Interleaves streams over 1 TCP socket   | 20 open dashboard streams across 10 tabs consume only**one** TCP connection.     |
+| **Human-Readable UTF-8 Framing**          | Text-based `data: ...\n\n` syntax       | Debuggable directly in terminal via `curl -N` or browser DevTools Network tab.   |
+| **Native Event Filtering**                | Named event routing (`event: trade`)    | Clean subscriber syntax: `es.addEventListener('trade', handler)`.                |
 
 ---
 
 ### ⚠️ The Disadvantages & Operational Challenges (Cons)
 
-| Disadvantage | Why It Occurs | Engineering Solution |
-| :--- | :--- | :--- |
-| **Unidirectional Only** | Designed strictly as Server-to-Client push | Send client interactions over standard REST `fetch()` `POST` requests. |
+| Disadvantage                           | Why It Occurs                                    | Engineering Solution                                                           |
+| :------------------------------------- | :----------------------------------------------- | :----------------------------------------------------------------------------- |
+| **Unidirectional Only**                | Designed strictly as Server-to-Client push       | Send client interactions over standard REST `fetch()` `POST` requests.         |
 | **Native `EventSource` Lacks Headers** | W3C specification omitted request header options | Use `@microsoft/fetch-event-source` or native `fetch()` with `ReadableStream`. |
-| **HTTP/1.1 6-Connection Limit** | Browsers cap HTTP/1.1 sockets at 6 per domain | **Mandatory requirement**: Enable HTTP/2 on load balancer and ingress gateway. |
-| **Proxy Buffering Traps** | NGINX/Envoy buffers bytes until buffer fills | Set `X-Accel-Buffering: no` and `Cache-Control: no-transform`. |
-| **UTF-8 Text Only** | Protocol specification specifies UTF-8 text | Binary assets must be Base64-encoded or streamed over WebRTC / WebSockets. |
+| **HTTP/1.1 6-Connection Limit**| Browsers cap HTTP/1.1 sockets at 6 per domain    |**Mandatory requirement**: Enable HTTP/2 on load balancer and ingress gateway. |
+| **Proxy Buffering Traps**              | NGINX/Envoy buffers bytes until buffer fills     | Set `X-Accel-Buffering: no` and `Cache-Control: no-transform`.                 |
+| **UTF-8 Text Only**                    | Protocol specification specifies UTF-8 text      | Binary assets must be Base64-encoded or streamed over WebRTC / WebSockets.     |
 
 ---
 
@@ -362,18 +362,18 @@ data: {"symbol":"GOOG","price":182.45}\n\n
 
 ## 1.7 The Grand Comparison Matrix: Polling vs Long-Polling vs SSE vs WebSockets vs WebRTC
 
-| Attribute | Short Polling | Long Polling | Server-Sent Events (SSE) | WebSockets (RFC 6455) | WebRTC DataChannels |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Directionality** | Half-Duplex (Pull) | Half-Duplex (Pull) | **Unidirectional (Server $\to$ Client)** | **Full-Duplex (Bidirectional)** | **Full-Duplex (Peer-to-Peer)** |
-| **Transport** | Repeated HTTP GETs | Hanging HTTP GETs | **Persistent HTTP/2 Stream** | **Raw TCP Socket** | **UDP (SCTP over DTLS)** |
-| **Framing Overhead** | Massive (1KB+ / msg) | Massive (1KB+ / msg) | **Minimal (`data:\n\n`)** | **Minimal (2–10 bytes)** | Minimal (UDP packet) |
-| **Native Browser API**| `fetch` / `xhr` | `fetch` / `xhr` | **`EventSource`** | `WebSocket` | `RTCDataChannel` |
-| **Multiplexing** | Yes | Yes | **YES (HTTP/2 multiplexed)** | No (1 TCP socket per connection)| Yes (Channels over 1 peer) |
-| **Reconnection** | Manual logic | Manual logic | **Automatic (Browser native)** | Manual logic with jitter | Manual ICE restart |
-| **State Recovery** | None | None | **Built-in (`Last-Event-ID`)** | Custom application logic | Custom application logic |
-| **Binary Support** | Base64 strings | Base64 strings | Base64 strings | **Native ArrayBuffer/Blob** | **Native ArrayBuffer** |
-| **Proxy Traversal** | 100% Friendly | 95% Friendly | **100% Friendly** | ~85% (Corporate DPI blocks) | Requires TURN server |
-| **Best Used For** | Low-frequency checks | Legacy fallback | **AI LLM tokens, tickers, alerts** | **Multiplayer gaming, live chat**| **P2P file transfer, voice/video**|
+| Attribute              | Short Polling        | Long Polling         | Server-Sent Events (SSE)                 | WebSockets (RFC 6455)             | WebRTC DataChannels                |
+| :--------------------- | :------------------- | :------------------- | :--------------------------------------- | :-------------------------------- | :--------------------------------- |
+| **Directionality**| Half-Duplex (Pull)   | Half-Duplex (Pull)   |**Unidirectional (Server $\to$ Client)**|**Full-Duplex (Bidirectional)**|**Full-Duplex (Peer-to-Peer)**     |
+| **Transport**| Repeated HTTP GETs   | Hanging HTTP GETs    |**Persistent HTTP/2 Stream**|**Raw TCP Socket**|**UDP (SCTP over DTLS)**           |
+| **Framing Overhead**| Massive (1KB+ / msg) | Massive (1KB+ / msg) |**Minimal (`data:\n\n`)**|**Minimal (2–10 bytes)**          | Minimal (UDP packet)               |
+| **Native Browser API**| `fetch` / `xhr`      | `fetch` / `xhr`      |**`EventSource`**                        | `WebSocket`                       | `RTCDataChannel`                   |
+| **Multiplexing**| Yes                  | Yes                  |**YES (HTTP/2 multiplexed)**             | No (1 TCP socket per connection)  | Yes (Channels over 1 peer)         |
+| **Reconnection**| Manual logic         | Manual logic         |**Automatic (Browser native)**           | Manual logic with jitter          | Manual ICE restart                 |
+| **State Recovery**| None                 | None                 |**Built-in (`Last-Event-ID`)**           | Custom application logic          | Custom application logic           |
+| **Binary Support**| Base64 strings       | Base64 strings       | Base64 strings                           |**Native ArrayBuffer/Blob**|**Native ArrayBuffer**             |
+| **Proxy Traversal**| 100% Friendly        | 95% Friendly         |**100% Friendly**                        | ~85% (Corporate DPI blocks)       | Requires TURN server               |
+| **Best Used For**| Low-frequency checks | Legacy fallback      |**AI LLM tokens, tickers, alerts**|**Multiplayer gaming, live chat**|**P2P file transfer, voice/video** |
 
 ---
 
@@ -415,7 +415,7 @@ data: {"symbol":"GOOG","price":182.45}\n\n
 
 To establish an SSE stream, the server MUST return HTTP status `200 OK` with specific HTTP headers:
 
-```http
+```http`
 HTTP/1.1 200 OK
 Content-Type: text/event-stream; charset=utf-8
 Cache-Control: no-cache, no-transform
@@ -455,7 +455,7 @@ The wire protocol is plain UTF-8 text. Every frame consists of field lines follo
   The browser concatenates these with `\n`, producing `"Line 1 of message\nLine 2 of message"`.
 * **`id:`**: The event ID. The browser stores this in `eventSource.lastEventId`.
 * **`event:`**: The event type. Triggers custom event listeners on the client:
-  ```javascript
+  ```javascript`
   es.addEventListener("order_created", (e) => console.log(e.data));
   ```
 * **`retry:`**: The reconnection backoff interval in milliseconds. If the server sends `retry: 10000\n\n`, the browser will wait 10 seconds before reconnecting if the network drops.
@@ -520,10 +520,10 @@ One of the most powerful features of SSE is **native zero-data-loss connection r
 1. Every time the server includes `id: <value>`, the browser updates its internal `Last-Event-ID` pointer.
 2. If the connection is severed (e.g. mobile enters elevator), the browser automatically waits for the `retry` duration and issues a new HTTP GET request.
 3. The browser automatically includes the HTTP request header:
-   ```http
+   ```http`
    Last-Event-ID: 101
    ```
-4. The server inspects `req.headers['last-event-id']`, queries its circular replay buffer, and streams events 102, 103, and 104 before transitioning back to live event streaming!
+1. The server inspects `req.headers['last-event-id']`, queries its circular replay buffer, and streams events 102, 103, and 104 before transitioning back to live event streaming!
 
 ---
 
@@ -540,7 +540,7 @@ One of the most powerful features of SSE is **native zero-data-loss connection r
 └────────────────────────────────┴───────────────────────────────────────────────────────┘
 ```
 
-### Rule 1: HTTP/2 (or HTTP/3) is Mandatory
+## Rule 1: HTTP/2 (or HTTP/3) is Mandatory
 * Under HTTP/1.1, browsers enforce a hard limit of **6 concurrent TCP connections per domain**. If a user opens 6 tabs with an SSE stream, the 7th tab hangs indefinitely, blocking all API calls and image downloads.
 * Under HTTP/2, all tabs share a **single TCP socket** using binary stream multiplexing. You can open 100 tabs with zero connection exhaustion.
 
@@ -560,7 +560,7 @@ One of the most powerful features of SSE is **native zero-data-loss connection r
 
 ## 4.1 Component 1: Production SSE Server with Replay Buffer & Channel Filtering
 
-```typescript
+```typescript`
 import express, { Request, Response } from 'express';
 
 interface SseEvent {
@@ -686,7 +686,7 @@ app.listen(4000, () => {
 
 ## 4.2 Component 2: Complete Resilient Browser Client (`EventSource`)
 
-```html
+```html`
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -788,7 +788,7 @@ app.listen(4000, () => {
 
 Because native `EventSource` **does not support custom headers** (`Authorization: Bearer <token>`) or `POST` requests, modern AI LLM applications use the browser `fetch()` API combined with a `ReadableStreamDefaultReader`:
 
-```typescript
+```typescript`
 async function streamAiResponse(prompt: string, authToken: string) {
   const response = await fetch("/api/v1/chat/completions", {
     method: "POST",
@@ -846,7 +846,7 @@ async function streamAiResponse(prompt: string, authToken: string) {
 
 When running 10 Kubernetes pods, an event published on Pod 1 must reach users connected to Pod 4:
 
-```typescript
+```typescript`
 import { createClient } from "redis";
 
 // Redis Pub/Sub Backplane setup
@@ -876,7 +876,7 @@ export async function broadcastAcrossCluster(channel: string, type: string, data
 ## 5.1 Raw HTTP Request & Response Headers on the Wire
 
 ### Client Handshake Request:
-```http
+```http`
 GET /api/v1/stream?channel=crypto HTTP/2
 Host: api.enterprise.internal
 User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
@@ -885,7 +885,7 @@ Cache-Control: no-cache
 ```
 
 ### Server Streaming Response:
-```http
+```http`
 HTTP/2 200 OK
 content-type: text/event-stream; charset=utf-8
 cache-control: no-cache, no-transform
@@ -943,7 +943,7 @@ data: {"symbol":"SOL/USD","price":152.10,"volume":45.0}\n\n
 ## 5.3 Live Terminal & Browser Console Logs
 
 ### Server Terminal Output:
-```bash
+```bash`
 $ bun run server.ts
 📡 [SSE SERVER] Listening on http://localhost:4000/api/v1/stream
 [SSE] Client connected on channel 'crypto' (Total: 1)
@@ -982,7 +982,7 @@ Every major AI provider (OpenAI, Anthropic, Google Gemini, Mistral, Groq, Ollama
 
 When querying `https://api.openai.com/v1/chat/completions` with `stream: true`, OpenAI responds with SSE frames:
 
-```http
+```http`
 HTTP/2 200 OK
 content-type: text/event-stream; charset=utf-8
 
@@ -1015,7 +1015,7 @@ data: [DONE]
 
 In real-world chat interfaces, users often click a **"Stop Generating"** button:
 
-```typescript
+```typescript`
 class AiChatStreamClient {
   private abortController: AbortController | null = null;
 
@@ -1134,12 +1134,12 @@ class AiChatStreamClient {
 - **The Failure Symptom**: The AI chat interface shows a blinking cursor for 6 seconds, then suddenly dumps 3 complete sentences on screen in a giant burst.
 - **The Physics**: NGINX has `proxy_buffering on` by default. It buffers upstream response bytes until its internal buffer (typically **4KB to 16KB**) fills before flushing packets to the client. Since AI tokens are only 5 to 20 bytes each, NGINX holds them in RAM.
 - **The Production Fix**: The server MUST emit the header:
-  ```http
+  ```http`
   X-Accel-Buffering: no
   Cache-Control: no-cache, no-transform
   ```
   In NGINX configurations, verify:
-  ```nginx
+  ```nginx`
   proxy_set_header Connection '';
   proxy_http_version 1.1;
   chunked_transfer_encoding on;
@@ -1162,7 +1162,7 @@ class AiChatStreamClient {
 - **The Failure Symptom**: In React or Vue, when users navigate between pages, the server memory climbs continuously, and the active socket count increases by 1 for every page view.
 - **The Physics**: In Single Page Applications, navigating to a new route does NOT refresh the browser window. If `eventSource.close()` is not called during component unmounting, the browser maintains the TCP socket in the background.
 - **The Production Fix**: Always close connections in component cleanup handlers:
-  ```typescript
+  ```typescript`
   useEffect(() => {
     const es = new EventSource("/api/stream");
     return () => {
@@ -1177,7 +1177,7 @@ class AiChatStreamClient {
 - **The Failure Symptom**: When a Kubernetes pod restarts, 50,000 clients attempt to reconnect at the exact same millisecond. The ingress gateway CPU pins at 100%, causing cascading timeouts.
 - **The Physics**: By default, `EventSource` reconnects after 3,000ms. If all 50,000 clients were disconnected simultaneously at 12:00:00, all 50,000 send reconnection HTTP requests at 12:00:03.
 - **The Production Fix**: The server should send a **dynamic `retry:` instruction with jitter** before initiating pod drains:
-  ```typescript
+  ```typescript`
   // Send jittered retry between 2,000ms and 8,000ms
   const jitteredRetry = 2000 + Math.floor(Math.random() * 6000);
   res.write(`retry: ${jitteredRetry}\n\n`);
@@ -1212,7 +1212,7 @@ class AiChatStreamClient {
 
 ### 1. Omitting the Double Newline (`\n\n`) Frame Terminator
 * **The Mistake**: Sending a single `\n` at the end of a message.
-```javascript
+```javascript`
 // ❌ BAD: Message stays trapped in client parser buffer forever!
 res.write(`data: ${JSON.stringify(data)}\n`);
 
@@ -1222,7 +1222,7 @@ res.write(`data: ${JSON.stringify(data)}\n\n`);
 
 ### 2. Not Disabling NGINX Proxy Buffering
 * **The Mistake**: Omitting `X-Accel-Buffering: no`. NGINX buffers bytes, breaking live streaming.
-```javascript
+```javascript`
 // ❌ BAD: NGINX buffers until 4KB fills
 res.writeHead(200, { 'Content-Type': 'text/event-stream' });
 
@@ -1242,7 +1242,7 @@ res.writeHead(200, {
 
 ### 5. Forgetting `req.on('close')` Cleanup on Backend
 * **The Mistake**: Never removing disconnected sockets from the server subscriber set.
-```javascript
+```javascript`
 // ❌ BAD: Leaks memory and crashes with OOM after 1,000 connections
 app.get('/stream', (req, res) => {
   clients.push(res);
@@ -1289,7 +1289,7 @@ app.get('/stream', (req, res) => {
 
 # Track 10: Real-World Production Outage War Stories (Post-Mortems)
 
-### Incident 1: NGINX Buffer Swallowed AI Medical Dictation Tokens
+## Incident 1: NGINX Buffer Swallowed AI Medical Dictation Tokens
 - **Severity**: Sev-1 Outage (Medical AI software unusable in hospital emergency rooms).
 - **Root Cause**: During an update, the DevOps team introduced an NGINX reverse proxy in front of the LLM microservice. NGINX defaulted to `proxy_buffering on` with a 4KB buffer. Doctors dictating patient records saw nothing for 12 seconds, followed by a sudden wall of text.
 - **Immediate Mitigation**: Added `X-Accel-Buffering: no` to the application response headers and restarted the cluster.
@@ -1305,37 +1305,37 @@ app.get('/stream', (req, res) => {
 
 # Track 11: Enterprise 30-Point Production Audit Checklist
 
-| Phase | Audit Checkpoint | Production Requirement |
-| :--- | :--- | :--- |
-| **Transport & Protocol** | 1. HTTP/2 or HTTP/3 Enforced | Ingress gateway MUST use HTTP/2 to prevent 6-connection browser limits. |
-| | 2. Content-Type Header | `Content-Type: text/event-stream; charset=utf-8` set on 100% of stream responses. |
-| | 3. Cache-Control Header | `Cache-Control: no-cache, no-transform` strictly configured. |
-| | 4. Anti-Buffering Header | `X-Accel-Buffering: no` included to disable NGINX proxy buffering. |
-| | 5. Chunked Encoding | Connection remains unbuffered; each event flushed immediately. |
-| **Resilience & Reconnect**| 6. Last-Event-ID Resumption | Server inspects `req.headers['last-event-id']` and replays missed events. |
-| | 7. Circular Replay Buffer | Server maintains an in-memory or Redis ring buffer of 500+ recent events. |
-| | 8. Sequence Overflow Fallback | Server emits `sync_required` if requested ID has expired from buffer. |
-| | 9. Heartbeat Keep-Alives | Server transmits comment frames (`: ping\n\n`) every 15–25 seconds. |
-| | 10. Dynamic Jittered Retry | Server injects `retry: <ms>` with jitter to avoid thundering herds. |
-| **Security** | 11. Authentication Header | Use `fetch` streaming for `Authorization: Bearer <token>` support. |
-| | 12. No Query Secrets | Never pass long-lived secrets in query strings (`?token=xyz`). |
-| | 13. CORS Configuration | Validate and restrict `Access-Control-Allow-Origin` explicitly. |
-| | 14. Ingress Rate Limiting | Rate-limit stream initiation to prevent connection exhaustion DoS. |
-| | 15. Payload Sanitation | Sanitize event payload text before streaming to prevent XSS injection. |
-| **Performance & Scale** | 16. Shared Pub/Sub Backplane | Redis Pub/Sub, RabbitMQ, or NATS synchronizing events across pods. |
-| | 17. Single Serialization | JSON serialize data once before iterating over client subscriber lists. |
-| | 18. Topic / Channel Sharding | Filter subscribers by room or topic to avoid $O(N)$ broad broadcasts. |
-| | 19. Backpressure Checks | Detect and drop slow clients whose socket write buffers accumulate backlog. |
-| | 20. Compression Disabled | Disable Gzip/Brotli on `text/event-stream` to prevent block buffering. |
-| **Client Best Practices** | 21. Clean Component Cleanup | Invoke `.close()` in React `useEffect` / Angular `ngOnDestroy` hooks. |
-| | 22. Cross-Tab Sharing | Use `BroadcastChannel` or SharedWorkers to share 1 stream across tabs. |
-| | 23. AbortController Support | Wire UI cancellation buttons to `AbortController.abort()`. |
-| | 24. Frame Splitting Logic | Client parser splits cleanly on `\n\n` and handles multi-line `data:`. |
-| | 25. Error State Machine | Client handles `CONNECTING`, `OPEN`, and `CLOSED` states visibly in UI. |
-| **Observability** | 26. Active Sockets Metric | Prometheus gauge tracking total concurrent active SSE connections. |
-| | 27. Disconnect Rate Alert | Alert when disconnection rate spikes $> 15\%$ within a 1-minute window. |
-| | 28. Event Latency Tracking | Sample latency between event generation and socket write completion. |
-| | 29. Replay Hit Ratio | Track the percentage of reconnections requiring event replay. |
-| | 30. Buffer Memory Gauge | Monitor memory consumption of circular replay buffers in APM dashboards. |
+| Phase                      | Audit Checkpoint              | Production Requirement                                                            |
+| :------------------------- | :---------------------------- | :-------------------------------------------------------------------------------- |
+| **Transport & Protocol**   | 1. HTTP/2 or HTTP/3 Enforced  | Ingress gateway MUST use HTTP/2 to prevent 6-connection browser limits.           |
+|                            | 2. Content-Type Header        | `Content-Type: text/event-stream; charset=utf-8` set on 100% of stream responses. |
+|                            | 3. Cache-Control Header       | `Cache-Control: no-cache, no-transform` strictly configured.                      |
+|                            | 4. Anti-Buffering Header      | `X-Accel-Buffering: no` included to disable NGINX proxy buffering.                |
+|                            | 5. Chunked Encoding           | Connection remains unbuffered; each event flushed immediately.                    |
+| **Resilience & Reconnect** | 6. Last-Event-ID Resumption   | Server inspects `req.headers['last-event-id']` and replays missed events.         |
+|                            | 7. Circular Replay Buffer     | Server maintains an in-memory or Redis ring buffer of 500+ recent events.         |
+|                            | 8. Sequence Overflow Fallback | Server emits `sync_required` if requested ID has expired from buffer.             |
+|                            | 9. Heartbeat Keep-Alives      | Server transmits comment frames (`: ping\n\n`) every 15–25 seconds.               |
+|                            | 10. Dynamic Jittered Retry    | Server injects `retry: <ms>` with jitter to avoid thundering herds.               |
+| **Security**               | 11. Authentication Header     | Use `fetch` streaming for `Authorization: Bearer <token>` support.                |
+|                            | 12. No Query Secrets          | Never pass long-lived secrets in query strings (`?token=xyz`).                    |
+|                            | 13. CORS Configuration        | Validate and restrict `Access-Control-Allow-Origin` explicitly.                   |
+|                            | 14. Ingress Rate Limiting     | Rate-limit stream initiation to prevent connection exhaustion DoS.                |
+|                            | 15. Payload Sanitation        | Sanitize event payload text before streaming to prevent XSS injection.            |
+| **Performance & Scale**    | 16. Shared Pub/Sub Backplane  | Redis Pub/Sub, RabbitMQ, or NATS synchronizing events across pods.                |
+|                            | 17. Single Serialization      | JSON serialize data once before iterating over client subscriber lists.           |
+|                            | 18. Topic / Channel Sharding  | Filter subscribers by room or topic to avoid $O(N)$ broad broadcasts.             |
+|                            | 19. Backpressure Checks       | Detect and drop slow clients whose socket write buffers accumulate backlog.       |
+|                            | 20. Compression Disabled      | Disable Gzip/Brotli on `text/event-stream` to prevent block buffering.            |
+| **Client Best Practices**  | 21. Clean Component Cleanup   | Invoke `.close()` in React `useEffect` / Angular `ngOnDestroy` hooks.             |
+|                            | 22. Cross-Tab Sharing         | Use `BroadcastChannel` or SharedWorkers to share 1 stream across tabs.            |
+|                            | 23. AbortController Support   | Wire UI cancellation buttons to `AbortController.abort()`.                        |
+|                            | 24. Frame Splitting Logic     | Client parser splits cleanly on `\n\n` and handles multi-line `data:`.            |
+|                            | 25. Error State Machine       | Client handles `CONNECTING`, `OPEN`, and `CLOSED` states visibly in UI.           |
+| **Observability**          | 26. Active Sockets Metric     | Prometheus gauge tracking total concurrent active SSE connections.                |
+|                            | 27. Disconnect Rate Alert     | Alert when disconnection rate spikes $> 15\%$ within a 1-minute window.           |
+|                            | 28. Event Latency Tracking    | Sample latency between event generation and socket write completion.              |
+|                            | 29. Replay Hit Ratio          | Track the percentage of reconnections requiring event replay.                     |
+|                            | 30. Buffer Memory Gauge       | Monitor memory consumption of circular replay buffers in APM dashboards.          |
 
 ---

@@ -1,6 +1,7 @@
 # ⚛️ React & Modern Frontend Architecture Master Guide
 
-[🏠 Back to Home](../README.md) | [🚀 Tier-1 V8/React/TS Bible](v8_react_ts_core_internals_interview_master_guide.md) | [⚛️ React Scenarios](../scenarios/react_scenarios_master_guide.md) | [🟨 JavaScript Master Guide](javascript_master_guide.md) | [📘 TypeScript Master Guide](typescript_master_guide.md) | [🎨 CSS & Sass Master Guide](css_sass_master_guide.md)
+| [🏠 Back to Home](../README.md) | [🚀 Tier-1 V8/React/TS Bible](v8_react_ts_core_internals_interview_master_guide.md) | [⚛️ React Scenarios](../scenarios/react_scenarios_master_guide.md) | [🟨 JavaScript Master Guide](javascript_master_guide.md) | [📘 TypeScript Master Guide](typescript_master_guide.md) | [🎨 CSS & Sass Master Guide](css_sass_master_guide.md) |
+| --- | --- | --- | --- | --- | --- |
 
 A battle-tested engineering handbook and architectural reference for mastering, securing, scaling, and optimizing enterprise web applications on React (v18 & v19). Written for Senior Frontend Engineers, Staff UI Architects, and Tech Leads building high-performance single-page applications (SPAs), micro-frontends with Module Federation, concurrent rendering pipelines, atomic state architectures, streaming Server-Side Rendering (SSR), and resilient design systems.
 
@@ -82,13 +83,13 @@ Every enterprise React application is composed of five fundamental structural pi
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-| Building Block | Physical World Analogy | Technical Definition | Key Architectural Rule |
-| :--- | :--- | :--- | :--- |
-| **1. Components & JSX** | The Prefabricated Architectural Modules | Reusable, self-contained JavaScript functions returning JSX (syntax sugar compiled to `React.createElement` or JSX runtime). | Components must be **Pure Functions**: identical props and state must produce identical JSX with zero side-effects during render. |
-| **2. Props & State** | The Blueprints & Internal Mechanics | **Props**: Read-only configuration passed from parent to child. **State**: Local reactive data managed within the component that triggers re-rendering on change. | **Unidirectional Data Flow**: Data flows strictly down via props; changes flow up via event callbacks. |
-| **3. Hooks** | The Utility Toolbelt | Primitive functions prefixed with `use` allowing functional components to tap into React state and lifecycle mechanics. | **Rules of Hooks**: Only call hooks at the top level of a component (never inside loops, conditions, or nested functions). |
-| **4. Virtual DOM & Fiber** | The Blueprint Drafter & Construction Foreman | An in-memory singly-linked tree of Fiber nodes enabling React to pause, resume, and prioritize work without blocking the browser thread. | Key props on list items must be **stable, unique, and predictable** (never use random numbers or array indices). |
-| **5. State Management** | The Department Central Warehouse | Segregates **Client State** (UI toggles, themes) from **Server Cache** (remote API data, pagination). | Never store API responses in Redux/Zustand; use **TanStack Query / SWR** for automatic caching, deduping, and background revalidation. |
+| Building Block             | Physical World Analogy                       | Technical Definition                                                                                                                                              | Key Architectural Rule                                                                                                                |
+| :------------------------- | :------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| **1. Components & JSX**    | The Prefabricated Architectural Modules      | Reusable, self-contained JavaScript functions returning JSX (syntax sugar compiled to `React.createElement` or JSX runtime).                                      | Components must be**Pure Functions**: identical props and state must produce identical JSX with zero side-effects during render.      |
+| **2. Props & State**| The Blueprints & Internal Mechanics          |**Props**: Read-only configuration passed from parent to child. **State**: Local reactive data managed within the component that triggers re-rendering on change. | **Unidirectional Data Flow**: Data flows strictly down via props; changes flow up via event callbacks.                                |
+| **3. Hooks**| The Utility Toolbelt                         | Primitive functions prefixed with `use` allowing functional components to tap into React state and lifecycle mechanics.                                           |**Rules of Hooks**: Only call hooks at the top level of a component (never inside loops, conditions, or nested functions).            |
+| **4. Virtual DOM & Fiber** | The Blueprint Drafter & Construction Foreman | An in-memory singly-linked tree of Fiber nodes enabling React to pause, resume, and prioritize work without blocking the browser thread.                          | Key props on list items must be**stable, unique, and predictable** (never use random numbers or array indices).                       |
+| **5. State Management**    | The Department Central Warehouse             | Segregates**Client State**(UI toggles, themes) from**Server Cache**(remote API data, pagination).                                                                 | Never store API responses in Redux/Zustand; use**TanStack Query / SWR** for automatic caching, deduping, and background revalidation. |
 
 ---
 
@@ -125,14 +126,14 @@ To truly master React, you must demystify the framework. Underneath JSX, hooks, 
 #### 1. What JSX Compiles To
 JSX is not valid JavaScript; web browsers cannot execute it. A compiler (Babel, SWC, or TypeScript) transforms JSX into pure JavaScript function calls before it ever hits the browser:
 
-```jsx
+```jsx`
 // 1. What you write in JSX:
 <UserCard name="Alice" count={42} onClick={handleClick}>
   <span className="badge">VIP</span>
 </UserCard>
 ```
 
-```javascript
+```javascript`
 // 2. What the compiler outputs (Classic Runtime):
 React.createElement(
   UserCard,
@@ -154,7 +155,7 @@ _jsx(UserCard, {
 #### 2. What is a "React Element" in Pure JavaScript?
 `React.createElement` is nothing more than a lightweight factory function returning a plain, frozen JavaScript object:
 
-```javascript
+```javascript`
 // Pure JS Implementation of React.createElement
 function createElement(type, config, ...children) {
   const props = { ...config };
@@ -186,14 +187,14 @@ function createElement(type, config, ...children) {
 > [!NOTE]
 > **Why `$$typeof: Symbol.for('react.element')` Exists**:
 > If an attacker submits a malicious JSON object to a backend database:
-> `{ "type": "script", "props": { "dangerouslySetInnerHTML": { "__html": "stealCookies()" } } }`
+> `{ "type": "script", "props": { "dangerouslySetInnerHTML": { "__html": "stealCookies()" } } }`__
 > If a client renders that object directly, it could trigger Cross-Site Scripting (XSS). However, **JSON cannot serialize JavaScript `Symbol` values**. When React inspects the object, `element.$$typeof !== Symbol.for('react.element')`. React refuses to mount it, shutting down the exploit at the door!
 
 #### 3. How "Props Binding" Works in Pure JavaScript
 A functional component in React is **literally just a standard JavaScript function**.
 When React renders `<UserCard name="Alice" count={42} />`, the engine literally executes:
 
-```javascript
+```javascript`
 // In Pure JavaScript, "rendering a component" is just calling a function:
 const element = createElement(UserCard, { name: "Alice", count: 42 });
 
@@ -207,7 +208,7 @@ React does **not** attach individual `addEventListener` listeners to each of the
 
 Instead, React attaches **one single event listener** to the root DOM container (`#root`):
 
-```javascript
+```javascript`
 // Pure JavaScript Root Event Delegation Engine
 const rootDOM = document.getElementById('root');
 
@@ -216,7 +217,7 @@ rootDOM.addEventListener('click', dispatchSyntheticEvent);
 
 function dispatchSyntheticEvent(nativeEvent) {
   const targetDOM = nativeEvent.target; // The clicked button
-  
+
   // 2. React inspects the internal Fiber reference attached to the DOM node
   let currentFiber = targetDOM.__reactFiber$xxx;
   const dispatchQueue = [];
@@ -247,7 +248,7 @@ function dispatchSyntheticEvent(nativeEvent) {
 
 The Virtual DOM is not an opaque binary blob. It is a plain JavaScript object tree. Below is a complete, executable Virtual DOM runtime and diffing engine written in pure vanilla JavaScript:
 
-```javascript
+```javascript`
 // ============================================================================
 // Mini Virtual DOM & Reconciliation Engine in Pure JavaScript
 // ============================================================================
@@ -346,7 +347,7 @@ A frequent question is: *"How does `useState` know which component called it, an
 
 In pure JavaScript, hooks **do not have names or unique keys**. React does not know that `const [count, setCount] = useState(0)` is named "count". Instead, React tracks hooks strictly by their **invocation order** using an array (or linked list) and an internal cursor index:
 
-```javascript
+```javascript`
 // ============================================================================
 // Complete Runnable React Hooks Engine in Pure JavaScript
 // ============================================================================
@@ -466,7 +467,7 @@ RESULT: Memory pointers desynchronize, state is completely corrupted, and the ap
 
 Redux has **zero dependencies on React**. It is a pure JavaScript state container governed by closures and the observer (pub/sub) pattern:
 
-```javascript
+```javascript`
 // ============================================================================
 // Complete, Fully Functional Redux Store Built from Scratch in Pure JavaScript
 // ============================================================================
@@ -527,7 +528,7 @@ function createStore(reducer, preloadedState, enhancer) {
 
 #### How Middleware Works via Function Currying in Pure JS
 Redux middleware intercepts the `dispatch` method using curried functions:
-```javascript
+```javascript`
 // Middleware Signature: ({ dispatch, getState }) => next => action => { ... }
 const loggerMiddleware = store => next => action => {
   console.log('Dispatching:', action.type);
@@ -558,7 +559,7 @@ function applyMiddleware(...middlewares) {
 #### How React-Redux Connects Redux to React in Pure JS
 `react-redux` uses React's official `useSyncExternalStore` primitive to connect the Redux store to React components without tearing or missing updates:
 
-```javascript
+```javascript`
 // How useSelector works under the hood:
 function useSelector(selector, equalityFn = Object.is) {
   const store = useContext(ReactReduxContext);
@@ -584,18 +585,18 @@ function useSelector(selector, equalityFn = Object.is) {
 
 To cement your mental model, compare what developers *think* happens in React versus what the JavaScript engine *actually* executes:
 
-| React Abstraction / Syntax | What Developers Imagine It Is | What the JavaScript Engine Actually Executes |
-| :--- | :--- | :--- |
-| `<Button label="Save" />` | A special HTML web component or custom tag. | Standard function call: `Button({ label: "Save" })` returning `{ type: Button, props: { label: "Save" } }`. |
-| `props.label` | Two-way reactive data-binding. | Standard function parameter ($x$ in $f(x)$) frozen with `Object.freeze()`. |
-| `onClick={handleClick}` | Attaching an event listener directly to that `<button>` DOM node. | Storing `handleClick` in an in-memory JS object map (`props.onClick`). A single `#root` listener catches all bubbled browser events and dispatches it. |
-| `const [val, setVal] = useState(0)` | A reactive compiler signal or magic variable. | Reading from an array cell `hooks[cursor++]`. `setVal` is a closure saving that index and scheduling `render()`. |
-| `useEffect(fn, [id])` | Lifecycle event listeners like `componentDidMount`. | Checking if `deps` array shallowly changed via `Object.is()`, executing previous cleanup, and calling `setTimeout(fn, 0)` after render. |
-| `useRef(null)` | A special DOM portal or shadow reference. | A persistent plain JS object `{ current: initialValue }` stored in the hooks array that survives re-renders. |
-| **Virtual DOM** | An opaque binary shadow DOM in browser memory. | A plain JSON-like JS object tree: `{ type: 'div', props: { id: 'app' }, children: [...] }`. |
-| **Reconciliation / Diffing** | Heavy compiled binary operations. | A simple recursive `for` loop comparing `oldVNode` vs `newVNode` and calling `domNode.setAttribute()` or `domNode.textContent = '...'`. |
-| **Redux `dispatch(action)`** | A complex framework IPC bus. | Calling `currentState = reducer(currentState, action)` and iterating a `Set` of callback functions: `listeners.forEach(fn => fn())`. |
-| `useSelector(s => s.user)` | Two-way data sync between Redux and React. | `useSyncExternalStore` attaching a listener to the Redux store that checks `Object.is(oldUser, newUser)` and tells React to re-render if false. |
+| React Abstraction / Syntax          | What Developers Imagine It Is                                   | What the JavaScript Engine Actually Executes                                                                                                           |
+| :---------------------------------- | :-------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<Button label="Save" />`           | A special HTML web component or custom tag.                     | Standard function call: `Button({ label: "Save" })` returning `{ type: Button, props: { label: "Save" } }`.                                            |
+| `props.label`                       | Two-way reactive data-binding.                                  | Standard function parameter ($x$ in $f(x)$) frozen with `Object.freeze()`.                                                                             |
+| `onClick={handleClick}`             | Attaching an event listener directly to that <button> DOM node. | Storing `handleClick` in an in-memory JS object map (`props.onClick`). A single `#root` listener catches all bubbled browser events and dispatches it. |
+| `const [val, setVal] = useState(0)` | A reactive compiler signal or magic variable.                   | Reading from an array cell `hooks[cursor++]`. `setVal` is a closure saving that index and scheduling `render()`.                                       |
+| `useEffect(fn, [id])`               | Lifecycle event listeners like `componentDidMount`.             | Checking if `deps` array shallowly changed via `Object.is()`, executing previous cleanup, and calling `setTimeout(fn, 0)` after render.                |
+| `useRef(null)`                      | A special DOM portal or shadow reference.                       | A persistent plain JS object `{ current: initialValue }` stored in the hooks array that survives re-renders.                                           |
+| **Virtual DOM**                     | An opaque binary shadow DOM in browser memory.                  | A plain JSON-like JS object tree: `{ type: 'div', props: { id: 'app' }, children: [...] }`.                                                            |
+| **Reconciliation / Diffing**        | Heavy compiled binary operations.                               | A simple recursive `for` loop comparing `oldVNode` vs `newVNode` and calling `domNode.setAttribute()` or `domNode.textContent = '...'`.                |
+| **Redux `dispatch(action)`**        | A complex framework IPC bus.                                    | Calling `currentState = reducer(currentState, action)` and iterating a `Set` of callback functions: `listeners.forEach(fn => fn())`.                   |
+| `useSelector(s => s.user)`          | Two-way data sync between Redux and React.                      | `useSyncExternalStore` attaching a listener to the Redux store that checks `Object.is(oldUser, newUser)` and tells React to re-render if false.        |
 
 ---
 
@@ -631,7 +632,7 @@ Understanding what physically happens when a user clicks a button in a React app
 
 You can copy and paste the code below directly into an `index.html` file and open it in Google Chrome, Safari, or Firefox with **zero installation, zero npm, and zero build step**. It proves that React, Hooks, Virtual DOM, and Redux are 100% pure vanilla JavaScript:
 
-```html
+```html`
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -840,7 +841,7 @@ Below is a complete, production-grade component demonstrating typed props, state
 
 Create `UserProfileCard.tsx`:
 
-```tsx
+```tsx`
 import React, { useState, useEffect } from 'react';
 
 // 1. Strict TypeScript Interfaces
@@ -875,7 +876,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({ userId, onUser
 
       try {
         const response = await fetch(`https://api.enterprise.com/v1/users/${userId}`, { signal });
-        
+
         if (!response.ok) {
           throw new Error(`HTTP Error ${response.status}: Failed to fetch user profile.`);
         }
@@ -946,13 +947,13 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({ userId, onUser
 
 ## 6. 5 Critical Beginner Traps & Anti-Patterns
 
-| Anti-Pattern / Trap | Production Impact & Symptom | Root Cause Mechanics | The Wrong Way (Amateur) | The Production Fix (Senior SRE) |
-| :--- | :--- | :--- | :--- | :--- |
-| **1. Direct State Mutation** | UI fails to re-render; components display stale data despite state updates. | React compares state references (`Object.is`). Mutating an array or object in-place preserves the memory pointer; React skips reconciliation. | `userList.push(newUser); setUserList(userList);` | Always return a **new immutable object/array**: `setUserList([...userList, newUser])` or use Immer. |
-| **2. Missing / Stale Dependency Arrays** | Infinite re-render loops freezing browser CPU at 100%, or stale closure bugs. | Calling state setter inside `useEffect` without a dependency array triggers an infinite loop: Render $\rightarrow$ Effect $\rightarrow$ State update $\rightarrow$ Render. | `useEffect(() => { fetchUser(id); });` (No dependency array) | Pass exhaustive dependencies or use callback form: `useEffect(() => { ... }, [id]);` and ESLint exhaustive-deps. |
-| **3. Using Array Index as List Key** | Form input values swap between rows, animations glitch, delete operations corrupt items. | React uses keys to track item identity across renders. When an item is deleted, index keys shift ($0, 1, 2$), causing React to match wrong DOM nodes. | `{items.map((item, index) => <Input key={index} />)}` | Use **globally unique, stable business IDs**: `<Input key={item.id} />`. Never use array indices for dynamic lists! |
-| **4. Storing Derived State in `useState`** | Redundant re-renders, state synchronization bugs where two state variables contradict each other. | Duplicating computed values into separate state variables requires error-prone manual synchronization. | `const [items] = useState([]); const [count, setCount] = useState(0);` (Updating both manually) | Calculate derived values on the fly during render: `const count = items.length;` or wrap in `useMemo` if expensive. |
-| **5. Prop Drilling Across 10 Levels** | Brittle codebase; modifying a data attribute requires changing 15 intermediate components. | Passing data through intermediate components that do not care about the data, purely to reach a deep leaf child. | Passing `theme` and `currentUser` through 8 layers of navigation wrappers. | Use **Component Composition** (`children` prop) or modern state management: **Zustand, React Context, or Jotai**. |
+| Anti-Pattern / Trap                        | Production Impact & Symptom                                                                       | Root Cause Mechanics                                                                                                                                                       | The Wrong Way (Amateur)                                                                         | The Production Fix (Senior SRE)                                                                                     |
+| :----------------------------------------- | :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| **1. Direct State Mutation**               | UI fails to re-render; components display stale data despite state updates.                       | React compares state references (`Object.is`). Mutating an array or object in-place preserves the memory pointer; React skips reconciliation.                              | `userList.push(newUser); setUserList(userList);`                                                | Always return a**new immutable object/array**: `setUserList([...userList, newUser])` or use Immer.                  |
+| **2. Missing / Stale Dependency Arrays**   | Infinite re-render loops freezing browser CPU at 100%, or stale closure bugs.                     | Calling state setter inside `useEffect` without a dependency array triggers an infinite loop: Render $\rightarrow$ Effect $\rightarrow$ State update $\rightarrow$ Render. | `useEffect(() => { fetchUser(id); });` (No dependency array)                                    | Pass exhaustive dependencies or use callback form: `useEffect(() => { ... }, [id]);` and ESLint exhaustive-deps.    |
+| **3. Using Array Index as List Key**       | Form input values swap between rows, animations glitch, delete operations corrupt items.          | React uses keys to track item identity across renders. When an item is deleted, index keys shift ($0, 1, 2$), causing React to match wrong DOM nodes.                      | `{items.map((item, index) => <Input key={index} />)}`                                           | Use**globally unique, stable business IDs**: `<Input key={item.id} />`. Never use array indices for dynamic lists!  |
+| **4. Storing Derived State in `useState`** | Redundant re-renders, state synchronization bugs where two state variables contradict each other. | Duplicating computed values into separate state variables requires error-prone manual synchronization.                                                                     | `const [items] = useState([]); const [count, setCount] = useState(0);` (Updating both manually) | Calculate derived values on the fly during render: `const count = items.length;` or wrap in `useMemo` if expensive. |
+| **5. Prop Drilling Across 10 Levels**      | Brittle codebase; modifying a data attribute requires changing 15 intermediate components.        | Passing data through intermediate components that do not care about the data, purely to reach a deep leaf child.                                                           | Passing `theme` and `currentUser` through 8 layers of navigation wrappers.                      | Use**Component Composition**(`children` prop) or modern state management:**Zustand, React Context, or Jotai**.      |
 
 ---
 
@@ -1005,7 +1006,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({ userId, onUser
     3. **External State Managers**: Zustand, Redux Toolkit, or Jotai providing decoupled store subscriptions.
 
 ### Q8: How does React's Reconciliation Diffing Algorithm achieve $O(N)$ complexity?
-- **ELI5 Analogy**: Comparing two completely arbitrary trees mathematically takes days ($O(N^3)$). React takes two practical shortcuts: 1. If two elements have different tags (`<div>` vs `<span>`), throw away the whole branch and rebuild. 2. If elements in a list have unique IDs (`key`), match them up instantly.
+- **ELI5 Analogy**: Comparing two completely arbitrary trees mathematically takes days ($O(N^3)$). React takes two practical shortcuts: 1. If two elements have different tags (`<div>` vs <span>), throw away the whole branch and rebuild. 2. If elements in a list have unique IDs (`key`), match them up instantly.
 - **Senior Technical Deep-Dive**:
   - General tree diffing algorithms have a computational complexity of $O(N^3)$ (for 1,000 elements, 1 Billion operations).
   - React implements a heuristic $O(N)$ algorithm based on two fundamental assumptions:
@@ -1068,7 +1069,7 @@ A comprehensive architectural catalog detailing React's core primitives, concurr
 - **Purity Requirement**: Reducer functions must be completely pure—no side effects, API calls, or non-deterministic functions (`Math.random()`, `Date.now()`).
 
 ### Production Code Blueprint: Type-Safe State Machine with `useReducer`
-```typescript
+```typescript`
 import React, { useReducer, useTransition } from 'react';
 
 // 1. Strict Discriminated Union Actions
@@ -1156,7 +1157,7 @@ export function useAsyncResource<T>(fetchFn: () => Promise<T>) {
 - **Exhaustive Dependencies**: All reactive values (props, state, derived variables) referenced inside the effect must be listed in the dependency array.
 
 ### Production Code Blueprint: Race-Condition-Free Data Fetching with AbortController
-```typescript
+```typescript`
 import React, { useState, useEffect } from 'react';
 
 interface TelemetryPoint {
@@ -1253,7 +1254,7 @@ export const TelemetryMonitor: React.FC<{ deviceId: string }> = ({ deviceId }) =
 - **Not Suited for High-Frequency State**: Never store high-frequency data (mouse coordinates, 60fps animations, raw WebSocket streams) in React Context.
 
 ### Production Code Blueprint: High-Performance Split-Context Pattern
-```typescript
+```typescript`
 import React, { createContext, useContext, useReducer, ReactNode } from 'react';
 
 // State definition
@@ -1336,7 +1337,7 @@ export function useAuthDispatch(): React.Dispatch<AuthAction> {
 - **Dependency Strictness**: Omitting variables from dependency arrays causes stale closure bugs where the memoized function operates on out-of-date state.
 
 ### Production Code Blueprint: Optimized Data Table with Memoized Filtering & Callbacks
-```typescript
+```typescript`
 import React, { useState, useMemo, useCallback } from 'react';
 
 interface AuditRecord {
@@ -1446,7 +1447,7 @@ export const AuditLogViewer: React.FC<{ rawRecords: AuditRecord[] }> = ({ rawRec
 - **Never Render Ref Data Directly**: Do not read `ref.current` inside JSX to display content (`<span>{myRef.current}</span>`); UI will not update when `myRef.current` changes.
 
 ### Production Code Blueprint: Accessible Video Player with Typed `useImperativeHandle`
-```typescript
+```typescript`
 import React, { useRef, useImperativeHandle, forwardRef, useState } from 'react';
 
 // 1. Define the strictly typed imperative API exposed to parent components
@@ -1537,7 +1538,7 @@ EnterpriseVideoPlayer.displayName = 'EnterpriseVideoPlayer';
 - **Must Be React State Updates**: `startTransition` only affects React state updater functions (`setState`, `dispatch`). Modifying external stores or DOM directly has no concurrent effect.
 
 ### Production Code Blueprint: Responsive Live Filtering with `useTransition`
-```typescript
+```typescript`
 import React, { useState, useTransition, useMemo } from 'react';
 
 interface DatasetItem {
@@ -1634,7 +1635,7 @@ export const ConcurrentSearchDashboard: React.FC = () => {
 - **Default Export Requirement**: `React.lazy` requires the imported module to have a `default` export.
 
 ### Production Code Blueprint: Layered Suspense with Skeleton Sizing & Dynamic Import
-```typescript
+```typescript`
 import React, { Suspense, lazy } from 'react';
 
 // 1. Dynamic Code-Splitting: Loaded only when requested
@@ -1658,7 +1659,7 @@ export const AnalyticsDashboardView: React.FC = () => {
   return (
     <div className="p-6 space-y-6">
       <h2 className="text-xl font-bold">Real-Time Enterprise Analytics</h2>
-      
+
       {/* 3. Suspense Boundary isolates the lazy component */}
       <Suspense fallback={<ChartSkeleton />}>
         <HeavyAnalyticsChart timeRange="LAST_30_DAYS" />
@@ -1691,7 +1692,7 @@ export const AnalyticsDashboardView: React.FC = () => {
 - **No Browser APIs**: `window`, `document`, `localStorage`, and `navigator` are strictly `undefined` on the server and will crash Server Components if invoked.
 
 ### Production Code Blueprint: Next.js App Router RSC with Server Action & Optimistic Mutation
-```typescript
+```typescript`
 // app/actions/tenantActions.ts
 'use server';
 
@@ -1718,7 +1719,7 @@ export async function updateTenantTier(tenantId: string, newTier: 'pro' | 'enter
 }
 ```
 
-```typescript
+```typescript`
 // app/admin/tenants/page.tsx (Server Component)
 import { updateTenantTier } from '@/app/actions/tenantActions';
 import { TenantTierSwitcher } from './TenantTierSwitcher'; // Client Component
@@ -1773,7 +1774,7 @@ export default async function TenantAdminPage() {
 - **Must Be Wrapped in Transition**: `useOptimistic` updates must be executed within a `startTransition` or an asynchronous Form Action.
 
 ### Production Code Blueprint: Instant Optimistic Like Button
-```typescript
+```typescript`
 'use client';
 
 import React, { useOptimistic, useTransition } from 'react';
@@ -1862,7 +1863,7 @@ export const OptimisticLikeButton: React.FC<LikeButtonProps> = ({
 - **Cannot Catch Self-Errors**: An Error Boundary cannot catch an error thrown inside its own render method; it only catches errors from its children.
 
 ### Production Code Blueprint: Production Class Error Boundary with Telemetry & Reset
-```typescript
+```typescript`
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 
 interface ErrorBoundaryProps {
@@ -1938,12 +1939,12 @@ export class EnterpriseErrorBoundary extends Component<ErrorBoundaryProps, Error
 ## 2.11 Advanced Store Synchronization: `useSyncExternalStore`
 
 ### Architecture Overview
-- Introduced in React 18, `useSyncExternalStore` is the official primitive designed to safely subscribe to **external, non-React data stores** (e.g. Redux, Zustand, browser APIs like `window.navigator.onLine` and `window.matchMedia`) in **Concurrent Mode**.
+- Introduced in React 18, `useSyncExternalStore` is the official primitive designed to safely subscribe to **external, non-React data stores**(e.g. Redux, Zustand, browser APIs like `window.navigator.onLine` and `window.matchMedia`) in**Concurrent Mode**.
 - **The Problem: State Tearing**: In React 18 Concurrent Rendering, React can pause and resume rendering across multiple time slices. If an external store updates *while* React has paused rendering a component tree, different components in the same tree may read different values from the store during the same render pass. This visual inconsistency is called **tearing**.
 - `useSyncExternalStore` solves tearing by forcing synchronous re-reads whenever the store mutates during concurrent rendering, guaranteeing a completely consistent UI snapshot across the entire component tree.
 
 ### Signature & Contract
-```typescript
+```typescript`
 const snapshot = useSyncExternalStore(
   subscribe: (onStoreChange: () => void) => () => void,
   getSnapshot: () => Snapshot,
@@ -1968,7 +1969,7 @@ const snapshot = useSyncExternalStore(
 - The snapshot value must be an immutable object, primitive, or memoized selector output.
 
 ### Production Code Blueprint: Production Browser Online Status & Generic Pub/Sub Store
-```typescript
+```typescript`
 import { useSyncExternalStore, useCallback } from 'react';
 
 // ============================================================================
@@ -2045,11 +2046,11 @@ export function useStoreSelector<T, S>(
 
 ### Architecture Overview
 - **`useId`**: Generates unique, stable, deterministic identifiers (`:r0:`, `:r1:`) that are guaranteed to match identically between server-rendered HTML and client-side hydration. Eliminates HTML ID collisions across re-usable component instances.
-- **`useInsertionEffect`**: Runs synchronously *before* any DOM mutations and before `useLayoutEffect`. Specifically engineered for CSS-in-JS library authors (e.g. Emotion, Styled-Components) to inject `<style>` tags into the document `<head>` before layout calculation occurs, preventing forced synchronous reflows.
+- **`useInsertionEffect`**: Runs synchronously *before* any DOM mutations and before `useLayoutEffect`. Specifically engineered for CSS-in-JS library authors (e.g. Emotion, Styled-Components) to inject <style> tags into the document `<head>` before layout calculation occurs, preventing forced synchronous reflows.
 - **`useDebugValue`**: Adds custom diagnostic labels to custom hooks inside the React Developer Tools extension, supporting deferred formatting for performance.
 
 ### Production Code Blueprint: Accessible Form Control with `useId` & Diagnostic `useDebugValue`
-```typescript
+```typescript`
 import React, { useId, useDebugValue, useState } from 'react';
 
 // Custom hook with diagnostic debug value in React DevTools
@@ -2124,7 +2125,7 @@ export const AccessibleInput: React.FC<FormInputProps> = ({
 - **`useFormStatus`**: Form status inspection hook that reads the pending/submitting status of the closest parent `<form action={...}>`. Allows submit buttons, progress bars, and spinners to automatically disable themselves during asynchronous Server Action execution without prop drilling.
 
 ### Production Code Blueprint: Asynchronous Suspense Fetching with `use` & Action Submit Button with `useFormStatus`
-```typescript
+```typescript`
 import React, { use, Suspense } from 'react';
 import { useFormStatus } from 'react-dom';
 
@@ -2185,7 +2186,7 @@ Redux enforces strict unidirectional state flow based on three non-negotiable pr
 1. **Single Source of Truth**: Global client state is stored in a single immutable object tree inside a central store.
 2. **State is Read-Only**: The only way to mutate state is by dispatching an `Action`—a plain JavaScript object describing what occurred (`{ type: 'cart/addItem', payload: product }`).
 3. **Changes are Made with Pure Functions**: `Reducers` take the previous state and an action, returning the next state snapshot without in-place mutation:
-   $$\text{State}_{t+1} = \text{Reducer}(\text{State}_t, \text{Action})$$
+   $$\text{State}\_{t+1} = \text{Reducer}(\text{State}\_t, \text{Action})$$
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────┐
@@ -2210,19 +2211,19 @@ Redux enforces strict unidirectional state flow based on three non-negotiable pr
 ```
 
 ### The Evolution: Legacy Redux vs Modern Redux Toolkit (RTK)
-| Capability | Legacy Redux (pre-2020) | Modern Redux Toolkit (RTK v2+) |
-| :--- | :--- | :--- |
-| **Boilerplate** | High: Manual action types, creators, switch statements, and immutable spreading. | Minimal: `createSlice` auto-generates types, creators, and reducers in one definition. |
-| **Immutability** | Manual nested spreading (`...state, user: { ...state.user, age: 25 }`). Prone to accidental mutation. | Built-in **Immer**: Write mutating syntax (`state.user.age = 25`) safely converted to structural sharing. |
-| **Store Setup** | Complex `createStore` combining middleware, devtools compose enhancers, and thunks manually. | `configureStore`: 1-line setup bundling Thunks, Redux DevTools, and immutability/serializability checkers. |
-| **Async Logic** | Hand-rolled thunks or external middleware (`redux-saga`, `redux-observable`). | Built-in `createAsyncThunk` and **RTK Query** for automated data caching and polling. |
-| **Normalized State** | Manual dictionary and array manipulation. | `createEntityAdapter` with standardized $O(1)$ CRUD selectors and adapters. |
+| Capability           | Legacy Redux (pre-2020)                                                                               | Modern Redux Toolkit (RTK v2+)                                                                             |
+| :------------------- | :---------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| **Boilerplate**      | High: Manual action types, creators, switch statements, and immutable spreading.                      | Minimal: `createSlice` auto-generates types, creators, and reducers in one definition.                     |
+| **Immutability**     | Manual nested spreading (`...state, user: { ...state.user, age: 25 }`). Prone to accidental mutation. | Built-in**Immer**: Write mutating syntax (`state.user.age = 25`) safely converted to structural sharing.   |
+| **Store Setup**      | Complex `createStore` combining middleware, devtools compose enhancers, and thunks manually.          | `configureStore`: 1-line setup bundling Thunks, Redux DevTools, and immutability/serializability checkers. |
+| **Async Logic**      | Hand-rolled thunks or external middleware (`redux-saga`, `redux-observable`).                         | Built-in `createAsyncThunk` and**RTK Query** for automated data caching and polling.                       |
+| **Normalized State** | Manual dictionary and array manipulation.                                                             | `createEntityAdapter` with standardized $O(1)$ CRUD selectors and adapters.                                |
 
 ### 1. `createAsyncThunk` Internal Architecture & Asynchronous Lifecycles
 
 A **Thunk** is a function returned by an action creator that defers execution. In standard Redux, reducers are strictly pure synchronous functions ($f(\text{state}, \text{action}) \to \text{state}$); they can never perform asynchronous I/O, generate random IDs, or trigger network calls. The Redux Thunk middleware extends Redux by intercepting any dispatched action that is a function rather than a plain object:
 
-```typescript
+```typescript`
 // Core Redux Thunk Middleware Implementation (Under the Hood)
 const thunkMiddleware = ({ dispatch, getState }) => next => action => {
   if (typeof action === 'function') {
@@ -2265,7 +2266,7 @@ When `dispatch(myThunk(arg))` is executed, RTK executes the following sequence:
 1. **Pre-Flight Condition Gatekeeper (`options.condition`)**:
    - Runs *synchronously before* the `pending` action is dispatched.
    - Enables request deduplication and caching guards:
-     ```typescript
+     ```typescript`
      export const fetchUserData = createAsyncThunk(
        'user/fetch',
        async (userId: string) => fetchUserApi(userId),
@@ -2280,13 +2281,13 @@ When `dispatch(myThunk(arg))` is executed, RTK executes the following sequence:
        }
      );
      ```
-2. **Request Cancellation via `thunkAPI.signal` & `AbortController`**:
+1. **Request Cancellation via `thunkAPI.signal` & `AbortController`**:
    - Every thunk instance instantiates its own `AbortController`. The controller's `signal` is passed into `thunkAPI.signal`.
    - Passing `signal` to `fetch(url, { signal })` or Axios ensures that if a component unmounts or a subsequent user action supersedes this request, calling `promise.abort()` immediately aborts the underlying browser TCP/HTTP connection, saving client memory and server bandwidth.
-3. **Typed Rejections via `rejectWithValue`**:
+2. **Typed Rejections via `rejectWithValue`**:
    - JavaScript errors thrown across asynchronous boundaries lose custom prototype chains and custom fields.
    - `thunkAPI.rejectWithValue(customErrorPayload)` forces RTK to place your typed error object directly into `action.payload` rather than the generic `action.error` property, preserving strict TypeScript types across your extra-reducers.
-4. **The `.unwrap()` Promise Method**:
+3. **The `.unwrap()` Promise Method**:
    - By default, `dispatch(myThunk())` returns a promise that **always resolves**, even if the underlying HTTP call failed (this prevents uncaught promise rejections crashing React).
    - Calling `dispatch(myThunk()).unwrap()` returns a promise that resolves with the fulfilled payload or **throws** the rejected error, allowing standard `try / catch` blocks inside UI event handlers.
 
@@ -2301,7 +2302,7 @@ In enterprise applications, storing relational collections as raw arrays (`items
 
 #### The Normalized Entity Pattern
 `createEntityAdapter<T>` solves this by normalizing collections like a relational database table into two distinct keys:
-```typescript
+```typescript`
 interface EntityState<T, Id extends string | number> {
   ids: Id[];                     // 1. Ordered array of primary keys (maintains display sequence)
   entities: Record<Id, T>;       // 2. O(1) Hash Map dictionary lookup
@@ -2350,7 +2351,7 @@ Normalized Redux State Topology:
 #### The Internal Redux State Shape of an RTK Query Slice
 When you register an API slice (`createApi({ reducerPath: 'productsApi', ... })`), RTK Query creates an internal slice with five specialized data structures:
 
-```typescript
+```typescript`
 state.productsApi = {
   // 1. Query Cache: Map of serialized cache keys to query records
   queries: {
@@ -2451,14 +2452,14 @@ state.productsApi = {
 ---
 
 ### Architectural Decision Matrix: Redux Toolkit vs Zustand vs TanStack Query vs Context
-| Feature / Criteria | Redux Toolkit (RTK) | Zustand | TanStack Query | Context API |
-| :--- | :--- | :--- | :--- | :--- |
-| **Primary Domain** | Global complex client state | Global lightweight client state | Server state & API caching | Low-frequency ambient data (Theme/Auth) |
-| **Bundle Size** | ~11 KB (min+gzip) | **~1.2 KB (Ultra-lean)** | ~13 KB | **0 KB (Built into React)** |
-| **State Tearing Safe?** | Yes (`useSyncExternalStore`) | Yes (`useSyncExternalStore`) | Yes | No (can tear under concurrent rendering) |
-| **Selector Subscriptions** | Yes (`useSelector` + Reselect) | Yes (`useStore(s => s.prop)`) | Yes (`select` option) | No (re-renders all consumers on any change) |
-| **DevTools Support** | **Gold Standard (Time-Travel)** | Excellent (Redux DevTools) | Dedicated DevTools panel | Basic React DevTools |
-| **Ideal Use Case** | Large enterprise apps with multi-step workflows, undo/redo, complex caching. | Modern SPAs, dashboards, UI state, modals, audio players. | Any REST/GraphQL API data fetching, deduping, and pagination. | Static configuration, active user session, theme toggle. |
+| Feature / Criteria         | Redux Toolkit (RTK)                                                          | Zustand                                                   | TanStack Query                                                | Context API                                              |
+| :------------------------- | :--------------------------------------------------------------------------- | :-------------------------------------------------------- | :------------------------------------------------------------ | :------------------------------------------------------- |
+| **Primary Domain**         | Global complex client state                                                  | Global lightweight client state                           | Server state & API caching                                    | Low-frequency ambient data (Theme/Auth)                  |
+| **Bundle Size**| ~11 KB (min+gzip)                                                            |**~1.2 KB (Ultra-lean)**| ~13 KB                                                        |**0 KB (Built into React)**                              |
+| **State Tearing Safe?**    | Yes (`useSyncExternalStore`)                                                 | Yes (`useSyncExternalStore`)                              | Yes                                                           | No (can tear under concurrent rendering)                 |
+| **Selector Subscriptions** | Yes (`useSelector` + Reselect)                                               | Yes (`useStore(s => s.prop)`)                             | Yes (`select` option)                                         | No (re-renders all consumers on any change)              |
+| **DevTools Support**|**Gold Standard (Time-Travel)**                                              | Excellent (Redux DevTools)                                | Dedicated DevTools panel                                      | Basic React DevTools                                     |
+| **Ideal Use Case**         | Large enterprise apps with multi-step workflows, undo/redo, complex caching. | Modern SPAs, dashboards, UI state, modals, audio players. | Any REST/GraphQL API data fetching, deduping, and pagination. | Static configuration, active user session, theme toggle. |
 
 ---
 
@@ -2469,7 +2470,7 @@ A complete, battle-tested TypeScript implementation featuring:
 - Multi-step async checkout thunk with pre-flight idempotency guards (`condition`) and `AbortController` cancellation.
 - Strict TypeScript types for state, dispatch, actions, and Reselect memoized selectors.
 
-```typescript
+```typescript`
 import { 
   configureStore, 
   createSlice, 
@@ -2732,7 +2733,7 @@ A curated, architectural assessment of the most essential enterprise libraries i
   * *Architecture*: Vercel's lightweight (4 KB) HTTP cache protocol implementation.
   * *When to Use*: Next.js or lightweight applications needing straightforward data fetching and revalidation.
 * **Apollo Client**:
-  * *Architecture*: Normalized GraphQL cache indexing entities by `__typename:id`.
+  * *Architecture*: Normalized GraphQL cache indexing entities by `__typename:id`.__
   * *When to Use*: Complex enterprise GraphQL architectures relying on schema introspection, fragments, and graph subscriptions.
 
 ### 3. Routing
@@ -2794,10 +2795,9 @@ A curated, architectural assessment of the most essential enterprise libraries i
 ## 3.1 The React Fiber Architecture & Cooperative Scheduling Engine
 
 
-
 Before React 16, the reconciliation engine (Stack Reconciler) processed component updates recursively down the call stack. Once started, JavaScript could not pause; rendering a 2,000-node DOM tree blocked the browser main thread for 100ms+, causing dropped animation frames and unresponsive typing.
 
-**React Fiber** rewritten the reconciler into a **singly-linked list of work units** representing an execution call stack on the heap:
+**React Fiber**rewritten the reconciler into a**singly-linked list of work units** representing an execution call stack on the heap:
 
 ```
 React Fiber Singly-Linked Node Architecture:
@@ -2921,7 +2921,7 @@ Rendering 10,000 DOM nodes crashes mobile browsers. A virtualized list renders o
 
 Create `VirtualTable.tsx`:
 
-```tsx
+```tsx`
 import React, { useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 
@@ -2988,7 +2988,7 @@ A production-grade checkout action that immediately updates the UI optimisticall
 
 Create `useUpdateTodo.ts`:
 
-```tsx
+```tsx`
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 interface Todo {
@@ -3055,10 +3055,10 @@ At 10:15 AM on a major marketing launch, customer support reported that the ente
 ### The Outage & War Room Triage
 - **Symptoms**: Chrome DevTools Performance Profiler displayed $100\%$ CPU utilization on the main JavaScript thread. Flame graph showed non-stop recursive calls to `renderRootSync`.
 - **The Culprit Code**:
-```tsx
+```tsx`
 function BillingDashboard() {
   const [data, setData] = useState(null);
-  
+
   // Anti-Pattern: Object recreated with new reference on EVERY single render!
   const queryOptions = { activeOnly: true, limit: 50 };
 
@@ -3074,16 +3074,16 @@ function BillingDashboard() {
 
 ### The Permanent Engineering Remediation
 1. Hoist static objects outside the component body or wrap in `useMemo`:
-```tsx
+```tsx`
 const queryOptions = useMemo(() => ({ activeOnly: true, limit: 50 }), []);
 ```
-2. Alternatively, decompose object dependencies into primitive values:
-```tsx
+1. Alternatively, decompose object dependencies into primitive values:
+```tsx`
 useEffect(() => {
   fetchBillingData({ activeOnly, limit });
 }, [activeOnly, limit]); // Primitive booleans and numbers compare by value!
 ```
-3. Enforce the ESLint rule `react-hooks/exhaustive-deps` as a strict blocking CI error gate.
+1. Enforce the ESLint rule `react-hooks/exhaustive-deps` as a strict blocking CI error gate.
 
 ---
 
@@ -3094,12 +3094,12 @@ Following a production deployment of an e-commerce checkout page, mobile users r
 
 ### The Outage & War Room Triage
 - **Console Errors**:
-```text
+```text`
 Warning: Text content did not match. Server: "Free Shipping ($0.00)" Client: "Express Shipping ($15.00)"
 Warning: An error occurred during hydration. The server-rendered HTML was discarded and client-rendered.
 ```
 - **The Root Cause**: The component rendered dynamic browser-specific data during server rendering:
-```tsx
+```tsx`
 function ShippingBanner() {
   // Anti-Pattern: window or localStorage evaluated directly during render!
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
@@ -3110,7 +3110,7 @@ function ShippingBanner() {
 
 ### The Permanent Engineering Remediation
 1. Ensure initial render matches server output identically. Defer client-only checks to `useEffect`:
-```tsx
+```tsx`
 function ShippingBanner() {
   const [isClient, setIsClient] = useState(false);
 
@@ -3152,7 +3152,7 @@ The root cause is twofold:
 1. **Context Segregation**: Split `UserSessionContext` into a static `UserMetadataContext` (theme, profile) and a dedicated high-frequency reactive store.
 2. **Atomic Store with `useSyncExternalStore`**: Move the high-frequency balance into an external store subscribed via `useSyncExternalStore`, allowing components to subscribe strictly to their required slice:
 
-```typescript
+```typescript`
 import { useSyncExternalStore, useCallback } from 'react';
 
 // 1. External Observable Store (Zustand/Redux or Raw Pub/Sub)
@@ -3215,7 +3215,7 @@ export function EurUsdWidget() {
 1. **Race Condition Elimination**: Integrate `AbortController` via `thunkAPI.signal`. When the active tab changes, dispatch the new thunk and abort the previous in-flight thunk promise. In the reducer, check `requestId` to ignore stale fulfilled actions.
 2. **State Normalization**: An array structure requires $O(N)$ scanning and full array copying. By using `createEntityAdapter`, state is normalized into `{ ids: string[], entities: Record<string, Ticket> }`, making updates $O(1)$.
 
-```typescript
+```typescript`
 import { 
   createSlice, 
   createAsyncThunk, 
@@ -3314,11 +3314,11 @@ export const ticketsSlice = createSlice({
 2. Perform the user action (open customer record, perform edits, close record) 5 times.
 3. Force manual Garbage Collection (trash can icon in DevTools) and take **Heap Snapshot 2**.
 4. Repeat the action 5 more times, force GC, and take **Heap Snapshot 3**.
-5. Filter Snapshot 3 by **"Objects allocated between Snapshot 1 and 2"**. Inspect the **Constructor** list for `Detached HTMLDivElement` and `(closure)`. Inspect the **Retainers** pane to identify the root reference keeping the object alive.
+5. Filter Snapshot 3 by **"Objects allocated between Snapshot 1 and 2"**. Inspect the **Constructor**list for `Detached HTMLDivElement` and `(closure)`. Inspect the**Retainers** pane to identify the root reference keeping the object alive.
 
 **Top 3 React Memory Leak Vectors & Solutions**:
 1. **Uncleared Event Listeners & Timers**:
-   ```typescript
+   ```typescript`
    // BAD: Leaks memory on unmount
    useEffect(() => {
      window.addEventListener('resize', handleResize);
@@ -3330,9 +3330,9 @@ export const ticketsSlice = createSlice({
      return () => window.removeEventListener('resize', handleResize);
    }, []);
    ```
-2. **Dangling Closures in Global Singletons/Event Emitters**:
+1. **Dangling Closures in Global Singletons/Event Emitters**:
    If a component subscribes to an external event bus (`eventBus.on('message', this.handler)`) and fails to unsubscribe on unmount, the event bus retains the callback closure, keeping the *entire component fiber tree, state, and child DOM nodes* from being garbage collected.
-3. **Aborted Asynchronous Promise Callbacks**:
+2. **Aborted Asynchronous Promise Callbacks**:
    Async fetches completing after unmount can retain component references. Use `AbortController` to cancel HTTP requests and prevent dangling promise chains.
 
 #### 4. Follow-Up Trap Question & Winning Answer:
@@ -3357,7 +3357,7 @@ In React 18+, updates have **priorities**:
 - **Transition Updates**: View transitions, data filtering, chart updates. Can be interrupted if new urgent input arrives.
 
 **Implementation with `useTransition`**:
-```typescript
+```typescript`
 import React, { useState, useTransition } from 'react';
 
 export function PortfolioVisualizer({ allAssets }: { allAssets: Asset[] }) {
@@ -3416,7 +3416,7 @@ export function PortfolioVisualizer({ allAssets }: { allAssets: Asset[] }) {
 3. **Out-of-Order HTML Streaming**: When the slow database query finishes 2.5s later, the server streams an HTML chunk containing the rendered recommendations along with an inline `<script>` tag that swaps the skeleton with the real content in the DOM.
 4. **Selective Hydration**: If the user clicks on the Reviews carousel while other parts are still hydrating, React pauses normal hydration and immediately prioritizes hydrating the clicked carousel.
 
-```tsx
+```tsx`
 // Server Component (app/page.tsx) - 0 KB Client Bundle!
 import { Suspense } from 'react';
 import { HeroBanner } from './HeroBanner';
@@ -3427,7 +3427,7 @@ export default function ProductPage() {
   return (
     <main>
       <HeroBanner />
-      
+
       {/* Streams HTML instantly; resolves when database query completes */}
       <Suspense fallback={<RecommendationSkeleton />}>
         <Recommendations />
@@ -3461,7 +3461,7 @@ export default function ProductPage() {
 React hooks rely on an internal singleton: `ReactCurrentDispatcher.current`. When a component mounts, React assigns the active Fiber dispatcher to this global variable. If the Remote component was compiled against its *own* separate copy of `react.js`, it reads from its *own* uninitialized `ReactCurrentDispatcher`, finding `null` and throwing the "Invalid hook call" error.
 
 **Webpack 5 Module Federation Configuration**:
-```javascript
+```javascript`
 // Shell (Host) webpack.config.js
 const { ModuleFederationPlugin } = require('webpack').container;
 
@@ -3512,7 +3512,7 @@ module.exports = {
    - **Visual Chart**: Render price ticks directly on an HTML5 `<canvas>` or WebGL context using a `useRef`, completely bypassing React Virtual DOM diffing.
    - **Order Book UI**: Batch ticks into a throttled state update that fires at most once every 100ms (10 updates/sec), which is the limit of human cognitive perception.
 
-```typescript
+```typescript`
 import { useEffect, useRef } from 'react';
 
 export function useHighFrequencyWebSocket(url: string) {
@@ -3571,7 +3571,7 @@ export function useHighFrequencyWebSocket(url: string) {
 - **Granular Reactivity**: Uses targeted field subscriptions (`useWatch`) to re-render strictly the components that calculate derived formulas, leaving the rest of the form untouched.
 
 #### 3. Standout Technical Answer:
-```typescript
+```typescript`
 import React from 'react';
 import { useForm, useWatch, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -3654,7 +3654,7 @@ export function HighPerformanceForm() {
 - **Cleanup Mechanics**: Cleans up previous timers and in-flight HTTP connections in `useEffect` returns.
 
 #### 3. Standout Technical Answer:
-```typescript
+```typescript`
 import { useState, useEffect } from 'react';
 
 export function useDebouncedSearch(query: string, delayMs: number = 300) {
@@ -3722,7 +3722,7 @@ export function useDebouncedSearch(query: string, delayMs: number = 300) {
 - **Rollback Mechanics**: Demonstrates error handling and state reversion when server mutations fail.
 
 #### 3. Standout Technical Answer:
-```tsx
+```tsx`
 // 1. Server Action (app/actions.ts) - Runs strictly on Node.js server!
 'use server';
 
@@ -3735,7 +3735,7 @@ export async function upvotePostAction(postId: string, currentVotes: number) {
       where: { id: postId },
       data: { votes: { increment: 1 } },
     });
-    
+
     revalidatePath(`/posts/${postId}`);
     return { success: true, votes: currentVotes + 1 };
   } catch (err) {
@@ -3798,59 +3798,59 @@ export function UpvoteButton({ postId, initialVotes }: { postId: string; initial
 
 ## 📋 PART 2: THE 50 SCENARIOS MASTER ARCHITECTURE REFERENCE TABLE
 
-| # | Architecture / Failure Scenario | Core Technical Bottleneck & Challenge | Staff+ Production Solution & Tradeoff Analysis |
-| :--- | :--- | :--- | :--- |
-| **1** | **Optimizing Massive Context Re-Renders** | Modifying a single value in global Context triggers re-renders across 200 components. | Split monolithic context into atomic contexts or migrate to **Zustand / RTK** using selector subscriptions (`useSyncExternalStore`). |
-| **2** | **Memory Leaks in Long-Lived SPAs** | Browser memory grows from 50 MB to 1.5 GB over 8 hours. | Profile with Chrome DevTools Heap Snapshots; fix uncleaned event listeners, dangling timers, and retained closures. |
-| **3** | **React 18 Concurrent Rendering (`useTransition`)** | Heavy 50,000-item table calculation freezes typing input. | Wrap update in `startTransition()`; keeps keystroke urgent while backgrounding heavy calculations via time-slicing. |
-| **4** | **Micro-Frontend Module Federation** | Remotes bundle multiple copies of React, crashing hooks. | Configure `ModuleFederationPlugin` with `singleton: true, strictVersion: true, requiredVersion: '^18.2.0'`. |
-| **5** | **Zero-Flicker Cumulative Layout Shift (CLS)** | Dynamic image loading and API calls cause layout jumps. | Pre-allocate space using CSS `aspect-ratio: 16/9` and exact-dimension skeleton loaders. |
-| **6** | **Server-Side Rendering (SSR) Hydration Bottleneck** | 10 MB bundle takes 4s to hydrate, blocking user interactions. | Implement **Selective Hydration with React 18 Suspense** and streaming SSR. Hydrates user-clicked widgets first. |
-| **7** | **Preventing Stale Closures in Asynchronous Hooks** | Callback inside `setTimeout` or event listener reads 5s-old state. | Use functional updater `setVal(p => p + 1)` or store mutable references in `useRef` reading `.current`. |
-| **8** | **Securing React Apps Against XSS** | Dynamic HTML in `dangerouslySetInnerHTML` introduces XSS. | Sanitize with **DOMPurify** and enforce strict **Content Security Policy (CSP)** without `unsafe-eval`. |
-| **9** | **Tree-Shaking Design System Bundles** | Importing `{ Button }` imports entire 2 MB icon library. | Configure `sideEffects: false` and ESM `"exports": { "./Button": "./dist/Button.js" }` in package.json. |
-| **10** | **WebSocket Reconnection & State Sync** | Trading app drops socket; UI falls out of sync with backend. | Implement exponential backoff reconnects + full snapshot catch-up query via TanStack Query on reconnect. |
-| **11** | **Virtual DOM Overhead on 60 FPS Canvas** | Rendering 1,000 moving particles through VDOM drops frames. | Bypass VDOM; use pure HTML5 `<canvas>` / WebGL context inside `useRef` updated via `requestAnimationFrame`. |
-| **12** | **Zero-Downtime Feature Flagging** | Toggling flags triggers layout shifts and fallback flashes. | Bootstrap flags before mounting root React tree; read flags from an in-memory client-side cache. |
-| **13** | **Debouncing High-Frequency Search APIs** | Search input fires HTTP request on every keystroke. | Implement `useDebounce` hook with `AbortController` cancellation terminating stale in-flight requests. |
-| **14** | **Bundle Splitting & Code Splitting** | Monolithic bundle exceeds 5 MB, causing 6s load time. | Implement route-level code splitting using `React.lazy()` and dynamic imports; split vendor chunks. |
-| **15** | **100-Field Dynamic Form Performance** | Typing in field #95 causes all 100 fields to re-render. | Migrate from controlled state to **React Hook Form** (uncontrolled inputs via refs + isolated `useWatch`). |
-| **16** | **Resilient Offline-First Sync** | Field workers create invoices offline; must sync when online. | Workbox Service Worker + client-side **IndexedDB** (Dexie.js) + background sync on `window.ononline`. |
-| **17** | **Preventing Layout Flashes (`useLayoutEffect`)** | Tooltip calculates edge collision and repositions after render. | Move DOM measurement (`getBoundingClientRect()`) into `useLayoutEffect` to mutate synchronously before paint. |
-| **18** | **Cross-Tab Session Synchronization** | User logs out in Tab A; Tab B remains open with sensitive data. | Listen to `BroadcastChannel` API or `window.onstorage`. On `logout` event, immediately purge memory & redirect. |
-| **19** | **Testing Without Implementation Leakage** | Tests break on internal refactoring despite identical UX. | Adopt **React Testing Library**: query by accessibility roles (`getByRole`) rather than internal state or CSS classes. |
-| **20** | **Enterprise Internationalization (i18n)** | Translating 50,000 strings into 30 languages without bloating. | Use **i18next** with dynamic backend loading (`i18next-http-backend`) to fetch locale namespaces on demand. |
-| **21** | **Aborted Promise Memory Leaks** | Unmounting component during fetch triggers memory leak warning. | Use `AbortController` in `useEffect` return cleanup to cancel in-flight network promises on unmount. |
-| **22** | **Zero-Runtime CSS vs CSS-in-JS** | Emotion/Styled-Components causes 20% CPU overhead in tables. | Migrate to **Tailwind CSS** or **Vanilla Extract** for zero-runtime static CSS compiled at build time. |
-| **23** | **Enforcing WCAG AA Accessibility (a11y)** | App must meet strict WCAG 2.1 AA across complex UI widgets. | Build on accessible unstyled primitives: **Radix UI, Headless UI, or React Aria** with focus traps and ARIA. |
-| **24** | **Headless Custom Hook Architecture** | Cluttered presentation components mixed with API logic. | Extract logic into headless custom hooks (e.g. `useCheckoutFlow()`), keeping UI presentation components pure. |
-| **25** | **Optimizing Font Loading (FOIT/FOUT)** | Custom fonts cause 2s flash of invisible text. | Preload fonts in `<head>`, use `font-display: swap`, and match fallback font metrics via `@next/font`. |
-| **26** | **Graceful Error Boundaries** | Sidebar widget crash breaks entire app into blank white screen. | Layer **Error Boundaries** around independent page regions (Feed, Chat, Nav) to isolate crashes. |
-| **27** | **60 FPS Kanban Drag-and-Drop** | Dragging card across 10 columns triggers 15 FPS lag. | Use GPU-accelerated `transform: translate3d()` decoupled from React state via `@hello-pangea/dnd` or `dnd-kit`. |
-| **28** | **Securing JWT Tokens in SPAs** | Storing JWTs in `localStorage` exposes them to XSS theft. | Store access tokens in **Memory** (closure/state); store refresh tokens in **HttpOnly, Secure, SameSite cookies**. |
-| **29** | **Polymorphic TypeScript Components** | Design system `<Button>` renders as `<button>`, `<a>`, or `<Link>`. | Use Generic Polymorphic Component pattern: `type ButtonProps<E extends React.ElementType> = { as?: E } & ...`. |
-| **30** | **Real User Monitoring (RUM) Telemetry** | Remote users report slow interactions that don't reproduce locally. | Integrate `web-vitals` library tracking LCP, INP, and CLS; stream metric telemetry to Datadog/Sentry. |
-| **31** | **Preventing `React.memo` Invalidation** | `React.memo` fails because parent passes inline callbacks. | Stabilize props with `useCallback` and `useMemo`; pass primitive IDs rather than broad object references. |
-| **32** | **Server-Driven UI (SDUI) Architecture** | Backend dynamically dictates UI layout via JSON schemas. | Build a **Component Registry Map** resolving schema types to React components dynamically. |
-| **33** | **Prefetching Data on Hover** | Clicking a link takes 600ms to fetch and render next screen. | Prefetch query cache on link hover via `queryClient.prefetchQuery()`; data is already in memory on click. |
-| **34** | **Low-End Mobile Device Optimization** | Dashboards drop frames on budget Android devices. | Profile with 4x CPU Throttling; eliminate heavy date libraries, reduce DOM nodes, and defer non-critical widgets. |
-| **35** | **Virtualizing Infinite Social Feeds** | 5,000 items expand DOM to 50,000 elements, taking 800 MB RAM. | Combine window virtualization (`@tanstack/react-virtual`) with infinite cursor pagination (`useInfiniteQuery`). |
-| **36** | **Synchronizing State with URL Query Params** | Filter and pagination state must be shareable via URL. | Bind UI state directly to URL search params (`useSearchParams`); the URL serves as the single source of truth. |
-| **37** | **Micro-Frontend Remote Fallbacks** | Remote micro-app server in Singapore crashes. | Wrap remote dynamic import in timeout promise catching errors and rendering an isolated fallback widget. |
-| **38** | **Offloading Heavy CPU to Web Workers** | Compressing 10 MB image or parsing 50k CSV lines freezes UI. | Offload computation to a **Web Worker** using `Comlink`; React main thread stays 100% interactive. |
-| **39** | **Preventing Duplicate Form Submissions** | Double-clicking "Pay Now" triggers duplicate credit card charges. | Disable submit button while pending; generate a client-side **Idempotency Key (UUIDv4)** in request headers. |
-| **40** | **Flash of Unstyled Theme (FOUT) Dark Mode** | Dark mode user sees 200ms white screen flash on load. | Place a blocking inline script in HTML `<head>` checking `localStorage.theme` before React mounts. |
-| **41** | **WebSocket State: Redux vs React Query** | Debating whether to push real-time trade events into Redux. | Use **TanStack Query** for entity caching (`setQueryData`); avoid storing high-frequency streams in Redux. |
-| **42** | **Preventing Clickjacking in React Apps** | Malicious iframe embeds app to steal user clicks. | Send HTTP response headers: `Content-Security-Policy: frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`. |
-| **43** | **Compound Component Pattern** | Building an `<Accordion>` sharing state without prop drilling. | Implement Compound Component pattern with React Context: `<Accordion.Item>`, `<Accordion.Header>`, `<Accordion.Body>`. |
-| **44** | **Optimizing Context Selectors** | Context value `{ user, theme }` changes `theme`; `user` consumers re-render. | Use `use-context-selector` or **Zustand**; alternatively split into two discrete Context Providers. |
-| **45** | **Dynamic External Script Loading** | Injecting Stripe SDK or Google Maps dynamically on checkout. | Custom `useScript(src)` hook that injects `<script>` tag into DOM, returns promise, and cleans up on unmount. |
-| **46** | **Race-Condition-Free Autocomplete** | Query A arrives after Query B, overwriting correct search results. | Cancel in-flight queries via `AbortController`; TanStack Query handles request cancellation automatically. |
-| **47** | **Modern CSS `content-visibility: auto`** | 200 comments take 300ms to calculate layout on initial render. | Apply `content-visibility: auto` and `contain-intrinsic-size` to off-screen elements to skip layout until visible. |
-| **48** | **Detecting Unused Bundle Code** | Bundle analysis reveals 500 KB of unused legacy utilities. | Profile bundle with `rollup-plugin-visualizer`; declare `sideEffects: false` in package.json. |
-| **49** | **Generic TypeScript Custom Hooks** | Custom table hook needs to infer row data types and accessors. | Define Generic Type Parameters: `function useTable<TData extends object>(data: TData[], columns: ColumnDef<TData>[])`. |
-| **50** | **Migrating Legacy Class Components** | Migrating 200 class components to functional hooks safely. | Map lifecycles systematically: `componentDidMount` $\rightarrow$ `useEffect(..., [])`, `componentDidUpdate` $\rightarrow$ `useEffect(..., [deps])`, `componentWillUnmount` $\rightarrow$ effect cleanup return. |
+| #      | Architecture / Failure Scenario                      | Core Technical Bottleneck & Challenge                                                 | Staff+ Production Solution & Tradeoff Analysis                                                                                                                                                                  |
+| :----- | :--------------------------------------------------- | :------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1**|**Optimizing Massive Context Re-Renders**            | Modifying a single value in global Context triggers re-renders across 200 components. | Split monolithic context into atomic contexts or migrate to**Zustand / RTK** using selector subscriptions (`useSyncExternalStore`).                                                                             |
+| **2**|**Memory Leaks in Long-Lived SPAs**                  | Browser memory grows from 50 MB to 1.5 GB over 8 hours.                               | Profile with Chrome DevTools Heap Snapshots; fix uncleaned event listeners, dangling timers, and retained closures.                                                                                             |
+| **3**|**React 18 Concurrent Rendering (`useTransition`)**  | Heavy 50,000-item table calculation freezes typing input.                             | Wrap update in `startTransition()`; keeps keystroke urgent while backgrounding heavy calculations via time-slicing.                                                                                             |
+| **4**|**Micro-Frontend Module Federation**                 | Remotes bundle multiple copies of React, crashing hooks.                              | Configure `ModuleFederationPlugin` with `singleton: true, strictVersion: true, requiredVersion: '^18.2.0'`.                                                                                                     |
+| **5**|**Zero-Flicker Cumulative Layout Shift (CLS)**       | Dynamic image loading and API calls cause layout jumps.                               | Pre-allocate space using CSS `aspect-ratio: 16/9` and exact-dimension skeleton loaders.                                                                                                                         |
+| **6**|**Server-Side Rendering (SSR) Hydration Bottleneck** | 10 MB bundle takes 4s to hydrate, blocking user interactions.                         | Implement**Selective Hydration with React 18 Suspense** and streaming SSR. Hydrates user-clicked widgets first.                                                                                                 |
+| **7**|**Preventing Stale Closures in Asynchronous Hooks**  | Callback inside `setTimeout` or event listener reads 5s-old state.                    | Use functional updater `setVal(p => p + 1)` or store mutable references in `useRef` reading `.current`.                                                                                                         |
+| **8**|**Securing React Apps Against XSS**                  | Dynamic HTML in `dangerouslySetInnerHTML` introduces XSS.                             | Sanitize with**DOMPurify**and enforce strict**Content Security Policy (CSP)** without `unsafe-eval`.                                                                                                            |
+| **9**|**Tree-Shaking Design System Bundles**               | Importing `{ Button }` imports entire 2 MB icon library.                              | Configure `sideEffects: false` and ESM `"exports": { "./Button": "./dist/Button.js" }` in package.json.                                                                                                         |
+| **10**|**WebSocket Reconnection & State Sync**              | Trading app drops socket; UI falls out of sync with backend.                          | Implement exponential backoff reconnects + full snapshot catch-up query via TanStack Query on reconnect.                                                                                                        |
+| **11**|**Virtual DOM Overhead on 60 FPS Canvas**            | Rendering 1,000 moving particles through VDOM drops frames.                           | Bypass VDOM; use pure HTML5 `<canvas>` / WebGL context inside `useRef` updated via `requestAnimationFrame`.                                                                                                     |
+| **12**|**Zero-Downtime Feature Flagging**                   | Toggling flags triggers layout shifts and fallback flashes.                           | Bootstrap flags before mounting root React tree; read flags from an in-memory client-side cache.                                                                                                                |
+| **13**|**Debouncing High-Frequency Search APIs**            | Search input fires HTTP request on every keystroke.                                   | Implement `useDebounce` hook with `AbortController` cancellation terminating stale in-flight requests.                                                                                                          |
+| **14**|**Bundle Splitting & Code Splitting**                | Monolithic bundle exceeds 5 MB, causing 6s load time.                                 | Implement route-level code splitting using `React.lazy()` and dynamic imports; split vendor chunks.                                                                                                             |
+| **15**|**100-Field Dynamic Form Performance**               | Typing in field #95 causes all 100 fields to re-render.                               | Migrate from controlled state to**React Hook Form** (uncontrolled inputs via refs + isolated `useWatch`).                                                                                                       |
+| **16**|**Resilient Offline-First Sync**                     | Field workers create invoices offline; must sync when online.                         | Workbox Service Worker + client-side**IndexedDB** (Dexie.js) + background sync on `window.ononline`.                                                                                                            |
+| **17**|**Preventing Layout Flashes (`useLayoutEffect`)**    | Tooltip calculates edge collision and repositions after render.                       | Move DOM measurement (`getBoundingClientRect()`) into `useLayoutEffect` to mutate synchronously before paint.                                                                                                   |
+| **18**|**Cross-Tab Session Synchronization**                | User logs out in Tab A; Tab B remains open with sensitive data.                       | Listen to `BroadcastChannel` API or `window.onstorage`. On `logout` event, immediately purge memory & redirect.                                                                                                 |
+| **19**|**Testing Without Implementation Leakage**           | Tests break on internal refactoring despite identical UX.                             | Adopt**React Testing Library**: query by accessibility roles (`getByRole`) rather than internal state or CSS classes.                                                                                           |
+| **20**|**Enterprise Internationalization (i18n)**           | Translating 50,000 strings into 30 languages without bloating.                        | Use**i18next** with dynamic backend loading (`i18next-http-backend`) to fetch locale namespaces on demand.                                                                                                      |
+| **21**|**Aborted Promise Memory Leaks**                     | Unmounting component during fetch triggers memory leak warning.                       | Use `AbortController` in `useEffect` return cleanup to cancel in-flight network promises on unmount.                                                                                                            |
+| **22**|**Zero-Runtime CSS vs CSS-in-JS**                    | Emotion/Styled-Components causes 20% CPU overhead in tables.                          | Migrate to**Tailwind CSS**or**Vanilla Extract** for zero-runtime static CSS compiled at build time.                                                                                                             |
+| **23**|**Enforcing WCAG AA Accessibility (a11y)**           | App must meet strict WCAG 2.1 AA across complex UI widgets.                           | Build on accessible unstyled primitives:**Radix UI, Headless UI, or React Aria** with focus traps and ARIA.                                                                                                     |
+| **24**|**Headless Custom Hook Architecture**                | Cluttered presentation components mixed with API logic.                               | Extract logic into headless custom hooks (e.g. `useCheckoutFlow()`), keeping UI presentation components pure.                                                                                                   |
+| **25**|**Optimizing Font Loading (FOIT/FOUT)**              | Custom fonts cause 2s flash of invisible text.                                        | Preload fonts in `<head>`, use `font-display: swap`, and match fallback font metrics via `@next/font`.                                                                                                          |
+| **26**|**Graceful Error Boundaries**                        | Sidebar widget crash breaks entire app into blank white screen.                       | Layer**Error Boundaries** around independent page regions (Feed, Chat, Nav) to isolate crashes.                                                                                                                 |
+| **27**|**60 FPS Kanban Drag-and-Drop**                      | Dragging card across 10 columns triggers 15 FPS lag.                                  | Use GPU-accelerated `transform: translate3d()` decoupled from React state via `@hello-pangea/dnd` or `dnd-kit`.                                                                                                 |
+| **28**|**Securing JWT Tokens in SPAs**                      | Storing JWTs in `localStorage` exposes them to XSS theft.                             | Store access tokens in**Memory**(closure/state); store refresh tokens in**HttpOnly, Secure, SameSite cookies**.                                                                                                 |
+| **29**|**Polymorphic TypeScript Components**                | Design system `<Button>` renders as <button>, <a>, or `<Link>`.                       | Use Generic Polymorphic Component pattern: `type ButtonProps<E extends React.ElementType> = { as?: E } & ...`.                                                                                                  |
+| **30**|**Real User Monitoring (RUM) Telemetry**             | Remote users report slow interactions that don't reproduce locally.                   | Integrate `web-vitals` library tracking LCP, INP, and CLS; stream metric telemetry to Datadog/Sentry.                                                                                                           |
+| **31**|**Preventing `React.memo` Invalidation**             | `React.memo` fails because parent passes inline callbacks.                            | Stabilize props with `useCallback` and `useMemo`; pass primitive IDs rather than broad object references.                                                                                                       |
+| **32**|**Server-Driven UI (SDUI) Architecture**             | Backend dynamically dictates UI layout via JSON schemas.                              | Build a**Component Registry Map** resolving schema types to React components dynamically.                                                                                                                       |
+| **33**|**Prefetching Data on Hover**                        | Clicking a link takes 600ms to fetch and render next screen.                          | Prefetch query cache on link hover via `queryClient.prefetchQuery()`; data is already in memory on click.                                                                                                       |
+| **34**|**Low-End Mobile Device Optimization**               | Dashboards drop frames on budget Android devices.                                     | Profile with 4x CPU Throttling; eliminate heavy date libraries, reduce DOM nodes, and defer non-critical widgets.                                                                                               |
+| **35**|**Virtualizing Infinite Social Feeds**               | 5,000 items expand DOM to 50,000 elements, taking 800 MB RAM.                         | Combine window virtualization (`@tanstack/react-virtual`) with infinite cursor pagination (`useInfiniteQuery`).                                                                                                 |
+| **36**|**Synchronizing State with URL Query Params**        | Filter and pagination state must be shareable via URL.                                | Bind UI state directly to URL search params (`useSearchParams`); the URL serves as the single source of truth.                                                                                                  |
+| **37**|**Micro-Frontend Remote Fallbacks**                  | Remote micro-app server in Singapore crashes.                                         | Wrap remote dynamic import in timeout promise catching errors and rendering an isolated fallback widget.                                                                                                        |
+| **38**|**Offloading Heavy CPU to Web Workers**              | Compressing 10 MB image or parsing 50k CSV lines freezes UI.                          | Offload computation to a**Web Worker** using `Comlink`; React main thread stays 100% interactive.                                                                                                               |
+| **39**|**Preventing Duplicate Form Submissions**            | Double-clicking "Pay Now" triggers duplicate credit card charges.                     | Disable submit button while pending; generate a client-side**Idempotency Key (UUIDv4)** in request headers.                                                                                                     |
+| **40**|**Flash of Unstyled Theme (FOUT) Dark Mode**         | Dark mode user sees 200ms white screen flash on load.                                 | Place a blocking inline script in HTML `<head>` checking `localStorage.theme` before React mounts.                                                                                                              |
+| **41**|**WebSocket State: Redux vs React Query**            | Debating whether to push real-time trade events into Redux.                           | Use**TanStack Query** for entity caching (`setQueryData`); avoid storing high-frequency streams in Redux.                                                                                                       |
+| **42**|**Preventing Clickjacking in React Apps**            | Malicious iframe embeds app to steal user clicks.                                     | Send HTTP response headers: `Content-Security-Policy: frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`.                                                                                                |
+| **43**|**Compound Component Pattern**                       | Building an `<Accordion>` sharing state without prop drilling.                        | Implement Compound Component pattern with React Context: `<Accordion.Item>`, `<Accordion.Header>`, `<Accordion.Body>`.                                                                                          |
+| **44**|**Optimizing Context Selectors**                     | Context value `{ user, theme }` changes `theme`; `user` consumers re-render.          | Use `use-context-selector` or**Zustand**; alternatively split into two discrete Context Providers.                                                                                                              |
+| **45**|**Dynamic External Script Loading**                  | Injecting Stripe SDK or Google Maps dynamically on checkout.                          | Custom `useScript(src)` hook that injects `<script>` tag into DOM, returns promise, and cleans up on unmount.                                                                                                   |
+| **46**|**Race-Condition-Free Autocomplete**                 | Query A arrives after Query B, overwriting correct search results.                    | Cancel in-flight queries via `AbortController`; TanStack Query handles request cancellation automatically.                                                                                                      |
+| **47**|**Modern CSS `content-visibility: auto`**            | 200 comments take 300ms to calculate layout on initial render.                        | Apply `content-visibility: auto` and `contain-intrinsic-size` to off-screen elements to skip layout until visible.                                                                                              |
+| **48**|**Detecting Unused Bundle Code**                     | Bundle analysis reveals 500 KB of unused legacy utilities.                            | Profile bundle with `rollup-plugin-visualizer`; declare `sideEffects: false` in package.json.                                                                                                                   |
+| **49**|**Generic TypeScript Custom Hooks**                  | Custom table hook needs to infer row data types and accessors.                        | Define Generic Type Parameters: `function useTable<TData extends object>(data: TData[], columns: ColumnDef<TData>[])`.                                                                                          |
+| **50**|**Migrating Legacy Class Components**                | Migrating 200 class components to functional hooks safely.                            | Map lifecycles systematically: `componentDidMount` $\rightarrow$ `useEffect(..., [])`, `componentDidUpdate` $\rightarrow$ `useEffect(..., [deps])`, `componentWillUnmount` $\rightarrow$ effect cleanup return. |
 
 ---
-*React Architecture Master Guide — Production Reference Handbook (2026 Edition).*
+* React Architecture Master Guide — Production Reference Handbook (2026 Edition).*
 

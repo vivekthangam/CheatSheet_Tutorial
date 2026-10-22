@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [⚡ Dedicated PowerShell Guide](powershell_master_guide.md) | [🐧 Linux Mastery Guide](linux.md) | [📝 Vi, Vim & Nano](vi_vim_nano_master_guide.md) | [💻 IT Tech Words](it_tech_words_master_guide.md)
+| [🏠 Back to Home](README.md) | [⚡ Dedicated PowerShell Guide](powershell_master_guide.md) | [🐧 Linux Mastery Guide](linux.md) | [📝 Vi, Vim & Nano](vi_vim_nano_master_guide.md) | [💻 IT Tech Words](it_tech_words_master_guide.md) |
+| ---------------------------- | ---------------------------------------------------------- | ---------------------------------- | ------------------------------------------------ | ------------------------------------------------- |
 
 # 🐚 Bash, Windows Batch & PowerShell Master Guide: Enterprise Terminal Automation & Systems Administration
-
+## *(The Comprehensive Cross-Platform Engineering Handbook: Shell Internals, Syntax Rosetta Stone, Strict Modes, Object Pipelines, Delayed Expansion, SRE Toolkits & War Room Forensics)*
 ### *(The Comprehensive Cross-Platform Engineering Handbook: Shell Internals, Syntax Rosetta Stone, Strict Modes, Object Pipelines, Delayed Expansion, SRE Toolkits & War Room Forensics)*
 
 [![Bash 5+](https://img.shields.io/badge/Bash-5.2%20POSIX-green.svg?style=for-the-badge)]()
@@ -69,8 +70,11 @@ Every systems administrator and cloud engineer must navigate three distinct term
 
 ## 1.1 Text Streams vs. String Characters vs. The .NET Object Pipeline
 
+| --- | --- |
+| --- | --- |
 ### The Bash Mental Model: Text is Universal
-Bash treats everything passed through a pipe (`|`) as a stream of raw bytes or text lines. To extract information, you run the text through specialized textual filtering filters (`grep`, `awk`, `cut`, `sed`).
+| Bash treats everything passed through a pipe (`` | `) as a stream of raw bytes or text lines. To extract information, you run the text through specialized textual filtering filters (`grep`, `awk`, `cut`, `sed`).` |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 - **Advantage**: Extreme composability. Works with any executable written in C, Go, Python, or Rust.
 - **Disadvantage**: Fragile parsing. If a tool changes its spacing, column alignment, or date format, downstream scripts silently break.
 
@@ -81,7 +85,7 @@ Bash treats everything passed through a pipe (`|`) as a stream of raw bytes or t
 
 ### The PowerShell Mental Model: Object Pipelines
 In PowerShell, a pipe does **not** send raw text. It sends rich .NET objects with properties and methods:
-```powershell
+```powershell`
 # In PowerShell: No text parsing needed!
 Get-Service | Where-Object Status -eq 'Running' | Select-Object -Property Name, StartType
 ```
@@ -136,15 +140,15 @@ Every operating system process communicates execution status through standard fi
                      (0 = Success, >0 = Error)
 ```
 
-| Metric / Stream | Bash (Linux/macOS) | Windows Batch (`cmd.exe`) | PowerShell |
-| :--- | :--- | :--- | :--- |
-| **Standard In (0)** | `< input.txt` | `< input.txt` | `Get-Content \| ...` |
-| **Standard Out (1)**| `> out.txt` or `1> out.txt` | `> out.txt` | `> out.txt` or `Out-File` |
-| **Standard Err (2)**| `2> err.txt` | `2> err.txt` | `2> err.txt` |
-| **Merge Err to Out**| `> file.txt 2>&1` or `&> file.txt` | `> file.txt 2>&1` | `*> file.txt` (All streams) |
-| **Null Device (Drop)** | `> /dev/null 2>&1` | `> nul 2>&1` | `> $null` or `Out-Null` |
-| **Exit Code Variable** | **`$?`** | **`%ERRORLEVEL%`** | **`$LASTEXITCODE`** (Native apps) / **`$?`** (True/False) |
-| **Success Convention** | `0` = Success, non-zero = Fail | `0` = Success, non-zero = Fail | `0` / `$true` = Success |
+| Metric / Stream        | Bash (Linux/macOS)                 | Windows Batch (`cmd.exe`)      | PowerShell                                              | -     | -   |
+| :--------------------- | :--------------------------------- | :----------------------------- | :------------------------------------------------------ | ----- | --- |
+| **Standard In (0)**    | `< input.txt`                      | `< input.txt`                  | `Get-Content \``                                        | ...`` | ``  |
+| **Standard Out (1)**   | `> out.txt` or `1> out.txt`        | `> out.txt`                    | `> out.txt` or `Out-File`                               | -     | -   |
+| **Standard Err (2)**   | `2> err.txt`                       | `2> err.txt`                   | `2> err.txt`                                            | -     | -   |
+| **Merge Err to Out**   | `> file.txt 2>&1` or `&> file.txt` | `> file.txt 2>&1`              | `*> file.txt` (All streams)                             | -     | -   |
+| **Null Device (Drop)** | `> /dev/null 2>&1`                 | `> nul 2>&1`                   | `> $null` or `Out-Null`                                 | -     | -   |
+| **Exit Code Variable**|**`$?`**|**`%ERRORLEVEL%`**|**`$LASTEXITCODE`**(Native apps) /**`$?`** (True/False) | -     | -   |
+| **Success Convention** | `0` = Success, non-zero = Fail     | `0` = Success, non-zero = Fail | `0` / `$true` = Success                                 | -     | -   |
 
 ---
 
@@ -152,35 +156,35 @@ Every operating system process communicates execution status through standard fi
 
 This master translation table maps common operational commands across all three environments:
 
-| Administrative Task | Linux Bash | Windows Batch (`.bat`) | PowerShell (7+ / Windows) |
-| :--- | :--- | :--- | :--- |
-| **Print Message** | `echo "Hello World"` | `echo Hello World` | `Write-Host "Hello World"` |
-| **Current Working Dir** | `pwd` | `cd` | `Get-Location` (or `pwd`) |
-| **List Files & Folders** | `ls -la` | `dir /a` | `Get-ChildItem -Force` (or `dir` / `ls`) |
-| **Change Directory** | `cd /var/log` | `cd /d C:\Windows` | `Set-Location C:\Windows` |
-| **Create Directory** | `mkdir -p /opt/app/logs` | `mkdir C:\app\logs` | `New-Item -ItemType Directory -Path C:\app\logs -Force` |
-| **Remove File** | `rm -f file.txt` | `del /f /q file.txt` | `Remove-Item -Path file.txt -Force` |
-| **Remove Directory Tree** | `rm -rf /opt/app` | `rmdir /s /q C:\app` | `Remove-Item -Path C:\app -Recurse -Force` |
-| **Copy File / Directory** | `cp -r src/ dst/` | `xcopy /s /e /y src dst\` | `Copy-Item -Path src -Destination dst -Recurse -Force` |
-| **Move / Rename** | `mv old.txt new.txt` | `move /y old.txt new.txt` | `Move-Item -Path old.txt -Destination new.txt -Force` |
-| **View File Content** | `cat file.txt` | `type file.txt` | `Get-Content file.txt` |
-| **Follow Log in Realtime** | `tail -f /var/log/syslog` | *(Requires PowerShell or tail.exe)* | `Get-Content app.log -Wait -Tail 20` |
-| **Set Local Variable** | `NAME="Alice"` | `set "NAME=Alice"` | `$Name = "Alice"` |
-| **Access Variable** | `echo "$NAME"` | `echo %NAME%` (or `!NAME!`) | `Write-Host "$Name"` |
-| **Set Environment Variable**| `export ENV_NAME="prod"` | `setx ENV_NAME "prod"` (machine) | `$env:ENV_NAME = "prod"` |
-| **Read Environment Variable**| `echo "$PATH"` | `echo %PATH%` | `Write-Host $env:PATH` |
-| **String Search (grep)** | `grep -rn "ERROR" /var/log` | `findstr /s /i "ERROR" *.*` | `Select-String -Path *.* -Pattern "ERROR"` |
-| **Find Files by Name** | `find . -name "*.log"` | `dir /s /b *.log` | `Get-ChildItem -Filter *.log -Recurse` |
-| **List Running Processes** | `ps aux` | `tasklist` | `Get-Process` |
-| **Kill Process by Name** | `pkill -9 nginx` | `taskkill /f /im nginx.exe` | `Stop-Process -Name nginx -Force` |
-| **Kill Process by PID** | `kill -9 1234` | `taskkill /f /pid 1234` | `Stop-Process -Id 1234 -Force` |
-| **HTTP GET Request** | `curl -s https://api.ipify.org`| `curl.exe -s https://api.ipify.org` | `(Invoke-RestMethod https://api.ipify.org)` |
-| **Check Network Port** | `ss -tlpn` or `netstat -tlpn` | `netstat -ano \| findstr 8080` | `Test-NetConnection -ComputerName localhost -Port 8080` |
-| **Conditional: If file exists**| `if [[ -f "$FILE" ]]; then` | `if exist "%FILE%" (` | `if (Test-Path $File) {` |
-| **Conditional: String equals**| `if [[ "$A" == "$B" ]]; then` | `if "%A%"=="%B%" (` | `if ($A -eq $B) {` |
-| **Loop Over Files** | `for f in *.txt; do ... done` | `for %%f in (*.txt) do (...)` | `Get-ChildItem *.txt \| ForEach-Object { ... }` |
-| **Chained Execution (AND)** | `cmd1 && cmd2` | `cmd1 && cmd2` | `cmd1; if ($?) { cmd2 }` (or `cmd1 && cmd2` in PS7) |
-| **Fallback Execution (OR)** | `cmd1 \|\| cmd2` | `cmd1 \|\| cmd2` | `cmd1; if (-not $?) { cmd2 }` (or `cmd1 \|\| cmd2` in PS7)|
+| Administrative Task             | Linux Bash                      | Windows Batch (`.bat`)              | PowerShell (7+ / Windows)                               | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| :------------------------------ | :------------------------------ | :---------------------------------- | :------------------------------------------------------ | ------------------------------------------------------- | --- | ------ | ------------------------------------------- | --- | -------------- | --- |
+| **Print Message**               | `echo "Hello World"`            | `echo Hello World`                  | `Write-Host "Hello World"`                              | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Current Working Dir**         | `pwd`                           | `cd`                                | `Get-Location` (or `pwd`)                               | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **List Files & Folders**        | `ls -la`                        | `dir /a`                            | `Get-ChildItem -Force` (or `dir` / `ls`)                | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Change Directory**            | `cd /var/log`                   | `cd /d C:\Windows`                  | `Set-Location C:\Windows`                               | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Create Directory**            | `mkdir -p /opt/app/logs`        | `mkdir C:\app\logs`                 | `New-Item -ItemType Directory -Path C:\app\logs -Force` | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Remove File**                 | `rm -f file.txt`                | `del /f /q file.txt`                | `Remove-Item -Path file.txt -Force`                     | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Remove Directory Tree**       | `rm -rf /opt/app`               | `rmdir /s /q C:\app`                | `Remove-Item -Path C:\app -Recurse -Force`              | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Copy File / Directory**       | `cp -r src/ dst/`               | `xcopy /s /e /y src dst\``          | `Copy-Item -Path src -Destination dst -Recurse -Force`  | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Move / Rename**               | `mv old.txt new.txt`            | `move /y old.txt new.txt`           | `Move-Item -Path old.txt -Destination new.txt -Force`   | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **View File Content**           | `cat file.txt`                  | `type file.txt`                     | `Get-Content file.txt`                                  | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Follow Log in Realtime**      | `tail -f /var/log/syslog`       | *(Requires PowerShell or tail.exe)* | `Get-Content app.log -Wait -Tail 20`                    | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Set Local Variable**          | `NAME="Alice"`                  | `set "NAME=Alice"`                  | `$Name = "Alice"`                                       | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Access Variable**             | `echo "$NAME"`                  | `echo %NAME%` (or `!NAME!`)         | `Write-Host "$Name"`                                    | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Set Environment Variable**    | `export ENV_NAME="prod"`        | `setx ENV_NAME "prod"` (machine)    | `$env:ENV_NAME = "prod"`                                | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Read Environment Variable**   | `echo "$PATH"`                  | `echo %PATH%`                       | `Write-Host $env:PATH`                                  | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **String Search (grep)**        | `grep -rn "ERROR" /var/log`     | `findstr /s /i "ERROR" *.*`         | `Select-String -Path *.* -Pattern "ERROR"`              | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Find Files by Name**          | `find . -name "*.log"`          | `dir /s /b *.log`                   | `Get-ChildItem -Filter *.log -Recurse`                  | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **List Running Processes**      | `ps aux`                        | `tasklist`                          | `Get-Process`                                           | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Kill Process by Name**        | `pkill -9 nginx`                | `taskkill /f /im nginx.exe`         | `Stop-Process -Name nginx -Force`                       | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Kill Process by PID**         | `kill -9 1234`                  | `taskkill /f /pid 1234`             | `Stop-Process -Id 1234 -Force`                          | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **HTTP GET Request**            | `curl -s https://api.ipify.org` | `curl.exe -s https://api.ipify.org` | `(Invoke-RestMethod https://api.ipify.org)`             | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Check Network Port**          | `ss -tlpn` or `netstat -tlpn`   | `netstat -ano \``                   | findstr 8080``                                          | `Test-NetConnection -ComputerName localhost -Port 8080` | -   | -      | -                                           | -   | -              | ``  |
+| **Conditional: If file exists** | `if [[ -f "$FILE" ]]; then`     | `if exist "%FILE%" (`               | `if (Test-Path $File) {`                                | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Conditional: String equals**  | `if [[ "$A" == "$B" ]]; then`   | `if "%A%"=="%B%" (`                 | `if ($A -eq $B) {`                                      | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Loop Over Files**             | `for f in *.txt; do ... done`   | `for %%f in (*.txt) do (...)`       | `Get-ChildItem *.txt \``                                | ForEach-Object { ... }``                                | -   | -      | -                                           | -   | -              | ``  |
+| **Chained Execution (AND)**     | `cmd1 && cmd2`                  | `cmd1 && cmd2`                      | `cmd1; if ($?) { cmd2 }` (or `cmd1 && cmd2` in PS7)     | -                                                       | -   | -      | -                                           | -   | -              | -   |
+| **Fallback Execution (OR)**     | `cmd1 \``                       | \                                   | cmd2``                                                  | `cmd1 \``                                               | \   | cmd2`` | `cmd1; if (-not $?) { cmd2 }` (or `cmd1 \`` | \   | cmd2` in PS7)` | ``  |
 
 ---
 
@@ -193,7 +197,7 @@ Bash is the lingua franca of Linux servers, Kubernetes containers, and cloud inf
 Never write a production shell script that begins with just `#!/bin/bash`. If a command fails or an environment variable is unset, standard Bash will blindly continue executing, often destroying files.
 
 ### The "Unofficial Bash Strict Mode"
-```bash
+```bash`
 #!/usr/bin/env bash
 # ==============================================================================
 # SCRIPT: deploy.sh
@@ -214,7 +218,7 @@ IFS=$'\n\t'
 ```
 
 ### Why `pipefail` is Critical:
-```bash
+```bash`
 # WITHOUT pipefail:
 grep "CRITICAL" /nonexistent/file.log | awk '{print $1}'
 echo $?  # OUTPUT: 0! Because awk succeeded, masking grep's catastrophic exit code 2!
@@ -228,7 +232,7 @@ echo $?  # OUTPUT: 2! The pipeline properly registers grep's failure.
 ## 3.2 Variables, Arrays & Advanced Parameter Expansion
 
 ### Variable Assignment & Quoting Rules
-```bash
+```bash`
 SERVER_NAME="prod-api-01"
 PORT=8080
 
@@ -239,23 +243,23 @@ echo "Connecting to ${SERVER_NAME} on port ${PORT}..."
 ### Advanced Parameter Expansion (No External Tools Needed!)
 Bash parameter expansion runs inside the shell engine with zero subshell overhead:
 
-| Expansion Syntax | Meaning | Example (`FILE="app.bundle.tar.gz"`) | Output |
-| :--- | :--- | :--- | :--- |
-| `${VAR:-default}` | If `VAR` unset or null, return `default` | `${DEPLOY_ENV:-staging}` | `staging` (if unset) |
-| `${VAR:=default}` | If unset, set `VAR` to `default` and return it | `${TIMEOUT:=30}` | Sets `TIMEOUT=30` |
-| `${VAR:?error}` | If unset, abort script and print `error` | `${DB_PASSWORD:?Password required!}`| Aborts if unset |
-| `${#VAR}` | Length of string | `${#SERVER_NAME}` | `11` |
-| `${VAR#pattern}` | Remove shortest match from start | `${FILE#*.}` | `bundle.tar.gz` |
-| `${VAR##pattern}` | Remove longest match from start | `${FILE##*.}` | `gz` (Extract extension) |
-| `${VAR%pattern}` | Remove shortest match from end | `${FILE%.*}` | `app.bundle.tar` |
-| `${VAR%%pattern}` | Remove longest match from end | `${FILE%%.*}` | `app` (Extract base name) |
-| `${VAR/find/replace}`| Replace first occurrence | `${SERVER_NAME/prod/stage}` | `stage-api-01` |
-| `${VAR//find/replace}`| Replace all occurrences | `${SERVER_NAME//-/._}` | `prod._api._01` |
-| `${VAR^^}` | Convert to UPPERCASE (Bash 4+) | `${SERVER_NAME^^}` | `PROD-API-01` |
-| `${VAR,,}` | Convert to lowercase (Bash 4+) | `STR="DEV"; echo "${STR,,}"`| `dev` |
+| Expansion Syntax       | Meaning                                        | Example (`FILE="app.bundle.tar.gz"`) | Output                    |
+| :--------------------- | :--------------------------------------------- | :----------------------------------- | :------------------------ |
+| `${VAR:-default}`      | If `VAR` unset or null, return `default`       | `${DEPLOY_ENV:-staging}`             | `staging` (if unset)      |
+| `${VAR:=default}`      | If unset, set `VAR` to `default` and return it | `${TIMEOUT:=30}`                     | Sets `TIMEOUT=30`         |
+| `${VAR:?error}`        | If unset, abort script and print `error`       | `${DB_PASSWORD:?Password required!}` | Aborts if unset           |
+| `${#VAR}`              | Length of string                               | `${#SERVER_NAME}`                    | `11`                      |
+| `${VAR#pattern}`       | Remove shortest match from start               | `${FILE#*.}`                         | `bundle.tar.gz`           |
+| `${VAR##pattern}`      | Remove longest match from start                | `${FILE##*.}`                        | `gz` (Extract extension)  |
+| `${VAR%pattern}`       | Remove shortest match from end                 | `${FILE%.*}`                         | `app.bundle.tar`          |
+| `${VAR%%pattern}`      | Remove longest match from end                  | `${FILE%%.*}`                        | `app` (Extract base name) |
+| `${VAR/find/replace}`  | Replace first occurrence                       | `${SERVER_NAME/prod/stage}`          | `stage-api-01`            |
+| `${VAR//find/replace}` | Replace all occurrences                        | `${SERVER_NAME//-/._}`               | `prod._api._01`           |
+| `${VAR^^}`             | Convert to UPPERCASE (Bash 4+)                 | `${SERVER_NAME^^}`                   | `PROD-API-01`             |
+| `${VAR,,}`             | Convert to lowercase (Bash 4+)                 | `STR="DEV"; echo "${STR,,}"`         | `dev`                     |
 
 ### Indexed and Associative Arrays
-```bash
+```bash`
 # Indexed Array
 SERVICES=("nginx" "postgres" "redis")
 echo "${SERVICES[0]}"      # "nginx"
@@ -284,7 +288,7 @@ echo "Postgres port is: ${PORT_MAP["postgres"]}"
 ### Always Prefer `[[ ... ]]` over `[ ... ]`
 `[[ ... ]]` is a Bash keyword that handles empty strings safely, supports regex matching (`=~`), and prevents accidental word splitting.
 
-```bash
+```bash`
 # Numeric Comparisons: -eq, -ne, -lt, -le, -gt, -ge
 COUNT=10
 if [[ "${COUNT}" -ge 5 ]]; then
@@ -323,7 +327,7 @@ fi
 ### The Bulletproof `while read` Loop
 Never parse lines with `for line in $(cat file.txt)`. It breaks on spaces and chokes on huge files.
 
-```bash
+```bash`
 # Read a file line-by-line safely
 CONFIG_FILE="/etc/hosts"
 
@@ -339,7 +343,7 @@ done < "${CONFIG_FILE}"
 ## 3.5 File Descriptors, Redirection, Process Substitution & HereDocs
 
 ### Deep File Descriptor Architecture
-```bash
+```bash`
 # Discard stdout, keep stderr visible
 command > /dev/null
 
@@ -359,14 +363,14 @@ exec 3>&-  # Close FD 3
 
 ### Process Substitution `<( ... )`
 Avoid creating temporary files on disk when comparing outputs of two commands:
-```bash
+```bash`
 # Diff active running processes between two remote servers
 diff -u <(ssh server1 "ps aux | awk '{print \$11}' | sort") \
         <(ssh server2 "ps aux | awk '{print \$11}' | sort")
 ```
 
 ### HereDoc with Variable Expansion vs Literal HereDoc
-```bash
+```bash`
 # Expand variables inside HereDoc:
 cat << EOF > /etc/motd
 Welcome to ${HOSTNAME}!
@@ -387,7 +391,7 @@ EOF
 
 In production automation, scripts often generate lock files (`/tmp/deploy.lock`) or temporary staging directories. If someone presses `Ctrl + C` (SIGINT) or the process is terminated (SIGTERM), the cleanup must run.
 
-```bash
+```bash`
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -423,7 +427,7 @@ sleep 2
 
 ## 3.7 Text Surgery Trio: `grep`, `sed`, `awk`, `xargs` & `jq`
 
-```bash
+```bash`
 # 1. GREP: Fast filtering with context
 grep -rnE "NullPointer|OutOfMemory" /var/log/app/ --color=auto
 
@@ -448,7 +452,7 @@ curl -s http://api.internal/servers | jq -r '.servers[] | select(.status == "RUN
 
 ## 3.8 Production Bash Blueprint: Robust Service Health Monitor with Backoff
 
-```bash
+```bash`
 #!/usr/bin/env bash
 # ==============================================================================
 # SCRIPT: check_service.sh
@@ -475,7 +479,7 @@ poll_endpoint() {
 
     while (( attempt <= MAX_RETRIES )); do
         log "INFO" "Probing ${url} (Attempt ${attempt}/${MAX_RETRIES})..."
-        
+
         # -s: Silent, -o /dev/null: Drop body, -w: Format HTTP status code
         http_code=$(curl -s -o /dev/null -w "%{http_code}" --max-time "${TIMEOUT_SECONDS}" "${url}" || echo "000")
 
@@ -486,7 +490,7 @@ poll_endpoint() {
 
         log "WARN" "Probe failed with HTTP status: ${http_code}. Retrying in ${delay}s..."
         sleep "${delay}"
-        
+
         # Exponential backoff: delay = delay * 2
         delay=$(( delay * 2 ))
         (( attempt++ ))
@@ -520,7 +524,7 @@ By default, `cmd.exe` echoes every command to the terminal before executing it.
 - **`@` prefix**: Suppresses echoing for that single command line.
 - **`@echo off`**: Suppresses echoing for all subsequent commands in the script.
 
-```bat
+```bat`
 @echo off
 rem This is a comment in Batch
 :: This double-colon syntax is also commonly used as a comment
@@ -537,7 +541,7 @@ echo Initializing Enterprise Windows Backup Task...
 > Any variable enclosed in `%VAR%` is replaced with its value **before the loop starts**.
 
 ### The Bug Demonstrated:
-```bat
+```bat`
 @echo off
 set COUNT=0
 for /l %%i in (1,1,3) do (
@@ -552,10 +556,10 @@ rem In Loop: 0
 rem In Loop: 0
 rem Final: 3
 ```
-*Why did it print 0? Because `%COUNT%` was evaluated at line parse time when COUNT was 0!*
+* Why did it print 0? Because `%COUNT%` was evaluated at line parse time when COUNT was 0!*
 
 ### The Fix: `setlocal enabledelayedexpansion` and `!VAR!`
-```bat
+```bat`
 @echo off
 setlocal enabledelayedexpansion
 
@@ -579,17 +583,17 @@ rem Final: 3
 
 When a batch script is invoked, positional parameters `%1` through `%9` contain arguments:
 
-| Modifier Syntax | Meaning & Resolution |
-| :--- | :--- |
-| `%0` | The full invocation path of the batch script itself |
-| `%~dp0` | **The exact directory where the batch script lives** (with trailing `\`) |
-| `%~nx0` | The filename and extension of the batch script (e.g., `backup.bat`) |
-| `%~f1` | Resolves argument `%1` to a fully qualified absolute path |
-| `%~s1` | Resolves argument `%1` to legacy 8.3 short filename (no spaces) |
-| `%*` | All command-line arguments combined into a single string |
+| Modifier Syntax | Meaning & Resolution                                                      |
+| :-------------- | :------------------------------------------------------------------------ |
+| `%0`            | The full invocation path of the batch script itself                       |
+| `%~dp0`         | **The exact directory where the batch script lives** (with trailing `\`)` |
+| `%~nx0`         | The filename and extension of the batch script (e.g., `backup.bat`)       |
+| `%~f1`          | Resolves argument `%1` to a fully qualified absolute path                 |
+| `%~s1`          | Resolves argument `%1` to legacy 8.3 short filename (no spaces)           |
+| `%*`            | All command-line arguments combined into a single string                  |
 
 ### Directory Self-Resolution (Bulletproof Pathing):
-```bat
+```bat`
 @echo off
 rem Never assume the user is running the script from its own folder!
 set "SCRIPT_DIR=%~dp0"
@@ -607,7 +611,7 @@ if not exist "%CONFIG_FILE%" (
 
 ## 4.4 Conditionals & ERRORLEVEL Branching
 
-```bat
+```bat`
 @echo off
 set "ENVIRONMENT=%1"
 
@@ -637,7 +641,7 @@ if %ERRORLEVEL% NEQ 0 (
 Batch `for` loops are unexpectedly powerful:
 
 ### 1. Loop Over Files (`for`)
-```bat
+```bat`
 @echo off
 for %%F in (C:\logs\*.log) do (
     echo Archiving: %%~nxF (Size: %%~zF bytes)
@@ -645,7 +649,7 @@ for %%F in (C:\logs\*.log) do (
 ```
 
 ### 2. Recursive Search (`for /r`)
-```bat
+```bat`
 @echo off
 for /r "C:\projects" %%F in (*.tmp) do (
     del /f /q "%%F"
@@ -653,7 +657,7 @@ for /r "C:\projects" %%F in (*.tmp) do (
 ```
 
 ### 3. Parsing Command Output & Text Files (`for /f`)
-```bat
+```bat`
 @echo off
 rem Parse CSV: tokens 1 and 3 separated by comma
 for /f "tokens=1,3 delims=," %%A in (C:\data\servers.csv) do (
@@ -673,7 +677,7 @@ echo Captured host: %LOCAL_HOST%
 
 Batch allows subroutines using `:Label` and `call :Label`:
 
-```bat
+```bat`
 @echo off
 setlocal
 
@@ -701,7 +705,7 @@ goto :eof
 
 ## 4.7 Production Batch Blueprint: Automated Backup & Service Maintenance
 
-```bat
+```bat`
 @echo off
 setlocal enabledelayedexpansion
 
@@ -768,7 +772,7 @@ PowerShell is built directly on Microsoft's .NET Common Language Runtime (CLR). 
 
 Cmdlets adhere strictly to an approved **`Verb-Noun`** naming standard (e.g., `Get-Process`, `Set-Content`, `Invoke-WebRequest`).
 
-```powershell
+```powershell`
 # Inspecting an object's properties and methods:
 Get-Process -Name chrome | Get-Member
 
@@ -783,7 +787,7 @@ Get-Process |
 
 ## 5.2 Collections, HashTables & PSCustomObject
 
-```powershell
+```powershell`
 # 1. Array
 $Servers = @("web-01", "web-02", "db-01")
 $Servers += "redis-01"
@@ -816,7 +820,7 @@ $ClusterNode | ConvertTo-Json -Depth 3
 
 Turning a simple script into an enterprise-grade PowerShell tool with built-in `-Verbose`, `-Debug`, `-WhatIf`, and parameter validation:
 
-```powershell
+```powershell`
 function Restart-ClusterNode {
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
     param (
@@ -855,7 +859,7 @@ function Restart-ClusterNode {
 > A `try/catch` block will NOT intercept non-terminating errors unless you tell PowerShell to treat them as terminating.
 
 ### The Production Strict Setting:
-```powershell
+```powershell`
 # Force all cmdlet errors to throw terminating exceptions
 $ErrorActionPreference = 'Stop'
 
@@ -884,7 +888,7 @@ finally {
 
 `Invoke-RestMethod` automatically deserializes JSON responses into native PowerShell custom objects:
 
-```powershell
+```powershell`
 $Headers = @{
     "Authorization" = "Bearer eyJhbGciOi..."
     "Content-Type"  = "application/json"
@@ -915,7 +919,7 @@ Execution policies prevent users from accidentally double-clicking untrusted scr
 - `RemoteSigned`: Scripts written locally run; scripts downloaded from internet must be signed by a trusted certificate.
 - `Bypass`: Nothing is blocked; no warnings or prompts.
 
-```powershell
+```powershell`
 # Check current policy:
 Get-ExecutionPolicy -List
 
@@ -924,7 +928,7 @@ Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process -Force
 ```
 
 ### Remote Execution over WinRM / SSH (`Invoke-Command`)
-```powershell
+```powershell`
 # Execute script block across 10 servers simultaneously in parallel
 $ServerList = @("srv-01", "srv-02", "srv-03")
 
@@ -937,7 +941,7 @@ Invoke-Command -ComputerName $ServerList -ScriptBlock {
 
 ## 5.7 Production PowerShell Blueprint: Multi-Target System Health & Security Auditor
 
-```powershell
+```powershell`
 <#
 .SYNOPSIS
     Production System Health and Security Auditor for Windows Servers.
@@ -965,7 +969,7 @@ function Get-PendingRebootStatus {
 function Audit-SystemHealth {
     Write-Verbose "Collecting System Operating Information..."
     $OS = Get-CimInstance -ClassName Win32_OperatingSystem
-    
+
     Write-Verbose "Analyzing Disk Capacity..."
     $Disks = Get-CimInstance -ClassName Win32_LogicalDisk -Filter "DriveType = 3" | ForEach-Object {
         $FreePct = [math]::Round(($_.FreeSpace / $_.Size) * 100, 2)
@@ -997,7 +1001,7 @@ function Audit-SystemHealth {
 
 try {
     $Report = Audit-SystemHealth
-    
+
     $ReportDirectory = Split-Path -Parent $ReportPath
     if (-not (Test-Path $ReportDirectory)) {
         New-Item -ItemType Directory -Path $ReportDirectory -Force | Out-Null
@@ -1013,7 +1017,7 @@ catch {
 ```
 
 ---
-
+## Incident 1: The `rm -rf $TARGET/` Unset Variable Disaster (Bash)
 # 6. Production War Room Incidents & RCAs
 
 ### Incident 1: The `rm -rf $TARGET/` Unset Variable Disaster (Bash)
@@ -1099,14 +1103,15 @@ catch {
 ```
 
 ---
-
+## Q1: What is the exact difference between `set -e`, `set -u`, and `set -o pipefail` in Bash?
 # 7. Senior DevOps, SRE & Sysadmin Interview Bank (35 Questions)
 
 #### Q1: What is the exact difference between `set -e`, `set -u`, and `set -o pipefail` in Bash?
 > **Answer**:
 > - `set -e` (errexit): Causes Bash to exit immediately if any pipeline returns a non-zero exit status (with exceptions for conditionals like `if` or `while`).
 > - `set -u` (nounset): Causes Bash to treat any expansion of an unset/unbound variable as an error and exit immediately.
-> - `set -o pipefail`: In a pipeline (`cmd1 | cmd2 | cmd3`), Bash normally returns the exit status of `cmd3`. With `pipefail`, the pipeline returns the exit code of the last command to fail (exit with non-zero), or zero if all commands succeed.
+| > - `set -o pipefail`: In a pipeline (`cmd1` | cmd2 | cmd3`), Bash normally returns the exit status of `cmd3`. With `pipefail`, the pipeline returns the exit code of the last command to fail (exit with non-zero), or zero if all commands succeed.` |
+| -------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 
 #### Q2: In PowerShell, why does `try { Get-Item "C:\missing.txt" } catch { "Caught" }` NOT catch the error?
 > **Answer**: `Get-Item` generates a **Non-Terminating Error**. In PowerShell, `try/catch` only catches **Terminating Errors**. To force `Get-Item` to throw a terminating exception that `try/catch` can intercept, you must either set `$ErrorActionPreference = 'Stop'` globally, or append `-ErrorAction Stop` to the cmdlet: `Get-Item "C:\missing.txt" -ErrorAction Stop`.
@@ -1118,7 +1123,7 @@ catch {
 > **Answer**: Running `command > file.txt` redirects standard output for that specific command only. Running `exec > file.txt` replaces the standard output file descriptor (FD 1) of the current shell process itself with `file.txt`. Every subsequent command in the entire script will have its standard output redirected to `file.txt` without needing manual redirection on every line.
 
 #### Q5: What is the purpose of `%~dp0` in a Windows batch script?
-> **Answer**: `%~dp0` is a special variable modifier. `%0` represents the script's invocation path. The `~d` modifier extracts the drive letter (e.g., `C:`), and `~p` extracts the directory path (e.g., `\Scripts\`). Together, `%~dp0` returns the drive and directory where the batch script resides, ensuring the script can locate adjacent files regardless of what the user's current working directory was when they invoked it.
+> **Answer**: `%~dp0` is a special variable modifier. `%0` represents the script's invocation path. The `~d` modifier extracts the drive letter (e.g., `C:`), and `~p` extracts the directory path (e.g., `\Scripts\`). Together, `%~dp0` returns the drive and directory where the batch script resides, ensuring the script can locate adjacent files regardless of what the user's current working directory was when they invoked it.`
 
 #### Q6: How does PowerShell's object pipeline fundamentally differ from Unix pipelines?
 > **Answer**: Unix pipelines stream raw byte streams (unstructured ASCII/UTF-8 text lines). Consuming programs must parse strings, count columns, and apply regular expressions. PowerShell pipelines stream strongly typed .NET objects. Downstream cmdlets receive objects with strongly typed properties and methods, eliminating the need for text parsing and making pipelines immune to whitespace or formatting changes.
@@ -1131,16 +1136,18 @@ catch {
 
 #### Q8: How do you capture both standard output and standard error into a single variable in Bash?
 > **Answer**: Using command substitution with `2>&1`:
-> ```bash
+>
+```bash`
 > OUTPUT=$(my_command 2>&1)
 > ```
 
 #### Q9: What is the function of `trap` in Bash, and which signals CANNOT be trapped?
-> **Answer**: `trap` registers handlers (functions or commands) to be executed when the shell receives specific operating system signals (e.g., `SIGINT`, `SIGTERM`, `EXIT`). Signals **`SIGKILL` (signal 9)** and **`SIGSTOP` (signal 19)** cannot be caught, blocked, or trapped by design in POSIX operating systems; the kernel immediately terminates or freezes the process.
+> **Answer**: `trap` registers handlers (functions or commands) to be executed when the shell receives specific operating system signals (e.g., `SIGINT`, `SIGTERM`, `EXIT`). Signals **`SIGKILL` (signal 9)**and**`SIGSTOP` (signal 19)** cannot be caught, blocked, or trapped by design in POSIX operating systems; the kernel immediately terminates or freezes the process.
 
 #### Q10: How do you run background tasks in parallel in Bash and wait for all of them to finish?
 > **Answer**: Append `&` to each command to spawn it in the background, and invoke `wait`:
-> ```bash
+>
+```bash`
 > task1 &
 > task2 &
 > wait
@@ -1175,8 +1182,11 @@ catch {
 > - Single quotes preserve the literal value of every character inside; no variable expansion (`$VAR`), command substitution (`$(...)`), or escape sequences (`\n`) occur.
 > - Double quotes preserve literal text but allow variable expansion (`$VAR`), command substitution (`$(...)`), arithmetic expansion (`$((...))`), and backslash escapes.
 
+| --- | --- |
+| --- | --- |
+| --- | --- |
 #### Q19: In PowerShell, how do you convert an array of objects directly into a CSV file?
-> **Answer**: `Get-Process | Export-Csv -Path "C:\processes.csv" -NoTypeInformation -Encoding utf8`.
+| > **Answer**: `Get-Process` | Export-Csv -Path "C:\processes.csv" -NoTypeInformation -Encoding utf8`.` |
 
 #### Q20: What is the Bash internal field separator (`IFS`), and what happens when it is unset?
 > **Answer**: `IFS` defines the characters used for word splitting after expansion and line splitting in `read`. Default is space, tab, and newline (`$' \t\n'`). If unset, words split on any whitespace. In production scripts, setting `IFS=$'\n\t'` prevents filenames with spaces from being split into multiple tokens.
@@ -1210,14 +1220,17 @@ catch {
 #### Q29: How do you measure the execution time of a command in Linux terminal?
 > **Answer**: Prefix the command with `time` (e.g., `time ./deploy.sh`). It outputs `real` (wall clock), `user` (CPU time in user mode), and `sys` (CPU time in kernel mode).
 
+| --- | --- |
 #### Q30: How do you execute PowerShell commands with bypass policy from a Windows Command Prompt or shortcut?
 > **Answer**: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Scripts\deploy.ps1"`.
 
+| --- | --- |
+| --- | --- |
 #### Q31: In Bash, what is the difference between `hash -r` and clearing cache?
 > **Answer**: Bash maintains an internal hash table of paths to previously executed binaries to avoid scanning `$PATH` every time. `hash -r` empties this table, forcing Bash to search `$PATH` again for newly installed binaries.
 
 #### Q32: How do you suppress all output from a PowerShell cmdlet without writing to disk?
-> **Answer**: Pipe to `Out-Null` or redirect to `$null`: `Get-Process | Out-Null` or `$null = Get-Process`.
+| > **Answer**: Pipe to `Out-Null` or redirect to `$null`: `Get-Process` | Out-Null` or `$null = Get-Process`.` |
 
 #### Q33: What is the danger of using `eval` in Bash?
 > **Answer**: `eval` forces the shell to parse and execute its argument as code twice. If any part of the argument contains untrusted user input, it allows arbitrary command injection and remote code execution (RCE).
@@ -1227,6 +1240,7 @@ catch {
 
 #### Q35: In PowerShell, how do you dynamically construct custom objects using the pipeline?
 > **Answer**:
-> ```powershell
+>
+```powershell`
 > Get-Service | Select-Object -Property Name, Status, @{Name="UptimeHours"; Expression={(New-TimeSpan -Start $_.StartTime).TotalHours}}
 > ```

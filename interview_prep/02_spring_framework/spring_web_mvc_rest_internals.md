@@ -1,16 +1,17 @@
 # Spring Web MVC & REST Internals: The Production Master Guide
 
-> **Document Identity:** [`interview_prep/02_spring_framework/spring_web_mvc_rest_internals.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_web_mvc_rest_internals.md)  
-> **Topic Domain:** Spring Web MVC Architecture, DispatcherServlet Pipeline, REST Internals & Async Streaming (`SP-GAP-11` / `S17`)  
-> **Target Framework:** Spring Framework 6.x, Spring Boot 3.2.x / 3.3.x / 3.4.x, Tomcat 10.1+ / Undertow, Jackson 2.16+, Project Loom (Java 21 LTS)  
-> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & High-Throughput Backend Systems Engineer  
-> **Applicable Java Versions:** Java 17 LTS | Java 21 LTS | Java 25 LTS  
+> **Document Identity:** [`interview_prep/02_spring_framework/spring_web_mvc_rest_internals.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_web_mvc_rest_internals.md)
+> **Topic Domain:** Spring Web MVC Architecture, DispatcherServlet Pipeline, REST Internals & Async Streaming (`SP-GAP-11` / `S17`)
+> **Target Framework:** Spring Framework 6.x, Spring Boot 3.2.x / 3.3.x / 3.4.x, Tomcat 10.1+ / Undertow, Jackson 2.16+, Project Loom (Java 21 LTS)
+> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & High-Throughput Backend Systems Engineer
+| > **Applicable Java Versions:** Java 17 LTS | Java 21 LTS | Java 25 LTS |
+| --- | --- | --- |
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into `DispatcherServlet.doDispatch()` bytecode execution, `HandlerMapping` lookup maps, reflection-based `HandlerMethodArgumentResolver` loops, Jackson streaming zero-copy buffers, and RFC 7807 Problem Details serialization, here is the essential high-level context: what Spring Web MVC represents, why the Front Controller pattern is universal, and where it anchors cloud microservice architectures.*
+* Before diving into `DispatcherServlet.doDispatch()` bytecode execution, `HandlerMapping` lookup maps, reflection-based `HandlerMethodArgumentResolver` loops, Jackson streaming zero-copy buffers, and RFC 7807 Problem Details serialization, here is the essential high-level context: what Spring Web MVC represents, why the Front Controller pattern is universal, and where it anchors cloud microservice architectures.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: Spring Web MVC is the foundational, request-driven HTTP web framework within the Spring Framework. Built around the central **Front Controller pattern** implemented by `DispatcherServlet`, it intercepts incoming HTTP requests, coordinates with a pipeline of specialized components (`HandlerMapping`, `HandlerAdapter`, `HandlerInterceptor`, `HandlerMethodArgumentResolver`, `HttpMessageConverter`), executes controller business logic, and serializes Java domain objects directly into HTTP responses (typically JSON, XML, or binary streams).
@@ -51,16 +52,16 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Architectural Dimension | Raw Java Servlets | Spring Web MVC (Tomcat/Loom) | Spring WebFlux (Reactive/Netty) |
-| :--- | :--- | :--- | :--- |
-| **Programming Model** | Imperative / Low-level | **Declarative / Annotation-driven** | Reactive Streams (Mono / Flux) |
-| **Concurrency Model** | 1 OS Thread per Request | **1 Virtual Thread per Request (Loom)**| EventLoop (1 Thread per CPU core) |
-| **Backpressure** | None (Blocking I/O) | **None (Blocked Virtual Thread)** | **Native Reactive Backpressure** |
-| **Learning Curve** | High (Boilerplate heavy) | **Very Low (Standard Java)** | High (Functional reactive thinking) |
-| **Debugging / Tracing** | Standard stack traces | **Standard stack traces (Clean)** | Complex (Fragmented async traces) |
-| **JDBC / JPA Compatibility**| Blocking | **100% Native & Idiomatic** | Requires R2DBC (No JPA support) |
-| **Throughput (I/O Bound)** | Poor ($1,000\text{ req/s}$) | **Massive ($40,000+\text{ req/s}$ with Loom)**| **Massive ($50,000+\text{ req/s}$)** |
-| **Recommended Production** | ❌ Deprecated | 🚀 **De Facto Standard for 95% of APIs**| ⚖️ High-scale WebSockets / Streaming |
+| Architectural Dimension      | Raw Java Servlets           | Spring Web MVC (Tomcat/Loom)                   | Spring WebFlux (Reactive/Netty)      |
+| :--------------------------- | :-------------------------- | :--------------------------------------------- | :----------------------------------- |
+| **Programming Model**| Imperative / Low-level      |**Declarative / Annotation-driven**            | Reactive Streams (Mono / Flux)       |
+| **Concurrency Model**| 1 OS Thread per Request     |**1 Virtual Thread per Request (Loom)**        | EventLoop (1 Thread per CPU core)    |
+| **Backpressure**| None (Blocking I/O)         |**None (Blocked Virtual Thread)**|**Native Reactive Backpressure**     |
+| **Learning Curve**| High (Boilerplate heavy)    |**Very Low (Standard Java)**                   | High (Functional reactive thinking)  |
+| **Debugging / Tracing**| Standard stack traces       |**Standard stack traces (Clean)**              | Complex (Fragmented async traces)    |
+| **JDBC / JPA Compatibility**| Blocking                    |**100% Native & Idiomatic**                    | Requires R2DBC (No JPA support)      |
+| **Throughput (I/O Bound)**| Poor ($1,000\text{ req/s}$) |**Massive ($40,000+\text{ req/s}$ with Loom)**|**Massive ($50,000+\text{ req/s}$)** |
+| **Recommended Production**   | ❌ Deprecated                | 🚀**De Facto Standard for 95% of APIs**        | ⚖️ High-scale WebSockets / Streaming |
 
 ---
 
@@ -95,7 +96,7 @@
   • Virtual Threads (Project Loom) in Tomcat       • NoHandlerFoundException & 404 Dispatches
 ========================================================================================================================
 ```
-
+## Cluster 1: DispatcherServlet & The Core Request Pipeline
 ### Cluster 1: DispatcherServlet & The Core Request Pipeline
 
 1. **Front Controller Pattern**: An architectural pattern where a single centralized entry point (`DispatcherServlet`) intercepts all incoming web requests for an application, enforcing common request processing, security, routing, and logging before delegating to individual controllers.
@@ -111,46 +112,46 @@
 
 ### Cluster 2: Handlers, Adapters & Resolvers
 
-9. **`HandlerMapping`**: The strategy interface responsible for mapping an incoming `HttpServletRequest` to a handler. The default implementation is `RequestMappingHandlerMapping`, which scans `@RequestMapping` annotations on `@Controller` classes.
-10. **`RequestMappingInfo`**: The compiled routing condition metadata holding HTTP methods, path patterns, query parameters, and header constraints associated with a controller method.
-11. **`HandlerMethod`**: A Spring abstraction encapsulating a specific `@Controller` bean instance and the `java.lang.reflect.Method` to be invoked, along with its method parameters.
-12. **`HandlerAdapter`**: An interface that decouples `DispatcherServlet` from the details of invoking the resolved handler. `RequestMappingHandlerAdapter` handles invocation of standard annotated `@RequestMapping` methods.
-13. **`HandlerMethodArgumentResolver`**: An SPI interface responsible for resolving method parameters of a `HandlerMethod` into argument values from the `NativeWebRequest`. Examples include `RequestParamMethodArgumentResolver`, `PathVariableMethodArgumentResolver`, and `RequestResponseBodyMethodProcessor`.
-14. **`HandlerMethodReturnValueHandler`**: An SPI interface responsible for handling the return value of a controller method. Examples include `RequestResponseBodyMethodProcessor` (for `@ResponseBody`) and `ViewNameMethodReturnValueHandler`.
-15. **`HttpMessageConverter`**: Strategy interface that reads Java objects from HTTP request bodies (`read()`) and writes Java objects to HTTP response bodies (`write()`). The standard JSON converter is `MappingJackson2HttpMessageConverter`.
-16. **`PathPatternParser`**: High-performance URL path parser introduced in Spring 5.3 and defaulted in Spring 6. Replaces legacy `AntPathMatcher` with an optimized, pre-parsed syntax tree that evaluates route matches up to $4\times$ faster.
+1. **`HandlerMapping`**: The strategy interface responsible for mapping an incoming `HttpServletRequest` to a handler. The default implementation is `RequestMappingHandlerMapping`, which scans `@RequestMapping` annotations on `@Controller` classes.
+2. **`RequestMappingInfo`**: The compiled routing condition metadata holding HTTP methods, path patterns, query parameters, and header constraints associated with a controller method.
+3. **`HandlerMethod`**: A Spring abstraction encapsulating a specific `@Controller` bean instance and the `java.lang.reflect.Method` to be invoked, along with its method parameters.
+4. **`HandlerAdapter`**: An interface that decouples `DispatcherServlet` from the details of invoking the resolved handler. `RequestMappingHandlerAdapter` handles invocation of standard annotated `@RequestMapping` methods.
+5. **`HandlerMethodArgumentResolver`**: An SPI interface responsible for resolving method parameters of a `HandlerMethod` into argument values from the `NativeWebRequest`. Examples include `RequestParamMethodArgumentResolver`, `PathVariableMethodArgumentResolver`, and `RequestResponseBodyMethodProcessor`.
+6. **`HandlerMethodReturnValueHandler`**: An SPI interface responsible for handling the return value of a controller method. Examples include `RequestResponseBodyMethodProcessor` (for `@ResponseBody`) and `ViewNameMethodReturnValueHandler`.
+7. **`HttpMessageConverter`**: Strategy interface that reads Java objects from HTTP request bodies (`read()`) and writes Java objects to HTTP response bodies (`write()`). The standard JSON converter is `MappingJackson2HttpMessageConverter`.
+8. **`PathPatternParser`**: High-performance URL path parser introduced in Spring 5.3 and defaulted in Spring 6. Replaces legacy `AntPathMatcher` with an optimized, pre-parsed syntax tree that evaluates route matches up to $4\times$ faster.
 
 ---
 
 ### Cluster 3: Asynchronous HTTP & Streaming
 
-17. **`WebAsyncManager`**: Central Spring engine coordinating asynchronous HTTP request processing across Servlet 3.0 asynchronous containers.
-18. **`DeferredResult<T>`**: A deferred result container allowing an application to complete an HTTP request asynchronously from a separate thread, event listener, or message queue consumer without blocking the container worker thread.
-19. **`Callable<T>` Processing**: A controller method returning `Callable<T>`. Spring automatically offloads the execution of the callable to a configured `AsyncTaskExecutor`, freeing the Servlet container thread.
-20. **`ResponseBodyEmitter`**: An asynchronous return type allowing a controller to write chunks of data to the HTTP response stream over time across multiple invocations, terminating when `emitter.complete()` is called.
-21. **`SseEmitter`**: A specialized subclass of `ResponseBodyEmitter` designed for Server-Sent Events (SSE). Formats output in compliance with the W3C EventSource standard (`data: ...\n\n`) with `text/event-stream` MIME type.
-22. **`StreamingResponseBody`**: An interface allowing direct, synchronous writing to the response `OutputStream` on a background worker thread, ideal for large file downloads without loading bytes into the JVM heap.
-23. **Async Timeout Callbacks**: Handlers (`onTimeout`, `onError`, `onCompletion`) registered on asynchronous emitters to gracefully close connections or emit HTTP 503 status codes when clients drop or operations exceed deadlines.
-24. **Virtual Threads in Spring MVC (Project Loom)**: Available in Java 21+ and Spring Boot 3.2+. Enables embedded Tomcat to spawn a lightweight Virtual Thread for every incoming HTTP request (`spring.threads.virtual.enabled=true`). Virtual threads unmount from carrier OS threads during blocking I/O, combining simple synchronous code with massive scalability.
+1. **`WebAsyncManager`**: Central Spring engine coordinating asynchronous HTTP request processing across Servlet 3.0 asynchronous containers.
+2. **`DeferredResult<T>`**: A deferred result container allowing an application to complete an HTTP request asynchronously from a separate thread, event listener, or message queue consumer without blocking the container worker thread.
+3. **`Callable<T>` Processing**: A controller method returning `Callable<T>`. Spring automatically offloads the execution of the callable to a configured `AsyncTaskExecutor`, freeing the Servlet container thread.
+4. **`ResponseBodyEmitter`**: An asynchronous return type allowing a controller to write chunks of data to the HTTP response stream over time across multiple invocations, terminating when `emitter.complete()` is called.
+5. **`SseEmitter`**: A specialized subclass of `ResponseBodyEmitter` designed for Server-Sent Events (SSE). Formats output in compliance with the W3C EventSource standard (`data: ...\n\n`) with `text/event-stream` MIME type.
+6. **`StreamingResponseBody`**: An interface allowing direct, synchronous writing to the response `OutputStream` on a background worker thread, ideal for large file downloads without loading bytes into the JVM heap.
+7. **Async Timeout Callbacks**: Handlers (`onTimeout`, `onError`, `onCompletion`) registered on asynchronous emitters to gracefully close connections or emit HTTP 503 status codes when clients drop or operations exceed deadlines.
+8. **Virtual Threads in Spring MVC (Project Loom)**: Available in Java 21+ and Spring Boot 3.2+. Enables embedded Tomcat to spawn a lightweight Virtual Thread for every incoming HTTP request (`spring.threads.virtual.enabled=true`). Virtual threads unmount from carrier OS threads during blocking I/O, combining simple synchronous code with massive scalability.
 
 ---
 
 ### Cluster 4: Error Handling & Content Negotiation
 
-25. **`@ControllerAdvice`**: A specialized `@Component` that declares cross-cutting `@ExceptionHandler`, `@InitBinder`, and `@ModelAttribute` methods applied across all registered `@Controller` classes.
-26. **`ResponseEntityExceptionHandler`**: A convenient base class for `@ControllerAdvice` providing centralized exception handling for all standard Spring MVC exceptions (e.g., `MethodArgumentNotValidException`, `HttpRequestMethodNotSupportedException`).
-27. **RFC 7807 `ProblemDetail`**: The IETF standard specification (`application/problem+json`) adopted natively in Spring 6. Represents structured HTTP error payloads with fields: `type` (URI reference), `title`, `status`, `detail`, `instance`, and arbitrary custom properties.
-28. **`ContentNegotiationManager`**: Central coordinator determining the requested media types for an HTTP request using strategies: Header strategy (`Accept`), Parameter strategy (`?format=json`), or Path extension strategy.
-29. **`HttpMediaTypeNotAcceptableException`**: Thrown when a client requests an `Accept` header that none of the registered `HttpMessageConverter` beans can produce (e.g. client requests `application/xml` but only Jackson JSON converter is registered).
-30. **`MethodArgumentNotValidException`**: Thrown when argument validation on a `@Valid` or `@Validated` controller parameter fails. Contains `BindingResult` with all field-level and global validation errors.
-31. **`RequestResponseBodyMethodProcessor`**: Dual-purpose processor implementing both `HandlerMethodArgumentResolver` (resolving `@RequestBody` via message converters) and `HandlerMethodReturnValueHandler` (writing `@ResponseBody` via message converters).
-32. **`NoHandlerFoundException`**: Thrown when no `HandlerMapping` matches the requested URL, allowing custom 404 error formatting instead of default container white-label pages.
+1. **`@ControllerAdvice`**: A specialized `@Component` that declares cross-cutting `@ExceptionHandler`, `@InitBinder`, and `@ModelAttribute` methods applied across all registered `@Controller` classes.
+2. **`ResponseEntityExceptionHandler`**: A convenient base class for `@ControllerAdvice` providing centralized exception handling for all standard Spring MVC exceptions (e.g., `MethodArgumentNotValidException`, `HttpRequestMethodNotSupportedException`).
+3. **RFC 7807 `ProblemDetail`**: The IETF standard specification (`application/problem+json`) adopted natively in Spring 6. Represents structured HTTP error payloads with fields: `type` (URI reference), `title`, `status`, `detail`, `instance`, and arbitrary custom properties.
+4. **`ContentNegotiationManager`**: Central coordinator determining the requested media types for an HTTP request using strategies: Header strategy (`Accept`), Parameter strategy (`?format=json`), or Path extension strategy.
+5. **`HttpMediaTypeNotAcceptableException`**: Thrown when a client requests an `Accept` header that none of the registered `HttpMessageConverter` beans can produce (e.g. client requests `application/xml` but only Jackson JSON converter is registered).
+6. **`MethodArgumentNotValidException`**: Thrown when argument validation on a `@Valid` or `@Validated` controller parameter fails. Contains `BindingResult` with all field-level and global validation errors.
+7. **`RequestResponseBodyMethodProcessor`**: Dual-purpose processor implementing both `HandlerMethodArgumentResolver` (resolving `@RequestBody` via message converters) and `HandlerMethodReturnValueHandler` (writing `@ResponseBody` via message converters).
+8. **`NoHandlerFoundException`**: Thrown when no `HandlerMapping` matches the requested URL, allowing custom 404 error formatting instead of default container white-label pages.
 
 ---
 
 ## 2. Architectural Map & Request Lifecycle
 
-```mermaid
+```mermaid`
 flowchart TD
     %% End-to-End Request Journey in Spring Web MVC
     subgraph ClientAndOS ["1. Ingress & OS Network Boundary"]
@@ -163,7 +164,7 @@ flowchart TD
         CorsFilter["CorsFilter (Access-Control-Allow-Origin)"]
         MdcFilter["Logging MDC Filter (Injects traceId/spanId)"]
         SecurityFilter["SecurityFilterChain (JWT Auth / Authorization)"]
-        
+
         TomcatConnector --> CorsFilter
         CorsFilter --> MdcFilter
         MdcFilter --> SecurityFilter
@@ -189,7 +190,7 @@ flowchart TD
             HandlerAdapter["RequestMappingHandlerAdapter.handle()"]
             ArgResolver["HandlerMethodArgumentResolver Pipeline<br/>(Resolves @PathVariable, @RequestBody, @RequestParam)"]
             MessageConverterRead["MappingJackson2HttpMessageConverter.read()<br/>(JSON Bytes -> Java DTO)"]
-            
+
             PreHandle -- "Returns true" --> HandlerAdapter
             HandlerAdapter --> ArgResolver
             ArgResolver --> MessageConverterRead
@@ -199,7 +200,7 @@ flowchart TD
     subgraph ControllerExecution ["4. Controller Business Domain Tier"]
         Controller["@RestController OrderController.getOrder()"]
         BusinessService["OrderService / Database JPA / Remote RPC"]
-        
+
         MessageConverterRead --> Controller
         Controller --> BusinessService
         BusinessService --> Controller
@@ -240,7 +241,7 @@ flowchart TD
 ### 3.1 The 10-Step `DispatcherServlet.doDispatch()` Execution Walkthrough
 When an HTTP request enters `DispatcherServlet`, it executes the definitive 10-step dispatching algorithm in `DispatcherServlet.java`:
 
-```java
+```java`
 // Simplified representation of the core doDispatch() execution loop
 protected void doDispatch(HttpServletRequest request, HttpServletResponse response) throws Exception {
     HttpServletRequest processedRequest = request;
@@ -334,7 +335,7 @@ How does Spring resolve `GET /api/v1/orders/123` among 500 controller methods?
 When invoking `public ResponseEntity<OrderDTO> createOrder(@PathVariable Long id, @Valid @RequestBody CreateOrderRequest req)`:
 1. `InvocableHandlerMethod.getMethodArgumentValues()` iterates through each parameter in the method signature.
 2. For each parameter, it iterates through its list of 30+ registered `HandlerMethodArgumentResolver` beans:
-   ```java
+   ```java`
    public HandlerMethodArgumentResolver getArgumentResolver(MethodParameter parameter) {
        for (HandlerMethodArgumentResolver resolver : this.argumentResolvers) {
            if (resolver.supportsParameter(parameter)) {
@@ -344,7 +345,7 @@ When invoking `public ResponseEntity<OrderDTO> createOrder(@PathVariable Long id
        return null;
    }
    ```
-3. Once a matching resolver is found, it calls `resolver.resolveArgument(parameter, mavContainer, webRequest, binderFactory)`:
+1. Once a matching resolver is found, it calls `resolver.resolveArgument(parameter, mavContainer, webRequest, binderFactory)`:
    - `@PathVariable`: `PathVariableMethodArgumentResolver` extracts the string from URI template variables stored in `HttpServletRequest` attributes and converts it to `Long` using Spring's `ConversionService`.
    - `@RequestBody`: `RequestResponseBodyMethodProcessor` invokes `MappingJackson2HttpMessageConverter`, which reads the input stream, parses JSON into `CreateOrderRequest`, and invokes the `Validator` to evaluate JSR-380 constraints.
 
@@ -379,7 +380,7 @@ In Spring Boot 3.2+ with Virtual Threads enabled (`spring.threads.virtual.enable
 The simplest working Spring Boot 3 REST controller with DTO validation.
 
 #### Maven Dependencies (`pom.xml`)
-```xml
+```xml`
 <dependencies>
     <!-- Core Spring Web Starter -->
     <dependency>
@@ -396,7 +397,7 @@ The simplest working Spring Boot 3 REST controller with DTO validation.
 ```
 
 #### Minimal Controller & DTO
-```java
+```java`
 package com.example.web.controller;
 
 import jakarta.validation.Valid;
@@ -442,7 +443,7 @@ public class MinimalOrderController {
 Hardening the controller with standardized RFC 7807 error formatting and custom parameter resolution.
 
 #### Application Configuration (`application.yml`)
-```yaml
+```yaml`
 spring:
   mvc:
     problemdetails:
@@ -450,7 +451,7 @@ spring:
 ```
 
 #### Global RFC 7807 Exception Handler
-```java
+```java`
 package com.example.web.error;
 
 import org.springframework.http.*;
@@ -503,7 +504,7 @@ public class GlobalProblemDetailsExceptionHandler extends ResponseEntityExceptio
 A complete production-grade service combining Server-Sent Events streaming with Virtual Threads.
 
 #### Application Configuration (`application.yml`)
-```yaml
+```yaml`
 spring:
   threads:
     virtual:
@@ -511,7 +512,7 @@ spring:
 ```
 
 #### High-Throughput Streaming Controller
-```java
+```java`
 package com.example.web.controller;
 
 import org.slf4j.Logger;
@@ -580,7 +581,7 @@ public class LiveLogStreamController {
 * **Purpose**: Production-grade interceptor capturing request execution time, extracting W3C `traceparent` headers, populating Logback MDC logging context, and recording Prometheus latency timers.
 * **Architecture**: Implements `HandlerInterceptor` with thread-local MDC cleanup in `afterCompletion()`.
 
-```java
+```java`
 package com.example.web.engine;
 
 import io.micrometer.core.instrument.MeterRegistry;
@@ -670,7 +671,7 @@ public class EnterpriseTelemetryHandlerInterceptor implements HandlerInterceptor
 * **Purpose**: Dynamically extracts enterprise multi-tenant context and validated claims from encrypted HTTP request headers, injecting strongly-typed `TenantContext` objects directly into controller arguments.
 * **Architecture**: Implements `HandlerMethodArgumentResolver`.
 
-```java
+```java`
 package com.example.web.engine;
 
 import org.springframework.core.MethodParameter;
@@ -728,7 +729,7 @@ public class TenantContextArgumentResolverEngine implements HandlerMethodArgumen
 * **Purpose**: Production exception handling engine enforcing RFC 7807 `application/problem+json` standards, sanitizing internal database errors, and publishing error metrics.
 * **Architecture**: Extends `ResponseEntityExceptionHandler` with custom problem property enrichment.
 
-```java
+```java`
 package com.example.web.engine;
 
 import io.micrometer.core.instrument.Counter;
@@ -819,7 +820,7 @@ public class EnterpriseProblemDetailsEngine extends ResponseEntityExceptionHandl
 * **Purpose**: High-throughput SSE streaming engine providing reliable event fan-out, client disconnect detection, heartbeat frames, and buffer memory management.
 * **Architecture**: Manages concurrent `SseEmitter` instances with a daemon heartbeat thread.
 
-```java
+```java`
 package com.example.web.engine;
 
 import org.slf4j.Logger;
@@ -904,7 +905,7 @@ public class ResilientSseBroadcasterEngine {
 * **Purpose**: Flexible content negotiation configuring Jackson JSON, XML (`JacksonXmlModule`), and CSV serializers dynamically based on HTTP `Accept` headers.
 * **Architecture**: Implements `WebMvcConfigurer` to configure custom `HttpMessageConverter` beans and `ContentNegotiationConfigurer`.
 
-```java
+```java`
 package com.example.web.engine;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -954,7 +955,7 @@ public class ContentNegotiationConfigEngine implements WebMvcConfigurer {
 * **Purpose**: Asynchronous long-polling engine processing long-running queries without holding container threads open, featuring non-blocking timeouts and fallback responses.
 * **Architecture**: Uses `DeferredResult<T>` with a dedicated bounded `ThreadPoolTaskExecutor`.
 
-```java
+```java`
 package com.example.web.engine;
 
 import org.slf4j.Logger;
@@ -1032,7 +1033,7 @@ public class ResilientDeferredResultEngine {
 * **Purpose**: Streams multi-gigabyte files to clients without buffering contents in the JVM heap, preventing `OutOfMemoryError` during concurrent downloads.
 * **Architecture**: Uses `StreamingResponseBody` writing directly to servlet `OutputStream` with Java NIO `Channels`.
 
-```java
+```java`
 package com.example.web.engine;
 
 import org.springframework.http.HttpHeaders;
@@ -1080,7 +1081,7 @@ public class ZeroCopyFileStreamingEngine {
 * **Purpose**: Maximizes throughput for microservices running on Java 21 LTS by tuning Tomcat embedded container threads and integrating with Micrometer Observation.
 * **Architecture**: Implements `TomcatProtocolHandlerCustomizer` configuring virtual thread executors with observability.
 
-```java
+```java`
 package com.example.web.engine;
 
 import io.micrometer.observation.ObservationRegistry;
@@ -1120,7 +1121,7 @@ public class VirtualThreadTomcatTuningEngine {
 * 🎯 **Direct Architectural Answer**: 1. Multipart check. 2. `getHandler()` scans `HandlerMapping` returning `HandlerExecutionChain`. 3. `getHandlerAdapter()` resolves appropriate adapter. 4. Evaluates `Last-Modified` headers. 5. Interceptor `applyPreHandle()` execution. 6. Controller invocation via `ha.handle()`. 7. Asynchronous handling verification (`WebAsyncManager`). 8. Interceptor `applyPostHandle()`. 9. `processDispatchResult()` renders view or writes response. 10. `triggerAfterCompletion()` on interceptors in reverse order.
 * 💡 **Why Simplistic Answers Fail**: Candidates omit interceptor pre/post/after phases or forget that `@ResponseBody` bypasses View resolution during step 6 via message converters.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   // In DispatcherServlet.java:
   if (!mappedHandler.applyPreHandle(processedRequest, response)) { return; }
   mv = ha.handle(processedRequest, response, mappedHandler.getHandler());
@@ -1131,7 +1132,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 2: `@RestController` vs. `@Controller`
 * 🎯 **Direct Architectural Answer**: `@RestController` is a convenience meta-annotation composed of `@Controller` and `@ResponseBody`. It instructs Spring that every method's return value should be serialized directly to the HTTP response body via an `HttpMessageConverter` rather than being resolved to a view template (JSP/Thymeleaf).
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @Target(ElementType.TYPE)
   @Retention(RetentionPolicy.RUNTIME)
   @Documented
@@ -1146,7 +1147,7 @@ public class VirtualThreadTomcatTuningEngine {
   - `Filter`: Part of the Servlet specification (`jakarta.servlet.Filter`). Executes *outside* Spring MVC before `DispatcherServlet`. Operates on raw `HttpServletRequest`. Cannot access Spring `HandlerMethod` metadata.
   - `HandlerInterceptor`: Part of Spring MVC. Executes *inside* `DispatcherServlet`. Operates directly on resolved `HandlerMethod`. Can inspect controller annotations, parameters, and return models.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   public class AuthInterceptor implements HandlerInterceptor {
       @Override
       public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
@@ -1162,7 +1163,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 4: Path Matching: `PathPatternParser` vs `AntPathMatcher`
 * 🎯 **Direct Architectural Answer**: `AntPathMatcher` parses strings using regex at runtime on every request. `PathPatternParser` parses URLs at startup into an efficient tokenized tree, matching requests up to $4\times$ faster with significantly lower memory allocation.
 * 💻 **Working Code Proof**:
-  ```yaml
+  ```yaml`
   spring:
     mvc:
       pathmatch:
@@ -1175,7 +1176,7 @@ public class VirtualThreadTomcatTuningEngine {
   - `@PathVariable`: Extracts values from URI template paths (`/orders/{id}`).
   - `@RequestParam`: Extracts query parameters from the URL (`/orders?id=123`) or form-encoded POST payloads.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @GetMapping("/orders/{id}")
   public OrderDTO getOrder(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean detailed) {}
   ```
@@ -1184,7 +1185,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 6: Role of `HandlerAdapter` in Decoupling
 * 🎯 **Direct Architectural Answer**: `DispatcherServlet` supports arbitrary handler types (annotated `@Controller`, legacy `org.springframework.web.servlet.mvc.Controller` interfaces, or `HttpRequestHandler` instances). `HandlerAdapter` abstracts execution, shielding `DispatcherServlet` from reflection or interface differences.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   public interface HandlerAdapter {
       boolean supports(Object handler);
       ModelAndView handle(HttpServletRequest req, HttpServletResponse res, Object handler) throws Exception;
@@ -1195,7 +1196,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 7: How `@RequestBody` Deserializes JSON
 * 🎯 **Direct Architectural Answer**: Handled by `RequestResponseBodyMethodProcessor`. It checks the `Content-Type` header (e.g. `application/json`), iterates through `HttpMessageConverter` list to find `MappingJackson2HttpMessageConverter`, reads the input stream, and invokes Jackson's `ObjectMapper.readValue()`.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @PostMapping("/users")
   public UserDTO createUser(@RequestBody UserDTO user) { return user; }
   ```
@@ -1206,7 +1207,7 @@ public class VirtualThreadTomcatTuningEngine {
   - `@Valid`: Standard JSR-380 / Jakarta Validation annotation. Evaluates constraints on controller parameters.
   - `@Validated`: Spring-specific annotation. Supports validation **groups** (`@Validated(OnCreate.class)`) and can be applied at the class level to validate method arguments in service layers.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @PostMapping
   public ResponseEntity<Void> create(@Validated(CreateGroup.class) @RequestBody UserDTO dto) {}
   ```
@@ -1215,7 +1216,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 9: How `BindingResult` Alters Validation Flow
 * 🎯 **Direct Architectural Answer**: If `BindingResult` is included immediately following a `@Valid` parameter, Spring suppresses throwing `MethodArgumentNotValidException`, allowing the controller method to inspect validation errors manually. If omitted, Spring automatically throws the exception, caught by `@ControllerAdvice`.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @PostMapping
   public ResponseEntity<?> create(@Valid @RequestBody DTO dto, BindingResult bindingResult) {
       if (bindingResult.hasErrors()) {
@@ -1232,7 +1233,7 @@ public class VirtualThreadTomcatTuningEngine {
   2. `ResponseStatusExceptionResolver`: Handles `@ResponseStatus` or `ResponseStatusException`.
   3. `DefaultHandlerExceptionResolver`: Standard Spring MVC error translations (e.g., 400, 404, 405).
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @ExceptionHandler(OrderNotFoundException.class)
   @ResponseStatus(HttpStatus.NOT_FOUND)
   public ErrorResponse handleNotFound(OrderNotFoundException ex) {
@@ -1244,7 +1245,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 11: Mechanics of `ResponseEntity<T>`
 * 🎯 **Direct Architectural Answer**: Represents the complete HTTP response: status code (`HttpStatus`), headers (`HttpHeaders`), and body (`T`). `HttpEntityMethodProcessor` reads these components and commits them directly to the underlying `HttpServletResponse`.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   return ResponseEntity.status(HttpStatus.CREATED)
       .header("X-Custom-Header", "Value")
       .body(new OrderDTO("ORD-1"));
@@ -1257,7 +1258,7 @@ public class VirtualThreadTomcatTuningEngine {
   2. Parameter strategy: Checks query parameter (`?format=json`).
   3. Default content type: Fallback configuration (`MediaType.APPLICATION_JSON`).
 * 💻 **Working Code Proof**:
-  ```yaml
+  ```yaml`
   spring:
     mvc:
       contentnegotiation:
@@ -1269,7 +1270,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 13: Flash Attributes and PRG Pattern
 * 🎯 **Direct Architectural Answer**: Post-Redirect-Get prevents duplicate form submissions. `RedirectAttributes.addFlashAttribute()` stores data in the HTTP session before redirecting. When the GET request arrives, Spring extracts the data and immediately purges it from the session.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @PostMapping("/submit")
   public String submit(RedirectAttributes redirectAttributes) {
       redirectAttributes.addFlashAttribute("message", "Success");
@@ -1283,7 +1284,7 @@ public class VirtualThreadTomcatTuningEngine {
   - `@CrossOrigin`: Configured per controller/method. Executed inside `HandlerMapping`. Only triggers if a matching handler is found.
   - `CorsFilter`: Servlet filter executing before `DispatcherServlet`. Handles preflight `OPTIONS` requests globally, even for 404 or unauthenticated routes.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @Bean
   public CorsFilter corsFilter() {
       CorsConfiguration config = new CorsConfiguration();
@@ -1299,7 +1300,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 15: Asynchronous Request Lifecycle in Servlet 3.0+
 * 🎯 **Direct Architectural Answer**: When a controller returns `DeferredResult` or `Callable`, `request.startAsync()` is called on `HttpServletRequest`. The container worker thread is returned to the pool immediately. When computation finishes on a background thread, `asyncContext.dispatch()` is invoked, re-entering the filter chain with `DispatcherType.ASYNC` to commit the response.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @GetMapping("/async")
   public Callable<String> asyncCall() {
       return () -> { Thread.sleep(1000); return "Result"; };
@@ -1317,7 +1318,7 @@ public class VirtualThreadTomcatTuningEngine {
   - `postHandle()`: Executed in reverse order ($3 \to 2 \to 1$).
   - `afterCompletion()`: Executed in reverse order ($3 \to 2 \to 1$) strictly for interceptors that returned `true` in `preHandle()`.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @Override
   public void addInterceptors(InterceptorRegistry registry) {
       registry.addInterceptor(new FirstInterceptor()).order(1);
@@ -1329,7 +1330,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 17: Request Caching: Re-Reading Request Body in Interceptors
 * 🎯 **Direct Architectural Answer**: `HttpServletRequest.getInputStream()` can only be read once. To log or inspect request bodies in an interceptor or filter, wrap the request in `ContentCachingRequestWrapper` in a `Filter` before it reaches `DispatcherServlet`.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   public class CachingFilter extends OncePerRequestFilter {
       @Override
       protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) 
@@ -1344,7 +1345,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 18: Customizing Jackson Serialization via `@JsonView`
 * 🎯 **Direct Architectural Answer**: `@JsonView` filters JSON properties dynamically based on views (e.g. `SummaryView` vs `DetailView`). The controller method declares the view interface, and Jackson serializes only properties matching that view.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @JsonView(Views.Public.class)
   @GetMapping("/user/{id}")
   public UserDTO getUser(@PathVariable Long id) { return userService.find(id); }
@@ -1356,7 +1357,7 @@ public class VirtualThreadTomcatTuningEngine {
   - Limit maximum nesting depth (`maxNestingDepth(100)`).
   - Limit maximum string length (`maxStringLength(20_000_000)`).
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   StreamReadConstraints constraints = StreamReadConstraints.builder()
       .maxNestingDepth(100)
       .maxStringLength(5_000_000)
@@ -1367,7 +1368,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 20: Handling Matrix Variables in Spring MVC
 * 🎯 **Direct Architectural Answer**: Matrix variables allow key-value pairs inside path segments (e.g., `/cars;color=red;year=2024`). Requires enabling `removeSemicolonContent = false` on `UrlPathHelper`.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @GetMapping("/cars/{make}")
   public List<Car> getCars(@PathVariable String make, @MatrixVariable String color) {}
   ```
@@ -1376,7 +1377,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 21: Customizing Jackson Date/Time Formats Globally
 * 🎯 **Direct Architectural Answer**: Configure `JavaTimeModule` with `DateTimeFormatter` beans or application YAML properties, avoiding individual `@JsonFormat` annotations on every entity field.
 * 💻 **Working Code Proof**:
-  ```yaml
+  ```yaml`
   spring:
     jackson:
       date-format: yyyy-MM-dd'T'HH:mm:ss.SSSXXX
@@ -1389,7 +1390,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 22: Building a Custom `HandlerMethodReturnValueHandler`
 * 🎯 **Direct Architectural Answer**: Implement `HandlerMethodReturnValueHandler` to transform custom return types (e.g., wrapping all domain objects in an `Envelope<T>` with metadata) before response serialization.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   public class EnvelopeReturnValueHandler implements HandlerMethodReturnValueHandler {
       @Override
       public boolean supportsReturnType(MethodParameter returnType) {
@@ -1408,7 +1409,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 23: Preventing HTTP Parameter Pollution (HPP)
 * 🎯 **Direct Architectural Answer**: HPP occurs when an attacker passes duplicate query parameters (`/pay?account=123&account=456`). Servlets concatenate values into comma-separated strings or arrays. Mitigated by validating parameter cardinality in a custom filter or binding strictly to single-valued types.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @GetMapping("/pay")
   public void pay(@RequestParam("account") String account) {
       if (account.contains(",")) {
@@ -1424,7 +1425,7 @@ public class VirtualThreadTomcatTuningEngine {
   - `CookieLocaleResolver`: Reads locale cookie.
   - `SessionLocaleResolver`: Reads locale from HTTP session.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @Bean
   public LocaleResolver localeResolver() {
       AcceptHeaderLocaleResolver resolver = new AcceptHeaderLocaleResolver();
@@ -1437,7 +1438,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 25: Handling GZIP Compression in Spring MVC
 * 🎯 **Direct Architectural Answer**: Enable HTTP response compression in embedded Tomcat. It automatically compresses responses when clients supply `Accept-Encoding: gzip` and the payload exceeds the minimum threshold.
 * 💻 **Working Code Proof**:
-  ```yaml
+  ```yaml`
   server:
     compression:
       enabled: true
@@ -1449,7 +1450,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 26: Customizing HTTP Method Conversion with `HiddenHttpMethodFilter`
 * 🎯 **Direct Architectural Answer**: HTML forms only support `GET` and `POST`. `HiddenHttpMethodFilter` converts `POST` requests with a hidden `_method=PUT` parameter into real `PUT` requests for Spring MVC controllers.
 * 💻 **Working Code Proof**:
-  ```yaml
+  ```yaml`
   spring:
     mvc:
       hiddenmethod:
@@ -1461,7 +1462,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 27: Programmatic URI Construction with `ServletUriComponentsBuilder`
 * 🎯 **Direct Architectural Answer**: Avoid hardcoding URL strings when creating `Location` headers for `201 Created` responses. `ServletUriComponentsBuilder.fromCurrentRequest()` extracts the scheme, host, port, and context path dynamically.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   URI location = ServletUriComponentsBuilder.fromCurrentRequest()
       .path("/{id}")
       .buildAndExpand(savedOrder.getId())
@@ -1473,7 +1474,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 28: Global Data Binding Customization via `@InitBinder`
 * 🎯 **Direct Architectural Answer**: `@InitBinder` customizes the `WebDataBinder` instance for a controller, allowing registration of custom `PropertyEditor` beans, disallowing specific fields, or trimming strings globally.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @InitBinder
   public void initBinder(WebDataBinder binder) {
       binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));
@@ -1484,7 +1485,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 29: Handling `HttpMediaTypeNotSupportedException` (HTTP 415)
 * 🎯 **Direct Architectural Answer**: Occurs when a client sends an HTTP request with an unsupported `Content-Type` header (e.g., sending `text/plain` to an endpoint configured with `consumes = MediaType.APPLICATION_JSON_VALUE`).
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @PostMapping(value = "/upload", consumes = MediaType.APPLICATION_JSON_VALUE)
   public void processJson(@RequestBody PayloadDTO dto) {}
   ```
@@ -1493,7 +1494,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 30: Configuring Custom Schedulers for Async MVC Requests
 * 🎯 **Direct Architectural Answer**: By default, Spring MVC uses `SimpleAsyncTaskExecutor` (which spawns a new OS thread per task) for `Callable` and `DeferredResult` tasks. Must override `configureAsyncSupport()` to supply a bounded `ThreadPoolTaskExecutor`.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @Override
   public void configureAsyncSupport(AsyncSupportConfigurer configurer) {
       configurer.setTaskExecutor(customThreadPool());
@@ -1511,7 +1512,7 @@ public class VirtualThreadTomcatTuningEngine {
   - `DeferredResult`: Spring-specific container. Allows arbitrary external threads (e.g. JMS consumer, Redis listener) to set the result at any time.
   - `CompletableFuture<T>`: Java standard. Spring 4.2+ natively supports returning `CompletableFuture<T>` from controllers; Spring registers callbacks that bridge directly to `DeferredResult` under the hood.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @GetMapping("/future")
   public CompletableFuture<UserDTO> getUserAsync() {
       return userService.findUserAsync(); // Non-blocking return!
@@ -1522,7 +1523,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 32: Chunked Transfer Encoding Mechanics with `ResponseBodyEmitter`
 * 🎯 **Direct Architectural Answer**: When using `ResponseBodyEmitter`, Spring omits the `Content-Length` header and sets `Transfer-Encoding: chunked`. Each call to `emitter.send(data)` writes an HTTP chunk with its byte size, allowing infinite streaming without loading the entire payload into RAM.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @GetMapping("/stream/numbers")
   public ResponseBodyEmitter streamNumbers() {
       ResponseBodyEmitter emitter = new ResponseBodyEmitter();
@@ -1537,7 +1538,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 33: Graceful Client Disconnect Detection in SSE
 * 🎯 **Direct Architectural Answer**: When a browser closes an SSE tab, the server only discovers the disconnect when it attempts to write to the socket and catches an `IOException: Broken pipe` or `Connection reset by peer`. SREs must handle `IOException` by completing the emitter and cleaning up background subscriptions.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   try {
       emitter.send(event);
   } catch (IOException ex) {
@@ -1552,7 +1553,7 @@ public class VirtualThreadTomcatTuningEngine {
 * 🎯 **Direct Architectural Answer**: In Java 21, executing blocking I/O inside a `synchronized` block or method **pins** the Virtual Thread to its OS carrier thread, preventing it from unmounting. If many virtual threads hit synchronized blocks during database queries, the carrier thread pool saturates, stalling the application.
 * 💡 **Why Simplistic Answers Fail**: Believing Virtual Threads make all blocking code instantly scalable. Legacy libraries using `synchronized` instead of `ReentrantLock` defeat Loom.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   // Run with JVM flag to detect thread pinning:
   // -Djdk.tracePinnedThreads=full
   private final ReentrantLock lock = new ReentrantLock(); // ✅ Replaces synchronized!
@@ -1562,7 +1563,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 35: Streaming Large Database Queries via `StreamingResponseBody`
 * 🎯 **Direct Architectural Answer**: Combine Spring Data JPA `Stream<T>` with `StreamingResponseBody`. The database query streams rows over a cursor, and Jackson writes rows to the response output stream incrementally, achieving $O(1)$ memory consumption for millions of records.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @GetMapping("/export")
   @Transactional(readOnly = true)
   public ResponseEntity<StreamingResponseBody> export() {
@@ -1580,7 +1581,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 36: Handling Timeout Cascades in Asynchronous Controllers
 * 🎯 **Direct Architectural Answer**: When an async request times out, the container invokes `deferredResult.onTimeout()`. If the background task continues executing without checking cancellation flags, it wastes backend resources. Mitigated by linking `CompletableFuture` cancellation to the timeout handler.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   deferredResult.onTimeout(() -> {
       backgroundFuture.cancel(true); // Sends thread interrupt!
       deferredResult.setErrorResult(ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT).build());
@@ -1591,7 +1592,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 37: Virtual Thread Pool Sizing for Database Connections (HikariCP)
 * 🎯 **Direct Architectural Answer**: Even if Virtual Threads allow 50,000 concurrent web requests, the database connection pool (`HikariCP`) CANNOT be sized to 50,000. PostgreSQL/MySQL collapse with $> 200$ active connections. HikariCP should remain sized to $10\text{--}50$ connections; Virtual Threads will simply queue cheaply waiting for a database connection without consuming OS memory.
 * 💻 **Working Code Proof**:
-  ```yaml
+  ```yaml`
   spring:
     datasource:
       hikari:
@@ -1602,7 +1603,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 38: HTTP/2 Multiplexing Benefits for Spring MVC
 * 🎯 **Direct Architectural Answer**: HTTP/2 allows multiplexing hundreds of concurrent requests over a single TCP connection, eliminating head-of-line blocking and reducing TCP connection overhead. Enabled in Spring Boot via `server.http2.enabled=true`.
 * 💻 **Working Code Proof**:
-  ```yaml
+  ```yaml`
   server:
     http2:
       enabled: true
@@ -1614,7 +1615,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 39: Multipart File Upload Streaming to Avoid Disk Thrashing
 * 🎯 **Direct Architectural Answer**: By default, Tomcat buffers multipart file uploads to disk in `/tmp` before invoking the controller. For multi-gigabyte uploads, bypass disk buffering by streaming directly from `HttpServletRequest.getInputStream()` using Apache Commons FileUpload streaming API.
 * 💻 **Working Code Proof**:
-  ```yaml
+  ```yaml`
   spring:
     servlet:
       multipart:
@@ -1627,7 +1628,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 40: Context Propagation Across Virtual Threads
 * 🎯 **Direct Architectural Answer**: Virtual Threads inherit `InheritableThreadLocal` on creation, but standard `ThreadLocal` variables (e.g. `SecurityContext`, Logback MDC) are NOT inherited by newly spawned background threads. In Spring Boot 3.2+, use `ContextSnapshot` or `TaskDecorator` to capture and restore context.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   public class MdcTaskDecorator implements TaskDecorator {
       @Override
       public Runnable decorate(Runnable runnable) {
@@ -1648,7 +1649,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 41: Diagnosing Request Smuggling Vulnerabilities in Servlet Containers
 * 🎯 **Direct Architectural Answer**: Occurs when front-end reverse proxies and backend Servlet containers disagree on request boundaries due to conflicting `Content-Length` and `Transfer-Encoding: chunked` headers. Modern Tomcat rejects ambiguous requests with HTTP 400 Bad Request by default.
 * 💻 **Working Code Proof**:
-  ```yaml
+  ```yaml`
   server:
     tomcat:
       reject-illegal-header: true
@@ -1660,7 +1661,7 @@ public class VirtualThreadTomcatTuningEngine {
   - `MockMvc`: Runs in a mock Servlet environment without starting an HTTP server. Faster, but does not test real network sockets.
   - `WebTestClient`: Can test real HTTP servers over network sockets (`@SpringBootTest(webEnvironment = RANDOM_PORT)`), verifying real TLS, HTTP/2, and container behavior.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   @WebMvcTest(OrderController.class)
   class OrderControllerTest {
       @Autowired private MockMvc mockMvc;
@@ -1694,7 +1695,7 @@ public class VirtualThreadTomcatTuningEngine {
   - Setting `maxKeepAliveRequests` (limit requests per connection).
   - Placing an edge reverse proxy (Cloudflare, AWS ALB) in front of the service to buffer headers before forwarding.
 * 💻 **Working Code Proof**:
-  ```yaml
+  ```yaml`
   server:
     tomcat:
       connection-timeout: 5000 # 5s header read timeout
@@ -1710,7 +1711,7 @@ public class VirtualThreadTomcatTuningEngine {
   4. Active requests are allowed to complete within a grace period (`spring.lifecycle.timeout-per-shutdown-phase=30s`).
   5. JVM terminates cleanly after in-flight requests finish.
 * 💻 **Working Code Proof**:
-  ```yaml
+  ```yaml`
   server:
     shutdown: graceful
   spring:
@@ -1722,7 +1723,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 46: High-Cardinality Prometheus Metric Defense in REST Interceptors
 * 🎯 **Direct Architectural Answer**: When recording metrics in interceptors or filters, never tag metrics with raw `request.getRequestURI()`. An attacker requesting `/users/1`, `/users/2` up to `/users/1000000` creates 1,000,000 distinct time-series in Prometheus, crashing Prometheus TSDB. Always tag metrics using the matched route template (`/users/{id}`) extracted from `HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE`.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   String uriTemplate = (String) request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
   if (uriTemplate == null) uriTemplate = "UNKNOWN_ROUTE";
   Timer.builder("http.server.requests").tag("uri", uriTemplate).register(registry);
@@ -1735,7 +1736,7 @@ public class VirtualThreadTomcatTuningEngine {
   - Stream directly from the database cursor into Jackson `SequenceWriter` via `StreamingResponseBody`.
   - Flush chunks periodically to keep heap usage under 20 MB regardless of total export size.
 * 💻 **Working Code Proof**:
-  ```java
+  ```java`
   StreamingResponseBody stream = out -> {
       try (JsonGenerator gen = objectMapper.getFactory().createGenerator(out)) {
           gen.writeStartArray();
@@ -1756,7 +1757,7 @@ public class VirtualThreadTomcatTuningEngine {
 #### Scenario 49: Large Payload Denial-of-Service Defense (`MaxUploadSizeExceededException`)
 * 🎯 **Direct Architectural Answer**: Configure strict limits on HTTP request body sizes at both the web server and container layer. Enforce maximum header sizes and payload sizes to prevent attackers from sending gigabytes of garbage data to exhaust server memory.
 * 💻 **Working Code Proof**:
-  ```yaml
+  ```yaml`
   server:
     max-http-request-header-size: 8KB
   spring:
@@ -1784,7 +1785,7 @@ public class VirtualThreadTomcatTuningEngine {
 * 📉 **The Symptoms**: Thread dumps showed 198 Tomcat worker threads blocked in `WAITING` state inside `HikariPool.getConnection()`. CPU usage was at 3%.
 * 🔍 **Root Cause**: A developer added a synchronous call to an external payment gateway inside a `@Transactional` controller method. Because `@Transactional` opens a database connection *before* the controller executes, every thread held an open database connection from HikariCP while waiting 5 seconds for the external payment HTTP response. With 50 concurrent payment calls, the entire 50-connection HikariCP pool was depleted, blocking all other read-only endpoints.
 * ❌ **The Broken Code**:
-  ```java
+  ```java`
   // ❌ BUG: Holding DB connection during external HTTP call inside @Transactional!
   @PostMapping("/checkout")
   @Transactional
@@ -1797,7 +1798,7 @@ public class VirtualThreadTomcatTuningEngine {
   }
   ```
 * ✅ **The Refactored Production Fix**:
-  ```java
+  ```java`
   // ✅ REFACTORED: Keep transactional boundaries strictly around DB operations
   @PostMapping("/checkout")
   public ResponseEntity<OrderDTO> processCheckout(@RequestBody CheckoutRequest request) {
@@ -1822,7 +1823,7 @@ public class VirtualThreadTomcatTuningEngine {
 * 📉 **The Symptoms**: Prometheus container memory skyrocketed from 12 GB to 64 GB in 15 minutes.
 * 🔍 **Root Cause**: A custom `HandlerInterceptor` recorded HTTP latency using Micrometer timers, but tagged the metric with raw `request.getRequestURI()`. During the launch, marketing sent out personalized user links containing UUID path variables (`/api/v1/promotions/b84f-912a-44e2`). Over 2,000,000 unique URLs were requested, creating 2,000,000 unique time-series metrics that overwhelmed Prometheus.
 * ❌ **The Broken Code**:
-  ```java
+  ```java`
   // ❌ BUG: Tagging metric with raw dynamic URI containing user UUIDs!
   @Override
   public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
@@ -1833,7 +1834,7 @@ public class VirtualThreadTomcatTuningEngine {
   }
   ```
 * ✅ **The Refactored Production Fix**:
-  ```java
+  ```java`
   // ✅ REFACTORED: Use normalized URI pattern template from HandlerMapping
   @Override
   public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
@@ -1856,7 +1857,7 @@ public class VirtualThreadTomcatTuningEngine {
 * 📉 **The Symptoms**: Thread count climbed steadily from 150 to over 10,000 threads.
 * 🔍 **Root Cause**: An SSE controller spawned an unmanaged background thread for every user connection to stream price updates. When users closed browser tabs, the server threw `IOException: Broken pipe` on `emitter.send()`, but caught and logged the exception without breaking out of the loop. The background threads continued spinning and sleeping indefinitely.
 * ❌ **The Broken Code**:
-  ```java
+  ```java`
   // ❌ BUG: Thread continues infinite loop after client disconnects!
   @GetMapping("/stream")
   public SseEmitter streamPrices() {
@@ -1875,7 +1876,7 @@ public class VirtualThreadTomcatTuningEngine {
   }
   ```
 * ✅ **The Refactored Production Fix**:
-  ```java
+  ```java`
   // ✅ REFACTORED: Proper termination flag and emitter completion
   @GetMapping("/stream")
   public SseEmitter streamPrices() {
@@ -1913,7 +1914,7 @@ public class VirtualThreadTomcatTuningEngine {
 * 📉 **The Symptoms**: A single HTTP request triggered a 4 GB heap spike and a 12-second stop-the-world GC pause.
 * 🔍 **Root Cause**: The controller queried 100,000 transactions from the database and returned them as a standard `List<TransactionDTO>`. Jackson had to instantiate 100,000 objects in memory, serialize the entire collection into an enormous in-memory JSON string buffer, and then write the bytes to the response.
 * ❌ **The Broken Code**:
-  ```java
+  ```java`
   // ❌ BUG: Buffering 100,000 objects into memory for JSON serialization!
   @GetMapping("/transactions/export")
   public List<TransactionDTO> exportAll() {
@@ -1923,14 +1924,14 @@ public class VirtualThreadTomcatTuningEngine {
   }
   ```
 * ✅ **The Refactored Production Fix**:
-  ```java
+  ```java`
   // ✅ REFACTORED: Zero-heap streaming using StreamingResponseBody and database cursor
   @GetMapping("/transactions/export")
   public ResponseEntity<StreamingResponseBody> exportAll() {
       StreamingResponseBody responseBody = out -> {
           try (JsonGenerator generator = objectMapper.getFactory().createGenerator(out);
                Stream<Transaction> stream = transactionRepository.streamAll()) {
-              
+
               generator.writeStartArray();
               stream.forEach(tx -> {
                   try {
@@ -1956,7 +1957,7 @@ public class VirtualThreadTomcatTuningEngine {
 * 📉 **The Symptoms**: JVM diagnostics showed carrier thread pool (`ForkJoinPool-1`) running at 100% CPU, while virtual threads were blocked.
 * 🔍 **Root Cause**: A shared internal caching utility used `synchronized` blocks around an in-memory hash map. When virtual threads encountered blocking I/O while holding the synchronized monitor, the virtual threads became **pinned** to their underlying OS carrier threads. With all 16 carrier threads pinned, no other virtual threads could be scheduled.
 * ❌ **The Broken Code**:
-  ```java
+  ```java`
   // ❌ BUG: Synchronized block pins Virtual Thread to carrier thread during I/O!
   public synchronized UserProfile getProfile(String userId) {
       UserProfile cached = cache.get(userId);
@@ -1969,7 +1970,7 @@ public class VirtualThreadTomcatTuningEngine {
   }
   ```
 * ✅ **The Refactored Production Fix**:
-  ```java
+  ```java`
   // ✅ REFACTORED: Replaced synchronized with ReentrantLock (unpins cleanly!)
   private final ReentrantLock lock = new ReentrantLock();
 
@@ -1996,14 +1997,14 @@ public class VirtualThreadTomcatTuningEngine {
 * 📉 **The Symptoms**: Automated vulnerability scanner flagged CWE-209: Information Exposure Through an Error Message.
 * 🔍 **Root Cause**: `throw-exception-if-no-handler-found` was not enabled. When no matching route was found, `DispatcherServlet` bypassed `@ControllerAdvice` and forwarded directly to Tomcat's default error page.
 * ❌ **The Broken Code**:
-  ```yaml
+  ```yaml`
   # ❌ BUG: Default configuration renders Tomcat white-label error page
   server:
     error:
       include-stacktrace: never
   ```
 * ✅ **The Refactored Production Fix**:
-  ```yaml
+  ```yaml`
   # ✅ REFACTORED: Force DispatcherServlet to throw exception handled by ControllerAdvice
   spring:
     mvc:
@@ -2012,7 +2013,7 @@ public class VirtualThreadTomcatTuningEngine {
       resources:
         add-mappings: false
   ```
-  ```java
+  ```java`
   @ExceptionHandler(NoHandlerFoundException.class)
   public ResponseEntity<ProblemDetail> handleNoHandlerFound(NoHandlerFoundException ex) {
       ProblemDetail problem = ProblemDetail.forStatusAndDetail(
@@ -2030,7 +2031,7 @@ public class VirtualThreadTomcatTuningEngine {
 * 📉 **The Symptoms**: Intermittent cross-tenant data corruption in log aggregator search queries.
 * 🔍 **Root Cause**: A custom `HandlerInterceptor` set the `tenantId` in Logback MDC during `preHandle()`, but only cleared MDC during `postHandle()`. When a controller threw an unhandled exception, `postHandle()` was skipped! The Tomcat worker thread returned to the thread pool with Customer A's `tenantId` still intact. When Customer B's request was processed by that same reused thread, Customer B inherited Customer A's logging context.
 * ❌ **The Broken Code**:
-  ```java
+  ```java`
   // ❌ BUG: postHandle is NOT called if an exception occurs!
   @Override
   public void postHandle(HttpServletRequest req, HttpServletResponse res, Object handler, ModelAndView mv) {
@@ -2038,7 +2039,7 @@ public class VirtualThreadTomcatTuningEngine {
   }
   ```
 * ✅ **The Refactored Production Fix**:
-  ```java
+  ```java`
   // ✅ REFACTORED: afterCompletion is ALWAYS guaranteed to execute!
   @Override
   public void afterCompletion(HttpServletRequest req, HttpServletResponse res, Object handler, Exception ex) {
@@ -2054,7 +2055,7 @@ public class VirtualThreadTomcatTuningEngine {
 * 📉 **The Symptoms**: Immediate 100% failure rate on a new endpoint.
 * 🔍 **Root Cause**: The developer used `@Controller` instead of `@RestController` and returned a `String` representing the order status: `"order"`. Spring MVC interpreted the string as a view template name, and attempted to forward the request to `/order`, which matched the same controller method again, resulting in a circular loop.
 * ❌ **The Broken Code**:
-  ```java
+  ```java`
   // ❌ BUG: @Controller returns String, interpreted as View name instead of JSON!
   @Controller
   @RequestMapping("/order")
@@ -2066,7 +2067,7 @@ public class VirtualThreadTomcatTuningEngine {
   }
   ```
 * ✅ **The Refactored Production Fix**:
-  ```java
+  ```java`
   // ✅ REFACTORED: Use @RestController or explicit @ResponseBody
   @RestController
   @RequestMapping("/order")
@@ -2086,14 +2087,14 @@ public class VirtualThreadTomcatTuningEngine {
 * 📉 **The Symptoms**: All cross-origin browser requests failed on preflight `OPTIONS` requests with HTTP 401 Unauthorized.
 * 🔍 **Root Cause**: The engineering team configured CORS using `@CrossOrigin` annotations on controllers. However, Spring Security filters execute *before* `DispatcherServlet`. When the browser sent an unauthenticated `OPTIONS` preflight request, Spring Security rejected it with HTTP 401 before `DispatcherServlet` could inspect `@CrossOrigin`.
 * ❌ **The Broken Code**:
-  ```java
+  ```java`
   // ❌ BUG: @CrossOrigin executes AFTER Spring Security filters!
   @CrossOrigin(origins = "https://frontend.company.com")
   @RestController
   public class ApiController {}
   ```
 * ✅ **The Refactored Production Fix**:
-  ```java
+  ```java`
   // ✅ REFACTORED: Configure CorsConfigurationSource directly in Spring Security
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -2117,7 +2118,7 @@ public class VirtualThreadTomcatTuningEngine {
 * 📉 **The Symptoms**: JVM heap usage spiked instantly to 100%, causing a total container restart.
 * 🔍 **Root Cause**: Spring MVC was configured with `file-size-threshold: 100MB`. Multipart files were held entirely in JVM heap memory as raw byte arrays inside `StandardMultipartFile` instead of spooling to disk.
 * ❌ **The Broken Code**:
-  ```yaml
+  ```yaml`
   # ❌ BUG: Threshold too high, buffering large files directly in RAM!
   spring:
     servlet:
@@ -2125,7 +2126,7 @@ public class VirtualThreadTomcatTuningEngine {
         file-size-threshold: 100MB
   ```
 * ✅ **The Refactored Production Fix**:
-  ```yaml
+  ```yaml`
   # ✅ REFACTORED: Buffer in RAM up to 1 MB, then stream directly to temp disk
   spring:
     servlet:
@@ -2140,16 +2141,16 @@ public class VirtualThreadTomcatTuningEngine {
 
 ## 8. 8 Fatal Anti-Patterns & Common Traps
 
-| The Anti-Pattern | Why It Will Hurt You | What You Should Do Instead |
-| :--- | :--- | :--- |
-| **1. Synchronous I/O in `@Transactional`** | Holding open database connections during external REST/SOAP calls exhausts connection pools under load. | Keep `@Transactional` boundaries minimal; execute external network calls outside transactions. |
-| **2. Tagging Metrics with Dynamic Paths** | Tagging Prometheus timers with raw URLs (`/orders/123`) creates millions of time-series, crashing TSDBs. | Tag metrics with route templates (`/orders/{id}`) using `BEST_MATCHING_PATTERN_ATTRIBUTE`. |
-| **3. Pinned Virtual Threads with `synchronized`** | Synchronized blocks pin Virtual Threads to OS carrier threads during blocking I/O, defeating Loom. | Replace `synchronized` blocks with `ReentrantLock` or unpinning abstractions in Java 21+. |
-| **4. Returning Unbounded Collections** | Returning `List<Entity>` from database queries loads millions of objects into RAM, causing fatal OOMs. | Enforce pagination (`Pageable`) or stream incrementally via `StreamingResponseBody`. |
-| **5. Clearing MDC in `postHandle()`** | If a controller throws an exception, `postHandle()` is skipped, leaking ThreadLocal context to subsequent requests. | Always clear MDC context inside `afterCompletion()`, which is guaranteed to execute. |
-| **6. Storing Large Payloads in FlashMap** | FlashMap stores redirect attributes in the HTTP session, bloating session memory and breaking statelessness. | Pass minimal record IDs in redirect query parameters and query the database on the subsequent GET. |
-| **7. Reading Request InputStreams Twice** | `req.getInputStream()` can only be read once; reading it in an interceptor causes `@RequestBody` to fail. | Wrap requests in `ContentCachingRequestWrapper` in a Servlet Filter before reaching controllers. |
-| **8. Omitting JSR-380 `@Valid` on Controllers** | Forgetting `@Valid` on `@RequestBody` parameters causes validation annotations on DTOs to be silently ignored. | Always pair DTO validation annotations with `@Valid` or `@Validated` on method signatures. |
+| The Anti-Pattern                                  | Why It Will Hurt You                                                                                                | What You Should Do Instead                                                                         |
+| :------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------- |
+| **1. Synchronous I/O in `@Transactional`**        | Holding open database connections during external REST/SOAP calls exhausts connection pools under load.             | Keep `@Transactional` boundaries minimal; execute external network calls outside transactions.     |
+| **2. Tagging Metrics with Dynamic Paths**         | Tagging Prometheus timers with raw URLs (`/orders/123`) creates millions of time-series, crashing TSDBs.            | Tag metrics with route templates (`/orders/{id}`) using `BEST_MATCHING_PATTERN_ATTRIBUTE`.         |
+| **3. Pinned Virtual Threads with `synchronized`** | Synchronized blocks pin Virtual Threads to OS carrier threads during blocking I/O, defeating Loom.                  | Replace `synchronized` blocks with `ReentrantLock` or unpinning abstractions in Java 21+.          |
+| **4. Returning Unbounded Collections**            | Returning `List<Entity>` from database queries loads millions of objects into RAM, causing fatal OOMs.              | Enforce pagination (`Pageable`) or stream incrementally via `StreamingResponseBody`.               |
+| **5. Clearing MDC in `postHandle()`**             | If a controller throws an exception, `postHandle()` is skipped, leaking ThreadLocal context to subsequent requests. | Always clear MDC context inside `afterCompletion()`, which is guaranteed to execute.               |
+| **6. Storing Large Payloads in FlashMap**         | FlashMap stores redirect attributes in the HTTP session, bloating session memory and breaking statelessness.        | Pass minimal record IDs in redirect query parameters and query the database on the subsequent GET. |
+| **7. Reading Request InputStreams Twice**         | `req.getInputStream()` can only be read once; reading it in an interceptor causes `@RequestBody` to fail.           | Wrap requests in `ContentCachingRequestWrapper` in a Servlet Filter before reaching controllers.   |
+| **8. Omitting JSR-380 `@Valid` on Controllers**   | Forgetting `@Valid` on `@RequestBody` parameters causes validation annotations on DTOs to be silently ignored.      | Always pair DTO validation annotations with `@Valid` or `@Validated` on method signatures.         |
 
 ---
 
@@ -2198,17 +2199,17 @@ public class VirtualThreadTomcatTuningEngine {
 
 ### Rapid Comparison Decision Table
 
-| Feature Dimension | Spring Web MVC (Tomcat Default) | Spring Web MVC (Virtual Threads) | Spring WebFlux (Netty Reactive) |
-| :--- | :--- | :--- | :--- |
-| **Underlying Substrate** | Apache Tomcat / Undertow | Apache Tomcat with Loom | Eclipse Netty EventLoop |
-| **Thread Model** | 1 OS Thread per Request | **1 Virtual Thread per Request** | Non-blocking EventLoop (1/core) |
-| **Max Concurrent Sockets** | $200\text{--}500$ | **$50,000+$** | **$100,000+$** |
-| **I/O Style** | Blocking I/O | Non-blocking unmount on blocking I/O | Non-blocking Reactive Streams |
-| **JPA / Hibernate Support**| 100% Native | **100% Native & Fast** | Incompatible (Requires R2DBC) |
-| **Spring Security Support**| ThreadLocal SecurityContext | **ThreadLocal SecurityContext** | ReactiveSecurityContextHolder |
-| **Debugging / Stack Traces**| Clear, continuous | **Clear, continuous** | Fragmented asynchronous traces |
-| **Memory per Connection** | $\sim 1\text{ MB}$ (OS Stack) | **$\sim 1\text{--}2\text{ KB}$ (Virtual Stack)** | **$\sim 1\text{ KB}$ (EventLoop)** |
-| **Recommended Production** | Legacy workloads | 🚀 **Preferred Modern Default (Java 21+)** | High-scale WebSockets / Streaming |
+| Feature Dimension            | Spring Web MVC (Tomcat Default) | Spring Web MVC (Virtual Threads)                 | Spring WebFlux (Netty Reactive)    |
+| :--------------------------- | :------------------------------ | :----------------------------------------------- | :--------------------------------- |
+| **Underlying Substrate**     | Apache Tomcat / Undertow        | Apache Tomcat with Loom                          | Eclipse Netty EventLoop            |
+| **Thread Model**| 1 OS Thread per Request         |**1 Virtual Thread per Request**                 | Non-blocking EventLoop (1/core)    |
+| **Max Concurrent Sockets**| $200\text{--}500$               |**$50,000+$**|**$100,000+$**                     |
+| **I/O Style**                | Blocking I/O                    | Non-blocking unmount on blocking I/O             | Non-blocking Reactive Streams      |
+| **JPA / Hibernate Support**| 100% Native                     |**100% Native & Fast**                           | Incompatible (Requires R2DBC)      |
+| **Spring Security Support**| ThreadLocal SecurityContext     |**ThreadLocal SecurityContext**                  | ReactiveSecurityContextHolder      |
+| **Debugging / Stack Traces**| Clear, continuous               |**Clear, continuous**                            | Fragmented asynchronous traces     |
+| **Memory per Connection**| $\sim 1\text{ MB}$ (OS Stack)   |**$\sim 1\text{--}2\text{ KB}$ (Virtual Stack)**|**$\sim 1\text{ KB}$ (EventLoop)** |
+| **Recommended Production**   | Legacy workloads                | 🚀**Preferred Modern Default (Java 21+)**        | High-scale WebSockets / Streaming  |
 
 ---
 

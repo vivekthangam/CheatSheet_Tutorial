@@ -73,13 +73,13 @@ Every static site hosted on GitHub Pages is governed by five core building block
 └─────────────────────────────────────────────────────────────┘
 ```
 
-| Component | Physical World Analogy | Technical Definition | Key Architectural Rule |
-| :--- | :--- | :--- | :--- |
-| **1. Publishing Source** | The Loading Dock | The origin mechanism delivering static files to the Pages infrastructure. Can be a Git branch (`gh-pages`, `main /docs`) or direct GitHub Actions artifact uploads. | Modern standard mandates **GitHub Actions Artifacts** (`actions/deploy-pages`) over legacy Git branch commits. |
-| **2. Engine (`.nojekyll`)** | The Security Inspection Gate | The processing filter applied to files. By default, GitHub Pages runs Jekyll, which ignores directories starting with underscores (e.g., `_next`, `_nuxt`). | Placing an empty `.nojekyll` file in the root forces GitHub Pages to bypass Jekyll and serve raw assets untouched. |
-| **3. Edge CDN Network** | Global Courier Fleet | GitHub Pages operates behind Fastly Anycast CDN edge nodes distributed in 70+ global Points of Presence (PoPs). | Origin static files are cached at edge PoPs; cache invalidation occurs automatically when a new deployment completes. |
-| **4. Domain Resolution** | The Mailing Address | The URL pathing model. Defaults to `<owner>.github.io/<repo>/` (Project Page) or `<owner>.github.io` (User/Org Page). Can map to custom domains via `CNAME`. | Project pages require configuring `basePath` in frameworks to prevent broken relative asset links (`404` on CSS/JS). |
-| **5. Automated TLS** | The Sealed Diplomatic Pouch | Automatic HTTPS encryption powered by the Let's Encrypt Certificate Authority via automated ACME challenges. | GitHub automatically issues, validates, and rotates 90-day X.509 certificates as long as DNS records match specifications. |
+| Component                   | Physical World Analogy       | Technical Definition                                                                                                                                                | Key Architectural Rule                                                                                                     |
+| :-------------------------- | :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------- |
+| **1. Publishing Source**    | The Loading Dock             | The origin mechanism delivering static files to the Pages infrastructure. Can be a Git branch (`gh-pages`, `main /docs`) or direct GitHub Actions artifact uploads. | Modern standard mandates**GitHub Actions Artifacts** (`actions/deploy-pages`) over legacy Git branch commits.              |
+| **2. Engine (`.nojekyll`)** | The Security Inspection Gate | The processing filter applied to files. By default, GitHub Pages runs Jekyll, which ignores directories starting with underscores (e.g., `_next`, `_nuxt`).         | Placing an empty `.nojekyll` file in the root forces GitHub Pages to bypass Jekyll and serve raw assets untouched.         |
+| **3. Edge CDN Network**     | Global Courier Fleet         | GitHub Pages operates behind Fastly Anycast CDN edge nodes distributed in 70+ global Points of Presence (PoPs).                                                     | Origin static files are cached at edge PoPs; cache invalidation occurs automatically when a new deployment completes.      |
+| **4. Domain Resolution**    | The Mailing Address          | The URL pathing model. Defaults to `<owner>.github.io/<repo>/` (Project Page) or `<owner>.github.io` (User/Org Page). Can map to custom domains via `CNAME`.        | Project pages require configuring `basePath` in frameworks to prevent broken relative asset links (`404` on CSS/JS).       |
+| **5. Automated TLS**        | The Sealed Diplomatic Pouch  | Automatic HTTPS encryption powered by the Let's Encrypt Certificate Authority via automated ACME challenges.                                                        | GitHub automatically issues, validates, and rotates 90-day X.509 certificates as long as DNS records match specifications. |
 
 ---
 
@@ -117,7 +117,7 @@ Below is a rock-solid, production-grade GitHub Actions workflow demonstrating ho
 
 Create `.github/workflows/deploy-pages.yml`:
 
-```yaml
+```yaml`
 # ==============================================================================
 # Pipeline: GitHub Pages Modern Artifact Deployment
 # Description: Compiles static assets and deploys directly to Edge CDN.
@@ -263,7 +263,7 @@ Broken CSS/JS Links ──> Asset paths hardcoded to root '/' instead of '/repo-
 
 ### Q9: How does GitHub Pages provide free HTTPS certificates?
 - **ELI5**: GitHub has an automated robotic notary that contacts a free digital certificate company (Let's Encrypt), proves you own the website, and renews the security lock every 3 months automatically.
-- **Technical**: GitHub Pages integrates with the **Let's Encrypt Certificate Authority** via the **ACME (Automated Certificate Management Environment)** protocol. When a custom domain is verified via DNS, GitHub's ACME client completes an HTTP-01 or TLS-ALPN-01 challenge, issues a 90-day X.509 TLS certificate, provisions it across Fastly CDN edge termination points, and automatically initiates renewal 30 days prior to expiration.
+- **Technical**: GitHub Pages integrates with the **Let's Encrypt Certificate Authority**via the**ACME (Automated Certificate Management Environment)** protocol. When a custom domain is verified via DNS, GitHub's ACME client completes an HTTP-01 or TLS-ALPN-01 challenge, issues a 90-day X.509 TLS certificate, provisions it across Fastly CDN edge termination points, and automatically initiates renewal 30 days prior to expiration.
 
 ### Q10: What are the bandwidth and usage limits of GitHub Pages?
 - **ELI5**: You have a 1GB backpack for your files, you can only load 100GB of goods per month, and you can only print 10 new newspapers every hour.
@@ -334,16 +334,16 @@ Static web hosting and Jamstack delivery platforms are classified into four foun
 
 ## 3. Master Architecture Comparison Matrix
 
-| Feature / Dimension | GitHub Pages | Cloudflare Pages | AWS S3 + CloudFront | Vercel / Netlify |
-| :--- | :--- | :--- | :--- | :--- |
-| **Edge Network Engine** | Fastly CDN Anycast | Cloudflare Anycast | AWS CloudFront (600+ PoPs)| Vercel Edge / AWS Global |
-| **Compute at Edge** | ❌ None (Pure Static) | ✅ V8 Isolates (Workers) | ✅ Lambda@Edge / CloudFront | ✅ Edge Functions / Node SSR |
-| **Dynamic SSR / ISR** | ❌ Not Supported | ⚠️ Workers SSR | ⚠️ Lambda@Edge SSR | ✅ Native Next.js / ISR |
-| **Max Site Size** | 1 GB (Hard Limit) | 25 MB per file (Assets) | Unlimited (Petabyte scale) | 100 MB per static file |
-| **Monthly Bandwidth** | 100 GB (Soft Limit) | **Unlimited Free Egress** | Pay-per-GB (AWS Pricing) | Tiered (1TB included) |
-| **Custom Apex Domains** | ✅ Supported (ALIAS/A) | ✅ Native CNAME Flattening| ✅ Native Route53 Alias | ✅ Supported |
-| **Private / Auth Hosting**| ✅ GitHub Enterprise EMU| ✅ Cloudflare Access Zero-T| ✅ CloudFront Signed Cookies| ✅ Vercel Enterprise SSO |
-| **Automated TLS (HTTPS)** | ✅ Free (Let's Encrypt)| ✅ Free (Cloudflare CA) | ✅ Free (AWS ACM) | ✅ Free (Let's Encrypt) |
+| Feature / Dimension        | GitHub Pages            | Cloudflare Pages           | AWS S3 + CloudFront         | Vercel / Netlify            |
+| :------------------------- | :---------------------- | :------------------------- | :-------------------------- | :-------------------------- |
+| **Edge Network Engine**    | Fastly CDN Anycast      | Cloudflare Anycast         | AWS CloudFront (600+ PoPs)  | Vercel Edge / AWS Global    |
+| **Compute at Edge**        | ❌ None (Pure Static)    | ✅ V8 Isolates (Workers)    | ✅ Lambda@Edge / CloudFront  | ✅ Edge Functions / Node SSR |
+| **Dynamic SSR / ISR**      | ❌ Not Supported         | ⚠️ Workers SSR             | ⚠️ Lambda@Edge SSR          | ✅ Native Next.js / ISR      |
+| **Max Site Size**          | 1 GB (Hard Limit)       | 25 MB per file (Assets)    | Unlimited (Petabyte scale)  | 100 MB per static file      |
+| **Monthly Bandwidth**| 100 GB (Soft Limit)     |**Unlimited Free Egress**  | Pay-per-GB (AWS Pricing)    | Tiered (1TB included)       |
+| **Custom Apex Domains**    | ✅ Supported (ALIAS/A)   | ✅ Native CNAME Flattening  | ✅ Native Route53 Alias      | ✅ Supported                 |
+| **Private / Auth Hosting** | ✅ GitHub Enterprise EMU | ✅ Cloudflare Access Zero-T | ✅ CloudFront Signed Cookies | ✅ Vercel Enterprise SSO     |
+| **Automated TLS (HTTPS)**  | ✅ Free (Let's Encrypt)  | ✅ Free (Cloudflare CA)     | ✅ Free (AWS ACM)            | ✅ Free (Let's Encrypt)      |
 
 ---
 
@@ -410,7 +410,7 @@ When a client initiates an HTTPS connection to `https://docs.enterprise.com`, Gi
 
 ## 2. DNS Mechanics: Apex Domains, CNAME Flattening & ALIAS Records
 
-Configuring a custom domain for GitHub Pages differs significantly between a **Subdomain** (`docs.example.com`) and an **Apex/Naked Domain** (`example.com`).
+Configuring a custom domain for GitHub Pages differs significantly between a **Subdomain**(`docs.example.com`) and an**Apex/Naked Domain** (`example.com`).
 
 ```
 SUBDOMAIN DELEGATION (docs.example.com):
@@ -477,7 +477,7 @@ GitHub Pages automates TLS certificate issuance via the **Automated Certificate 
 
 ### DNS CAA Record Constraints:
 If an enterprise configures **Certification Authority Authorization (CAA)** DNS records to restrict which CAs can issue certificates for its domains, GitHub Pages will fail to obtain a certificate unless `letsencrypt.org` is explicitly whitelisted:
-```text
+```text`
 example.com. IN CAA 0 issue "letsencrypt.org"
 ```
 
@@ -507,7 +507,7 @@ An enterprise software team needs an automated technical documentation site buil
 ### Production Workflow Implementation:
 Create `.github/workflows/docs-deploy.yml`:
 
-```yaml
+```yaml`
 # ==============================================================================
 # Blueprint 1: Automated VitePress Documentation Portal Deployment
 # ==============================================================================
@@ -602,7 +602,7 @@ An enterprise wants to host its corporate open-source portal on an apex domain (
 ```
 
 ### 1. Terraform DNS Configuration (`dns.tf`):
-```hcl
+```hcl`
 # ==============================================================================
 # Blueprint 2: Enterprise Apex Domain DNS Architecture
 # ==============================================================================
@@ -663,7 +663,7 @@ resource "aws_route53_record" "caa" {
 
 ### 2. GitHub Domain Verification & CNAME:
 In the GitHub repository root, commit the file `CNAME`:
-```text
+```text`
 opensource-corp.com
 ```
 In GitHub Repository Settings $\rightarrow$ Pages $\rightarrow$ Custom Domain, enter `opensource-corp.com` and check **Enforce HTTPS**.
@@ -693,10 +693,10 @@ An enterprise engineering team maintains internal architectural decision records
 ```
 
 ### Implementation Rules & Configuration:
-1. **Repository Visibility**: The repository must be configured as **Private** or **Internal** inside a GitHub Enterprise Cloud organization.
+1. **Repository Visibility**: The repository must be configured as **Private**or**Internal** inside a GitHub Enterprise Cloud organization.
 2. **Pages Settings**: Navigate to **Settings $\rightarrow$ Pages**. Under **GitHub Pages visibility**, select **Private**.
 3. **Identity Integration**:
-   - The organization must have **SAML Single Sign-On (SSO)** or **Enterprise Managed Users (EMU)** enabled.
+   - The organization must have **SAML Single Sign-On (SSO)**or**Enterprise Managed Users (EMU)** enabled.
    - When any user navigates to the Pages URL, GitHub's reverse proxy intercepts the HTTP session. If no authenticated GitHub Enterprise session cookie exists, the user is redirected through the SAML Okta authentication flow.
 4. **Automated Deployment via GitHub Actions**:
    The workflow must use `actions/deploy-pages@v4` running inside the private repository. Access control is maintained automatically at the CDN edge.
@@ -734,7 +734,7 @@ Restores history path to '/app/settings/billing' and renders view!
 ### Production `404.html` Universal Redirect Engine:
 Place this in the public web root (`public/404.html`):
 
-```html
+```html`
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -762,7 +762,7 @@ Place this in the public web root (`public/404.html`):
 
       // Calculate the remaining route path relative to the sub-app base
       var route = path.slice(targetBase.length);
-      
+
       // Preserve existing query strings and attach route path as parameter 'p'
       var delimiter = search ? "&" : "?";
       var redirectUrl = targetBase + "index.html" + search + delimiter + "p=" + encodeURIComponent(route) + hash;
@@ -781,7 +781,7 @@ Place this in the public web root (`public/404.html`):
 ### Production `index.html` Route Restoration Script:
 Add this script to the `<head>` of your React/Vue/Vite `index.html`:
 
-```html
+```html`
 <script type="text/javascript">
   (function() {
     // Check if redirect query parameter 'p' exists
@@ -790,10 +790,10 @@ Add this script to the `<head>` of your React/Vue/Vite `index.html`:
       var params = new URLSearchParams(search);
       var route = params.get("p");
       params.delete("p");
-      
+
       var newSearch = params.toString() ? "?" + params.toString() : "";
       var newUrl = window.location.pathname.replace("index.html", "") + route + newSearch + window.location.hash;
-      
+
       // Restore clean URL using HTML5 pushState
       window.history.replaceState(null, null, newUrl);
     }
@@ -818,13 +818,13 @@ Because GitHub Pages does not allow custom server response headers (e.g., custom
 ```
 
 ### Production Hardened HTML Template (`index.html`):
-```html
+```html`
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  
+
   <!-- 1. Content Security Policy (CSP) via HTML Meta Tag -->
   <!-- Restricts script execution strictly to self and verified CDNs; blocks eval() -->
   <meta http-equiv="Content-Security-Policy" content="
@@ -842,7 +842,7 @@ Because GitHub Pages does not allow custom server response headers (e.g., custom
 
   <!-- 2. Anti-Clickjacking Frame Defense -->
   <meta http-equiv="X-Frame-Options" content="DENY">
-  
+
   <!-- 3. Strict Referrer Policy -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
 
@@ -872,7 +872,7 @@ Because GitHub Pages does not allow custom server response headers (e.g., custom
 ## Incident 1: The Jekyll Underscore Blackout (Next.js 404 Crisis)
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text
+```text`
 [P1-CRITICAL] [Datadog Synthetics Alert]
 Target: https://docs.enterprise-payments.com
 Finding: 100% of incoming users receiving blank white screen.
@@ -883,7 +883,7 @@ Failed URLs:
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash
+```bash`
 # Testing endpoint directly via curl:
 curl -I https://docs.enterprise-payments.com/_next/static/chunks/main-3a4b5c.js
 HTTP/2 404 
@@ -905,24 +905,24 @@ When the GitHub Actions workflow deployed the artifact to GitHub Pages, the repo
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation (War Room Emergency)**:
   Inject an empty `.nojekyll` file into the build output and trigger an emergency redeploy:
-  ```bash
+  ```bash`
   touch out/.nojekyll && gh workflow run deploy-pages.yml
   ```
 - **Permanent Architectural Fix**:
   1. Add `.nojekyll` creation directly into the package build script:
-     ```json
+     ```json`
      "scripts": {
        "build": "next build && touch out/.nojekyll"
      }
      ```
-  2. Mandate the use of modern GitHub Actions artifact deployment (`actions/deploy-pages@v4`) and verify in CI that `.nojekyll` is present before uploading the artifact.
+  1. Mandate the use of modern GitHub Actions artifact deployment (`actions/deploy-pages@v4`) and verify in CI that `.nojekyll` is present before uploading the artifact.
 
 ---
 
 ## Incident 2: Dangling CNAME & Subdomain Takeover
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text
+```text`
 [P1-CRITICAL] [HackerOne Bug Bounty Report / InfoSec Emergency]
 Target: https://developer.fintech-corp.com
 Severity: Critical (CVSS 9.8)
@@ -931,7 +931,7 @@ page on developer.fintech-corp.com claiming complete control of the domain.
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash
+```bash`
 # Digging the DNS records for the affected domain:
 dig developer.fintech-corp.com CNAME +noall +answer
 developer.fintech-corp.com. 300 IN CNAME fintech-corp.github.io.
@@ -952,12 +952,12 @@ An external attacker discovered the dangling CNAME. The attacker created a free 
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   1. Immediately delete the dangling CNAME record from Route 53:
-     ```bash
+     ```bash`
      aws route53 change-resource-record-sets --hosted-zone-id Z12345 --change-batch file://delete-cname.json
      ```
-  2. Flush public DNS caches (Google 8.8.8.8 and Cloudflare 1.1.1.1 purge APIs).
+  1. Flush public DNS caches (Google 8.8.8.8 and Cloudflare 1.1.1.1 purge APIs).
 - **Permanent Architectural Fix**:
-  1. **Enforce GitHub Domain Verification**: Navigate to GitHub Organization Settings $\rightarrow$ **Custom domains** and verify ownership of `fintech-corp.com` using a DNS TXT record (`_github-pages-challenge-fintech-corp`). Once verified, GitHub **blocks any other GitHub account or repository outside your organization from claiming your domain**.
+  1. **Enforce GitHub Domain Verification**: Navigate to GitHub Organization Settings $\rightarrow$ **Custom domains**and verify ownership of `fintech-corp.com` using a DNS TXT record (`_github-pages-challenge-fintech-corp`). Once verified, GitHub**blocks any other GitHub account or repository outside your organization from claiming your domain**.
   2. **Automated Dangling DNS Auditing**: Run a weekly automated DNS scanner (e.g., `dnstwist` or `subjack`) in CI/CD to detect orphan CNAME pointers.
 
 ---
@@ -965,7 +965,7 @@ An external attacker discovered the dangling CNAME. The attacker created a free 
 ## Incident 3: Let's Encrypt Certificate Issuance Deadlock via CAA Records
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text
+```text`
 [P1-CRITICAL] [Browser Warning Alert]
 Target: https://portal.enterprise.com
 Symptom: NET::ERR_CERT_COMMON_NAME_INVALID / Your connection is not private.
@@ -973,7 +973,7 @@ Details: Certificate presented by edge CDN belongs to *.github.io, not portal.en
 ```
 
 ### 2. Log Traces & Failure Forensics
-```text
+```text`
 # GitHub Pages UI Status Message:
 "TLS certificate is being provisioned. This may take up to 24 hours." (Stuck for 5 days!)
 
@@ -992,7 +992,7 @@ When GitHub Pages attempted to provision a TLS certificate for `portal.enterpris
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   Add Let's Encrypt to the authorized CAA record set in Route 53 immediately:
-  ```bash
+  ```bash`
   aws route53 change-resource-record-sets --hosted-zone-id Z123 --change-batch '{
     "Changes": [{
       "Action": "UPSERT",
@@ -1016,7 +1016,7 @@ When GitHub Pages attempted to provision a TLS certificate for `portal.enterpris
 ## Incident 4: Client-Side Single Page Application (SPA) Deep Link Collapse
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text
+```text`
 [P2-HIGH] [Customer Support Escalation]
 Issue: Users receiving "404 File Not Found" when clicking shared links or bookmarking pages.
 Affected URLs:
@@ -1025,7 +1025,7 @@ Affected URLs:
 ```
 
 ### 2. Log Traces & Failure Forensics
-```text
+```text`
 # User Journey:
 1. User visits https://company.github.io/analytics-dashboard/ -> SUCCESS (Loads index.html)
 2. User clicks on "Reports" -> SUCCESS (React Router changes URL via history.pushState)
@@ -1050,7 +1050,7 @@ When a user refreshed the page on a deep subpath, the browser bypassed client Ja
 ## Incident 5: Fastly Edge CDN Cache Staleness Post-Emergency Rollback
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text
+```text`
 [P1-CRITICAL] [Incident Commander Page]
 Issue: Critical JavaScript bug deployed to production. Emergency git revert commit merged.
 Symptom: 50% of global users still receiving the broken, buggy JavaScript bundle 2 hours
@@ -1058,7 +1058,7 @@ after the rollback deployment successfully finished.
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash
+```bash`
 # Querying edge node in London:
 curl -I https://status.enterprise.com/assets/app.js -H "Fastly-Debug: 1"
 HTTP/2 200
@@ -1083,7 +1083,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
   Trigger a manual deployment of a dummy commit that modifies the file content and forces a cache bust, or use a query-string cache buster (`<script src="/assets/app.js?v=emergency2">`).
 - **Permanent Architectural Fix**:
   1. **Mandate Cryptographic Chunk Hashing**: Configure Vite / Webpack to append content hashes to all compiled filenames:
-     ```javascript
+     ```javascript`
      // vite.config.js
      export default {
        build: {
@@ -1097,7 +1097,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
        }
      }
      ```
-  2. When asset names are unique content hashes (`app.3a8f9c.js`), rollbacks instantly generate new URLs, bypassing edge cache staleness with zero delay.
+  1. When asset names are unique content hashes (`app.3a8f9c.js`), rollbacks instantly generate new URLs, bypassing edge cache staleness with zero delay.
 
 ---
 
@@ -1231,7 +1231,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Interviewer Evaluates**: Local developer tooling, Ruby gem bundles, and environment fidelity.
 - **Standout Technical Answer**:
   Use the official `github-pages` Ruby gem. By defining a `Gemfile` containing:
-  ```ruby
+  ```ruby`
   source "https://rubygems.org"
   gem "github-pages", group: :jekyll_plugins
   ```
@@ -1244,7 +1244,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Question**: Can you have a Private repository that publishes a Public GitHub Pages website?
 - **Interviewer Evaluates**: Visibility controls, access permissions, and repository configuration.
 - **Standout Technical Answer**:
-  Yes. In standard GitHub accounts and GitHub Enterprise, a repository can be **Private** (keeping proprietary build scripts, unreleased content, and source code hidden) while its GitHub Pages deployment is configured as **Public** (allowing global anonymous web visitors to access the compiled HTML/CSS/JS).
+  Yes. In standard GitHub accounts and GitHub Enterprise, a repository can be **Private**(keeping proprietary build scripts, unreleased content, and source code hidden) while its GitHub Pages deployment is configured as**Public** (allowing global anonymous web visitors to access the compiled HTML/CSS/JS).
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "What is the security risk of this configuration?"
   - *Winning Answer*: Developers might accidentally output sensitive files (e.g., `.env`, internal documentation, or test tokens) into the compiled `dist/` directory, exposing them publicly on the web even though the Git source repository remains private.
@@ -1302,7 +1302,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Interviewer Evaluates**: HTTP header emulation, `<meta http-equiv>`, and CSP specification boundaries.
 - **Standout Technical Answer**:
   You must inject the policy via an HTML `<meta>` tag:
-  ```html
+  ```html`
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://trusted.cdn.com;">
   ```
   However, the W3C CSP Level 3 specification explicitly states that certain directives **cannot** be enforced via `<meta http-equiv>` tags:
@@ -1312,7 +1312,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "If `<meta>` cannot enforce `frame-ancestors: 'none'`, how do you prevent your static site from being embedded in a malicious iframe?"
   - *Winning Answer*: Implement client-side JavaScript **Framebusting**:
-    ```javascript
+    ```javascript`
     if (window.top !== window.self) {
       window.top.location = window.self.location;
     }
@@ -1323,12 +1323,12 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Interviewer Evaluates**: Supply chain attack defense, cryptographic hashing, and browser execution security.
 - **Standout Technical Answer**:
   If your static HTML loads a library from a public CDN:
-  ```html
+  ```html`
   <script src="https://cdn.jsdelivr.net/npm/lodash.min.js"></script>
   ```
   If the CDN is compromised or suffers a DNS hijacking attack, attackers can modify `lodash.min.js` to steal passwords or session tokens.
   **SRI Solution**: Compute the base64-encoded cryptographic SHA-384 digest of the script and append the `integrity` and `crossorigin` attributes:
-  ```html
+  ```html`
   <script 
     src="https://cdn.jsdelivr.net/npm/lodash.min.js" 
     integrity="sha384-..." 
@@ -1369,14 +1369,14 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Standout Technical Answer**:
   1. **Serverless Form Gateways**: Point the HTML `<form action="...">` to a managed serverless endpoint (e.g., Formspree, Formkeep, or an AWS API Gateway + Lambda endpoint).
   2. **Client-Side AJAX Fetch**: Intercept the form submission via JavaScript:
-     ```javascript
+     ```javascript`
      fetch("https://api.enterprise.com/leads", {
        method: "POST",
        body: JSON.stringify(formData),
        headers: { "Content-Type": "application/json" }
      });
      ```
-  3. **Spam Mitigation**: Implement a hidden honeypot field (`<input type="text" name="b_comment" style="display:none">`) and integrate Cloudflare Turnstile or Google reCAPTCHA v3.
+  1. **Spam Mitigation**: Implement a hidden honeypot field (`<input type="text" name="b_comment" style="display:none">`) and integrate Cloudflare Turnstile or Google reCAPTCHA v3.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "Can you store API keys inside your static GitHub Actions frontend code?"
   - *Winning Answer*: Never store private write-capable or administrative API keys in static frontend code. Any string in HTML or JS is completely visible to any user who opens Chrome DevTools. Use public, scoped client keys with strict domain-origin restrictions.
@@ -1428,7 +1428,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
      - `/ja/` (Japanese)
   2. **Root Redirection**: The root `index.html` executes a lightweight script checking `navigator.language` and redirects the user to their preferred locale (`/es/` or `/en/`).
   3. **SEO Hreflang Tags**: In the `<head>` of every page, inject cross-language canonical references:
-     ```html
+     ```html`
      <link rel="alternate" hreflang="en" href="https://example.com/en/page" />
      <link rel="alternate" hreflang="es" href="https://example.com/es/page" />
      <link rel="alternate" hreflang="x-default" href="https://example.com/en/page" />
@@ -1455,7 +1455,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Interviewer Evaluates**: W3C CORS preflight mechanics, `Origin` header validation, and security boundaries.
 - **Standout Technical Answer**:
   The API server must respond to the HTTP `OPTIONS` preflight request and actual requests with:
-  ```http
+  ```http`
   Access-Control-Allow-Origin: https://mycorp.github.io
   Access-Control-Allow-Methods: GET, POST, OPTIONS
   Access-Control-Allow-Headers: Content-Type, Authorization
@@ -1497,12 +1497,12 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
   Static frontend applications have no server to read environment variables at runtime. All variables must be **injected at build time**:
   1. In Vite: Prefix variables with `VITE_` (e.g., `VITE_API_URL`).
   2. In the GitHub Actions workflow, map repository variables into the build step:
-     ```yaml
+     ```yaml`
      - run: npm run build
        env:
          VITE_API_URL: ${{ vars.API_URL }}
      ```
-  3. The bundler replaces all occurrences of `import.meta.env.VITE_API_URL` with the literal string during minification.
+  1. The bundler replaces all occurrences of `import.meta.env.VITE_API_URL` with the literal string during minification.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "What happens if you pass a sensitive secret (`${{ secrets.DATABASE_PASSWORD }}`) as a `VITE_` variable?"
   - *Winning Answer*: The secret is compiled directly into the plaintext JavaScript bundle downloaded by all web visitors, leading to an immediate security breach. Never prefix secrets with client-visible prefixes.
@@ -1512,7 +1512,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Interviewer Evaluates**: GitHub Enterprise Audit Log, workflow run immutability, and compliance forensics.
 - **Standout Technical Answer**:
   Query the **GitHub Enterprise Audit Log API**:
-  ```bash
+  ```bash`
   gh api /orgs/my-org/audit-log -F phrase="action:pages.deployed"
   ```
   The audit entry logs the actor (who triggered the workflow or pushed the commit), the repository, the commit SHA, the workflow run ID, and the exact timestamp. Furthermore, in the Actions tab, the workflow run details show the exact Git tree and artifacts deployed.
@@ -1542,7 +1542,8 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
   **Impact**: This extra 301 redirect adds latency. If links in `index.html` use relative paths (`../assets`), missing trailing slashes breaks relative path calculation.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "How do modern static site generators (like Docusaurus or VitePress) handle trailing slashes?"
-  - *Winning Answer*: They provide a `trailingSlash: true | false` configuration option that ensures all generated internal links and HTML directory structures are completely consistent, preventing 301 redirect loops.
+| - *Winning Answer*: They provide a `trailingSlash: true` | false` configuration option that ensures all generated internal links and HTML directory structures are completely consistent, preventing 301 redirect loops.` |
+| --- | --- |
 
 ---
 
@@ -1556,7 +1557,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
   1. **Anycast BGP Dispersion**: The 500k RPS traffic is distributed across 70+ global edge PoPs based on geographic BGP routing, absorbing volumetric layer 3/4 SYN floods before hitting origin servers.
   2. **Edge Caching Absorption**: If the requests target cached assets (e.g., `index.html`, `main.js`), Fastly edge nodes absorb the load directly from memory without forwarding a single request to GitHub’s origin storage.
   3. **Platform Protection**: If the flood targets non-cached URLs or bypasses cache with random query strings, GitHub’s infrastructure edge applies rate-limiting filters.
-  **Enterprise Hardening**: Place **Cloudflare** or **AWS CloudFront** in front of GitHub Pages to apply custom rate-limiting rules, Web Application Firewall (WAF) challenges, and bot management before traffic ever reaches GitHub.
+  **Enterprise Hardening**: Place **Cloudflare**or**AWS CloudFront** in front of GitHub Pages to apply custom rate-limiting rules, Web Application Firewall (WAF) challenges, and bot management before traffic ever reaches GitHub.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "Can an attacker exhaust your GitHub Actions runner minutes by launching an HTTP flood against your Pages site?"
   - *Winning Answer*: No. Serving web requests uses Fastly edge compute, not GitHub Actions runner compute. Runner minutes are consumed only when a commit triggers a build workflow.
@@ -1568,7 +1569,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
   GitHub Pages **cannot perform traffic splitting natively** because it is a pure static file server.
   To achieve canary releases:
   1. Deploy Version A to `repo-a` and Version B to `repo-b`.
-  2. Place an edge compute proxy (e.g., **Cloudflare Worker** or **AWS CloudFront Functions**) in front of the custom domain.
+  2. Place an edge compute proxy (e.g., **Cloudflare Worker**or**AWS CloudFront Functions**) in front of the custom domain.
   3. In the Edge Worker:
      - Check for an existing `canary_user` cookie.
      - If absent, generate a random number ($1-100$). If $< 10$, set cookie and fetch from `repo-b.github.io`; otherwise fetch from `repo-a.github.io`.
@@ -1621,7 +1622,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Interviewer Evaluates**: Path filtering, Git diff detection, and CI resource optimization.
 - **Standout Technical Answer**:
   In the GitHub Actions workflow, configure precise trigger filters:
-  ```yaml
+  ```yaml`
   on:
     push:
       branches: [ main ]
@@ -1630,7 +1631,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
         - 'shared-assets/**'
         - '.github/workflows/deploy-pages.yml'
   ```
-  Additionally, integrate monorepo computation caching tools like **Nx** or **Turborepo** (`turbo build --filter=docs...`). If the input file hashes of `packages/docs` have not changed, Turborepo restores the build output from the remote cache in 2 seconds, completely bypassing compilation before deploying to Pages.
+  Additionally, integrate monorepo computation caching tools like **Nx**or**Turborepo** (`turbo build --filter=docs...`). If the input file hashes of `packages/docs` have not changed, Turborepo restores the build output from the remote cache in 2 seconds, completely bypassing compilation before deploying to Pages.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "What happens if a shared library package (`packages/core`) is updated, but `packages/docs` depends on it?"
   - *Winning Answer*: Using Turborepo's dependency graph syntax (`--filter=docs...`), Turborepo traces the internal dependency tree and automatically triggers a docs rebuild if any upstream internal dependency changes.
@@ -1639,7 +1640,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Question**: You host your documentation on GitHub Pages, but maintain a secondary search index on Elasticsearch. How do you trigger an instant re-indexing the second a Pages deployment succeeds?
 - **Interviewer Evaluates**: GitHub Webhooks, event schemas, and distributed data pipelines.
 - **Standout Technical Answer**:
-  Configure a repository webhook listening for the **`page_build`** or **`workflow_run`** event:
+  Configure a repository webhook listening for the **`page_build`**or**`workflow_run`** event:
   1. When GitHub Pages finishes publishing, it emits the `page_build` webhook containing the build status (`status: "built"`), commit SHA, and duration.
   2. Your external indexer microservice receives the webhook, cryptographically validates the `X-Hub-Signature-256` HMAC header, clones the target commit SHA, parses the markdown files, and pushes the updated document vectors into Elasticsearch.
 - **Follow-Up Trap & Winning Answer**:
@@ -1663,7 +1664,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Question**: A client compiles an image-processing tool in Rust/WASM and deploys it to GitHub Pages. The tool crashes in the browser with `SharedArrayBuffer is not defined`. What is the low-level cause?
 - **Interviewer Evaluates**: Spectre mitigation, cross-origin isolation, and WebAssembly multithreading prerequisites.
 - **Standout Technical Answer**:
-  - **The Cause**: Multithreaded WebAssembly relies on `SharedArrayBuffer`. Following the **Spectre** CPU vulnerability, browsers disabled `SharedArrayBuffer` unless the web page is running in a **Cross-Origin Isolated** environment.
+  - **The Cause**: Multithreaded WebAssembly relies on `SharedArrayBuffer`. Following the **Spectre**CPU vulnerability, browsers disabled `SharedArrayBuffer` unless the web page is running in a**Cross-Origin Isolated** environment.
   - To enable cross-origin isolation, the web server must return two mandatory HTTP headers:
     1. `Cross-Origin-Opener-Policy: same-origin`
     2. `Cross-Origin-Embedder-Policy: require-corp`
@@ -1679,15 +1680,15 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Standout Technical Answer**:
   1. **Team A (Header & Nav)**: Compiles their micro-frontend into a standard W3C **Custom Element / Web Component** and publishes `header.js` to `team-a.github.io/header/header.js`.
   2. **Team B (Application Core)**: In their main GitHub Pages `index.html`, they load the script and invoke the tag:
-     ```html
+     ```html`
      <script type="module" src="https://team-a.github.io/header/header.js"></script>
      <enterprise-header theme="dark"></enterprise-header>
      ```
-  3. **Shadow DOM Isolation**: The Web Component encapsulates its internal CSS styles and DOM tree inside Shadow DOM, preventing style bleed and global namespace collisions across teams.
+  1. **Shadow DOM Isolation**: The Web Component encapsulates its internal CSS styles and DOM tree inside Shadow DOM, preventing style bleed and global namespace collisions across teams.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "How do micro-frontends communicate events across the Shadow DOM boundary?"
   - *Winning Answer*: Dispatch standard W3C Custom Events configured with `composed: true` and `bubbles: true`:
-    ```javascript
+    ```javascript`
     this.dispatchEvent(new CustomEvent('auth-changed', { detail: { user }, composed: true, bubbles: true }));
     ```
 
@@ -1709,7 +1710,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Interviewer Evaluates**: Web crawler governance, `robots.txt` standards, and client-side anti-scraping techniques.
 - **Standout Technical Answer**:
   1. **Standard `robots.txt` Disallow**: Deploy a `robots.txt` at the root explicitly disallowing recognized AI crawler user-agents:
-     ```text
+     ```text`
      User-agent: GPTBot
      Disallow: /
 
@@ -1722,7 +1723,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
      User-agent: ClaudeBot
      Disallow: /
      ```
-  2. **Edge WAF Blocking**: Because rogue scrapers ignore `robots.txt`, route the site through an enterprise CDN (Cloudflare) and enable **AI Scraper Blocking**, which inspects IP ASN reputations, fingerprint heuristics, and rate anomalies to block scrapers at layer 7.
+  1. **Edge WAF Blocking**: Because rogue scrapers ignore `robots.txt`, route the site through an enterprise CDN (Cloudflare) and enable **AI Scraper Blocking**, which inspects IP ASN reputations, fingerprint heuristics, and rate anomalies to block scrapers at layer 7.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "Does GitHub Pages provide any native setting to block AI scrapers automatically?"
   - *Winning Answer*: No. GitHub Pages serves public files to any valid HTTP client. Scraper management must be handled via `robots.txt` or an upstream CDN.
@@ -1742,7 +1743,7 @@ Fastly CDN edge PoPs cache static assets based on the URL path. Because the URL 
 - **Interviewer Evaluates**: Performance engineering, Lighthouse CI (LHCI), and automated deployment gates.
 - **Standout Technical Answer**:
   Insert a **Lighthouse CI** validation step *between* the build and deploy jobs:
-  ```yaml
+  ```yaml`
   validate-perf:
     needs: build
     runs-on: ubuntu-latest

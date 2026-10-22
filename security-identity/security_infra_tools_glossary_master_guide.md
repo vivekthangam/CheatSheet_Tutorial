@@ -1,9 +1,10 @@
-[🏠 Back to Home](README.md) | [🛡️ Security & Auth Master Guide](security_auth_master_guide.md) | [🌐 Microservices & Infrastructure Guide](microservices_gateway_infrastructure_master_guide.md) | [🔬 200 Scenarios & Setup Labs](security_infra_200_scenarios_master_guide.md) | [🏛️ System Design Guide](system_design.md)
+| [🏠 Back to Home](README.md) | [🛡️ Security & Auth Master Guide](security_auth_master_guide.md) | [🌐 Microservices & Infrastructure Guide](microservices_gateway_infrastructure_master_guide.md) | [🔬 200 Scenarios & Setup Labs](security_infra_200_scenarios_master_guide.md) | [🏛️ System Design Guide](system_design.md) |
+| --- | --- | --- | --- | --- |
 
 # 📖 The Architect's Master Dictionary, Enterprise Tools Directory & Infrastructure Setup Lab
 
 > **Target Audience:** Software Engineers, Systems Architects, DevOps/SRE Engineers, and Security Practitioners.
-> **Prerequisites:** **Zero.** This guide breaks down every complex security, microservice, and networking concept into plain-English definitions with intuitive real-world analogies, provides an exhaustive directory of enterprise tools, and includes deep-dive, from-scratch setup guides for **Istio**, **OAuth Authorization Server**, **NGINX Load Balancer**, **HashiCorp Vault**, and **Open Policy Agent (OPA)**.
+> **Prerequisites:** **Zero.**This guide breaks down every complex security, microservice, and networking concept into plain-English definitions with intuitive real-world analogies, provides an exhaustive directory of enterprise tools, and includes deep-dive, from-scratch setup guides for**Istio**, **OAuth Authorization Server**, **NGINX Load Balancer**, **HashiCorp Vault**, and **Open Policy Agent (OPA)**.
 
 ---
 
@@ -64,7 +65,7 @@ Every term provides a **Plain-English Definition**, an **Intuitive Real-World An
 ### 6. JWS (JSON Web Signature) vs. JWE (JSON Web Encryption)
 - **Plain English**: JWS is signed (readable by anyone, but tamper-evident); JWE is encrypted (unreadable without the private decryption key).
 - **Analogy**: JWS is a postcard stamped with a king's wax seal (anyone can read the text, but nobody can change it); JWE is a locked steel lockbox (only the recipient holding the key can open and read it).
-- **Technical Mechanics**: JWS provides **integrity and authenticity** using HMAC or asymmetric signatures (RS256). JWE provides **confidentiality** by encrypting payload data with algorithms like AES-GCM.
+- **Technical Mechanics**: JWS provides **integrity and authenticity**using HMAC or asymmetric signatures (RS256). JWE provides**confidentiality** by encrypting payload data with algorithms like AES-GCM.
 
 ### 7. JWK (JSON Web Key) & JWKS (JSON Web Key Set)
 - **Plain English**: A standardized JSON format for representing cryptographic public keys on the web.
@@ -388,69 +389,69 @@ Every term provides a **Plain-English Definition**, an **Intuitive Real-World An
 
 ## 1. Identity, Authentication & Directory Services
 
-| Tool | Category | Architecture & Engine | Best Used For | Enterprise Trade-offs / Alternatives |
-| :--- | :--- | :--- | :--- | :--- |
-| **Keycloak** | Open-Source IdP | Java / Quarkus, OAuth2, OIDC, SAML 2.0, User Federation. | Self-hosted enterprise SSO, complete IAM control. | Highly flexible, but requires operational maintenance and database clustering. Alternative to Okta. |
-| **Okta** | SaaS IdP | Cloud multi-tenant, zero-infrastructure SaaS. | Enterprise workforce SSO and Customer Identity (CIAM). | Turnkey, zero ops, but high recurring subscription licensing cost ($$$). |
-| **Microsoft Entra ID** | Cloud Identity | Azure cloud-native, SAML, OIDC, SCIM. | Office 365 / Windows enterprise estates; hybrid AD sync. | Essential for Windows enterprises; deep Microsoft ecosystem lock-in. |
-| **Ping Identity** | Enterprise IAM | Hybrid on-prem/cloud, high-scale federation. | Fortune 100 banks, complex legacy multi-forest migrations. | Heavy enterprise footprint; powerful but complex configuration. |
-| **Ory (Hydra/Kratos/Keto)**| Headless IAM | Go microservices (Hydra: OAuth2; Kratos: AuthN; Keto: Zanzibar). | Cloud-native, API-first custom login UIs and fine-grained authz. | Completely headless (developer must build all HTML UIs); high performance. |
-| **OpenLDAP** | Directory Service | C daemon (`slapd`), hierarchical B-Tree / MDB engine. | Centralized Unix/Linux system authentication and address books. | Read-optimized, battle-tested since 1998, but complex C configuration. |
-| **FreeIPA** | Identity & Domain | Linux domain controller combining 389 Directory, Kerberos, DNS. | Linux environments needing an open-source Active Directory equivalent.| The standard for Linux domain management; not cloud-native. |
-| **HashiCorp Vault** | Secrets & PKI | Go binary, Shamir's secret sharing, pluggable storage. | Dynamic secrets, automated mTLS PKI CA, API key encryption. | The gold standard for enterprise secrets management and zero-trust PKI. |
-| **Teleport** | Infrastructure Access| Go, certificate-based SSH, Kubernetes, DB access proxy. | Replacing static SSH keys and bastion hosts with short-lived certs. | Modern Zero-Trust Infrastructure Access; eliminates shared credentials. |
+| Tool                        | Category              | Architecture & Engine                                            | Best Used For                                                          | Enterprise Trade-offs / Alternatives                                                                |
+| :-------------------------- | :-------------------- | :--------------------------------------------------------------- | :--------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| **Keycloak**                | Open-Source IdP       | Java / Quarkus, OAuth2, OIDC, SAML 2.0, User Federation.         | Self-hosted enterprise SSO, complete IAM control.                      | Highly flexible, but requires operational maintenance and database clustering. Alternative to Okta. |
+| **Okta**                    | SaaS IdP              | Cloud multi-tenant, zero-infrastructure SaaS.                    | Enterprise workforce SSO and Customer Identity (CIAM).                 | Turnkey, zero ops, but high recurring subscription licensing cost ($$$).                            |
+| **Microsoft Entra ID**      | Cloud Identity        | Azure cloud-native, SAML, OIDC, SCIM.                            | Office 365 / Windows enterprise estates; hybrid AD sync.               | Essential for Windows enterprises; deep Microsoft ecosystem lock-in.                                |
+| **Ping Identity**           | Enterprise IAM        | Hybrid on-prem/cloud, high-scale federation.                     | Fortune 100 banks, complex legacy multi-forest migrations.             | Heavy enterprise footprint; powerful but complex configuration.                                     |
+| **Ory (Hydra/Kratos/Keto)** | Headless IAM          | Go microservices (Hydra: OAuth2; Kratos: AuthN; Keto: Zanzibar). | Cloud-native, API-first custom login UIs and fine-grained authz.       | Completely headless (developer must build all HTML UIs); high performance.                          |
+| **OpenLDAP**                | Directory Service     | C daemon (`slapd`), hierarchical B-Tree / MDB engine.            | Centralized Unix/Linux system authentication and address books.        | Read-optimized, battle-tested since 1998, but complex C configuration.                              |
+| **FreeIPA**                 | Identity & Domain     | Linux domain controller combining 389 Directory, Kerberos, DNS.  | Linux environments needing an open-source Active Directory equivalent. | The standard for Linux domain management; not cloud-native.                                         |
+| **HashiCorp Vault**         | Secrets & PKI         | Go binary, Shamir's secret sharing, pluggable storage.           | Dynamic secrets, automated mTLS PKI CA, API key encryption.            | The gold standard for enterprise secrets management and zero-trust PKI.                             |
+| **Teleport**                | Infrastructure Access | Go, certificate-based SSH, Kubernetes, DB access proxy.          | Replacing static SSH keys and bastion hosts with short-lived certs.    | Modern Zero-Trust Infrastructure Access; eliminates shared credentials.                             |
 
 ---
 
 ## 2. API Gateways & Kubernetes Ingress Controllers
 
-| Tool | Category | Architecture & Engine | Best Used For | Enterprise Trade-offs / Alternatives |
-| :--- | :--- | :--- | :--- | :--- |
-| **Kong Gateway** | API Gateway | OpenResty (NGINX + Lua) / Go; PostgreSQL or DB-less mode. | High-throughput API gateway with rich enterprise plugin ecosystem.| Massive plugin catalog; high performance; commercial enterprise tier. |
-| **Apache APISIX** | API Gateway | NGINX + Lua / etcd configuration store. | Real-time dynamic routing with sub-millisecond hot-reloads. | Extremely fast; dynamic configuration without reloading NGINX workers. |
-| **Spring Cloud Gateway** | API Gateway | Java / Project Reactor / Netty non-blocking event loop. | Native JVM / Spring Boot microservice architectures. | Best fit for Java teams; easily customizable via Java code filters. |
-| **Traefik** | Ingress & Gateway | Go binary, automatic discovery via Docker/K8s labels. | Cloud-native microservices, automated Let's Encrypt TLS. | Zero-config simplicity; lightweight; excellent dashboard. |
-| **Envoy Proxy** | Edge/Mesh Proxy | C++, asynchronous event-driven, xDS dynamic configuration API. | Foundation for modern Ingress controllers (Contour) and Service Meshes.| Industry standard for low-level high-performance cloud-native networking.|
-| **AWS API Gateway** | Serverless Gateway| AWS fully managed cloud service. | Serverless architectures (AWS Lambda + DynamoDB). | Pay-per-request; zero server ops; high cost at sustained 100,000+ RPS. |
+| Tool                     | Category           | Architecture & Engine                                          | Best Used For                                                           | Enterprise Trade-offs / Alternatives                                      |
+| :----------------------- | :----------------- | :------------------------------------------------------------- | :---------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| **Kong Gateway**         | API Gateway        | OpenResty (NGINX + Lua) / Go; PostgreSQL or DB-less mode.      | High-throughput API gateway with rich enterprise plugin ecosystem.      | Massive plugin catalog; high performance; commercial enterprise tier.     |
+| **Apache APISIX**        | API Gateway        | NGINX + Lua / etcd configuration store.                        | Real-time dynamic routing with sub-millisecond hot-reloads.             | Extremely fast; dynamic configuration without reloading NGINX workers.    |
+| **Spring Cloud Gateway** | API Gateway        | Java / Project Reactor / Netty non-blocking event loop.        | Native JVM / Spring Boot microservice architectures.                    | Best fit for Java teams; easily customizable via Java code filters.       |
+| **Traefik**              | Ingress & Gateway  | Go binary, automatic discovery via Docker/K8s labels.          | Cloud-native microservices, automated Let's Encrypt TLS.                | Zero-config simplicity; lightweight; excellent dashboard.                 |
+| **Envoy Proxy**          | Edge/Mesh Proxy    | C++, asynchronous event-driven, xDS dynamic configuration API. | Foundation for modern Ingress controllers (Contour) and Service Meshes. | Industry standard for low-level high-performance cloud-native networking. |
+| **AWS API Gateway**      | Serverless Gateway | AWS fully managed cloud service.                               | Serverless architectures (AWS Lambda + DynamoDB).                       | Pay-per-request; zero server ops; high cost at sustained 100,000+ RPS.    |
 
 ---
 
 ## 3. Load Balancers, Proxies & Traffic Management
 
-| Tool | Category | Architecture & Engine | Best Used For | Enterprise Trade-offs / Alternatives |
-| :--- | :--- | :--- | :--- | :--- |
-| **NGINX (OSS & Plus)** | L4/L7 Load Balancer | C, event-driven asynchronous master/worker model (`epoll`). | High-concurrency reverse proxy, static caching, SSL offloading. | De facto standard of the web; NGINX Plus adds dynamic API and active checks. |
-| **HAProxy** | L4/L7 Load Balancer | C, single-threaded event-driven event loop; zero-copy buffers. | Ultra-low latency, pure high-throughput load balancing. | Benchmark leader in raw throughput; lacks built-in web server/caching. |
-| **F5 BIG-IP (LTM/GTM)**| Hardware / Virtual ADC| Custom TMOS operating system, hardware ASICs. | Traditional enterprise datacenters, banking, mission-critical GSLB.| High CapEx cost; legacy UI; unrivaled hardware SSL crypto acceleration. |
-| **Avi Networks (NSX ALB)**| Software-Defined ADC| Go/Python Controller + Distributed C/C++ Service Engines. | Multi-cloud enterprise load balancing, automated K8s Ingress (AKO).| Eliminates hardware appliances; dynamic autoscaling; deep telemetry. |
-| **Caddy** | Modern Web Server | Go, memory-safe, automatic TLS cert generation via ACME. | Rapid developer setups, personal projects, automated HTTPS. | Memory-safe; zero-configuration TLS; simpler syntax than NGINX. |
-| **Cloudflare** | Anycast CDN & GSLB | Global distributed Anycast edge network. | DDoS mitigation, global CDN caching, DNS-based load balancing. | Massive global edge; hides origin IP addresses; proprietary SaaS. |
-| **AWS ALB / NLB** | Cloud Load Balancer | Managed AWS infrastructure (ALB = L7 HTTP; NLB = L4 TCP/UDP). | Native AWS VPC traffic distribution across EC2 and ECS/EKS. | Fully managed; automated scaling; AWS lock-in. |
+| Tool                       | Category               | Architecture & Engine                                          | Best Used For                                                       | Enterprise Trade-offs / Alternatives                                         |
+| :------------------------- | :--------------------- | :------------------------------------------------------------- | :------------------------------------------------------------------ | :--------------------------------------------------------------------------- |
+| **NGINX (OSS & Plus)**     | L4/L7 Load Balancer    | C, event-driven asynchronous master/worker model (`epoll`).    | High-concurrency reverse proxy, static caching, SSL offloading.     | De facto standard of the web; NGINX Plus adds dynamic API and active checks. |
+| **HAProxy**                | L4/L7 Load Balancer    | C, single-threaded event-driven event loop; zero-copy buffers. | Ultra-low latency, pure high-throughput load balancing.             | Benchmark leader in raw throughput; lacks built-in web server/caching.       |
+| **F5 BIG-IP (LTM/GTM)**    | Hardware / Virtual ADC | Custom TMOS operating system, hardware ASICs.                  | Traditional enterprise datacenters, banking, mission-critical GSLB. | High CapEx cost; legacy UI; unrivaled hardware SSL crypto acceleration.      |
+| **Avi Networks (NSX ALB)** | Software-Defined ADC   | Go/Python Controller + Distributed C/C++ Service Engines.      | Multi-cloud enterprise load balancing, automated K8s Ingress (AKO). | Eliminates hardware appliances; dynamic autoscaling; deep telemetry.         |
+| **Caddy**                  | Modern Web Server      | Go, memory-safe, automatic TLS cert generation via ACME.       | Rapid developer setups, personal projects, automated HTTPS.         | Memory-safe; zero-configuration TLS; simpler syntax than NGINX.              |
+| **Cloudflare**             | Anycast CDN & GSLB     | Global distributed Anycast edge network.                       | DDoS mitigation, global CDN caching, DNS-based load balancing.      | Massive global edge; hides origin IP addresses; proprietary SaaS.            |
+| **AWS ALB / NLB**          | Cloud Load Balancer    | Managed AWS infrastructure (ALB = L7 HTTP; NLB = L4 TCP/UDP).  | Native AWS VPC traffic distribution across EC2 and ECS/EKS.         | Fully managed; automated scaling; AWS lock-in.                               |
 
 ---
 
 ## 4. Service Meshes & Zero-Trust Infrastructure
 
-| Tool | Category | Architecture & Engine | Best Used For | Enterprise Trade-offs / Alternatives |
-| :--- | :--- | :--- | :--- | :--- |
-| **Istio** | Service Mesh | Go control plane (`istiod`) + C++ Envoy sidecar data plane. | Enterprise Kubernetes clusters needing automated mTLS and traffic splitting.| Most widely adopted; rich feature set; higher memory footprint. |
-| **Linkerd** | Service Mesh | Go control plane + Ultra-lightweight Rust micro-proxy sidecar. | High-performance, low-overhead Kubernetes zero-trust mTLS. | Extremely lightweight; fast; simpler operational model than Istio. |
-| **Consul Connect** | Multi-Cloud Mesh | HashiCorp Go binary, agent-based discovery. | Mixed environments spanning bare-metal VMs, Nomad, and Kubernetes. | Unifies multi-datacenter VM and container discovery. |
-| **Cilium Service Mesh** | eBPF Service Mesh | Linux Kernel eBPF (Extended Berkeley Packet Filter). | Sidecarless service mesh; ultra-high throughput network security.| Operates in Linux kernel without injecting sidecar proxies; cutting-edge. |
-| **SPIFFE / SPIRE** | Workload Identity | Cryptographic SVID tokens, attestation nodes. | Issuing automated, short-lived cryptographic identities to containers.| Vendor-neutral standard for zero-trust service authentication. |
+| Tool                    | Category          | Architecture & Engine                                          | Best Used For                                                                | Enterprise Trade-offs / Alternatives                                      |
+| :---------------------- | :---------------- | :------------------------------------------------------------- | :--------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| **Istio**               | Service Mesh      | Go control plane (`istiod`) + C++ Envoy sidecar data plane.    | Enterprise Kubernetes clusters needing automated mTLS and traffic splitting. | Most widely adopted; rich feature set; higher memory footprint.           |
+| **Linkerd**             | Service Mesh      | Go control plane + Ultra-lightweight Rust micro-proxy sidecar. | High-performance, low-overhead Kubernetes zero-trust mTLS.                   | Extremely lightweight; fast; simpler operational model than Istio.        |
+| **Consul Connect**      | Multi-Cloud Mesh  | HashiCorp Go binary, agent-based discovery.                    | Mixed environments spanning bare-metal VMs, Nomad, and Kubernetes.           | Unifies multi-datacenter VM and container discovery.                      |
+| **Cilium Service Mesh** | eBPF Service Mesh | Linux Kernel eBPF (Extended Berkeley Packet Filter).           | Sidecarless service mesh; ultra-high throughput network security.            | Operates in Linux kernel without injecting sidecar proxies; cutting-edge. |
+| **SPIFFE / SPIRE**      | Workload Identity | Cryptographic SVID tokens, attestation nodes.                  | Issuing automated, short-lived cryptographic identities to containers.       | Vendor-neutral standard for zero-trust service authentication.            |
 
 ---
 
 ## 5. Microservice Resiliency, Messaging & Observability
 
-| Tool | Category | Architecture & Engine | Best Used For | Enterprise Trade-offs / Alternatives |
-| :--- | :--- | :--- | :--- | :--- |
-| **Resilience4j** | Resiliency Library | Lightweight Java functional library (Circuit Breakers, Rate Limiters).| Protecting JVM microservices from cascading downstream outages. | Modern successor to Netflix Hystrix; runs in-process with zero dependencies.|
-| **Temporal** | Workflow Engine | Distributed state machine, event sourcing, Go/Java/Python SDKs. | Complex distributed Sagas, financial workflows, long-running processes.| Guarantees workflow execution to completion; eliminates custom saga code.|
-| **Apache Kafka** | Distributed Streaming| Java/Scala, commit log partitioned distributed streaming architecture.| Asynchronous event-driven architecture, change data capture, event sourcing.| Unrivaled throughput and replayability; operational overhead (KRaft). |
-| **Debezium** | Change Data Capture | Kafka Connect engine reading DB Write-Ahead Logs (WAL). | Implementing Transactional Outbox Pattern without dual-write bugs.| The standard CDC tool for reliable database-to-Kafka streaming. |
-| **Open Policy Agent (OPA)**| Policy as Code | Go daemon, declarative Rego evaluation, WebAssembly target. | Unified policy enforcement across K8s, API Gateways, and Microservices.| Decouples authorization rules from application code; fast in-memory checks. |
-| **OpenTelemetry (OTel)**| Observability | Vendor-neutral SDKs and Collector for Traces, Metrics, and Logs. | Standardizing distributed tracing and metrics instrumentation across languages.| Industry standard replacing proprietary APM agents; unifies telemetry. |
+| Tool                        | Category              | Architecture & Engine                                                  | Best Used For                                                                   | Enterprise Trade-offs / Alternatives                                         |
+| :-------------------------- | :-------------------- | :--------------------------------------------------------------------- | :------------------------------------------------------------------------------ | :--------------------------------------------------------------------------- |
+| **Resilience4j**            | Resiliency Library    | Lightweight Java functional library (Circuit Breakers, Rate Limiters). | Protecting JVM microservices from cascading downstream outages.                 | Modern successor to Netflix Hystrix; runs in-process with zero dependencies. |
+| **Temporal**                | Workflow Engine       | Distributed state machine, event sourcing, Go/Java/Python SDKs.        | Complex distributed Sagas, financial workflows, long-running processes.         | Guarantees workflow execution to completion; eliminates custom saga code.    |
+| **Apache Kafka**            | Distributed Streaming | Java/Scala, commit log partitioned distributed streaming architecture. | Asynchronous event-driven architecture, change data capture, event sourcing.    | Unrivaled throughput and replayability; operational overhead (KRaft).        |
+| **Debezium**                | Change Data Capture   | Kafka Connect engine reading DB Write-Ahead Logs (WAL).                | Implementing Transactional Outbox Pattern without dual-write bugs.              | The standard CDC tool for reliable database-to-Kafka streaming.              |
+| **Open Policy Agent (OPA)** | Policy as Code        | Go daemon, declarative Rego evaluation, WebAssembly target.            | Unified policy enforcement across K8s, API Gateways, and Microservices.         | Decouples authorization rules from application code; fast in-memory checks.  |
+| **OpenTelemetry (OTel)**    | Observability         | Vendor-neutral SDKs and Collector for Traces, Metrics, and Logs.       | Standardizing distributed tracing and metrics instrumentation across languages. | Industry standard replacing proprietary APM agents; unifies telemetry.       |
 
 ---
 
@@ -492,7 +493,7 @@ Istio partitions service mesh functionality into two distinct layers:
 ### 2. Hands-On Setup from Scratch
 
 #### Step 1: Install `istioctl` and Istio Mesh
-```bash
+```bash`
 # Download and extract istioctl
 curl -L https://istio.io/downloadIstio | sh -
 cd istio-*
@@ -506,13 +507,13 @@ kubectl get pods -n istio-system
 ```
 
 #### Step 2: Enable Automatic Sidecar Injection on Your Namespace
-```bash
+```bash`
 # Label default namespace so Kubernetes automatically injects Envoy sidecars
 kubectl label namespace default istio-injection=enabled
 ```
 
 #### Step 3: Deploy Application Services
-```bash
+```bash`
 # Deploy Order Service (v1 and v2) and Payment Service
 kubectl create deployment order-v1 --image=kennethreitz/httpbin
 kubectl create deployment order-v2 --image=kennethreitz/httpbin
@@ -523,7 +524,7 @@ kubectl expose deployment payment-service --port=80 --targetPort=80
 ```
 
 #### Step 4: Configure Canary Deployment / Traffic Shifting (90% to v1, 10% to v2)
-```yaml
+```yaml`
 # traffic-split.yaml
 apiVersion: networking.istio.io/v1alpha3
 kind: DestinationRule
@@ -557,12 +558,12 @@ spec:
             subset: v2
           weight: 10
 ```
-```bash
+```bash`
 kubectl apply -f traffic-split.yaml
 ```
 
 #### Step 5: Enforce STRICT Zero-Trust mTLS Across the Namespace
-```yaml
+```yaml`
 # strict-mtls.yaml
 apiVersion: security.istio.io/v1beta1
 kind: PeerAuthentication
@@ -573,13 +574,13 @@ spec:
   mtls:
     mode: STRICT
 ```
-```bash
+```bash`
 kubectl apply -f strict-mtls.yaml
 ```
 
 #### Step 6: Enforce Fine-Grained Inter-Service AuthorizationPolicy
 Allow **ONLY** `order-service` to call `payment-service`:
-```yaml
+```yaml`
 # auth-policy.yaml
 apiVersion: security.istio.io/v1beta1
 kind: AuthorizationPolicy
@@ -596,7 +597,7 @@ spec:
         - source:
             principals: ["cluster.local/ns/default/sa/order-service-sa"]
 ```
-```bash
+```bash`
 kubectl apply -f auth-policy.yaml
 ```
 
@@ -632,7 +633,7 @@ An OAuth 2.0 Authorization Server is a security engine responsible for:
 ### 2. Hands-On Setup from Scratch
 
 #### Step 1: `pom.xml` Dependencies
-```xml
+```xml`
 <dependency>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-web</artifactId>
@@ -649,7 +650,7 @@ An OAuth 2.0 Authorization Server is a security engine responsible for:
 ```
 
 #### Step 2: Complete Authorization Server Configuration (`AuthServerConfig.java`)
-```java
+```java`
 package com.enterprise.authserver;
 
 import com.nimbusds.jose.jwk.JWKSet;
@@ -818,7 +819,7 @@ NGINX does not use a thread-per-connection model. Instead, it operates on an **e
 ### 2. Complete Production Configuration (`nginx.conf`)
 This configuration includes L7 HTTP load balancing, L4 TCP streaming, SSL termination, caching, rate limiting, and keepalive pooling:
 
-```nginx
+```nginx`
 # /etc/nginx/nginx.conf
 
 # 1. Core Global Settings
@@ -978,7 +979,7 @@ HashiCorp Vault operates on **Shamir's Secret Sharing**:
 ### 2. Hands-On Setup from Scratch
 
 #### Step 1: Run Vault via Docker
-```bash
+```bash`
 docker run -d --name vault-lab \
   -p 8200:8200 \
   -e 'VAULT_DEV_ROOT_TOKEN_ID=root-secret-token' \
@@ -986,7 +987,7 @@ docker run -d --name vault-lab \
 ```
 
 #### Step 2: Configure Dynamic PKI Secrets Engine
-```bash
+```bash`
 # Exec into container
 docker exec -it vault-lab sh
 export VAULT_ADDR='http://127.0.0.1:8200'
@@ -1010,7 +1011,7 @@ vault write pki/roles/microservice-role \
 vault write pki/issue/microservice-role \
   common_name="order-service.internal.enterprise.com" ttl="24h"
 ```
-*Result*: Microservices request new X.509 certificates every morning via cron or init-container; expired certificate outages are completely eliminated!
+* Result*: Microservices request new X.509 certificates every morning via cron or init-container; expired certificate outages are completely eliminated!
 
 ---
 
@@ -1028,7 +1029,7 @@ Open Policy Agent (OPA) is a lightweight, general-purpose policy engine:
 ### 2. Hands-On Setup from Scratch
 
 #### Step 1: Author Rego Authorization Policy (`policy.rego`)
-```rego
+```rego`
 package authz
 
 default allow = false
@@ -1050,7 +1051,7 @@ allow {
 ```
 
 #### Step 2: Run OPA in Docker
-```bash
+```bash`
 docker run -d --name opa-lab \
   -p 8181:8181 \
   -v $(pwd)/policy.rego:/etc/policy.rego \
@@ -1060,7 +1061,7 @@ docker run -d --name opa-lab \
 
 #### Step 3: Test Policy Evaluation via cURL
 
-```bash
+```bash`
 # Test 1: Doctor in same department during work hours (MUST RETURN TRUE)
 curl -X POST http://localhost:8181/v1/data/authz/allow \
   -H "Content-Type: application/json" \

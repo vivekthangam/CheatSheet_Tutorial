@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [🛡️ Spring Security Guide](spring_security.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [🛡️ Spring Security Guide](spring_security.md) |
+| ---------------------------- | ----------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
 
 # ⚡ Spring Data Redis & Distributed Caching Master Guide
 
@@ -59,29 +60,29 @@ Before configuring caching in Spring Boot 3, engineers must understand in-memory
 
 ### Cache-Aside (Lazy Loading) Execution Matrix
 
-| Request Stage | Cache State | System Behavior & Action Taken | Latency & Database Impact |
-| :--- | :--- | :--- | :--- |
-| **Lookup Phase** | Query Redis via Key | App issues non-blocking in-memory `GET` command | $< 1\text{ms}$; 0 SQL queries generated |
-| **Cache Hit** | Key Present | Returns deserialized value directly to client | Fast path; zero disk I/O, zero database connection pool usage |
-| **Cache Miss** | Key Absent / Expired | 1. Queries primary relational database (PostgreSQL/MySQL)<br>2. Writes result to Redis with configured TTL<br>3. Returns fresh entity to client | Slow path ($10-50\text{ms}$); hydrates cache to protect DB against future stampedes |
+| Request Stage    | Cache State          | System Behavior & Action Taken                                                                                                                  | Latency & Database Impact                                                           |
+| :--------------- | :------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| **Lookup Phase** | Query Redis via Key  | App issues non-blocking in-memory `GET` command                                                                                                 | $< 1\text{ms}$; 0 SQL queries generated                                             |
+| **Cache Hit**    | Key Present          | Returns deserialized value directly to client                                                                                                   | Fast path; zero disk I/O, zero database connection pool usage                       |
+| **Cache Miss**   | Key Absent / Expired | 1. Queries primary relational database (PostgreSQL/MySQL)<br>2. Writes result to Redis with configured TTL<br>3. Returns fresh entity to client | Slow path ($10-50\text{ms}$); hydrates cache to protect DB against future stampedes |
 
 ---
 
 ## 2. The 5 Core Building Blocks
 
-| Term | What It Means | Real-World Analogy |
-| :--- | :--- | :--- |
-| **`RedisTemplate<K, V>`** | High-level Spring wrapper for executing typed commands across Redis data structures. | The all-in-one universal remote control for your home entertainment system. |
-| **`@Cacheable`** | Declarative annotation that intercepts method calls, returning cached results if present. | A smart secretary who hands you the pre-printed answer before you pick up the phone. |
-| **`TTL (Time To Live)`** | Expiration timer assigned to a key after which Redis deletes it from memory. | The "Best Before" expiration date stamped on a milk carton. |
-| **`Redisson`** | Advanced Redis Java client providing distributed locks, semaphores, and collections. | A certified digital locksmith who hands out master keys across multiple servers. |
-| **`Lua Script`** | A lightweight script executed atomically on the Redis server without network round-trips. | A sealed envelope of instructions that the teller must execute without interruption. |
+| Term                      | What It Means                                                                             | Real-World Analogy                                                                   |
+| :------------------------ | :---------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| **`RedisTemplate<K, V>`** | High-level Spring wrapper for executing typed commands across Redis data structures.      | The all-in-one universal remote control for your home entertainment system.          |
+| **`@Cacheable`**          | Declarative annotation that intercepts method calls, returning cached results if present. | A smart secretary who hands you the pre-printed answer before you pick up the phone. |
+| **`TTL (Time To Live)`**  | Expiration timer assigned to a key after which Redis deletes it from memory.              | The "Best Before" expiration date stamped on a milk carton.                          |
+| **`Redisson`**            | Advanced Redis Java client providing distributed locks, semaphores, and collections.      | A certified digital locksmith who hands out master keys across multiple servers.     |
+| **`Lua Script`**          | A lightweight script executed atomically on the Redis server without network round-trips. | A sealed envelope of instructions that the teller must execute without interruption. |
 
 ---
 
 ## 3. Beginner Code Walkthrough: Declarative Caching
 
-```java
+```java`
 package com.example.redis.service;
 
 import org.springframework.cache.annotation.CacheEvict;
@@ -171,14 +172,14 @@ public class ProductCatalogService {
 
 ## Master Redis Data Structure Decision Matrix
 
-| Data Structure | Redis Commands | Java Spring Interface | Best Used For | Anti-Pattern For |
-| :--- | :--- | :--- | :--- | :--- |
-| **String** | `SET`, `GET`, `INCR` | `opsForValue()` | Cached DTOs, API responses, counters | Complex nested object graphs |
-| **Hash** | `HSET`, `HGETALL` | `opsForHash()` | User profiles, cart objects (partial updates) | Storing massive arrays |
-| **List** | `LPUSH`, `RPOP` | `opsForList()` | Task queues, activity feeds | Random access by index ($O(N)$) |
-| **Set** | `SADD`, `SINTER` | `opsForSet()` | Unique tags, friend circles, intersections | Ordered paging |
-| **Sorted Set (ZSet)**| `ZADD`, `ZRANGE` | `opsForZSet()` | Real-time leaderboards, sliding window rate limiters| Unordered bulk tags |
-| **Stream** | `XADD`, `XREADGROUP` | `opsForStream()` | Distributed event sourcing, Kafka alternative | Simple ephemeral key-value caching |
+| Data Structure        | Redis Commands       | Java Spring Interface | Best Used For                                        | Anti-Pattern For                   |
+| :-------------------- | :------------------- | :-------------------- | :--------------------------------------------------- | :--------------------------------- |
+| **String**            | `SET`, `GET`, `INCR` | `opsForValue()`       | Cached DTOs, API responses, counters                 | Complex nested object graphs       |
+| **Hash**              | `HSET`, `HGETALL`    | `opsForHash()`        | User profiles, cart objects (partial updates)        | Storing massive arrays             |
+| **List**              | `LPUSH`, `RPOP`      | `opsForList()`        | Task queues, activity feeds                          | Random access by index ($O(N)$)    |
+| **Set**               | `SADD`, `SINTER`     | `opsForSet()`         | Unique tags, friend circles, intersections           | Ordered paging                     |
+| **Sorted Set (ZSet)** | `ZADD`, `ZRANGE`     | `opsForZSet()`        | Real-time leaderboards, sliding window rate limiters | Unordered bulk tags                |
+| **Stream**            | `XADD`, `XREADGROUP` | `opsForStream()`      | Distributed event sourcing, Kafka alternative        | Simple ephemeral key-value caching |
 
 ---
 
@@ -190,20 +191,20 @@ public class ProductCatalogService {
 2. **Underlying Algorithm, Data Structure & Design Pattern**:
    - **C-String Limitations**: Standard C strings (`char*`) are null-terminated (`\0`), cannot contain binary data, and calculating length requires $O(N)$ string scans.
    - **Simple Dynamic String (SDS)**:
-| SDS Memory Field | Field Type & Size | Purpose & Behavioral Mechanics | Algorithmic Complexity |
-| :--- | :--- | :--- | :--- |
-| **`len`** | `uint8_t` to `uint64_t` | Byte length of payload currently stored in buffer | $O(1)$ length calculation (vs $O(N)$ for C `strlen`) |
-| **`alloc`** | `uint8_t` to `uint64_t` | Total memory pre-allocated for the buffer | Enables amortized $O(1)$ appends; prevents constant `realloc()` calls |
-| **`flags`** | 3 bits (`uint8_t`) | Header type discriminator (`sdshdr8`, `sdshdr16`, `sdshdr32`, `sdshdr64`) | Optimizes memory footprint for small keys |
-| **`buf[]`** | Binary byte array | Raw string or serialized payload | Binary-safe: can contain null bytes (`\0`), JSON, or raw images |
-| **`\0`** | 1 byte delimiter | Null terminator appended automatically | Compatible with standard C library `printf` functions |
+| SDS Memory Field | Field Type & Size       | Purpose & Behavioral Mechanics                                            | Algorithmic Complexity                                                |
+| :--------------- | :---------------------- | :------------------------------------------------------------------------ | :-------------------------------------------------------------------- |
+| **`len`**        | `uint8_t` to `uint64_t` | Byte length of payload currently stored in buffer                         | $O(1)$ length calculation (vs $O(N)$ for C `strlen`)                  |
+| **`alloc`**      | `uint8_t` to `uint64_t` | Total memory pre-allocated for the buffer                                 | Enables amortized $O(1)$ appends; prevents constant `realloc()` calls |
+| **`flags`**      | 3 bits (`uint8_t`)      | Header type discriminator (`sdshdr8`, `sdshdr16`, `sdshdr32`, `sdshdr64`) | Optimizes memory footprint for small keys                             |
+| **`buf[]`**      | Binary byte array       | Raw string or serialized payload                                          | Binary-safe: can contain null bytes (`\0`), JSON, or raw images       |
+| **`\0`**         | 1 byte delimiter        | Null terminator appended automatically                                    | Compatible with standard C library `printf` functions                 |
      - `len`: Length of the string in bytes ($O(1)$ length lookup).
      - `alloc`: Total memory allocated, including unused buffer space (pre-allocation strategy to minimize `realloc()` calls).
      - `flags`: Header type (`sdshdr8`, `sdshdr16`, `sdshdr32`, `sdshdr64`) to minimize memory header overhead.
      - **Integer Encoding (`OBJ_ENCODING_INT`)**: If the string is an integer between $-2^{63}$ and $2^{63}-1$, Redis stores it directly as a 64-bit primitive integer in the `ptr` field of the Redis Object (`robj`), consuming **zero auxiliary heap memory**!
 
-3. **Full Syntax & Method Signatures**:
-   ```java
+1. **Full Syntax & Method Signatures**:
+   ```java`
    // StringRedisTemplate opsForValue()
    void set(String key, String value);
    void set(String key, String value, Duration timeout);
@@ -214,8 +215,8 @@ public class ProductCatalogService {
    Long increment(String key, long delta);                          // INCRBY
    ```
 
-4. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java
+1. **Concrete Code Examples with Sample Values & Expected Results**:
+   ```java`
    @Autowired
    private StringRedisTemplate redisTemplate;
 
@@ -244,20 +245,20 @@ public class ProductCatalogService {
    }
    ```
 
-5. **Pros & Cons (Benefits vs. Drawbacks & Hard Limits)**:
-   | Metric | Advantage | Drawback / Limit |
-   | :--- | :--- | :--- |
-   | **Latency** | Sub-millisecond ($<0.5\text{ms}$) reads and writes. | Storing massive JSON blobs burns excessive network bandwidth. |
-   | **Atomic Counters** | Native `INCRBY` / `DECRBY` eliminates database update locks. | Maximum size: 512 MB per key (production rule: keep $<100\text{ KB}$). |
-   | **Object Overhead** | Integer encoding saves memory. | Small strings incur 16-byte `robj` + dict entry overhead ($\approx 96$ bytes). |
+1. **Pros & Cons (Benefits vs. Drawbacks & Hard Limits)**:
+| Metric              | Advantage                                                    | Drawback / Limit                                                               |
+| :------------------ | :----------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| **Latency**         | Sub-millisecond ($<0.5\text{ms}$) reads and writes.          | Storing massive JSON blobs burns excessive network bandwidth.                  |
+| **Atomic Counters** | Native `INCRBY` / `DECRBY` eliminates database update locks. | Maximum size: 512 MB per key (production rule: keep $<100\text{ KB}$).         |
+| **Object Overhead** | Integer encoding saves memory.                               | Small strings incur 16-byte `robj` + dict entry overhead ($\approx 96$ bytes). |
 
-6. **Production Efficiency: When to Use vs. Anti-Patterns**:
+1. **Production Efficiency: When to Use vs. Anti-Patterns**:
    - **Ideal Scenarios**: High-frequency read-through API caching, idempotency keys, atomic distributed sequence numbers, temporary auth tokens.
    - **Fatal Anti-Pattern**: Serializing a 50-field User DTO into a JSON string when the application frequently updates only one field (`lastLoginTimestamp`). Deserializing 100 KB, updating 1 timestamp, and re-serializing 100 KB back to Redis wastes CPU, network I/O, and causes race condition overwrites! (Use a Redis **Hash** instead).
 
-7. **How It Breaks: Top Beginner Mistakes & Failure Dynamics**:
+2. **How It Breaks: Top Beginner Mistakes & Failure Dynamics**:
    - **The Non-Atomic `SETNX` without TTL Leak**:
-     ```java
+     ```java`
      // 💥 DISASTER: Two-step non-atomic locking!
      redisTemplate.opsForValue().setIfAbsent("lock:order", "1");
      // If JVM crashes, OOMs, or is killed HERE, the lock key NEVER expires!
@@ -266,7 +267,7 @@ public class ProductCatalogService {
      redisTemplate.opsForValue().setIfAbsent("lock:order", "1", Duration.ofSeconds(10));
      ```
 
-8. **Tricky Interview Questions & Gotchas**:
+1. **Tricky Interview Questions & Gotchas**:
    - **Q: How does Redis handle integer increments on strings without parsing overhead?**
      - *Answer*: If a string contains a numeric value within 64-bit integer limits, Redis encodes it internally as `OBJ_ENCODING_INT` directly inside the pointer field. Calling `INCR` executes direct CPU integer addition without any string parsing or memory reallocation.
 
@@ -283,7 +284,7 @@ public class ProductCatalogService {
      - **`hashtable` (SipHash)**: When thresholds are exceeded, Redis automatically migrates the hash to a dynamic hash table with bucket array, collision chaining, and incremental rehash.
 
 3. **Full Syntax & Method Signatures**:
-   ```java
+   ```java`
    // StringRedisTemplate opsForHash()
    void put(String key, Object hashKey, Object value);             // HSET key field val
    void putAll(String key, Map<?, ?> m);                          // HMSET key f1 v1 f2 v2
@@ -293,8 +294,8 @@ public class ProductCatalogService {
    Long increment(String key, Object hashKey, long delta);        // HINCRBY key field delta
    ```
 
-4. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java
+1. **Concrete Code Examples with Sample Values & Expected Results**:
+   ```java`
    public void runHashExamples() {
        HashOperations<String, Object, Object> hashOps = redisTemplate.opsForHash();
        String cartKey = "cart:user:405";
@@ -320,17 +321,17 @@ public class ProductCatalogService {
    }
    ```
 
-5. **Pros & Cons (Benefits vs. Drawbacks & Hard Limits)**:
-   | Feature | Advantage | Drawback / Limit |
-   | :--- | :--- | :--- |
-   | **Granular Updates** | Mutate a single field without touching others. | Expiration (`TTL`) cannot be set on individual fields (applies to whole hash). |
-   | **Memory Packing** | Ziplist encoding reduces RAM footprint by $5\times$. | `HGETALL` on massive hashes blocks single-threaded event loop. |
+1. **Pros & Cons (Benefits vs. Drawbacks & Hard Limits)**:
+| Feature              | Advantage                                            | Drawback / Limit                                                               |
+| :------------------- | :--------------------------------------------------- | :----------------------------------------------------------------------------- |
+| **Granular Updates** | Mutate a single field without touching others.       | Expiration (`TTL`) cannot be set on individual fields (applies to whole hash). |
+| **Memory Packing**   | Ziplist encoding reduces RAM footprint by $5\times$. | `HGETALL` on massive hashes blocks single-threaded event loop.                 |
 
-6. **Production Efficiency: When to Use vs. Anti-Patterns**:
+1. **Production Efficiency: When to Use vs. Anti-Patterns**:
    - **Ideal Scenarios**: User shopping carts, user sessions, live IoT sensor metrics, dynamic account attributes.
    - **Fatal Anti-Pattern**: Calling `HGETALL` on a Hash containing 100,000 fields! `HGETALL` is $O(N)$ and blocks the single-threaded Redis engine for 200ms–2 seconds, timing out all upstream microservices. Always use `HSCAN` or `HMGET` for selective field reads.
 
-7. **Tricky Interview Questions & Gotchas**:
+2. **Tricky Interview Questions & Gotchas**:
    - **Q: Can you expire a single field inside a Redis Hash?**
      - *Answer*: Prior to Redis 7.4, native TTL applied strictly to the top-level key; individual field expiration required storing timestamp fields and checking them manually or storing each field as a separate String key. Redis 7.4 introduced field-level expiration (`HEXPIRE`, `HTTL`).
 
@@ -348,7 +349,7 @@ public class ProductCatalogService {
      - **The QuickList Hybrid**: A doubly-linked list where each individual node is a compact `ziplist` containing multiple elements. This provides fast $O(1)$ head/tail operations while retaining contiguous CPU cache locality and zero memory fragmentation.
 
 3. **Full Syntax & Method Signatures**:
-   ```java
+   ```java`
    // StringRedisTemplate opsForList()
    Long leftPush(String key, String value);                       // LPUSH (Head)
    Long rightPush(String key, String value);                      // RPUSH (Tail)
@@ -359,8 +360,8 @@ public class ProductCatalogService {
    void trim(String key, long start, long end);                   // LTRIM (Fixed-size buffer)
    ```
 
-4. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java
+1. **Concrete Code Examples with Sample Values & Expected Results**:
+   ```java`
    public void runListExamples() {
        ListOperations<String, String> listOps = redisTemplate.opsForList();
        String auditKey = "audit:recent:events";
@@ -378,7 +379,7 @@ public class ProductCatalogService {
    }
    ```
 
-5. **Pros & Cons (Benefits vs. Drawbacks & Hard Limits)**:
+1. **Pros & Cons (Benefits vs. Drawbacks & Hard Limits)**:
    - **Pros**: $O(1)$ push/pop at ends; `BRPOP` provides zero-CPU blocking waits for background workers.
    - **Cons**: Random index access (`LINDEX`, `LINSERT`) is $O(N)$. Never use Redis Lists as a random-access indexed array!
 
@@ -394,7 +395,7 @@ public class ProductCatalogService {
    - **`hashtable`**: Upgrades to a hash table with empty values when string elements are added or capacity exceeds thresholds.
 
 3. **Full Syntax & Method Signatures**:
-   ```java
+   ```java`
    // StringRedisTemplate opsForSet()
    Long add(String key, String... values);                        // SADD
    Boolean isMember(String key, Object o);                        // SISMEMBER (O(1))
@@ -404,8 +405,8 @@ public class ProductCatalogService {
    Set<String> difference(String key, String otherKey);           // SDIFF
    ```
 
-4. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java
+1. **Concrete Code Examples with Sample Values & Expected Results**:
+   ```java`
    public void runSetExamples() {
        SetOperations<String, String> setOps = redisTemplate.opsForSet();
 
@@ -424,7 +425,7 @@ public class ProductCatalogService {
    }
    ```
 
-5. **Pros & Cons**:
+1. **Pros & Cons**:
    - **Pros**: Blazingly fast membership tests; server-side set algebra eliminates client-side looping.
    - **Cons**: `SMEMBERS` on sets with 1,000,000 items blocks the event loop. Always use `SSCAN` in production.
 
@@ -446,8 +447,8 @@ public class ProductCatalogService {
        ```
        Provides $O(\log N)$ search, insertion, deletion, and range scans without the complex rebalancing rotations of AVL or Red-Black trees.
 
-3. **Full Syntax & Method Signatures**:
-   ```java
+1. **Full Syntax & Method Signatures**:
+   ```java`
    // StringRedisTemplate opsForZSet()
    Boolean add(String key, String value, double score);           // ZADD
    Double incrementScore(String key, String value, double delta); // ZINCRBY
@@ -457,8 +458,8 @@ public class ProductCatalogService {
    Long removeRangeByScore(String key, double min, double max);   // ZREMRANGEBYSCORE
    ```
 
-4. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java
+1. **Concrete Code Examples with Sample Values & Expected Results**:
+   ```java`
    public void runZSetExamples() {
        ZSetOperations<String, String> zsetOps = redisTemplate.opsForZSet();
        String leaderboardKey = "leaderboard:gaming:season1";
@@ -480,8 +481,8 @@ public class ProductCatalogService {
    }
    ```
 
-5. **Sliding Window Rate Limiter Blueprint (Using ZSet & Unix Milliseconds)**:
-   ```java
+1. **Sliding Window Rate Limiter Blueprint (Using ZSet & Unix Milliseconds)**:
+   ```java`
    public boolean isAllowed(String userId, int maxRequests, long windowMillis) {
        String key = "ratelimit:sliding:" + userId;
        long now = System.currentTimeMillis();
@@ -516,7 +517,7 @@ public class ProductCatalogService {
    - **Pending Entries List (PEL)**: Tracks messages delivered to a consumer but not yet acknowledged via `XACK`. If a worker pod crashes, pending messages in the PEL are reclaimed via `XCLAIM`.
 
 3. **Full Syntax & Method Signatures**:
-   ```java
+   ```java`
    // StringRedisTemplate opsForStream()
    RecordId add(String key, Map<String, String> content);         // XADD key * f1 v1
    List<MapRecord<String, Object, Object>> read(Consumer consumer, StreamOffset<String> offset);
@@ -524,8 +525,8 @@ public class ProductCatalogService {
    PendingMessagesSummary pending(String key, String group);      // XPENDING summary
    ```
 
-4. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java
+1. **Concrete Code Examples with Sample Values & Expected Results**:
+   ```java`
    public void runStreamExamples() {
        StreamOperations<String, Object, Object> streamOps = redisTemplate.opsForStream();
        String streamKey = "stream:orders";
@@ -571,7 +572,7 @@ public class ProductCatalogService {
 1. **The Native Redis Lock Algorithm (Single Node)**:
    - **Acquire**: `SET lock:order:101 UUID_TOKEN NX PX 10000` (Atomic Set if Not Exists with 10s lease).
    - **Release**: Must be executed via **Lua script** to ensure the client only releases the lock if the value matches its own `UUID_TOKEN` (preventing deleting another client's lock):
-     ```lua
+     ```lua`
      if redis.call('get', KEYS[1]) == ARGV[1] then
          return redis.call('del', KEYS[1])
      else
@@ -579,12 +580,12 @@ public class ProductCatalogService {
      end
      ```
 
-2. **The Redisson Watchdog Mechanics**:
+1. **The Redisson Watchdog Mechanics**:
    - *Problem*: What if the business operation takes 15 seconds, but lock lease was 10 seconds? The lock expires, another worker acquires the lock, and concurrent execution corrupts state!
    - *Watchdog Solution*: If no explicit lease time is provided (`lock.lock()`), Redisson starts a background Netty timer task that periodically renews the lock expiration every **10 seconds** (`lockWatchdogTimeout / 3`) as long as the holding thread is alive.
 
-3. **Production Flash Sale Code Blueprint**:
-   ```java
+2. **Production Flash Sale Code Blueprint**:
+   ```java`
    @Service
    public class InventoryBookingService {
        private final RedissonClient redisson;
@@ -625,7 +626,7 @@ public class ProductCatalogService {
    - Lua scripts run atomically inside the single-threaded Redis engine: no other command can execute while a Lua script is running!
 
 2. **Production Rate Limiter Lua Script**:
-   ```java
+   ```java`
    @Service
    public class RedisLuaRateLimiter {
        private final StringRedisTemplate redisTemplate;
@@ -685,13 +686,13 @@ public class ProductCatalogService {
 
 ### Lettuce Multiplexed Client Architecture
 
-| Architecture Layer | Core Component | Mechanics & Concurrency Behavior | Throughput & Thread Benefit |
-| :--- | :--- | :--- | :--- |
-| **Caller Layer** | Java Threads (1..N) | Concurrent callers invoke `RedisTemplate` / reactive commands without blocking | Lock-free; callers register callbacks and continue execution |
-| **Dispatch Layer** | `CommandDispatcher` | Enqueues outbound command frames onto thread-safe internal queues | Batches pipeline commands automatically under peak load |
-| **Transport Layer** | Shared Netty `EventLoopGroup` | Manages non-blocking I/O over an OS socket selector (`epoll`/`kqueue`) | Multiplexes hundreds of threads across 1 single TCP connection |
-| **Server Layer** | Redis Server Instance | Executes single-threaded event loop operations in memory | Ultra-low context-switching; zero per-thread connection overhead |
-| **Response Layer** | `CompletableFuture` Callback | Decodes binary RESP2/RESP3 response frames and resolves caller promises | Asynchronous non-blocking return with zero thread pinning |
+| Architecture Layer  | Core Component                | Mechanics & Concurrency Behavior                                               | Throughput & Thread Benefit                                      |
+| :------------------ | :---------------------------- | :----------------------------------------------------------------------------- | :--------------------------------------------------------------- |
+| **Caller Layer**    | Java Threads (1..N)           | Concurrent callers invoke `RedisTemplate` / reactive commands without blocking | Lock-free; callers register callbacks and continue execution     |
+| **Dispatch Layer**  | `CommandDispatcher`           | Enqueues outbound command frames onto thread-safe internal queues              | Batches pipeline commands automatically under peak load          |
+| **Transport Layer** | Shared Netty `EventLoopGroup` | Manages non-blocking I/O over an OS socket selector (`epoll`/`kqueue`)         | Multiplexes hundreds of threads across 1 single TCP connection   |
+| **Server Layer**    | Redis Server Instance         | Executes single-threaded event loop operations in memory                       | Ultra-low context-switching; zero per-thread connection overhead |
+| **Response Layer**  | `CompletableFuture` Callback  | Decodes binary RESP2/RESP3 response frames and resolves caller promises        | Asynchronous non-blocking return with zero thread pinning        |
 
 ---
 
@@ -718,7 +719,7 @@ $$\text{Total RAM} = \Big(\text{Key Count} \times (\text{Avg Key Size} + \text{A
 - **Root Cause:** A nightly batch job populated 500,000 product catalog entries with an exact fixed expiration of 24 hours (`entryTtl(Duration.ofHours(24))`). At midnight, all 500,000 keys expired at the same millisecond, sending a thundering herd directly to PostgreSQL.
 - **The Permanent Fix:**
   Added random jitter to the TTL configuration:
-  ```java
+  ```java`
   Duration jitter = Duration.ofSeconds(ThreadLocalRandom.current().nextInt(0, 300));
   redisTemplate.opsForValue().set(key, value, Duration.ofHours(24).plus(jitter));
   ```
@@ -726,7 +727,7 @@ $$\text{Total RAM} = \Big(\text{Key Count} \times (\text{Avg Key Size} + \text{A
 ---
 
 # TRACK 6: CRACK-THE-INTERVIEW QUESTION BANK (SENIOR & STAFF+ LEVEL)
-
+## 1. How does the Redlock algorithm work and why is it controversial?
 ### 1. How does the Redlock algorithm work and why is it controversial?
 Redlock was proposed by Salvatore Sanfilippo (antirez) for distributed locking across $N$ independent master nodes. The client attempts to acquire the lock in all $N$ nodes sequentially within a timeout. If it acquires a majority ($\ge N/2 + 1$), the lock is granted. It was criticized by distributed systems researcher Martin Kleppmann because asynchronous clock drift and GC pauses can invalidate safety guarantees, recommending consensus-based fencing tokens instead.
 
@@ -740,15 +741,18 @@ To prevent stale reads:
 
 ## ⚖️ Spring Data Redis Master Cheat Sheet
 
-| Task / Feature | Production Implementation |
-| :--- | :--- |
-| **Cache Aside** | `@Cacheable(value = "cacheName", key = "#id")` |
-| **Cache Evict** | `@CacheEvict(value = "cacheName", key = "#id")` |
-| **Clear All Cache** | `@CacheEvict(value = "cacheName", allEntries = true)` |
+| Task / Feature       | Production Implementation                                       |
+| :------------------- | :-------------------------------------------------------------- |
+| **Cache Aside**      | `@Cacheable(value = "cacheName", key = "#id")`                  |
+| **Cache Evict**      | `@CacheEvict(value = "cacheName", key = "#id")`                 |
+| **Clear All Cache**  | `@CacheEvict(value = "cacheName", allEntries = true)`           |
 | **Distributed Lock** | `redisson.getLock("lock:key").tryLock(3, 10, TimeUnit.SECONDS)` |
-| **TTL with Jitter** | `Duration.ofMinutes(10).plusSeconds(random(0, 60))` |
-| **Atomic Counter** | `redisTemplate.opsForValue().increment("counter:key")` |
-| **Leaderboard ZSet**| `redisTemplate.opsForZSet().add("leaderboard", userId, score)` |
+| **TTL with Jitter**  | `Duration.ofMinutes(10).plusSeconds(random(0, 60))`             |
+| **Atomic Counter**   | `redisTemplate.opsForValue().increment("counter:key")`          |
+| **Leaderboard ZSet** | `redisTemplate.opsForZSet().add("leaderboard", userId, score)`  |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) |
+| --- | --- | --- |

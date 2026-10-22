@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [⚛️ React Master Guide](react_master_guide.md) | [💻 IT Tech Words](it_tech_words_master_guide.md)
+| [🏠 Back to Home](README.md) | [⚛️ React Master Guide](react_master_guide.md) | [💻 IT Tech Words](it_tech_words_master_guide.md) |
+| ---------------------------- | ---------------------------------------------- | ------------------------------------------------- |
 
 # ⚡ Next.js 15, React Server Components (RSC) & App Router Architecture Master Guide
-
+## *(The Definitive Staff Engineer's Manual: Server Actions, Suspense Streaming SSR, Turbopack, 4-Tier Caching Pipeline, Edge Runtimes & 50 Production Scenarios)*
 ### *(The Definitive Staff Engineer's Manual: Server Actions, Suspense Streaming SSR, Turbopack, 4-Tier Caching Pipeline, Edge Runtimes & 50 Production Scenarios)*
 
 [![Next.js 15](https://img.shields.io/badge/Next.js-15.0%2B%20App%20Router-black.svg?style=for-the-badge&logo=next.js)]()
@@ -99,7 +100,7 @@ Imagine a luxury sit-down restaurant:
 ## 4. Beginner Code Walkthrough
 
 ### 1. The Server Component (`app/products/page.tsx`)
-```tsx
+```tsx`
 import { Suspense } from 'react';
 import { db } from '@/lib/db';
 import { AddToCartButton } from './AddToCartButton'; // Client Component
@@ -127,7 +128,7 @@ export default async function ProductsPage() {
 ```
 
 ### 2. The Client Component (`app/products/AddToCartButton.tsx`)
-```tsx
+```tsx`
 'use client'; // Demarcates this as an interactive client component
 
 import { useState } from 'react';
@@ -172,7 +173,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
 ---
 
 ## 7. Top 10 Junior Interview Questions
-
+### Q1: What does `'use client'` actually mean in Next.js?
 #### Q1: What does `'use client'` actually mean in Next.js?
 > **ELI5**: It places a sticker on a file saying: "This component needs to wake up and run inside the customer's browser so buttons can be clicked."
 > **Technical**: It does not mean "execute only on the client." Client components are still pre-rendered on the server into HTML during initial page load, but their JavaScript code is included in the client bundle for hydration.
@@ -187,18 +188,18 @@ export function AddToCartButton({ productId }: { productId: string }) {
 
 ## Master Next.js 15 Feature Matrix
 
-| Feature | Execution Environment | Client Bundle Cost | Caching Profile | Ideal Production Use Case | Anti-Pattern / Failure Mode |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Server Component** | Node.js / Edge Server | **0 KB** (Zero JS) | Cached or Dynamic | Heavy data fetching, DB queries, markdown parsers | Adding event listeners (`onClick`) |
-| **Client Component** | Server (SSR) + Browser | Included in JS bundle | Hydrated on client | Interactive UI, state (`useState`), browser APIs | Importing DB drivers directly |
-| **Server Action** | Node.js POST endpoint | Minimal RPC stub | Triggers revalidation | Form submissions, data mutations, DB writes | Unauthenticated data endpoints |
-| **Streaming Suspense**| Progressive HTTP Chunk | Minimal wrapper | Concurrent rendering | Slow third-party API dependencies, reviews, stats| Blocking entire page on slowest query |
-| **Data Cache (`fetch`)**| Persistent Server Disk | None | Configurable revalidate | Semi-static catalog data, CMS content | Caching user-specific private data |
-| **Route Handler** | Node.js / Edge Server | None (Raw API) | Static or Dynamic | Webhooks, public REST APIs, OAuth callbacks | Fetching internal API in Server Components |
-| **Edge Middleware** | V8 Edge isolate | Minimal | Runs before cache | Geo-routing, A/B testing, session verification | Heavy CPU crypto or large DB connections |
-| **Parallel Routes** | Nested component slots| Minimal | Coordinated navigation | Split views, complex dashboards, sidebars | Complex nested un-synchronized state |
-| **Intercepting Routes**| Route masking | Client route switch | Preserves background page| Modals with shareable URLs (photo gallery) | Deep link state desynchronization |
-| **Image Optimization**| Edge image server | Minimal component | Edge CDN cached | WebP/AVIF auto-conversion, responsive images | Serving raw 10MB JPEGs without width/height |
+| Feature                  | Execution Environment  | Client Bundle Cost    | Caching Profile           | Ideal Production Use Case                         | Anti-Pattern / Failure Mode                 |
+| :----------------------- | :--------------------- | :-------------------- | :------------------------ | :------------------------------------------------ | :------------------------------------------ |
+| **Server Component**| Node.js / Edge Server  |**0 KB** (Zero JS)    | Cached or Dynamic         | Heavy data fetching, DB queries, markdown parsers | Adding event listeners (`onClick`)          |
+| **Client Component**     | Server (SSR) + Browser | Included in JS bundle | Hydrated on client        | Interactive UI, state (`useState`), browser APIs  | Importing DB drivers directly               |
+| **Server Action**        | Node.js POST endpoint  | Minimal RPC stub      | Triggers revalidation     | Form submissions, data mutations, DB writes       | Unauthenticated data endpoints              |
+| **Streaming Suspense**   | Progressive HTTP Chunk | Minimal wrapper       | Concurrent rendering      | Slow third-party API dependencies, reviews, stats | Blocking entire page on slowest query       |
+| **Data Cache (`fetch`)** | Persistent Server Disk | None                  | Configurable revalidate   | Semi-static catalog data, CMS content             | Caching user-specific private data          |
+| **Route Handler**        | Node.js / Edge Server  | None (Raw API)        | Static or Dynamic         | Webhooks, public REST APIs, OAuth callbacks       | Fetching internal API in Server Components  |
+| **Edge Middleware**      | V8 Edge isolate        | Minimal               | Runs before cache         | Geo-routing, A/B testing, session verification    | Heavy CPU crypto or large DB connections    |
+| **Parallel Routes**      | Nested component slots | Minimal               | Coordinated navigation    | Split views, complex dashboards, sidebars         | Complex nested un-synchronized state        |
+| **Intercepting Routes**  | Route masking          | Client route switch   | Preserves background page | Modals with shareable URLs (photo gallery)        | Deep link state desynchronization           |
+| **Image Optimization**   | Edge image server      | Minimal component     | Edge CDN cached           | WebP/AVIF auto-conversion, responsive images      | Serving raw 10MB JPEGs without width/height |
 
 ---
 
@@ -209,7 +210,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
    - Heavy dependencies (e.g. `marked`, `date-fns`, Prisma/Drizzle ORM) are executed on the server and **never sent to the client browser**, keeping client JavaScript bundles minimal.
 
 2. **Production Blueprint**:
-   ```typescript
+   ```typescript`
    // app/products/[id]/page.tsx (Server Component - 0 KB Client JS!)
    import { db } from '@/lib/db';
    import { notFound } from 'next/navigation';
@@ -217,7 +218,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
    export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
        const { id } = await params;
        const product = await db.product.findUnique({ where: { id } });
-       
+
        if (!product) notFound();
 
        return (
@@ -236,7 +237,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
 
 1. **The Boundary Contract**:
    - Marking a file with `'use client'` designates the file and all its imported sub-dependencies as Client Components.
-   - **Crucial Rule**: A Client Component **cannot** import a Server Component directly via ES6 `import`. However, a Server Component can pass another Server Component into a Client Component as a **`children` prop** (slots pattern), allowing server-rendered content to be wrapped inside interactive client components.
+   - **Crucial Rule**: A Client Component **cannot**import a Server Component directly via ES6 `import`. However, a Server Component can pass another Server Component into a Client Component as a**`children` prop** (slots pattern), allowing server-rendered content to be wrapped inside interactive client components.
 
 ---
 
@@ -252,7 +253,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
 
 1. **Eliminating Cascading Spinners**:
    - Instead of waiting for all page data to resolve before sending HTML, Next.js streams initial page chrome instantly, followed by deferred chunks wrapped in `<Suspense>`:
-   ```typescript
+   ```typescript`
    import { Suspense } from 'react';
    import ProductDetails from './ProductDetails';
    import ReviewsList from './ReviewsList';
@@ -293,7 +294,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
 
 1. **Running on V8 Isolates**:
    - Middleware runs before any request reaches the Next.js rendering engine, enabling sub-millisecond redirect checks, header mutations, and geolocation routing:
-   ```typescript
+   ```typescript`
    import { NextResponse, type NextRequest } from 'next/server';
 
    export function middleware(request: NextRequest) {
@@ -312,7 +313,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
 ## 2.8 Dynamic Metadata & SEO API
 
 1. **`generateMetadata` Hook**:
-   ```typescript
+   ```typescript`
    export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
        const { id } = await params;
        const product = await getProduct(id);
@@ -360,7 +361,7 @@ J0:[["$","main",null,{"children":[["$","$L1",null,{}],["$","h1",null,{"children"
 
 ## Blueprint 1: Streaming E-Commerce Product Matrix with Suspense
 
-```typescript
+```typescript`
 // app/shop/page.tsx
 import { Suspense } from 'react';
 
@@ -390,7 +391,7 @@ export default function ShopPage() {
 
 ## Blueprint 2: Secure Server Action Mutation with Optimistic UI & Revalidation
 
-```typescript
+```typescript`
 // app/actions/cart.ts
 'use server';
 
@@ -416,7 +417,7 @@ export async function addItemToCartAction(productId: string, quantity: number) {
 
 ## Blueprint 3: Enterprise Auth Session Cookie Middleware
 
-```typescript
+```typescript`
 // middleware.ts
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -497,9 +498,9 @@ app/
 ---
 
 # TRACK 6: CRACK-THE-INTERVIEW QUESTION BANK (SENIOR & STAFF+ LEVEL)
-
+## 1. Can a Server Component import a Client Component, and can a Client Component import a Server Component?
 ### 1. Can a Server Component import a Client Component, and can a Client Component import a Server Component?
-A Server Component can directly import and render a Client Component. However, a Client Component **cannot** directly import a Server Component using standard ES6 `import` because the browser bundle cannot package server-only runtime code. Instead, a Client Component can accept a Server Component as a **`children` prop** (composition slot), allowing the Server Component to be rendered on the server and passed into the client component unharmed.
+A Server Component can directly import and render a Client Component. However, a Client Component **cannot**directly import a Server Component using standard ES6 `import` because the browser bundle cannot package server-only runtime code. Instead, a Client Component can accept a Server Component as a**`children` prop** (composition slot), allowing the Server Component to be rendered on the server and passed into the client component unharmed.
 
 ### 2. What happens if you add `'use client'` to the top of a file that imports a module that calls `db.query()`?
 Next.js will attempt to bundle the module into the browser JavaScript bundle, triggering a compile-time build failure or throwing runtime module resolution errors (e.g., missing Node.js native bindings like `fs` or `net`). To prevent accidental leaks, use the `server-only` package (`import 'server-only'`), which throws a build error if imported into any Client Component.
@@ -534,18 +535,21 @@ Partial Prerendering combines static and dynamic rendering in the same route. Th
 
 ## ⚖️ Next.js 15 & RSC Master Cheat Sheet
 
-| Directive / Hook | Execution | Primary Purpose |
-| :--- | :--- | :--- |
-| **`'use client'`** | Browser + SSR | Enables React hooks (`useState`, `useEffect`) and DOM events |
-| **`'use server'`** | Server Only | Declares an asynchronous Server Action RPC function |
-| **`import 'server-only'`**| Build Guard | Fails build if module is accidentally imported into Client Component |
-| **`revalidatePath(path)`**| Server Only | Purges the route cache and updates the UI |
-| **`revalidateTag(tag)`** | Server Only | Purges specific tagged `fetch()` cache entries globally |
-| **`notFound()`** | Server Only | Renders the nearest `not-found.tsx` component (HTTP 404) |
-| **`redirect(url)`** | Server Only | Throws an internal NEXT_REDIRECT signal (HTTP 307/303) |
-| **`useOptimistic()`** | Client Only | Optimistically updates UI state while Server Action resolves |
-| **`useActionState()`** | Client Only | React 19 hook managing Server Action pending state and form data |
+| Directive / Hook           | Execution     | Primary Purpose                                                      |
+| :------------------------- | :------------ | :------------------------------------------------------------------- |
+| **`'use client'`**         | Browser + SSR | Enables React hooks (`useState`, `useEffect`) and DOM events         |
+| **`'use server'`**         | Server Only   | Declares an asynchronous Server Action RPC function                  |
+| **`import 'server-only'`** | Build Guard   | Fails build if module is accidentally imported into Client Component |
+| **`revalidatePath(path)`** | Server Only   | Purges the route cache and updates the UI                            |
+| **`revalidateTag(tag)`**   | Server Only   | Purges specific tagged `fetch()` cache entries globally              |
+| **`notFound()`**           | Server Only   | Renders the nearest `not-found.tsx` component (HTTP 404)             |
+| **`redirect(url)`**        | Server Only   | Throws an internal NEXT_REDIRECT signal (HTTP 307/303)               |
+| **`useOptimistic()`**      | Client Only   | Optimistically updates UI state while Server Action resolves         |
+| **`useActionState()`**     | Client Only   | React 19 hook managing Server Action pending state and form data     |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [⚛️ React Master Guide](react_master_guide.md) | [💻 IT Tech Words](it_tech_words_master_guide.md)
+| [🏠 Back to Home](README.md) | [⚛️ React Master Guide](react_master_guide.md) | [💻 IT Tech Words](it_tech_words_master_guide.md) |
+| --- | --- | --- |
 

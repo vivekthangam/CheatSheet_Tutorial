@@ -1,5 +1,5 @@
 # 🏛️ Database Normalization & ACID Engine Architecture Master Guide
-### The Definitive Staff-Level Engineering Manual on Relational Data Modeling, Concurrency Control, Lock Internals, and Transaction Recovery
+## The Definitive Staff-Level Engineering Manual on Relational Data Modeling, Concurrency Control, Lock Internals, and Transaction Recovery
 
 ---
 
@@ -46,11 +46,11 @@ Relational database systems are anchored upon two foundational pillars:
 ### 1.1 The Spreadsheet Nightmare vs. The Relational Filing Cabinet
 Imagine an Excel spreadsheet used by a retail company to track orders:
 
-| OrderID | CustomerName | CustomerEmail | ShippingAddress | ItemNames | ItemPrices | TotalAmount | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `101` | Alice Brown | `alice@corp.com` | 100 Main St, NY | Laptop, Mouse | 1200, 25 | 1225 | Shipped |
-| `102` | Bob Smith | `bob@corp.com` | 456 Market St, SF| Keyboard | 75 | 75 | Processing |
-| `103` | Alice Brown | `alice@corp.com` | 100 Main St, NY | Monitor | 300 | 300 | Delivered |
+| OrderID | CustomerName | CustomerEmail    | ShippingAddress   | ItemNames     | ItemPrices | TotalAmount | Status     |
+| :------ | :----------- | :--------------- | :---------------- | :------------ | :--------- | :---------- | :--------- |
+| `101`   | Alice Brown  | `alice@corp.com` | 100 Main St, NY   | Laptop, Mouse | 1200, 25   | 1225        | Shipped    |
+| `102`   | Bob Smith    | `bob@corp.com`   | 456 Market St, SF | Keyboard      | 75         | 75          | Processing |
+| `103`   | Alice Brown  | `alice@corp.com` | 100 Main St, NY   | Monitor       | 300        | 300         | Delivered  |
 
 What happens when:
 1. **Alice changes her email address?** If you update row `101` but miss row `103`, Alice now has two conflicting emails in your system (**Update Anomaly**).
@@ -61,13 +61,13 @@ What happens when:
 
 ### 1.2 The Bank Vault Transfer: Understanding ACID
 Imagine transferring \$500 from Account A to Account B. This operation requires two distinct SQL statements:
-```sql
+```sql`
 UPDATE accounts SET balance = balance - 500 WHERE id = 'A';
 UPDATE accounts SET balance = balance + 500 WHERE id = 'B';
 ```
 If the database server loses power right after the first `UPDATE` executes:
 - Without **Atomicity**, \$500 vanishes into thin air.
-- Without **Consistency**, the total balance invariant ($Balance_A + Balance_B = Total$) is broken.
+- Without **Consistency**, the total balance invariant ($Balance\_A + Balance\_B = Total$) is broken.
 - Without **Isolation**, an auditing process running concurrently sees the \$500 missing midway through.
 - Without **Durability**, if power fails 2 seconds after the user receives a "Success" message, the changes are wiped from RAM.
 
@@ -102,10 +102,10 @@ To find all attributes functionally determined by attribute set $X$:
 3. Result $X^+ = Closure$. If $X^+$ equals the set of all table attributes, $X$ is a **Superkey**.
 
 ### 4. Decomposition Properties
-When decomposing a relation $R$ into $R_1, R_2, \dots, R_n$:
-- **Lossless-Join Guarantee**: $R_1 \bowtie R_2 = R$. For a binary decomposition $(R_1, R_2)$, the join is lossless if and only if:
-  $$(R_1 \cap R_2) \to R_1 \quad \text{OR} \quad (R_1 \cap R_2) \to R_2$$
-  *(The common attributes must form a superkey of at least one of the child tables).*
+When decomposing a relation $R$ into $R\_1, R\_2, \dots, R\_n$:
+- **Lossless-Join Guarantee**: $R\_1 \bowtie R\_2 = R$. For a binary decomposition $(R\_1, R\_2)$, the join is lossless if and only if:
+  $$(R\_1 \cap R\_2) \to R\_1 \quad \text{OR} \quad (R\_1 \cap R\_2) \to R\_2$$
+  * (The common attributes must form a superkey of at least one of the child tables).*
 - **Dependency Preservation**: All functional dependencies in $R$ can be verified by checking individual decomposed relations without computing expensive multi-table joins.
 
 ---
@@ -114,15 +114,15 @@ When decomposing a relation $R$ into $R_1, R_2, \dots, R_n$:
 
 ### Summary Comparison Matrix
 
-| Normal Form | Core Requirement / Invariant | Prevents | Tradeoffs |
-| :--- | :--- | :--- | :--- |
-| **1NF** | Atomic column values, unique rows, no repeating groups | Parsing comma-separated lists | Increases row count |
-| **2NF** | 1NF + No partial dependencies on composite keys | Redundant non-key attributes | Requires table splitting |
-| **3NF** | 2NF + No transitive dependencies between non-keys | Cascading updates, update anomalies | More foreign key joins |
-| **BCNF** | Every determinant $X$ in $X \to Y$ is a candidate key | Hidden functional anomalies on overlapping keys | May not preserve all dependencies |
-| **4NF** | BCNF + No independent multi-valued dependencies | Cartesian explosions in row combinations | Further schema fragmentation |
-| **5NF** | 4NF + No cyclic join dependencies (lossless 3-way join)| Phantom row generation on recreation | Extreme join overhead |
-| **6NF / DKNF**| Irreducible temporal/key constraints | Historical update drift | Typically reserved for data vaults |
+| Normal Form    | Core Requirement / Invariant                            | Prevents                                        | Tradeoffs                          |
+| :------------- | :------------------------------------------------------ | :---------------------------------------------- | :--------------------------------- |
+| **1NF**        | Atomic column values, unique rows, no repeating groups  | Parsing comma-separated lists                   | Increases row count                |
+| **2NF**        | 1NF + No partial dependencies on composite keys         | Redundant non-key attributes                    | Requires table splitting           |
+| **3NF**        | 2NF + No transitive dependencies between non-keys       | Cascading updates, update anomalies             | More foreign key joins             |
+| **BCNF**       | Every determinant $X$ in $X \to Y$ is a candidate key   | Hidden functional anomalies on overlapping keys | May not preserve all dependencies  |
+| **4NF**        | BCNF + No independent multi-valued dependencies         | Cartesian explosions in row combinations        | Further schema fragmentation       |
+| **5NF**        | 4NF + No cyclic join dependencies (lossless 3-way join) | Phantom row generation on recreation            | Extreme join overhead              |
+| **6NF / DKNF** | Irreducible temporal/key constraints                    | Historical update drift                         | Typically reserved for data vaults |
 
 ---
 
@@ -135,7 +135,7 @@ A table is in **1NF** if and only if:
 3. Each row is uniquely identifiable via a defined primary key.
 
 #### The Anti-Pattern (Violation)
-```sql
+```sql`
 -- VIOLATION: Non-atomic phone numbers and skills
 CREATE TABLE developer_profiles (
     dev_id INT PRIMARY KEY,
@@ -150,7 +150,7 @@ CREATE TABLE developer_profiles (
 - Deleting a single skill requires string parsing and rewrites.
 
 #### The 1NF Compliant Schema
-```sql
+```sql`
 CREATE TABLE developers (
     dev_id INT PRIMARY KEY,
     name VARCHAR(100) NOT NULL
@@ -179,7 +179,7 @@ CREATE INDEX idx_dev_skills ON developer_skills(skill_name);
 A table is in **2NF** if and only if:
 1. It is in **1NF**.
 2. **No non-prime attribute is functionally dependent on a proper subset of any candidate key**. (No Partial Dependencies).
-*Note: If the primary key consists of a single column, the table is automatically in 2NF.*
+* Note: If the primary key consists of a single column, the table is automatically in 2NF.*
 
 #### The Anti-Pattern (Violation)
 Composite Key: `{order_id, product_id}`
@@ -187,7 +187,7 @@ Composite Key: `{order_id, product_id}`
 FD 1: {order_id, product_id} -> quantity
 FD 2: {product_id} -> product_name, product_price  <-- PARTIAL DEPENDENCY!
 ```
-```sql
+```sql`
 -- VIOLATION: product_name and product_price depend only on product_id, not order_id
 CREATE TABLE order_items_violation (
     order_id INT NOT NULL,
@@ -204,7 +204,7 @@ CREATE TABLE order_items_violation (
 
 #### The 2NF Compliant Decomposition
 Decompose into two tables where every non-key attribute depends on the *entire* key:
-```sql
+```sql`
 -- 1. Product Catalog (Independent entity)
 CREATE TABLE products (
     product_id INT PRIMARY KEY,
@@ -241,7 +241,7 @@ FD 1: employee_id -> department_id
 FD 2: department_id -> department_name, department_head_id  <-- TRANSITIVE DEPENDENCY!
 Transitive: employee_id -> department_name
 ```
-```sql
+```sql`
 -- VIOLATION: department_name depends on department_id, which depends on employee_id
 CREATE TABLE employees_violation (
     employee_id INT PRIMARY KEY,
@@ -256,7 +256,7 @@ CREATE TABLE employees_violation (
 - **Update Anomaly**: Changing the head of the department requires updating every employee record in that department.
 
 #### The 3NF Compliant Decomposition
-```sql
+```sql`
 CREATE TABLE departments (
     department_id INT PRIMARY KEY,
     department_name VARCHAR(100) NOT NULL UNIQUE,
@@ -295,7 +295,7 @@ FD 2: professor_id -> course_name   <-- VIOLATION! professor_id is NOT a superke
 ```
 Notice that under **3NF**, this is technically allowed because `course_name` is a **prime attribute** (part of the candidate key `{student_id, course_name}`). But it causes anomalies!
 
-```sql
+```sql`
 -- 3NF ALLOWED, BUT BCNF VIOLATION:
 CREATE TABLE student_course_advising (
     student_id INT NOT NULL,
@@ -309,7 +309,7 @@ CREATE TABLE student_course_advising (
 - If `Prof. Euler` switches courses, we must update all student rows.
 
 #### The BCNF Compliant Decomposition
-```sql
+```sql`
 -- Table 1: Professor to Course Assignment (professor_id is candidate key)
 CREATE TABLE professor_courses (
     professor_id INT PRIMARY KEY,
@@ -334,12 +334,12 @@ CREATE TABLE student_professors (
 #### Conceptual Definition
 A relation is in **4NF** if and only if:
 1. It is in **BCNF**.
-2. For every non-trivial **Multivalued Dependency (MVD)** $X \twoheadrightarrow Y$, $X$ is a **Superkey**.
+2. For every non-trivial **Multivalued Dependency (MVD)**$X \twoheadrightarrow Y$, $X$ is a**Superkey**.
 An MVD $X \twoheadrightarrow Y$ means: given a value of $X$, there is a set of values for $Y$ that is completely independent of all other attributes in the table.
 
 #### The Anti-Pattern (Cartesian Explosion)
 An engineer has a set of programming languages and a set of hobbies:
-```sql
+```sql`
 -- VIOLATION: Multi-valued dependencies dev_id ->> language and dev_id ->> hobby
 CREATE TABLE developer_lang_hobby (
     dev_id INT NOT NULL,
@@ -357,7 +357,7 @@ If `dev_id = 1` knows `Java` and `Go`, and their hobbies are `Chess` and `Guitar
 If they learn `Rust`, you must insert 2 new rows. If you only insert 1, the table becomes inconsistent.
 
 #### The 4NF Compliant Decomposition
-```sql
+```sql`
 CREATE TABLE developer_languages (
     dev_id INT NOT NULL,
     language VARCHAR(50) NOT NULL,
@@ -380,17 +380,17 @@ Also known as **Project-Join Normal Form (PJNF)**.
 A table is in **5NF** if and only if:
 - It is in **4NF**.
 - Every non-trivial **Join Dependency (JD)** in the table is implied by the candidate keys.
-A join dependency $\bowtie [R_1, R_2, \dots, R_n]$ holds if joining the projections of $R$ reconstructs $R$ without generating phantom rows.
+A join dependency $\bowtie [R\_1, R\_2, \dots, R\_n]$ holds if joining the projections of $R$ reconstructs $R$ without generating phantom rows.
 
 #### The Classic 5NF Triangular Constraint
 Consider:
-- **Suppliers** provide **Parts**.
-- **Projects** use **Parts**.
-- **Suppliers** are assigned to **Projects**.
+- **Suppliers**provide**Parts**.
+- **Projects**use**Parts**.
+- **Suppliers**are assigned to**Projects**.
 - **Rule**: If Supplier $S$ provides Part $P$, and Project $J$ uses Part $P$, and Supplier $S$ is assigned to Project $J$, then **Supplier $S$ MUST supply Part $P$ to Project $J$**.
 
-If this cyclic constraint holds, decomposing into 2 tables generates phantom rows when joined! It can **only** be losslessly decomposed into **three** 2-way tables:
-```sql
+If this cyclic constraint holds, decomposing into 2 tables generates phantom rows when joined! It can **only**be losslessly decomposed into**three** 2-way tables:
+```sql`
 -- 5NF Decomposition: 3 Projections
 CREATE TABLE supplier_parts (
     supplier_id INT NOT NULL,
@@ -447,7 +447,7 @@ In high-throughput distributed systems, 3NF/BCNF schemas can introduce severe re
 
 #### Denormalization Techniques & Invalidation Defenses
 1. **Materialized Views with Fast Refresh**:
-   ```sql
+   ```sql`
    CREATE MATERIALIZED VIEW mv_order_summaries AS
    SELECT 
        o.customer_id,
@@ -458,7 +458,7 @@ In high-throughput distributed systems, 3NF/BCNF schemas can introduce severe re
    GROUP BY o.customer_id;
    CREATE UNIQUE INDEX idx_mv_cust ON mv_order_summaries(customer_id);
    ```
-2. **Transactional CDC with Outbox Pattern**:
+1. **Transactional CDC with Outbox Pattern**:
    Stream normalized Postgres WAL events via Debezium to Kafka, consuming them into an elastic read-model in Elasticsearch, Redis, or ClickHouse.
 
 ---
@@ -489,7 +489,7 @@ Client App ---> [ Buffer Pool (RAM) ] ---> Dirty Pages
 When a database crashes and restarts, ARIES executes three phases:
 1. **Analysis Phase**:
    - Scans WAL forward from the last checkpoint.
-   - Reconstructs the **Transaction Table** (identifying active/uncommitted transactions at the time of crash) and the **Dirty Page Table** (DPT).
+   - Reconstructs the **Transaction Table**(identifying active/uncommitted transactions at the time of crash) and the**Dirty Page Table** (DPT).
 2. **Redo Phase ("Repeating History")**:
    - Scans forward from the oldest unwritten page LSN (Log Sequence Number).
    - Reapplies all logged changes (for both committed AND uncommitted transactions) to bring the database buffer pool to the exact state it was in at the crash moment.
@@ -509,19 +509,19 @@ Read Committed      |     NO     |         YES         |     YES      |         
 Repeatable Read     |     NO     |          NO         |   Postgres*  |         YES (Write Skew)
 Serializable        |     NO     |          NO         |      NO      |          NO
 ```
-*\*Note: PostgreSQL's implementation of Repeatable Read uses Snapshot Isolation, which inherently prevents Phantom Reads, but still permits Write Skew.*
+* \*Note: PostgreSQL's implementation of Repeatable Read uses Snapshot Isolation, which inherently prevents Phantom Reads, but still permits Write Skew.*
 
 #### The 6 Concurrency Phenomena / Read Anomalies
-1. **Dirty Read (P1)**: Transaction $T_1$ modifies a row. Transaction $T_2$ reads that row before $T_1$ commits. $T_1$ rolls back. $T_2$ now operated on fictitious, non-existent data.
-2. **Non-Repeatable Read (P2 / Fuzzy Read)**: $T_1$ reads a row. $T_2$ updates or deletes that row and commits. $T_1$ reads the row again and sees different values.
-3. **Phantom Read (P3)**: $T_1$ queries rows matching a `WHERE` condition (e.g., `WHERE age > 30`). $T_2$ inserts a new row with `age = 35` and commits. $T_1$ executes the same query and sees a new "phantom" row.
-4. **Lost Update (P4)**: $T_1$ and $T_2$ both read a balance of \$100. $T_1$ adds \$50 and writes \$150. $T_2$ adds \$20 and writes \$120, completely overwriting $T_1$'s update.
-5. **Read Skew (A5A)**: Transaction $T_1$ reads record $A$. $T_2$ updates record $A$ and record $B$ to maintain an invariant ($A + B = 100$). $T_1$ then reads record $B$ and sees an inconsistent total.
+1. **Dirty Read (P1)**: Transaction $T\_1$ modifies a row. Transaction $T\_2$ reads that row before $T\_1$ commits. $T\_1$ rolls back. $T\_2$ now operated on fictitious, non-existent data.
+2. **Non-Repeatable Read (P2 / Fuzzy Read)**: $T\_1$ reads a row. $T\_2$ updates or deletes that row and commits. $T\_1$ reads the row again and sees different values.
+3. **Phantom Read (P3)**: $T\_1$ queries rows matching a `WHERE` condition (e.g., `WHERE age > 30`). $T\_2$ inserts a new row with `age = 35` and commits. $T\_1$ executes the same query and sees a new "phantom" row.
+4. **Lost Update (P4)**: $T\_1$ and $T\_2$ both read a balance of \$100. $T_1$ adds \$50 and writes \$150. $T_2$ adds \$20 and writes \$120, completely overwriting $T_1$'s update.
+5. **Read Skew (A5A)**: Transaction $T\_1$ reads record $A$. $T\_2$ updates record $A$ and record $B$ to maintain an invariant ($A + B = 100$). $T\_1$ then reads record $B$ and sees an inconsistent total.
 6. **Write Skew (A5B)**: An anomaly possible under **Snapshot Isolation**:
    - Invariant: A hospital must always have at least one doctor on-call.
    - Doctors Alice and Bob are both on-call.
-   - Alice requests leave: $T_1$ checks if active doctors $> 1$ (True, since Alice + Bob = 2), sets Alice to inactive.
-   - Simultaneously, Bob requests leave: $T_2$ checks if active doctors $> 1$ (True, since Alice + Bob = 2), sets Bob to inactive.
+   - Alice requests leave: $T\_1$ checks if active doctors $> 1$ (True, since Alice + Bob = 2), sets Alice to inactive.
+   - Simultaneously, Bob requests leave: $T\_2$ checks if active doctors $> 1$ (True, since Alice + Bob = 2), sets Bob to inactive.
    - Both commit under Snapshot Isolation because they modified different rows!
    - Result: Zero doctors on call (**Invariant violated**).
 
@@ -564,14 +564,14 @@ Every row header in PostgreSQL contains:
 Row v1: [ xmin: 500 | xmax: 505 | name: 'Alice' | balance: 100 ] ---> t_ctid points to v2
 Row v2: [ xmin: 505 | xmax: 0   | name: 'Alice' | balance: 150 ]
 ```
-When transaction $T_{502}$ runs:
+When transaction $T\_{502}$ runs:
 - It checks its active snapshot.
-- Since $505 > 502$ (or was uncommitted when $502$ started), $T_{502}$ ignores Row v2 and reads Row v1!
+- Since $505 > 502$ (or was uncommitted when $502$ started), $T\_{502}$ ignores Row v2 and reads Row v1!
 
 ### 3.3 Serializable Snapshot Isolation (SSI)
 How does PostgreSQL achieve `SERIALIZABLE` without heavy lock managers?
 - It tracks **rw-antidependencies** (when a transaction reads a version and a concurrent transaction writes a newer version).
-- Creates a **Serialization Graph**. If a cycle of dependencies is detected ($T_1 \to T_2 \to T_1$), PostgreSQL aborts the incoming transaction with:
+- Creates a **Serialization Graph**. If a cycle of dependencies is detected ($T\_1 \to T\_2 \to T\_1$), PostgreSQL aborts the incoming transaction with:
   `ERROR: 40001: could not serialize access due to read/write dependencies among transactions`.
 
 ---
@@ -580,7 +580,7 @@ How does PostgreSQL achieve `SERIALIZABLE` without heavy lock managers?
 
 ### Blueprint 1: Zero-Loss Double-Entry Financial Ledger (PostgreSQL)
 
-```sql
+```sql`
 -- 1. Accounts Master Table
 CREATE TABLE ledger_accounts (
     account_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -619,12 +619,12 @@ BEGIN
     SELECT COALESCE(SUM(amount), 0) INTO v_sum
     FROM journal_lines
     WHERE entry_id = NEW.entry_id;
-    
+
     -- In double-entry accounting, sum of debits and credits MUST equal zero!
     IF v_sum <> 0 THEN
         RAISE EXCEPTION 'ACID Invariant Violated: Journal entry % is out of balance by %', NEW.entry_id, v_sum;
     END IF;
-    
+
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -640,7 +640,7 @@ FOR EACH ROW EXECUTE FUNCTION verify_journal_balance();
 
 ### Blueprint 2: High-Throughput E-Commerce Inventory Reservation with Pessimistic Locking
 
-```sql
+```sql`
 -- Stock reservation function guaranteeing zero overselling under 1,000 concurrent threads
 CREATE OR REPLACE FUNCTION reserve_product_stock(
     p_product_id INT,
@@ -656,7 +656,7 @@ BEGIN
     FROM product_inventory
     WHERE product_id = p_product_id
     FOR UPDATE; -- PESSIMISTIC EXCLUSIVE LOCK
-    
+
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Product % does not exist', p_product_id;
     END IF;
@@ -689,7 +689,7 @@ $$ LANGUAGE plpgsql;
 - **Severity**: SEV-1 (Financial Loss / Invariant Failure).
 - **Symptom**: 4,200 users were able to claim a promotional voucher capped at 1,000 total redemptions.
 - **Root Cause**:
-  ```sql
+  ```sql`
   -- Application code ran under Repeatable Read:
   SELECT COUNT(*) FROM voucher_claims WHERE promo_code = 'BF50';
   -- If count < 1000:
@@ -698,11 +698,11 @@ $$ LANGUAGE plpgsql;
   Under standard Snapshot Isolation (Repeatable Read), concurrent transactions read from their own snapshot. None of the transactions saw the newly inserted rows from the other concurrent workers until after commit. Because each transaction inserted into a different row, no row-level write-write conflicts occurred!
 - **Resolution**:
   1. Implemented a parent constraint table row:
-     ```sql
+     ```sql`
      UPDATE promotion_budgets SET current_count = current_count + 1 
      WHERE promo_code = 'BF50' AND current_count < 1000;
      ```
-  2. Alternatively, set transaction isolation level to `SERIALIZABLE` with automated exponential backoff retry on `40001` serialization failure.
+  1. Alternatively, set transaction isolation level to `SERIALIZABLE` with automated exponential backoff retry on `40001` serialization failure.
 
 ---
 
@@ -715,7 +715,7 @@ $$ LANGUAGE plpgsql;
   - When `DELETE FROM orders WHERE id = ?` executed, PostgreSQL had to perform a full sequential scan and table-level lock on `order_items` to verify foreign key integrity! Concurrent deletes on different orders collided on the unindexed child table locks.
 - **Resolution**:
   - Automatically audited all foreign key columns in the database catalog:
-    ```sql
+    ```sql`
     -- Query to find all unindexed foreign keys in PostgreSQL
     SELECT c.conrelid::regclass AS table_name, a.attname AS fk_column
     FROM pg_constraint c
@@ -735,122 +735,122 @@ $$ LANGUAGE plpgsql;
 
 ### Questions 1–10: Normalization Theory & Decompositions
 1. **Explain the mathematical difference between 3NF and BCNF.**
-   *Answer*: In 3NF, for any $X \to Y$, $X$ must be a superkey OR $Y$ must be a prime attribute (part of a candidate key). In BCNF, this second condition is eliminated: $X$ *must* be a superkey, period. BCNF guarantees no anomalies from overlapping candidate keys, but may sacrifice dependency preservation.
+   * Answer*: In 3NF, for any $X \to Y$, $X$ must be a superkey OR $Y$ must be a prime attribute (part of a candidate key). In BCNF, this second condition is eliminated: $X$ *must* be a superkey, period. BCNF guarantees no anomalies from overlapping candidate keys, but may sacrifice dependency preservation.
 2. **When is a decomposition guaranteed to be lossless-join?**
-   *Answer*: A binary decomposition $(R_1, R_2)$ of $R$ is lossless if and only if $(R_1 \cap R_2) \to R_1$ or $(R_1 \cap R_2) \to R_2$. That is, the intersection of attributes must be a superkey of at least one of the decomposed relations.
+   * Answer*: A binary decomposition $(R\_1, R\_2)$ of $R$ is lossless if and only if $(R\_1 \cap R\_2) \to R\_1$ or $(R\_1 \cap R\_2) \to R\_2$. That is, the intersection of attributes must be a superkey of at least one of the decomposed relations.
 3. **What is a partial dependency and how does it differ from a transitive dependency?**
-   *Answer*: A partial dependency occurs when a non-prime attribute depends on only a *proper subset* of a composite candidate key (violating 2NF). A transitive dependency occurs when a non-prime attribute depends on another *non-prime attribute* (violating 3NF).
+   * Answer*: A partial dependency occurs when a non-prime attribute depends on only a *proper subset* of a composite candidate key (violating 2NF). A transitive dependency occurs when a non-prime attribute depends on another *non-prime attribute* (violating 3NF).
 4. **Why is 1NF violated by storing JSON documents in a relational column?**
-   *Answer*: 1NF mandates atomic, indivisible values. A JSON document contains nested arrays and key-value maps (repeating groups and multi-valued fields). However, modern RDBMS engines support `JSONB` with generalized inverted indexes (GIN), creating a hybrid document-relational model.
+   * Answer*: 1NF mandates atomic, indivisible values. A JSON document contains nested arrays and key-value maps (repeating groups and multi-valued fields). However, modern RDBMS engines support `JSONB` with generalized inverted indexes (GIN), creating a hybrid document-relational model.
 5. **Can a table with no composite candidate keys ever violate 2NF?**
-   *Answer*: No. If all candidate keys consist of a single column, no proper subset can exist, making partial dependencies mathematically impossible.
+   * Answer*: No. If all candidate keys consist of a single column, no proper subset can exist, making partial dependencies mathematically impossible.
 6. **What is an attribute closure and how is it used to find candidate keys?**
-   *Answer*: The closure $X^+$ under a set of FDs $F$ is the set of all attributes functionally determined by $X$. If $X^+$ contains all schema attributes, $X$ is a superkey. If no proper subset of $X$ is a superkey, $X$ is a candidate key.
+   * Answer*: The closure $X^+$ under a set of FDs $F$ is the set of all attributes functionally determined by $X$. If $X^+$ contains all schema attributes, $X$ is a superkey. If no proper subset of $X$ is a superkey, $X$ is a candidate key.
 7. **What is a multi-valued dependency (MVD) in 4NF?**
-   *Answer*: An MVD $X \twoheadrightarrow Y$ states that the presence of pairs $(x, y, z_1)$ and $(x, y_2, z_2)$ implies the presence of $(x, y, z_2)$ and $(x, y_2, z_1)$. It signifies that $Y$ and $Z$ are completely independent facts related only through $X$.
+   * Answer*: An MVD $X \twoheadrightarrow Y$ states that the presence of pairs $(x, y, z\_1)$ and $(x, y\_2, z\_2)$ implies the presence of $(x, y, z\_2)$ and $(x, y\_2, z\_1)$. It signifies that $Y$ and $Z$ are completely independent facts related only through $X$.
 8. **Explain 5NF using the Project-Join Normal Form concept.**
-   *Answer*: A relation is in 5NF if it cannot be losslessly decomposed into three or more smaller relations that, when joined, recreate the original table without spurious phantom rows. It handles cyclic dependencies (e.g. Supplier-Part-Project).
+   * Answer*: A relation is in 5NF if it cannot be losslessly decomposed into three or more smaller relations that, when joined, recreate the original table without spurious phantom rows. It handles cyclic dependencies (e.g. Supplier-Part-Project).
 9. **Explain Domain-Key Normal Form (DKNF).**
-   *Answer*: Formulated by Fagin, DKNF states that every constraint is a logical consequence of domains (data types/ranges) and keys (uniqueness constraints). It represents the theoretical maximum where no relational anomalies can exist.
+   * Answer*: Formulated by Fagin, DKNF states that every constraint is a logical consequence of domains (data types/ranges) and keys (uniqueness constraints). It represents the theoretical maximum where no relational anomalies can exist.
 10. **Why do high-throughput OLAP data warehouses prefer Star Schemas over 3NF?**
-    *Answer*: Star schemas denormalize dimensions into single, wide tables surrounding a central Fact table. This minimizes join operations, maximizes column store compression (e.g. Parquet, ClickHouse), and enables blazing fast vectorized scans.
+    * Answer*: Star schemas denormalize dimensions into single, wide tables surrounding a central Fact table. This minimizes join operations, maximizes column store compression (e.g. Parquet, ClickHouse), and enables blazing fast vectorized scans.
 
 ---
 
 ### Questions 11–20: ACID & Storage Internals
-11. **Explain the Write-Ahead Logging (WAL) protocol.**
-    *Answer*: WAL dictates that before any modified in-memory database page (dirty buffer) can be written to persistent storage, the log record describing the modification must be committed and fsynced to disk. This ensures crash recovery can reconstruct state.
-12. **What does `fsync()` do and why is it critical for Durability?**
-    *Answer*: Modern operating systems cache file writes in memory buffers. `fsync()` forces the OS kernel to flush all modified dirty pages of a file descriptor directly to non-volatile disk/SSD hardware controllers.
-13. **Explain the three phases of the ARIES recovery algorithm.**
-    *Answer*:
+1. **Explain the Write-Ahead Logging (WAL) protocol.**
+    * Answer*: WAL dictates that before any modified in-memory database page (dirty buffer) can be written to persistent storage, the log record describing the modification must be committed and fsynced to disk. This ensures crash recovery can reconstruct state.
+2. **What does `fsync()` do and why is it critical for Durability?**
+    * Answer*: Modern operating systems cache file writes in memory buffers. `fsync()` forces the OS kernel to flush all modified dirty pages of a file descriptor directly to non-volatile disk/SSD hardware controllers.
+3. **Explain the three phases of the ARIES recovery algorithm.**
+    * Answer*:
     1. *Analysis*: Identifies active transactions and dirty pages at the crash moment.
     2. *Redo*: Repeats history from the oldest unwritten LSN to restore the exact memory state at the time of the crash.
     3. *Undo*: Rolls back all transactions that were active/uncommitted during the crash.
-14. **What is a doublewrite buffer in MySQL InnoDB?**
-    *Answer*: Standard OS page sizes are 4KB, while InnoDB pages are 16KB. If power fails during a write, a "partial page write" (torn page) corrupts the block. The doublewrite buffer writes the 16KB page to a contiguous disk area first before writing to the data file, enabling recovery if a torn page occurs.
-15. **How does Group Commit improve database throughput?**
-    *Answer*: Disks can only handle a finite number of `fsync()` operations per second. Group Commit batches multiple concurrent transactions waiting to commit and flushes their WAL records in a single combined `fsync()`, multiplying transactions-per-second (TPS).
-16. **What is the difference between an Undo Log and a Redo Log?**
-    *Answer*: Redo logs record forward state transitions to guarantee durability (reapplying committed changes during crash recovery). Undo logs record reverse operations to support rollback and provide consistent historical reads for MVCC.
-17. **What is a Checkpoint in relational engines?**
-    *Answer*: A checkpoint flushes dirty in-memory buffer pool pages to disk and updates the recovery checkpoint LSN. This allows the database to truncate older WAL segments, bounding recovery time on restart.
-18. **Explain how torn pages are prevented in PostgreSQL.**
-    *Answer*: PostgreSQL uses `full_page_writes = on`. After a checkpoint, the very first modification to a page writes a complete copy of the entire 8KB page into WAL. On crash recovery, the full page is restored first before replaying diffs.
-19. **What happens to active uncommitted transactions during a hard power failure?**
-    *Answer*: During the ARIES Undo phase on restart, the engine identifies them as loser transactions and rolls back all their uncommitted modifications using undo logs.
-20. **Can a database claim ACID compliance without calling `fsync()`?**
-    *Answer*: No. If writes remain in volatile OS page cache without `fsync()`, a sudden power loss erases the data, violating the Durability guarantee.
+1. **What is a doublewrite buffer in MySQL InnoDB?**
+    * Answer*: Standard OS page sizes are 4KB, while InnoDB pages are 16KB. If power fails during a write, a "partial page write" (torn page) corrupts the block. The doublewrite buffer writes the 16KB page to a contiguous disk area first before writing to the data file, enabling recovery if a torn page occurs.
+2. **How does Group Commit improve database throughput?**
+    * Answer*: Disks can only handle a finite number of `fsync()` operations per second. Group Commit batches multiple concurrent transactions waiting to commit and flushes their WAL records in a single combined `fsync()`, multiplying transactions-per-second (TPS).
+3. **What is the difference between an Undo Log and a Redo Log?**
+    * Answer*: Redo logs record forward state transitions to guarantee durability (reapplying committed changes during crash recovery). Undo logs record reverse operations to support rollback and provide consistent historical reads for MVCC.
+4. **What is a Checkpoint in relational engines?**
+    * Answer*: A checkpoint flushes dirty in-memory buffer pool pages to disk and updates the recovery checkpoint LSN. This allows the database to truncate older WAL segments, bounding recovery time on restart.
+5. **Explain how torn pages are prevented in PostgreSQL.**
+    * Answer*: PostgreSQL uses `full_page_writes = on`. After a checkpoint, the very first modification to a page writes a complete copy of the entire 8KB page into WAL. On crash recovery, the full page is restored first before replaying diffs.
+6. **What happens to active uncommitted transactions during a hard power failure?**
+    * Answer*: During the ARIES Undo phase on restart, the engine identifies them as loser transactions and rolls back all their uncommitted modifications using undo logs.
+7. **Can a database claim ACID compliance without calling `fsync()`?**
+    * Answer*: No. If writes remain in volatile OS page cache without `fsync()`, a sudden power loss erases the data, violating the Durability guarantee.
 
 ---
 
 ### Questions 21–35: Isolation Levels, MVCC & Lock Internals
-21. **What is Write Skew and under which isolation level does it occur?**
-    *Answer*: Write Skew occurs under Snapshot Isolation (Repeatable Read). Two concurrent transactions read overlapping data, verify a shared constraint, and then insert or update distinct rows that together violate the constraint. It can only be resolved by `SERIALIZABLE` or explicit pessimistic locks.
-22. **How does PostgreSQL implement Repeatable Read, and why does it prevent Phantom Reads?**
-    *Answer*: PostgreSQL's Repeatable Read uses Snapshot Isolation taken at the start of the first query in the transaction. Because it queries against a frozen transaction snapshot, any newly inserted committed rows by other transactions have an $XID > Snapshot.xmax$ and remain invisible.
-23. **Explain Strict Two-Phase Locking (SS2PL).**
-    *Answer*: SS2PL requires transactions to obtain all needed locks during execution and hold *all* exclusive and shared locks until the transaction explicitly commits or rolls back, completely eliminating cascading aborts.
-24. **How does MVCC differentiate between updated rows and deleted rows?**
-    *Answer*: An update is modeled as an insertion of a new tuple version and an expiration of the old tuple version (setting its `xmax` to the updating transaction ID). A delete simply sets `xmax` on the existing tuple version without inserting a new one.
-25. **What is Autovacuum in PostgreSQL and what happens during Transaction ID Wraparound?**
-    *Answer*: PostgreSQL uses 32-bit transaction IDs ($\approx 4$ billion values). If IDs wrap around, historical rows with older $XID$s suddenly appear to be in the future (disappearing from queries). Autovacuum periodically "freezes" old tuples by setting a special bit flag indicating the row is older than all possible transactions.
-26. **What is an Intent Lock and why is it used?**
-    *Answer*: Intent locks (IS, IX) are placed at higher levels of the lock hierarchy (tables or pages) before acquiring row-level locks. They allow the database to detect conflicts with table-level lock requests (e.g. `ALTER TABLE`) in $O(1)$ time without scanning individual rows.
-27. **What is Deadlock Detection and how do engines resolve it?**
-    *Answer*: Engines maintain a Wait-For Graph (WFG) where nodes are transactions and directed edges represent lock dependencies. A cycle indicates a deadlock. The engine detects cycles using DFS/Tarjan's algorithm and aborts the lowest-cost transaction (victim).
-28. **Explain the difference between Optimistic Concurrency Control (OCC) and Pessimistic Concurrency Control (PCC).**
-    *Answer*: PCC assumes collisions are frequent and acquires locks before reading/writing (`SELECT ... FOR UPDATE`). OCC assumes collisions are rare, records a version number on read, and checks if the version has changed during write (`UPDATE ... WHERE version = ?`), failing or retrying if modified.
-29. **What is Serializable Snapshot Isolation (SSI)?**
-    *Answer*: SSI enhances Snapshot Isolation by tracking read-write conflicts (SIREAD locks) in memory without blocking. If a cycle of dependencies (rw-antidependencies) is formed in the serialization graph, one transaction is aborted.
-30. **What is a Gap Lock and Next-Key Lock in MySQL InnoDB?**
-    *Answer*: A Gap Lock locks the index space between two index records to prevent other transactions from inserting into the gap. A Next-Key Lock is the combination of an index record lock and a gap lock on the gap preceding the index record, preventing Phantom Reads in Repeatable Read.
-31. **Why does `SELECT COUNT(*)` require a full table scan in PostgreSQL under MVCC?**
-    *Answer*: Because each row's visibility depends on the requesting transaction's snapshot (`xmin`/`xmax`), PostgreSQL cannot store a global row count in table metadata. It must evaluate tuple visibility for each row.
-32. **Explain the Dirty Read anomaly.**
-    *Answer*: A transaction reads uncommitted changes written by another concurrent transaction. If the writing transaction rolls back, the reading transaction has acted upon phantom state.
-33. **What is the Lost Update problem and how is it solved?**
-    *Answer*: Two transactions read the same data and concurrently write modifications back, with the second write overwriting the first. Solved via atomic updates (`UPDATE t SET c = c + 1`), pessimistic locking (`FOR UPDATE`), or optimistic locking with version columns.
-34. **What is a Read View in MySQL InnoDB?**
-    *Answer*: A structure containing the transaction IDs that were active and uncommitted at the moment the snapshot was created. InnoDB uses it to decide which row versions in the undo log are visible to the current transaction.
-35. **What is lock escalation?**
-    *Answer*: When a transaction acquires an excessive number of fine-grained locks (e.g. thousands of row locks), memory pressure forces the database engine to escalate them into a single coarse-grained lock (e.g. page or table lock).
+1. **What is Write Skew and under which isolation level does it occur?**
+    * Answer*: Write Skew occurs under Snapshot Isolation (Repeatable Read). Two concurrent transactions read overlapping data, verify a shared constraint, and then insert or update distinct rows that together violate the constraint. It can only be resolved by `SERIALIZABLE` or explicit pessimistic locks.
+2. **How does PostgreSQL implement Repeatable Read, and why does it prevent Phantom Reads?**
+    * Answer*: PostgreSQL's Repeatable Read uses Snapshot Isolation taken at the start of the first query in the transaction. Because it queries against a frozen transaction snapshot, any newly inserted committed rows by other transactions have an $XID > Snapshot.xmax$ and remain invisible.
+3. **Explain Strict Two-Phase Locking (SS2PL).**
+    * Answer*: SS2PL requires transactions to obtain all needed locks during execution and hold *all* exclusive and shared locks until the transaction explicitly commits or rolls back, completely eliminating cascading aborts.
+4. **How does MVCC differentiate between updated rows and deleted rows?**
+    * Answer*: An update is modeled as an insertion of a new tuple version and an expiration of the old tuple version (setting its `xmax` to the updating transaction ID). A delete simply sets `xmax` on the existing tuple version without inserting a new one.
+5. **What is Autovacuum in PostgreSQL and what happens during Transaction ID Wraparound?**
+    * Answer*: PostgreSQL uses 32-bit transaction IDs ($\approx 4$ billion values). If IDs wrap around, historical rows with older $XID$s suddenly appear to be in the future (disappearing from queries). Autovacuum periodically "freezes" old tuples by setting a special bit flag indicating the row is older than all possible transactions.
+6. **What is an Intent Lock and why is it used?**
+    * Answer*: Intent locks (IS, IX) are placed at higher levels of the lock hierarchy (tables or pages) before acquiring row-level locks. They allow the database to detect conflicts with table-level lock requests (e.g. `ALTER TABLE`) in $O(1)$ time without scanning individual rows.
+7. **What is Deadlock Detection and how do engines resolve it?**
+    * Answer*: Engines maintain a Wait-For Graph (WFG) where nodes are transactions and directed edges represent lock dependencies. A cycle indicates a deadlock. The engine detects cycles using DFS/Tarjan's algorithm and aborts the lowest-cost transaction (victim).
+8. **Explain the difference between Optimistic Concurrency Control (OCC) and Pessimistic Concurrency Control (PCC).**
+    * Answer*: PCC assumes collisions are frequent and acquires locks before reading/writing (`SELECT ... FOR UPDATE`). OCC assumes collisions are rare, records a version number on read, and checks if the version has changed during write (`UPDATE ... WHERE version = ?`), failing or retrying if modified.
+9. **What is Serializable Snapshot Isolation (SSI)?**
+    * Answer*: SSI enhances Snapshot Isolation by tracking read-write conflicts (SIREAD locks) in memory without blocking. If a cycle of dependencies (rw-antidependencies) is formed in the serialization graph, one transaction is aborted.
+10. **What is a Gap Lock and Next-Key Lock in MySQL InnoDB?**
+    * Answer*: A Gap Lock locks the index space between two index records to prevent other transactions from inserting into the gap. A Next-Key Lock is the combination of an index record lock and a gap lock on the gap preceding the index record, preventing Phantom Reads in Repeatable Read.
+11. **Why does `SELECT COUNT(*)` require a full table scan in PostgreSQL under MVCC?**
+    * Answer*: Because each row's visibility depends on the requesting transaction's snapshot (`xmin`/`xmax`), PostgreSQL cannot store a global row count in table metadata. It must evaluate tuple visibility for each row.
+12. **Explain the Dirty Read anomaly.**
+    * Answer*: A transaction reads uncommitted changes written by another concurrent transaction. If the writing transaction rolls back, the reading transaction has acted upon phantom state.
+13. **What is the Lost Update problem and how is it solved?**
+    * Answer*: Two transactions read the same data and concurrently write modifications back, with the second write overwriting the first. Solved via atomic updates (`UPDATE t SET c = c + 1`), pessimistic locking (`FOR UPDATE`), or optimistic locking with version columns.
+14. **What is a Read View in MySQL InnoDB?**
+    * Answer*: A structure containing the transaction IDs that were active and uncommitted at the moment the snapshot was created. InnoDB uses it to decide which row versions in the undo log are visible to the current transaction.
+15. **What is lock escalation?**
+    * Answer*: When a transaction acquires an excessive number of fine-grained locks (e.g. thousands of row locks), memory pressure forces the database engine to escalate them into a single coarse-grained lock (e.g. page or table lock).
 
 ---
 
 ### Questions 36–50: Distributed Architecture & Real-World System Design
-36. **Explain the CAP Theorem and its relation to ACID vs BASE.**
-    *Answer*: Under network partitions (P), a distributed system must choose between Consistency (C) and Availability (A). Traditional ACID relational databases favor Consistency (CP), while NoSQL/BASE systems favor Availability and Eventual Consistency (AP).
-37. **What is the difference between Linearizability and Serializability?**
-    *Answer*: Serializability is a multi-operation, multi-object transactional isolation property (transactions appear to execute in some serial order). Linearizability is a single-operation, single-object real-time constraint (reads immediately observe the latest write according to a global clock).
-38. **Explain Two-Phase Commit (2PC) and its primary failure mode.**
-    *Answer*:
+1. **Explain the CAP Theorem and its relation to ACID vs BASE.**
+    * Answer*: Under network partitions (P), a distributed system must choose between Consistency (C) and Availability (A). Traditional ACID relational databases favor Consistency (CP), while NoSQL/BASE systems favor Availability and Eventual Consistency (AP).
+2. **What is the difference between Linearizability and Serializability?**
+    * Answer*: Serializability is a multi-operation, multi-object transactional isolation property (transactions appear to execute in some serial order). Linearizability is a single-operation, single-object real-time constraint (reads immediately observe the latest write according to a global clock).
+3. **Explain Two-Phase Commit (2PC) and its primary failure mode.**
+    * Answer*:
     - *Prepare Phase*: Coordinator asks participants if they can commit; participants write undo/redo logs and vote YES/NO.
     - *Commit Phase*: If all vote YES, coordinator commands COMMIT.
     - *Failure Mode*: If the coordinator crashes after participants vote YES, participants remain blocked holding locks indefinitely.
-39. **What is the Saga Pattern and when is it preferred over 2PC?**
-    *Answer*: A Saga splits a distributed transaction into a sequence of local transactions. If a step fails, compensating transactions are executed in reverse order. It avoids distributed locking and coordinator blocking, making it ideal for microservices.
-40. **Explain how the Transactional Outbox Pattern ensures ACID compliance across databases and message brokers.**
-    *Answer*: Messages are inserted into an `outbox` table in the *same* local database transaction as the business entity changes. A CDC process (like Debezium) tails the database WAL and reliably publishes the events to Kafka/RabbitMQ.
-41. **How does Google Cloud Spanner achieve External Consistency (Serializability + Linearizability)?**
-    *Answer*: Using **TrueTime API**, which integrates GPS receivers and atomic clocks to provide synchronized timestamps with bounded error ($\epsilon \approx 1-7$ms). Spanner waits out the clock uncertainty ($\epsilon$) before committing, guaranteeing global transaction ordering.
-42. **What is Write Amplification in normalized vs denormalized tables?**
-    *Answer*: In highly normalized schemas with many indexes, a single logical write requires updating multiple tables and B-Trees. In denormalized tables, updating a shared attribute requires rewriting that attribute across thousands of duplicate rows.
-43. **Explain how PostgreSQL handles Long-Running Transactions and their effect on VACUUM.**
-    *Answer*: A long-running transaction holds an open snapshot with an old $XID$. `VACUUM` cannot clean up any dead tuple versions updated after that $XID$, leading to severe table bloat and disk exhaustion.
-44. **What is the PACELC theorem?**
-    *Answer*: An extension of CAP: If there is a **P**artition, how does your system trade off **A**vailability and **C**onsistency? **E**lse (normal operation), how does your system trade off **L**atency and **C**onsistency?
-45. **How does Sharding affect foreign key constraints and ACID transactions?**
-    *Answer*: When data is sharded across physical database nodes, foreign keys and cross-shard transactions require distributed lock managers and 2PC, which severely degrade throughput. Most sharded systems push constraint enforcement to the application layer.
-46. **What is the difference between `NOWAIT` and `SKIP LOCKED` in SQL?**
-    *Answer*:
+4. **What is the Saga Pattern and when is it preferred over 2PC?**
+    * Answer*: A Saga splits a distributed transaction into a sequence of local transactions. If a step fails, compensating transactions are executed in reverse order. It avoids distributed locking and coordinator blocking, making it ideal for microservices.
+5. **Explain how the Transactional Outbox Pattern ensures ACID compliance across databases and message brokers.**
+    * Answer*: Messages are inserted into an `outbox` table in the *same* local database transaction as the business entity changes. A CDC process (like Debezium) tails the database WAL and reliably publishes the events to Kafka/RabbitMQ.
+6. **How does Google Cloud Spanner achieve External Consistency (Serializability + Linearizability)?**
+    * Answer*: Using **TrueTime API**, which integrates GPS receivers and atomic clocks to provide synchronized timestamps with bounded error ($\epsilon \approx 1-7$ms). Spanner waits out the clock uncertainty ($\epsilon$) before committing, guaranteeing global transaction ordering.
+7. **What is Write Amplification in normalized vs denormalized tables?**
+    * Answer*: In highly normalized schemas with many indexes, a single logical write requires updating multiple tables and B-Trees. In denormalized tables, updating a shared attribute requires rewriting that attribute across thousands of duplicate rows.
+8. **Explain how PostgreSQL handles Long-Running Transactions and their effect on VACUUM.**
+    * Answer*: A long-running transaction holds an open snapshot with an old $XID$. `VACUUM` cannot clean up any dead tuple versions updated after that $XID$, leading to severe table bloat and disk exhaustion.
+9. **What is the PACELC theorem?**
+    * Answer*: An extension of CAP: If there is a **P**artition, how does your system trade off **A**vailability and **C**onsistency? **E**lse (normal operation), how does your system trade off **L**atency and **C**onsistency?
+10. **How does Sharding affect foreign key constraints and ACID transactions?**
+    * Answer*: When data is sharded across physical database nodes, foreign keys and cross-shard transactions require distributed lock managers and 2PC, which severely degrade throughput. Most sharded systems push constraint enforcement to the application layer.
+11. **What is the difference between `NOWAIT` and `SKIP LOCKED` in SQL?**
+    * Answer*:
     - `NOWAIT`: Fails immediately with an error if the row is already locked.
     - `SKIP LOCKED`: Bypasses locked rows and returns only unlocked matching rows, perfect for high-throughput concurrent message queue consumers.
-47. **Why can't triggers be relied upon for distributed microservice consistency?**
-    *Answer*: Triggers only execute within the local database instance and cannot coordinate network state. If an external HTTP call or message publish fails inside a trigger, network rollbacks cannot be coordinated reliably.
-48. **Explain the difference between Pessimistic Locking and Distributed Locks (e.g. Redisson/ZooKeeper).**
-    *Answer*: Database pessimistic locks (`FOR UPDATE`) are managed by the database kernel and release automatically if the connection/transaction drops. Distributed locks run outside the database in memory caches (Redis/ZK) and require explicit lease renewal and TTL expiration to prevent deadlocks.
-49. **How does PostgreSQL handle table bloat caused by MVCC updates?**
-    *Answer*: In-place updates are not possible in MVCC. Frequent updates leave dead tuple versions. `VACUUM` marks dead tuples as reusable in the Free Space Map (FSM). `VACUUM FULL` physically rewrites the entire table to reclaim disk space, locking the table exclusively.
-50. **What is Heap-Only Tuple (HOT) optimization in PostgreSQL?**
-    *Answer*: If an updated row fits on the same data page as the old version and none of the indexed columns were modified, PostgreSQL creates a HOT tuple. The index continues pointing to the old tuple, which points to the new version via a page-level offset chain, eliminating index update overhead!
+12. **Why can't triggers be relied upon for distributed microservice consistency?**
+    * Answer*: Triggers only execute within the local database instance and cannot coordinate network state. If an external HTTP call or message publish fails inside a trigger, network rollbacks cannot be coordinated reliably.
+13. **Explain the difference between Pessimistic Locking and Distributed Locks (e.g. Redisson/ZooKeeper).**
+    * Answer*: Database pessimistic locks (`FOR UPDATE`) are managed by the database kernel and release automatically if the connection/transaction drops. Distributed locks run outside the database in memory caches (Redis/ZK) and require explicit lease renewal and TTL expiration to prevent deadlocks.
+14. **How does PostgreSQL handle table bloat caused by MVCC updates?**
+    * Answer*: In-place updates are not possible in MVCC. Frequent updates leave dead tuple versions. `VACUUM` marks dead tuples as reusable in the Free Space Map (FSM). `VACUUM FULL` physically rewrites the entire table to reclaim disk space, locking the table exclusively.
+15. **What is Heap-Only Tuple (HOT) optimization in PostgreSQL?**
+    * Answer*: If an updated row fits on the same data page as the old version and none of the indexed columns were modified, PostgreSQL creates a HOT tuple. The index continues pointing to the old tuple, which points to the new version via a page-level offset chain, eliminating index update overhead!

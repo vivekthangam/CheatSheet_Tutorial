@@ -6,7 +6,7 @@
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into module verification and event publication registries, here is the essential high-level context: what Spring Modulith is, why it was created, and how it solves real-world enterprise architecture challenges.*
+* Before diving into module verification and event publication registries, here is the essential high-level context: what Spring Modulith is, why it was created, and how it solves real-world enterprise architecture challenges.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: Spring Modulith is an official Spring framework project that enables developers to build, structure, and verify well-architected **Modular Monoliths** in Spring Boot. It allows a single, easily deployable Spring Boot application to be partitioned into strictly bounded business modules (such as Orders, Inventory, Billing, and Notifications) using standard Java packages.
@@ -34,14 +34,14 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Architectural Aspect | Unstructured Monolith (Spaghetti) | Spring Modulith (Modular Monolith) | Distributed Microservices |
-| :--- | :--- | :--- | :--- |
-| **Deployment Complexity** | Low (Single JAR) | **Low (Single JAR)** | High (Dozens of containers & K8s pods) |
-| **Transactional Integrity** | Single DB ACID | **Single DB ACID + Event Outbox** | Eventual consistency / Complex Sagas |
-| **Network Latency** | Zero (In-memory calls) | **Zero (In-memory calls & events)** | High ($5\text{--}50\text{ms}$ per network hop) |
-| **Code Boundary Enforcement** | None (Tightly coupled) | **Strict (ArchUnit compile/test verification)** | Strict (Network boundary) |
-| **Infrastructure Cost** | Low | **Low (Single host / small cluster)** | High (Multiple clusters, API Gateways, mesh) |
-| **Recommended Team Size** | 1–3 developers | **3–30 developers** | 50+ developers across autonomous squads |
+| Architectural Aspect          | Unstructured Monolith (Spaghetti) | Spring Modulith (Modular Monolith)              | Distributed Microservices                      |
+| :---------------------------- | :-------------------------------- | :---------------------------------------------- | :--------------------------------------------- |
+| **Deployment Complexity**| Low (Single JAR)                  |**Low (Single JAR)**                            | High (Dozens of containers & K8s pods)         |
+| **Transactional Integrity**| Single DB ACID                    |**Single DB ACID + Event Outbox**               | Eventual consistency / Complex Sagas           |
+| **Network Latency**| Zero (In-memory calls)            |**Zero (In-memory calls & events)**             | High ($5\text{--}50\text{ms}$ per network hop) |
+| **Code Boundary Enforcement**| None (Tightly coupled)            |**Strict (ArchUnit compile/test verification)** | Strict (Network boundary)                      |
+| **Infrastructure Cost**| Low                               |**Low (Single host / small cluster)**           | High (Multiple clusters, API Gateways, mesh)   |
+| **Recommended Team Size**| 1–3 developers                    |**3–30 developers**                             | 50+ developers across autonomous squads        |
 
 ---
 
@@ -85,7 +85,7 @@
 * **Low-Level Mechanics**: An application architectural style where all business capabilities reside within a single deployable artifact and single runtime OS process (e.g., standard Spring Boot JAR), but strict logical boundaries, explicit API contracts, and packaging hierarchies are enforced at compile-time and test-time to prevent accidental coupling.
 * **Failure Mode**: Without structural boundary enforcement, a modular monolith rapidly degenerates into a "Big Ball of Mud", where classes directly import private internal entities across packages.
 * **Micro-Code Proof**:
-```java
+```java`
 // Main application entry point verifying module structure
 @SpringBootApplication
 public class EnterpriseApplication {
@@ -100,7 +100,7 @@ public class EnterpriseApplication {
 * **Low-Level Mechanics**: Spring Modulith metadata annotation declared on a package (typically via `package-info.java`) or inferred automatically from first-level sub-packages beneath the main `@SpringBootApplication` class. Configures module display name, allowed dependencies, and whether the module is open to outside access.
 * **Failure Mode**: Misplaced sub-packages directly under the root package without `@ApplicationModule` metadata cause Spring Modulith to treat each sub-package as an independent module, leading to unintended cyclic dependency failures.
 * **Micro-Code Proof**:
-```java
+```java`
 // package-info.java in com.enterprise.order
 @org.springframework.modulith.ApplicationModule(
     displayName = "Order Management Module",
@@ -114,7 +114,7 @@ package com.enterprise.order;
 * **Low-Level Mechanics**: Analyzes the runtime classpath using ArchUnit bytecode introspection. It inspects class imports, method calls, field accesses, and constructor calls across packages. If any class in Module A directly references a package-private or `internal` class in Module B, or if a cyclic dependency ($A \to B \to A$) is detected, it throws an `org.springframework.modulith.core.Violations` exception, failing CI/CD builds before code can be deployed.
 * **Failure Mode**: Running tests without `.verify()` allows developers to introduce architectural violations that compile cleanly but break modular encapsulation in production.
 * **Micro-Code Proof**:
-```java
+```java`
 class ArchitectureFitnessTests {
     @Test
     void verifyModularity() {
@@ -128,7 +128,7 @@ class ArchitectureFitnessTests {
 * **Low-Level Mechanics**: By default, Spring Modulith treats classes in the root package of a module as public API, and anything in sub-packages (e.g., `com.enterprise.order.internal.*`) as private. Named Interfaces allow exposing specific sub-packages by annotating them with `@NamedInterface("client-api")` or configuring them in `package-info.java`, giving external modules access only to the declared contract.
 * **Failure Mode**: Directly exposing internal JPA `@Entity` classes on public interfaces creates tight database schema coupling across module boundaries.
 * **Micro-Code Proof**:
-```java
+```java`
 // package-info.java in com.enterprise.order.api
 @org.springframework.modulith.NamedInterface("order-api")
 package com.enterprise.order.api;
@@ -153,7 +153,7 @@ com.enterprise.order
 * **Low-Level Mechanics**: Configured via `@ApplicationModule(type = ApplicationModule.Type.OPEN)`. Indicates that all sub-packages and public classes within this module are exposed to all other modules, typically used for cross-cutting foundational concerns (e.g., identity, shared value objects, common logging).
 * **Failure Mode**: Overusing Open Modules destroys architectural boundaries, recreating the Big Ball of Mud under the guise of "shared utilities".
 * **Micro-Code Proof**:
-```java
+```java`
 @org.springframework.modulith.ApplicationModule(
     type = org.springframework.modulith.ApplicationModule.Type.OPEN
 )
@@ -177,7 +177,7 @@ Cycle: order -> inventory -> order!
 * **Low-Level Mechanics**: An integration testing annotation provided by Spring Modulith that bootstraps only the beans belonging to the module under test. By default, it operates in `STANDALONE` mode, mock-substituting beans from all other modules to test the target module in complete isolation with sub-second startup times.
 * **Failure Mode**: Loading the entire Spring `@SpringBootTest` context for every single unit test, causing CI pipelines to balloon from 2 minutes to 45 minutes.
 * **Micro-Code Proof**:
-```java
+```java`
 @ModuleTest(mode = BootstrapMode.STANDALONE)
 class OrderModuleSliceTest {
     @Autowired OrderService orderService; // Only Order module beans loaded!
@@ -193,7 +193,7 @@ class OrderModuleSliceTest {
 * **Low-Level Mechanics**: Immutable value objects (often Java `record`s) published via Spring's `ApplicationEventPublisher`. They decouple the emitting module from consuming modules. Instead of Module A synchronously invoking `moduleBService.doWork()`, Module A simply publishes `OrderPlacedEvent`, allowing Module B to react autonomously.
 * **Failure Mode**: Publishing mutable objects allows listener threads to modify event state concurrently, causing race conditions and unpredictable state corruption.
 * **Micro-Code Proof**:
-```java
+```java`
 public record OrderPlacedEvent(UUID orderId, BigDecimal amount, Instant timestamp) {}
 
 // Publisher
@@ -209,7 +209,7 @@ applicationEventPublisher.publishEvent(new OrderPlacedEvent(order.getId(), order
   It guarantees that the listener executes **only after** the publishing transaction has successfully committed to the database, running asynchronously on a background worker or virtual thread.
 * **Failure Mode**: Using standard `@EventListener` instead causes the listener to execute inside the active transaction. If the listener fails or takes 5 seconds, the database transaction remains open, holding database locks and risking rollback of the primary business record.
 * **Micro-Code Proof**:
-```java
+```java`
 @ApplicationModuleListener
 public void onOrderPlaced(OrderPlacedEvent event) {
     inventoryService.reserveStock(event.orderId());
@@ -221,7 +221,7 @@ public void onOrderPlaced(OrderPlacedEvent event) {
 * **Low-Level Mechanics**: Spring Modulith's built-in persistence engine that tracks domain event lifecycle states in a database table (`event_publication`). When an event is published, an entry is inserted into the table within the exact same ACID database transaction as the business entity write. When `@ApplicationModuleListener` completes successfully, the registry updates the completion date. If the JVM crashes mid-execution, uncompleted events remain in the table for automated recovery.
 * **Failure Mode**: Relying on raw in-memory asynchronous events without a publication registry means that any JVM crash or pod eviction permanently loses in-flight domain events.
 * **Micro-Code Proof**:
-```sql
+```sql`
 -- Spring Modulith event_publication schema (PostgreSQL)
 CREATE TABLE event_publication (
     id UUID PRIMARY KEY,
@@ -238,7 +238,7 @@ CREATE TABLE event_publication (
 * **Low-Level Mechanics**: Solves the dual-write problem across databases and message brokers. Instead of writing to PostgreSQL and sending to Kafka in two separate steps (which can fail midway), the event is written directly into an `outbox` table in PostgreSQL within the primary database transaction. A separate relay process reads the table and forwards events to Kafka safely.
 * **Failure Mode**: Attempting to write to a database and emit a network message to Kafka in the same method without an outbox pattern; network timeouts leave the database committed while Kafka never receives the message.
 * **Micro-Code Proof**:
-```java
+```java`
 // Spring Modulith implements the Outbox Pattern transparently via the Event Publication Registry!
 ```
 
@@ -247,7 +247,7 @@ CREATE TABLE event_publication (
 * **Low-Level Mechanics**: `IncompleteEventPublications` SPI allows querying uncompleted events whose publication date is older than a specified duration. The resubmission engine invokes `resubmitIncompleteEvents(Predicate)` to replay the serialized event payload through the target `@ApplicationModuleListener` instances.
 * **Failure Mode**: Failing to schedule periodic resubmission means orphaned events (e.g. from crashed pods) remain uncompleted indefinitely, resulting in silent data drift between modules.
 * **Micro-Code Proof**:
-```java
+```java`
 @Scheduled(fixedRate = 60_000)
 public void resubmitFailedEvents(IncompleteEventPublications registry) {
     registry.resubmitIncompleteEvents(pub -> pub.getPublicationDate().isBefore(Instant.now().minusSeconds(120)));
@@ -259,7 +259,7 @@ public void resubmitFailedEvents(IncompleteEventPublications registry) {
 * **Low-Level Mechanics**: Spring Modulith annotation placed on domain event records. It instructs the Modulith messaging engine to automatically route the internal Spring domain event to external message brokers (Kafka topic, RabbitMQ exchange, or JMS queue) without manual producer code.
 * **Failure Mode**: Emitting unversioned internal domain events directly to external Kafka topics tightly couples external third-party consumers to internal monolith refactorings.
 * **Micro-Code Proof**:
-```java
+```java`
 @Externalized("orders.v1::#{#this.orderId()}")
 public record OrderPlacedEvent(UUID orderId, BigDecimal amount) {}
 ```
@@ -269,7 +269,7 @@ public record OrderPlacedEvent(UUID orderId, BigDecimal amount) {}
 * **Low-Level Mechanics**: `CompletedEventPublications.deleteCompletedPublications()` or `deleteCompletedPublicationsBefore(Instant)`. Periodically removes successfully delivered rows from `event_publication` to keep table size bounded and index performance optimal.
 * **Failure Mode**: Neglecting event purging leads to an unbounded `event_publication` table with millions of rows, degrading database I/O and index performance.
 * **Micro-Code Proof**:
-```java
+```java`
 @Scheduled(cron = "0 0 2 * * ?") // 2 AM daily
 public void purgeOldEvents(CompletedEventPublications completedEvents) {
     completedEvents.deleteCompletedPublicationsBefore(Instant.now().minus(7, ChronoUnit.DAYS));
@@ -281,7 +281,7 @@ public void purgeOldEvents(CompletedEventPublications completedEvents) {
 * **Low-Level Mechanics**: Because event resubmission replays events that were interrupted before the completion date was written, listeners may receive the same event multiple times. Listeners **must be idempotent**, using database unique constraints or deduplication tables to detect duplicate processing.
 * **Failure Mode**: Non-idempotent listeners charging a customer's credit card twice when an event is replayed after a network timeout.
 * **Micro-Code Proof**:
-```java
+```java`
 @ApplicationModuleListener
 public void onOrderPlaced(OrderPlacedEvent event) {
     if (processedEventRepo.existsById(event.orderId())) {
@@ -301,7 +301,7 @@ public void onOrderPlaced(OrderPlacedEvent event) {
 * **Low-Level Mechanics**: Spring Modulith embeds ArchUnit under the hood. During `ApplicationModules.of().verify()`, ArchUnit parses Java class bytecodes into an abstract syntax graph. It evaluates assertions such as `classes().that().resideInAPackage("..order.internal..").should().onlyBeAccessedByClassesThat().resideInAPackage("..order..")`.
 * **Failure Mode**: Disabling ArchUnit verification in test suites allows architectural degradation to accumulate unnoticed.
 * **Micro-Code Proof**:
-```java
+```java`
 // What Modulith executes under the hood:
 ArchRule myRule = classes().that().resideInAPackage("..internal..")
     .should().onlyBeAccessed().byClassesThat().resideInAPackage("..order..");
@@ -316,7 +316,7 @@ ArchRule myRule = classes().that().resideInAPackage("..internal..")
   - `DIRECT_DEPENDENCIES`: Bootstraps the module plus real beans from modules it explicitly depends on.
 * **Failure Mode**: Using `ALL_DEPENDENCIES` unnecessarily recreates full monolith context initialization times, defeating the purpose of sliced module testing.
 * **Micro-Code Proof**:
-```java
+```java`
 @ModuleTest(mode = BootstrapMode.DIRECT_DEPENDENCIES)
 class OrderIntegrationTest {
     // Loads Order module + Inventory module beans, mocks everything else
@@ -350,7 +350,7 @@ order ──► inventory ──► catalog
 * **Low-Level Mechanics**: Configured via `@ApplicationModule(allowedDependencies = {"inventory", "catalog"})`. Modulith actively blocks the module from importing any other module, even public APIs, unless explicitly declared in the allowlist.
 * **Failure Mode**: An unconstrained architecture allows developers to import whatever they want, creating sprawling, hard-to-maintain dependencies.
 * **Micro-Code Proof**:
-```java
+```java`
 @ApplicationModule(allowedDependencies = { "inventory" })
 package com.enterprise.order; // Cannot access 'payment' or 'shipping' even if public!
 ```
@@ -360,7 +360,7 @@ package com.enterprise.order; // Cannot access 'payment' or 'shipping' even if p
 * **Low-Level Mechanics**: Spring Modulith expects each module to reside directly in a child package beneath the main application class package (e.g., if main class is `com.enterprise.App`, modules are `com.enterprise.order`, `com.enterprise.billing`). Any class placed directly in `com.enterprise.order` is part of the module's public API.
 * **Failure Mode**: Nesting modules arbitrarily deep without declaring `@ApplicationModule` root packages prevents Modulith from correctly discovering module boundaries.
 * **Micro-Code Proof**:
-```java
+```java`
 package com.enterprise;
 
 @SpringBootApplication
@@ -373,7 +373,7 @@ public class App {} // Root package: com.enterprise
 * **Low-Level Mechanics**: Spring's IoC container is flat by default; all beans in the `ApplicationContext` can be injected anywhere via `@Autowired`. Spring Modulith does not alter runtime Spring DI behavior; instead, it enforces bean isolation at **test time** via ArchUnit and `@ModuleTest`.
 * **Failure Mode**: Assuming that package-private visibility alone stops Spring from wiring beans across packages when reflection or broad component scanning is involved.
 * **Micro-Code Proof**:
-```java
+```java`
 // Bean is package-private in order.internal, but Spring's reflection can still wire it:
 @Component
 class InternalPriceCalculator {} // Modulith tests will catch illegal wiring to other modules!
@@ -384,7 +384,7 @@ class InternalPriceCalculator {} // Modulith tests will catch illegal wiring to 
 * **Low-Level Mechanics**: Provides runtime inspection of the modular architecture. Exposes module names, dependencies, exposed interfaces, and registered event listeners via JSON for observability platforms.
 * **Failure Mode**: Exposing internal module architecture and package names on public unauthenticated endpoints.
 * **Micro-Code Proof**:
-```json
+```json`
 // GET /actuator/modulith
 {
   "modules": [
@@ -406,7 +406,7 @@ class InternalPriceCalculator {} // Modulith tests will catch illegal wiring to 
 * **Low-Level Mechanics**: `org.springframework.modulith.docs.Documenter` inspects the analyzed `ApplicationModules` model and writes architectural documentation into `target/spring-modulith-docs`. It generates PlantUML diagrams, AsciiDoc tables, and Canvas files.
 * **Failure Mode**: Manual architecture diagrams in Confluence that go out of date the day after they are drawn.
 * **Micro-Code Proof**:
-```java
+```java`
 @Test
 void writeDocumentation() {
     new Documenter(ApplicationModules.of(EnterpriseApplication.class))
@@ -420,7 +420,7 @@ void writeDocumentation() {
 * **Low-Level Mechanics**: Generates an overview of the modular system structure. Documents module contracts, inbound/outbound events, and configuration properties in human-readable Markdown or AsciiDoc.
 * **Failure Mode**: Onboarding new developers by forcing them to trace raw source code instead of referencing living architecture documentation.
 * **Micro-Code Proof**:
-```markdown
+```markdown`
 <!-- Generated in target/spring-modulith-docs/canvas.md -->
 ### Module: order
 - **Exposed APIs**: OrderService
@@ -433,7 +433,7 @@ void writeDocumentation() {
 * **Low-Level Mechanics**: Outputs `.puml` files modeling modules as UML components and domain events as messaging arrows. Can be rendered using PlantUML CLI or embedded in GitHub Markdown.
 * **Failure Mode**: Committing stale static PNG diagrams to git repositories instead of generating them during CI builds.
 * **Micro-Code Proof**:
-```puml
+```puml`
 @startuml
 component [order] as order
 component [inventory] as inventory
@@ -446,7 +446,7 @@ order ..> inventory : listens to OrderPlacedEvent
 * **Low-Level Mechanics**: Modulith maps its module model into C4 Component diagrams (Level 3 of the C4 architecture model), establishing clear boundaries within a single container.
 * **Failure Mode**: Confusing container-level boundaries (separate running processes) with component-level boundaries (internal packages).
 * **Micro-Code Proof**:
-```java
+```java`
 new Documenter(modules).writeDocumentation(
     Documenter.DiagramOptions.defaults().withStyle(DiagramStyle.C4)
 );
@@ -457,7 +457,7 @@ new Documenter(modules).writeDocumentation(
 * **Low-Level Mechanics**: Spring Modulith instruments domain event publication and listener execution with Micrometer Observation. When an event is published, Modulith creates a child span with tags for `module`, `event.type`, and `listener.id`, propagating W3C TraceContext headers.
 * **Failure Mode**: Losing trace correlation when events hop between asynchronous worker threads without context propagation.
 * **Micro-Code Proof**:
-```properties
+```properties`
 # application.properties
 management.observations.key-values.module=true
 ```
@@ -480,7 +480,7 @@ spring_modulith_events_published_total{module="order",event="OrderPlacedEvent"} 
 * **Low-Level Mechanics**: Spring Modulith provides pluggable schema implementations for `event_publication`: `spring-modulith-starter-jdbc` (H2, PostgreSQL, MySQL, MariaDB, MS SQL, Oracle) and `spring-modulith-starter-mongodb`. Each uses database-native SQL Dialects and JSON columns.
 * **Failure Mode**: Using standard JDBC without database-specific JSON types, storing multi-megabyte payloads in inefficient text columns.
 * **Micro-Code Proof**:
-```xml
+```xml`
 <dependency>
     <groupId>org.springframework.modulith</groupId>
     <artifactId>spring-modulith-starter-jdbc</artifactId>
@@ -531,7 +531,7 @@ Imagine a large enterprise business:
 ### Step 1-to-N Code Runway: From Standard Monolith to Spring Modulith
 
 #### Step 1: Add Dependencies
-```xml
+```xml`
 <dependencyManagement>
     <dependencies>
         <dependency>
@@ -578,7 +578,7 @@ src/main/java/com/enterprise
 ```
 
 #### Step 3: Write the Architectural Verification Test
-```java
+```java`
 package com.enterprise;
 
 import org.junit.jupiter.api.Test;
@@ -611,7 +611,7 @@ class ArchitectureVerificationTest {
 
 ### Core Architectural Flow: Transactional Event Publication Engine
 
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client as HTTP Client
@@ -647,7 +647,7 @@ sequenceDiagram
 ### Engine 1: `ApplicationModuleBoundaryVerificationEngine`
 **Purpose**: Programmatic validation of package structures, dependency DAGs, and encapsulation boundaries during CI/CD test execution.
 
-```java
+```java`
 package com.enterprise.modulith.engine;
 
 import org.slf4j.Logger;
@@ -702,7 +702,7 @@ public class ApplicationModuleBoundaryVerificationEngine {
 ### Engine 2: `EventPublicationRegistryOutboxEngine`
 **Purpose**: Enterprise transaction coordinator ensuring zero-loss domain event persistence using Spring Modulith's outbox integration.
 
-```java
+```java`
 package com.enterprise.modulith.engine;
 
 import org.slf4j.Logger;
@@ -766,7 +766,7 @@ public class EventPublicationRegistryOutboxEngine {
 ### Engine 3: `AsyncDomainEventListenerEngine`
 **Purpose**: Resilient asynchronous event processing engine with built-in retry backoff, virtual thread scheduling, and idempotent handling.
 
-```java
+```java`
 package com.enterprise.modulith.engine;
 
 import org.slf4j.Logger;
@@ -803,10 +803,10 @@ public class AsyncDomainEventListenerEngine {
         try {
             log.info("Processing order shipped notification: Order={}, Tracking={}", 
                 notification.orderId(), notification.trackingNumber());
-            
+
             // Execute business logic
             executeShippingAlert(notification);
-            
+
             log.info("Successfully processed order notification for: {}", notification.orderId());
         } catch (Exception ex) {
             // Remove deduplication key so retry can re-attempt
@@ -828,7 +828,7 @@ public class AsyncDomainEventListenerEngine {
 ### Engine 4: `EventExternalizationKafkaEngine`
 **Purpose**: Bridges internal Spring Modulith domain events to external Kafka brokers without writing manual publisher code.
 
-```java
+```java`
 package com.enterprise.modulith.engine;
 
 import org.springframework.modulith.events.Externalized;
@@ -866,7 +866,7 @@ public class EventExternalizationKafkaEngine {
 ### Engine 5: `LivingArchitectureDocumentationEngine`
 **Purpose**: Automated generation of PlantUML component blueprints, C4 architecture diagrams, and AsciiDoc/Markdown canvas catalogs during test execution.
 
-```java
+```java`
 package com.enterprise.modulith.engine;
 
 import org.slf4j.Logger;
@@ -902,7 +902,7 @@ public class LivingArchitectureDocumentationEngine {
         // 3. Generate C4 Architectural Style Diagrams
         DiagramOptions c4Options = DiagramOptions.defaults()
                 .withStyle(DiagramStyle.C4);
-        
+
         documenter.writeDocumentation(c4Options);
 
         log.info("Documentation generation COMPLETE! View files in target/spring-modulith-docs");
@@ -915,7 +915,7 @@ public class LivingArchitectureDocumentationEngine {
 ### Engine 6: `IncompleteEventResubmissionEngine`
 **Purpose**: Resilient background recovery task that scans the event publication registry for orphaned or interrupted publications and resubmits them for execution.
 
-```java
+```java`
 package com.enterprise.modulith.engine;
 
 import org.slf4j.Logger;
@@ -970,7 +970,7 @@ public class IncompleteEventResubmissionEngine {
 ### Engine 7: `CompletedEventPurgingEngine`
 **Purpose**: High-throughput database cleanup engine that prunes completed event publications to maintain bounded table sizes and fast index lookups.
 
-```java
+```java`
 package com.enterprise.modulith.engine;
 
 import org.slf4j.Logger;
@@ -1018,7 +1018,7 @@ public class CompletedEventPurgingEngine {
 ### Engine 8: `StandaloneModuleSliceTestEngine`
 **Purpose**: Ultra-fast integration testing engine that isolates a single module slice, mock-substituting external dependencies to deliver sub-second test execution.
 
-```java
+```java`
 package com.enterprise.modulith.engine;
 
 import org.junit.jupiter.api.Test;
@@ -1057,16 +1057,16 @@ class StandaloneOrderModuleSliceTest {
 
 ### Pros/Cons/Hard Limits Architectural Matrix: Architectural Styles
 
-| Architectural Dimension | Distributed Microservices | Big Ball of Mud Monolith | Spring Modulith |
-|---|---|---|---|
-| **P99 Inter-Module Latency** | $5\text{ ms} - 50\text{ ms}$ (Network) | $< 100\text{ ns}$ (Direct call) | $< 100\text{ ns}$ (In-Memory Event) |
-| **Transaction Boundaries** | Eventual Consistency / Sagas | Single ACID Transaction | Hybrid: ACID per module, Outbox for events |
-| **Operational Complexity** | High (K8s, Istio, OTel, Envoy) | Low (Single JAR) | Low (Single JAR) |
-| **Boundary Governance** | Enforced by network interfaces | None (Direct imports everywhere) | Enforced by ArchUnit verification tests |
-| **Deployment Footprint** | 40+ independent deployments | Single deployment | Single deployment |
-| **Dual-Write Vulnerability** | High (Network partition risks) | Low | Eliminated (Event Publication Registry) |
-| **Refactoring Agility** | Painful (Cross-repo API breaks) | Chaotic (Unintended breaks) | High (Type-safe IDE refactoring) |
-| **Test Execution Speed** | Slow (End-to-end integration tests) | Slow (Giant monolithic context) | Fast (Sliced `@ModuleTest` in $< 1\text{s}$) |
+| Architectural Dimension      | Distributed Microservices              | Big Ball of Mud Monolith         | Spring Modulith                              |
+| ---------------------------- | -------------------------------------- | -------------------------------- | -------------------------------------------- |
+| **P99 Inter-Module Latency** | $5\text{ ms} - 50\text{ ms}$ (Network) | $< 100\text{ ns}$ (Direct call)  | $< 100\text{ ns}$ (In-Memory Event)          |
+| **Transaction Boundaries**   | Eventual Consistency / Sagas           | Single ACID Transaction          | Hybrid: ACID per module, Outbox for events   |
+| **Operational Complexity**   | High (K8s, Istio, OTel, Envoy)         | Low (Single JAR)                 | Low (Single JAR)                             |
+| **Boundary Governance**      | Enforced by network interfaces         | None (Direct imports everywhere) | Enforced by ArchUnit verification tests      |
+| **Deployment Footprint**     | 40+ independent deployments            | Single deployment                | Single deployment                            |
+| **Dual-Write Vulnerability** | High (Network partition risks)         | Low                              | Eliminated (Event Publication Registry)      |
+| **Refactoring Agility**      | Painful (Cross-repo API breaks)        | Chaotic (Unintended breaks)      | High (Type-safe IDE refactoring)             |
+| **Test Execution Speed**     | Slow (End-to-end integration tests)    | Slow (Giant monolithic context)  | Fast (Sliced `@ModuleTest` in $< 1\text{s}$) |
 
 ---
 
@@ -1109,7 +1109,7 @@ Result: Access to private internal package rejected!
 
 #### 3. Transaction Synchronization Hook Mechanics
 Spring Modulith's `@ApplicationModuleListener` integrates with Spring's `TransactionSynchronizationManager`:
-```java
+```java`
 // Spring Framework low-level hook
 TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
     @Override
@@ -1155,7 +1155,7 @@ This guarantees zero phantom event deliveries if the primary database transactio
   - `ApplicationModules.of(App.class)` analyzes the compiled `.class` files using ArchUnit.
   - It builds a directed graph of all class dependencies, constructor calls, field injections, and method invocations.
   - `.verify()` checks three core constraints: (1) No circular dependencies between modules, (2) No external access to `internal` packages, and (3) No undeclared module dependencies when allowlists are active.
-```java
+```java`
 @Test
 void verifyArchitecture() {
     ApplicationModules modules = ApplicationModules.of(EnterpriseApplication.class);
@@ -1172,7 +1172,7 @@ void verifyArchitecture() {
 * **Technical Deep-Dive**:
   - `@EventListener`: Executes synchronously on the caller's thread inside the active transaction. If the listener takes 3 seconds or throws an exception, the caller's transaction is blocked or rolled back.
   - `@ApplicationModuleListener`: Meta-annotation combining `@EventListener`, `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)`, and `@Async`. It executes on a background thread only after the publishing transaction has successfully committed, and integrates with the Event Publication Registry.
-```java
+```java`
 // ❌ Dangerous across module boundaries:
 @EventListener
 public void onOrder(OrderPlacedEvent event) { inventoryService.reserveStock(event.id()); }
@@ -1224,7 +1224,7 @@ public void onOrder(OrderPlacedEvent event) { inventoryService.reserveStock(even
 * **Technical Deep-Dive**:
   - By default, only the module root package is public.
   - To expose a sub-package cleanly, annotate its `package-info.java` or declare it in the module's configuration:
-```java
+```java`
 // package-info.java in com.enterprise.order.client
 @org.springframework.modulith.NamedInterface("client-api")
 package com.enterprise.order.client;
@@ -1241,7 +1241,7 @@ package com.enterprise.order.client;
     1. Component diagrams (`.puml` format) displaying module dependencies.
     2. C4 architectural models mapping containers and components.
     3. Canvas matrices in Markdown/AsciiDoc summarizing public APIs, published events, and listened events.
-```java
+```java`
 @Test
 void writeDocumentation() {
     ApplicationModules modules = ApplicationModules.of(EnterpriseApplication.class);
@@ -1307,7 +1307,7 @@ Violation: Target is an internal package of module 'order'!
 * **Technical Deep-Dive**:
   - When an application pod crashes while an `@ApplicationModuleListener` is executing, the event remains in `event_publication` with `completion_date = NULL`.
   - Spring Modulith provides the `IncompleteEventPublications` SPI to scan for and resubmit these events:
-```java
+```java`
 @Scheduled(fixedRate = 60_000)
 public void resubmitFailedEvents(IncompleteEventPublications registry) {
     registry.resubmitIncompleteEvents(pub -> 
@@ -1325,7 +1325,7 @@ public void resubmitFailedEvents(IncompleteEventPublications registry) {
   - Implement idempotency by:
     1. Using database unique constraints on business keys (e.g., `order_id` in payment tables).
     2. Maintaining a dedicated `processed_events` table with the event ID.
-```java
+```java`
 @ApplicationModuleListener
 public void onPayment(OrderPlacedEvent event) {
     if (processedEventRepo.existsById(event.eventId())) return;
@@ -1341,7 +1341,7 @@ public void onPayment(OrderPlacedEvent event) {
 * **Interviewer Evaluation**: Assesses ability to bridge internal monolith events to external distributed systems.
 * **Technical Deep-Dive**:
   - Internal domain events can be forwarded to external message brokers by adding `@Externalized`:
-```java
+```java`
 @Externalized("orders.v1::#{#this.orderId().toString()}")
 public record OrderPlacedEvent(UUID orderId, BigDecimal amount) {}
 ```
@@ -1366,7 +1366,7 @@ public record OrderPlacedEvent(UUID orderId, BigDecimal amount) {}
 * **Technical Deep-Dive**:
   - By default, a module can import any other module's public API.
   - To restrict access, declare an allowlist in `package-info.java`:
-```java
+```java`
 @ApplicationModule(allowedDependencies = { "customer", "inventory" })
 package com.enterprise.order;
 ```
@@ -1400,7 +1400,7 @@ package com.enterprise.order;
 * **Technical Deep-Dive**:
   - Without scheduled purging, `event_publication` accumulates millions of rows, slowing down queries and consuming database storage.
   - Configure a daily background purger:
-```java
+```java`
 @Scheduled(cron = "0 0 2 * * ?")
 public void cleanup(CompletedEventPublications completedEvents) {
     completedEvents.deleteCompletedPublicationsBefore(Instant.now().minus(7, ChronoUnit.DAYS));
@@ -1499,7 +1499,7 @@ public void cleanup(CompletedEventPublications completedEvents) {
 * **Interviewer Evaluation**: Tests testing strategies using Spring Modulith's fluent test DSL.
 * **Technical Deep-Dive**:
   - Spring Modulith provides a `Scenario` test fixture for verifying asynchronous event flows declaratively:
-```java
+```java`
 @ApplicationModuleTest
 class OrderModuleTest {
     @Test
@@ -1529,7 +1529,7 @@ class OrderModuleTest {
 * **Technical Deep-Dive**:
   - In a Kubernetes cluster with 20 Spring Boot pods, a naive `@Scheduled` resubmission task would run on all 20 pods simultaneously, causing duplicate processing and database row lock contention.
   - Solution: Use distributed locking (e.g., ShedLock or Redisson `RLock`) to ensure only one pod executes the resubmission scan at a time.
-```java
+```java`
 @Scheduled(fixedRate = 60_000)
 @SchedulerLock(name = "resubmitIncompleteEvents", lockAtLeastFor = "30s", lockAtMostFor = "50s")
 public void resubmit() { registry.resubmitIncompleteEvents(filter); }
@@ -1554,7 +1554,7 @@ public void resubmit() { registry.resubmitIncompleteEvents(filter); }
   - For production, disable automated DDL generation (`spring.jpa.hibernate.ddl-auto=none`) and include Modulith's schema script in your Flyway/Liquibase migration directory.
 * **Production Trap & Winning Answer**:
   - *Trap*: "What happens if Modulith updates its schema in a minor release?"
-  - *Winning Answer*: Review release migration notes and add explicit Flyway versioned migration scripts (`V2__update_event_publication.sql`) rather than relying on automatic table alterations.
+  - *Winning Answer*: Review release migration notes and add explicit Flyway versioned migration scripts (`V2__update_event_publication.sql`) rather than relying on automatic table alterations.__
 
 #### Scenario 35: Java 21 Virtual Threads with `@ApplicationModuleListener`
 * **Interviewer Evaluation**: Tests modern Java concurrency optimization.
@@ -1581,7 +1581,7 @@ public void resubmit() { registry.resubmitIncompleteEvents(filter); }
   - By default, Modulith identifies listeners in `event_publication.listener_id` using fully qualified method names (e.g., `com.enterprise.inventory.InventoryListener.onOrderPlaced(OrderPlacedEvent)`).
   - If you rename or move the listener class, existing uncompleted events will fail to find the listener on resubmission.
   - Fix: Assign a stable, explicit listener ID:
-```java
+```java`
 @ApplicationModuleListener(id = "inventory.order-placed-consumer")
 public void onOrderPlaced(OrderPlacedEvent event) { ... }
 ```
@@ -1686,7 +1686,7 @@ public void onOrderPlaced(OrderPlacedEvent event) { ... }
 * **Technical Deep-Dive**:
   - Spring Modulith enforces packaging boundaries at compile/test time.
   - To enforce runtime authorization between modules, combine Modulith with Spring Security:
-```java
+```java`
 @Service
 public class OrderService {
     @PreAuthorize("hasRole('ADMIN') or hasAuthority('SCOPE_order:write')")
@@ -1714,7 +1714,7 @@ public class OrderService {
 * **Interviewer Evaluation**: Assesses operational monitoring and alerting capabilities.
 * **Technical Deep-Dive**:
   - Monitor the health of the outbox by querying uncompleted events:
-```sql
+```sql`
 SELECT COUNT(*) FROM event_publication 
 WHERE completion_date IS NULL 
   AND publication_date < NOW() - INTERVAL '60 SECONDS';
@@ -1757,7 +1757,7 @@ WHERE completion_date IS NULL
 * **Outage Summary**: During a Black Friday flash sale, order creation latency jumped from 20ms to 45 seconds, exhausting database connection pools and causing system-wide timeouts.
 * **Symptoms**: HikariCP connection pool exhausted; PostgreSQL active session count at 100%; thread dumps showed 300 threads blocked on inventory updates.
 * **Root Cause**: The `OrderService` used a synchronous `@EventListener` inside its transaction. When an order was placed, the listener synchronously called `InventoryService.decrementStock()`, holding the database row lock on the inventory record for the entire duration of the order transaction:
-```java
+```java`
 // ❌ BUG: Synchronous listener holds order transaction open during inventory work!
 @EventListener
 public void onOrderPlaced(OrderPlacedEvent event) {
@@ -1778,7 +1778,7 @@ public void onOrderPlaced(OrderPlacedEvent event) {
 * **Outage Summary**: 15,000 customers were charged for orders that never existed in the database, triggering major financial discrepancies.
 * **Symptoms**: Payment gateway showed charges, but order database had no record of the orders.
 * **Root Cause**: Developer published an event using a raw `ApplicationEventPublisher` before the database transaction committed. When the transaction rolled back due to a database constraint violation, the event had already been dispatched to the payment listener:
-```java
+```java`
 // ❌ BUG: Event published before commit; listener executes even if DB rolls back!
 @Transactional
 public void placeOrder(Order order) {
@@ -1803,7 +1803,7 @@ public void placeOrder(Order order) {
 * **Symptoms**: Disk utilization reached 100%; `event_publication` table was consuming 280GB of storage.
 * **Root Cause**: The application had been running for 9 months with Spring Modulith's Event Publication Registry enabled, but no background task was configured to purge completed events. Over 40 million completed event rows accumulated over time.
 * **Immediate Fix**:
-```sql
+```sql`
 -- Immediate remediation: Truncate historical completed publications
 DELETE FROM event_publication WHERE completion_date < NOW() - INTERVAL '7 DAYS';
 VACUUM FULL event_publication;
@@ -1817,7 +1817,7 @@ VACUUM FULL event_publication;
 * **Symptoms**: Spring context initialization failed; logs showed `Circular dependency detected: order -> inventory -> order`.
 * **Root Cause**: A developer added a direct method call from `InventoryService` back to `OrderService` to fetch order details, creating a circular dependency loop between the two modules.
 * **Immediate Fix**:
-```java
+```java`
 // ❌ BUG: Inventory directly calls OrderService, creating a cycle!
 @Service
 public class InventoryService {
@@ -1829,7 +1829,7 @@ public class InventoryService {
 public class InventoryService {
     // Inventory publishes StockDepletedEvent; Order listens autonomously
     @Autowired private ApplicationEventPublisher eventPublisher;
-    
+
     public void handleStock() {
         eventPublisher.publishEvent(new StockDepletedEvent(sku));
     }
@@ -1844,7 +1844,7 @@ public class InventoryService {
 * **Symptoms**: Orders remained in `PENDING_PAYMENT` state; payments were never captured.
 * **Root Cause**: Application was using default in-memory asynchronous events (`@Async`) without the Spring Modulith JDBC Event Publication Registry starter. When pods were evicted during rollout, events in memory queues were lost.
 * **Immediate Fix**:
-```xml
+```xml`
 <!-- Added Spring Modulith JDBC starter to persist events in the database -->
 <dependency>
     <groupId>org.springframework.modulith</groupId>
@@ -1877,7 +1877,7 @@ com.enterprise.customer.internal.CustomerEntity.java <-- PRIVATE INTERNAL
 * **Symptoms**: Customer complaints of duplicate charges; logs showed event resubmissions executing against non-idempotent listeners.
 * **Root Cause**: Database restarted while listeners were executing. The `IncompleteEventPublications` resubmission engine replayed the uncompleted events, but the payment listener lacked idempotency checks.
 * **Immediate Fix**:
-```java
+```java`
 // ❌ BUG: Listener lacks idempotency protection!
 @ApplicationModuleListener
 public void onPayment(PaymentRequestedEvent event) {
@@ -1904,7 +1904,7 @@ public void onPayment(PaymentRequestedEvent event) {
 * **Symptoms**: Pod memory climbed to 100%; heap dumps showed millions of `byte[]` arrays from event payloads.
 * **Root Cause**: An event payload included an entire 20MB scanned document attachment within its fields. Serializing and deserializing this payload repeatedly during resubmission exhausted the JVM heap.
 * **Immediate Fix**:
-```java
+```java`
 // ❌ BUG: Embedding large binary payloads in domain events!
 public record DocumentUploadedEvent(UUID id, byte[] pdfContent) {}
 
@@ -1920,7 +1920,7 @@ public record DocumentUploadedEvent(UUID id, String s3StorageUri) {}
 * **Symptoms**: Spring Boot crashed on startup with `IllegalArgumentException: No EventPublicationRegistry dialect found for Oracle`.
 * **Root Cause**: Team upgraded Spring Modulith but omitted the database dialect starter dependency required for Oracle SQL syntax.
 * **Immediate Fix**:
-```xml
+```xml`
 <dependency>
     <groupId>org.springframework.modulith</groupId>
     <artifactId>spring-modulith-starter-jdbc</artifactId>
@@ -1935,7 +1935,7 @@ public record DocumentUploadedEvent(UUID id, String s3StorageUri) {}
 * **Symptoms**: API endpoints hung indefinitely; thread dumps revealed a thread deadlock chain.
 * **Root Cause**: Module A called Module B synchronously via `@EventListener`, which in turn invoked Module C, which called back to Module A synchronously on the same thread, holding conflicting database and reentrant locks.
 * **Immediate Fix**:
-```java
+```java`
 // ❌ BUG: Synchronous event chains create lock contention loops
 @EventListener
 public void onEventA(EventA e) { eventPublisher.publishEvent(new EventB()); }
@@ -1954,23 +1954,23 @@ public void onEventA(EventA e) { eventPublisher.publishEvent(new EventB()); }
 
 ### Anti-Pattern Reference Matrix
 
-| # | Anti-Pattern | Immediate Symptom | Production Impact | Architectural Antidote |
-|---|---|---|---|---|
-| **1** | Bypassing Verification in CI | Tests pass, but architecture decays | Monolith devolves into spaghetti | Add `modules.verify()` test |
-| **2** | Exposing Entities on Module APIs | Internal changes break other modules | High coupling, risky refactoring | Expose immutable DTOs / Records |
-| **3** | Synchronous Cross-Module Calls | Thread pool & connection exhaustion | Cascading latency & outages | Asynchronous domain events |
-| **4** | Unbounded Event Publications | Database storage fills to 100% | Database goes read-only | Automated purging schedule |
-| **5** | Non-Idempotent Event Listeners | Duplicate business actions on replay | Double charges, corrupted data | Idempotency keys & unique constraints |
-| **6** | Storing Huge Event Payloads | Heap memory exhaustion (OOM) | Pod crashes during resubmission | Event-Carried State Transfer (IDs only) |
-| **7** | Circular Module Dependencies | Tight coupling, build failures | Inability to extract services | Dependency inversion via events |
-| **8** | Overusing Open Modules | Encapsulation boundaries dissolve | Monolithic ball of mud | Strict Named Interfaces |
+| #     | Anti-Pattern                     | Immediate Symptom                    | Production Impact                | Architectural Antidote                  |
+| ----- | -------------------------------- | ------------------------------------ | -------------------------------- | --------------------------------------- |
+| **1** | Bypassing Verification in CI     | Tests pass, but architecture decays  | Monolith devolves into spaghetti | Add `modules.verify()` test             |
+| **2** | Exposing Entities on Module APIs | Internal changes break other modules | High coupling, risky refactoring | Expose immutable DTOs / Records         |
+| **3** | Synchronous Cross-Module Calls   | Thread pool & connection exhaustion  | Cascading latency & outages      | Asynchronous domain events              |
+| **4** | Unbounded Event Publications     | Database storage fills to 100%       | Database goes read-only          | Automated purging schedule              |
+| **5** | Non-Idempotent Event Listeners   | Duplicate business actions on replay | Double charges, corrupted data   | Idempotency keys & unique constraints   |
+| **6** | Storing Huge Event Payloads      | Heap memory exhaustion (OOM)         | Pod crashes during resubmission  | Event-Carried State Transfer (IDs only) |
+| **7** | Circular Module Dependencies     | Tight coupling, build failures       | Inability to extract services    | Dependency inversion via events         |
+| **8** | Overusing Open Modules           | Encapsulation boundaries dissolve    | Monolithic ball of mud           | Strict Named Interfaces                 |
 
 ---
 
 ### Deep Dives with Code
 
 #### Anti-Pattern 1: Omitting Verification Tests from CI
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: No architecture verification test!
 // Developers can introduce circular dependencies and access internal packages without breaking the build.
 
@@ -1984,7 +1984,7 @@ class ArchitectureFitnessTest {
 ```
 
 #### Anti-Pattern 2: Exposing JPA Entities in Module APIs
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Public JPA entity couples other modules to DB schema
 public class OrderService {
     public OrderEntity getOrder(UUID id) { return repo.findById(id).orElseThrow(); }
@@ -1999,7 +1999,7 @@ public class OrderService {
 ```
 
 #### Anti-Pattern 3: Synchronous Cross-Module Event Handlers
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Runs inside publishing transaction, holding DB locks
 @EventListener
 public void onOrderPlaced(OrderPlacedEvent event) {
@@ -2014,7 +2014,7 @@ public void onOrderPlaced(OrderPlacedEvent event) {
 ```
 
 #### Anti-Pattern 4: Unbounded Event Publication Registry
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: No cleanup job; table grows indefinitely until disk is full!
 
 // ✅ ARCHITECTURAL ANTIDOTE: Scheduled purge of completed events
@@ -2025,7 +2025,7 @@ public void purgeOldEvents(CompletedEventPublications completedEvents) {
 ```
 
 #### Anti-Pattern 5: Non-Idempotent Event Listeners
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Replayed events double-charge customers
 @ApplicationModuleListener
 public void onPayment(PaymentEvent event) {
@@ -2042,7 +2042,7 @@ public void onPayment(PaymentEvent event) {
 ```
 
 #### Anti-Pattern 6: Embedding Large Binary Blobs in Domain Events
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: 50MB PDF payload in event JSON exhausts DB storage & heap
 public record InvoiceGeneratedEvent(UUID id, byte[] pdfData) {}
 
@@ -2051,7 +2051,7 @@ public record InvoiceGeneratedEvent(UUID id, String storageUri) {}
 ```
 
 #### Anti-Pattern 7: Circular Module Dependencies
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Module A calls Module B, which calls Module A
 // A -> B -> A (Cycle breaks verification!)
 
@@ -2060,7 +2060,7 @@ public record InvoiceGeneratedEvent(UUID id, String storageUri) {}
 ```
 
 #### Anti-Pattern 8: Overusing Open Modules
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Making everything open dissolves encapsulation
 @ApplicationModule(type = ApplicationModule.Type.OPEN)
 package com.enterprise.order;
@@ -2078,14 +2078,14 @@ package com.enterprise.order.api;
 
 ### Comparison Matrix: Architecture Approaches
 
-| Dimension | Microservices | Modular Monolith (Spring Modulith) | Traditional Monolith |
-|---|---|---|---|
-| **Deployable Units** | Many ($20 - 100+$) | One JAR | One JAR |
-| **Network Latency** | Milliseconds ($5 - 50\text{ ms}$) | Sub-microsecond ($< 100\text{ ns}$) | Sub-microsecond ($< 100\text{ ns}$) |
-| **Data Consistency** | Eventual / Sagas | Atomic Outbox / ACID per module | Single ACID Transaction |
-| **Boundary Enforcement** | Network interfaces | ArchUnit bytecode verification | None (Discipline only) |
-| **CI/CD Pipeline Speed** | Complex & slow | Fast (Sliced module tests $< 1\text{s}$) | Slow (Monolithic test suite) |
-| **Infrastructure Costs** | High (K8s, clusters, gateways) | Low (Single VM or small cluster) | Low (Single VM or small cluster) |
+| Dimension                | Microservices                     | Modular Monolith (Spring Modulith)       | Traditional Monolith                |
+| ------------------------ | --------------------------------- | ---------------------------------------- | ----------------------------------- |
+| **Deployable Units**     | Many ($20 - 100+$)                | One JAR                                  | One JAR                             |
+| **Network Latency**      | Milliseconds ($5 - 50\text{ ms}$) | Sub-microsecond ($< 100\text{ ns}$)      | Sub-microsecond ($< 100\text{ ns}$) |
+| **Data Consistency**     | Eventual / Sagas                  | Atomic Outbox / ACID per module          | Single ACID Transaction             |
+| **Boundary Enforcement** | Network interfaces                | ArchUnit bytecode verification           | None (Discipline only)              |
+| **CI/CD Pipeline Speed** | Complex & slow                    | Fast (Sliced module tests $< 1\text{s}$) | Slow (Monolithic test suite)        |
+| **Infrastructure Costs** | High (K8s, clusters, gateways)    | Low (Single VM or small cluster)         | Low (Single VM or small cluster)    |
 
 ---
 
@@ -2172,4 +2172,4 @@ package com.enterprise.order.api;
    ├── V2__order_schema.sql
    └── V3__inventory_schema.sql
    ```
-3. **Logical Foreign Keys**: Avoid database-level `REFERENCES` across module schemas. Enforce data integrity through application logic and domain events, keeping modules decoupled for potential future database sharding.
+1. **Logical Foreign Keys**: Avoid database-level `REFERENCES` across module schemas. Enforce data integrity through application logic and domain events, keeping modules decoupled for potential future database sharding.

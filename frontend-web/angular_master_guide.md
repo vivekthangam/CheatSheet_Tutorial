@@ -1,6 +1,7 @@
 # 🅰️ Angular & Enterprise Frontend Architecture Master Guide
 
-[🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [🟨 JavaScript Master Guide](javascript_master_guide.md) | [📘 TypeScript Master Guide](typescript_master_guide.md) | [⚛️ React Master Guide](react_master_guide.md) | [🎨 CSS & Sass Master Guide](css_sass_master_guide.md)
+| [🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [🟨 JavaScript Master Guide](javascript_master_guide.md) | [📘 TypeScript Master Guide](typescript_master_guide.md) | [⚛️ React Master Guide](react_master_guide.md) | [🎨 CSS & Sass Master Guide](css_sass_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------ |
 
 A battle-tested engineering handbook and architectural reference for mastering, securing, scaling, and optimizing enterprise web applications on Angular (v17, v18, and modern Signal-based architectures). Written for Senior Frontend Engineers, Enterprise UI Architects, and Tech Leads building large-scale single-page applications, modular Nx monorepos, fine-grained reactive Signal pipelines, zoneless change detection, and mission-critical design systems.
 
@@ -82,13 +83,13 @@ Every modern Angular application is constructed from five fundamental structural
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-| Building Block | Physical World Analogy | Technical Definition | Key Architectural Rule |
-| :--- | :--- | :--- | :--- |
-| **1. Standalone Components** | The Prefabricated Modular Room | TypeScript classes decorated with `@Component` containing encapsulated HTML templates, styles, and logic (`standalone: true`). | Standalone is the **modern default**. Avoid legacy `NgModule` unless maintaining legacy Angular $<14$ systems. |
-| **2. Dependency Injection (DI)** | The Central Utility Piping & Wiring | Inversion of Control (IoC) framework that instantiates and delivers service dependencies to classes via constructor/`inject()`. | Provide shared services at `{ providedIn: 'root' }` to ensure a single singleton instance across the application. |
-| **3. Signals & RxJS** | The Live Speedometer & Ocean Pipeline | **Signals**: Synchronous, fine-grained reactive values (`signal()`, `computed()`). **RxJS**: Asynchronous multi-value event streams (`Observable`). | Use **Signals for UI State** (clean, glitch-free); use **RxJS for Asynchronous Events** (HTTP, WebSockets, debouncing). |
-| **4. Change Detection** | The Automated Quality Inspector | Scans the component tree to detect state mutations and project updates into the real browser DOM. | Always set `changeDetection: ChangeDetectionStrategy.OnPush` on production components to skip checking clean subtrees. |
-| **5. Routing & Guards** | The Highway Interchanges & Security Gates | Manages browser URL mapping to lazy-loaded components, protected by functional guards (`CanActivateFn`) and resolvers. | Always use `loadComponent: () => import('./...')` to enable automatic route-level code splitting. |
+| Building Block                   | Physical World Analogy                    | Technical Definition                                                                                                                                | Key Architectural Rule                                                                                                 |
+| :------------------------------- | :---------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| **1. Standalone Components**     | The Prefabricated Modular Room            | TypeScript classes decorated with `@Component` containing encapsulated HTML templates, styles, and logic (`standalone: true`).                      | Standalone is the**modern default**. Avoid legacy `NgModule` unless maintaining legacy Angular $<14$ systems.          |
+| **2. Dependency Injection (DI)** | The Central Utility Piping & Wiring       | Inversion of Control (IoC) framework that instantiates and delivers service dependencies to classes via constructor/`inject()`.                     | Provide shared services at `{ providedIn: 'root' }` to ensure a single singleton instance across the application.      |
+| **3. Signals & RxJS**| The Live Speedometer & Ocean Pipeline     |**Signals**: Synchronous, fine-grained reactive values (`signal()`, `computed()`). **RxJS**: Asynchronous multi-value event streams (`Observable`). | Use **Signals for UI State**(clean, glitch-free); use**RxJS for Asynchronous Events** (HTTP, WebSockets, debouncing).  |
+| **4. Change Detection**          | The Automated Quality Inspector           | Scans the component tree to detect state mutations and project updates into the real browser DOM.                                                   | Always set `changeDetection: ChangeDetectionStrategy.OnPush` on production components to skip checking clean subtrees. |
+| **5. Routing & Guards**          | The Highway Interchanges & Security Gates | Manages browser URL mapping to lazy-loaded components, protected by functional guards (`CanActivateFn`) and resolvers.                              | Always use `loadComponent: () => import('./...')` to enable automatic route-level code splitting.                      |
 
 ---
 
@@ -123,9 +124,9 @@ To master enterprise Angular, you must look beneath decorators, TypeScript class
 ### Part A: How Angular Templates & Incremental DOM Work in Pure JavaScript
 
 #### 1. What Angular's Ivy Compiler Compiles Templates Into
-Unlike React (which compiles JSX to `React.createElement` generating a Virtual DOM tree of JS objects on every render), Angular compiles templates into **tree-shakeable instruction-based assembly functions** called **Incremental DOM**:
+Unlike React (which compiles JSX to `React.createElement` generating a Virtual DOM tree of JS objects on every render), Angular compiles templates into **tree-shakeable instruction-based assembly functions**called**Incremental DOM**:
 
-```html
+```html`
 <!-- What you write in your Angular Component Template: -->
 <div class="user-card">
   <h2>{{ userName() }}</h2>
@@ -133,7 +134,7 @@ Unlike React (which compiles JSX to `React.createElement` generating a Virtual D
 </div>
 ```
 
-```javascript
+```javascript`
 // What the Ivy Compiler outputs in pure JavaScript (template function):
 function UserCard_Template(rf, ctx) {
   // Phase 1: Creation Mode (rf & 1) - Runs ONCE on component mount
@@ -173,14 +174,14 @@ function UserCard_Template(rf, ctx) {
 How does Angular know when to run change detection in traditional applications?
 Angular uses `Zone.js`, which wraps and **monkey-patches all asynchronous browser APIs** at the global `window` level:
 
-```javascript
+```javascript`
 // Conceptual Pure JavaScript Implementation of Zone.js Monkey-Patching
 const originalSetTimeout = window.setTimeout;
 
 window.setTimeout = function(callback, delay, ...args) {
   // 1. Intercept the timer registration
   const currentZone = Zone.current;
-  
+
   return originalSetTimeout.call(window, function() {
     // 2. Wrap the callback execution inside the Zone
     try {
@@ -205,7 +206,8 @@ When any event completes, Zone.js fires `onMicrotaskEmpty`, causing Angular's `A
 In modern Angular (v18+ with `provideExperimentalZonelessChangeDetection()`), `Zone.js` is stripped out entirely:
 - **No monkey-patching**: Browser APIs run at 100% native speed.
 - **Signal-Driven Invalidation**: Components subscribing to Signals (`signal()`, `computed()`) register themselves in the Signal's consumer set.
-- When `mySignal.set(val)` is called, the Signal directly notifies the scheduler: `componentView.flags |= ViewFlags.Dirty`.
+| - When `mySignal.set(val)` is called, the Signal directly notifies the scheduler: `componentView.flags` | = ViewFlags.Dirty`.` |
+| ------------------------------------------------------------------------------------------------------- | -------------------- |
 - A microtask schedules a surgical change detection pass strictly for the dirty components, bypassing untouched subtrees completely!
 
 ---
@@ -214,7 +216,7 @@ In modern Angular (v18+ with `provideExperimentalZonelessChangeDetection()`), `Z
 
 Angular's Dependency Injection system is a **hierarchical tree of Service Locators**. Below is a complete, executable hierarchical dependency injector written in pure vanilla JavaScript:
 
-```javascript
+```javascript`
 // ============================================================================
 // Complete Hierarchical Dependency Injector in 40 Lines of Pure JavaScript
 // ============================================================================
@@ -279,11 +281,11 @@ function runInContext(injector, fn) {
 
 ### Part D: How Angular Signals Work in Pure JavaScript (The DAG Reactive Engine)
 
-Angular Signals operate on a **Directed Acyclic Graph (DAG)** with dynamic dependency discovery. Unlike RxJS (which pushes data down streams), Signals use a **Push-Notification / Lazy-Pull** model:
+Angular Signals operate on a **Directed Acyclic Graph (DAG)**with dynamic dependency discovery. Unlike RxJS (which pushes data down streams), Signals use a**Push-Notification / Lazy-Pull** model:
 1. When a signal is written to, it **pushes a "DIRTY" notification** to its consumers.
 2. The consumer does **NOT recalculate immediately**; it recalculates lazily only when read.
 
-```javascript
+```javascript`
 // ============================================================================
 // Complete Angular Signal DAG Reactive Engine in Pure JavaScript
 // ============================================================================
@@ -390,16 +392,16 @@ function effect(effectFn) {
 
 ### Part E: The Rosetta Stone: Angular "Magic" vs Pure JavaScript Reality
 
-| Angular Abstraction / Syntax | What Developers Imagine It Is | What the JavaScript Engine Actually Executes |
-| :--- | :--- | :--- |
-| `@Component({ standalone: true, template: '...' })` | A magic HTML custom element with compiler hooks. | A standard TypeScript class. The compiler attaches a static property `MyComponent.ɵcmp = ɵɵdefineComponent(...)` containing the Incremental DOM template function. |
-| `[value]="count()"` | Two-way reactive template pipeline. | Calling the function `ctx.count()` inside the `if (rf & 2)` block and calling `ɵɵproperty("value", ctx.count())` to set the DOM property. |
-| `(click)="handleClick($event)"` | Attaching a separate listener to the DOM node. | Calling `ɵɵlistener("click", () => ctx.handleClick($event))` which calls native `addEventListener('click', ...)`. |
-| `inject(PaymentService)` | A magical container finding instances in thin air. | Calling `currentInjector.get(PaymentService)`, which inspects a `Map` of tokens and walks up the `injector.parent` linked list. |
-| `@Injectable({ providedIn: 'root' })` | Global variable registration. | Attaching a static property `Service.ɵprov = ɵɵdefineInjectable(...)` registering a lazy factory in Angular's root environment injector. |
-| `signal(10)` | A compiler signal variable or magic proxy. | A plain JavaScript closure function returning `currentValue` and recording `activeConsumer` into a dependency `Set`. |
-| `computed(() => a() + b())` | Continuous background mathematical re-evaluation. | A lazy function: does zero work until called. When called, if dirty, runs function, caches result, and clears dirty flag. |
-| `@if (isLoggedIn) { ... }` | Dynamic HTML DOM surgery. | Generated `if` condition in template function calling `ɵɵelementStart` or `ɵɵelementEnd` depending on the boolean expression. |
+| Angular Abstraction / Syntax                        | What Developers Imagine It Is                      | What the JavaScript Engine Actually Executes                                                                                                                       |
+| :-------------------------------------------------- | :------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@Component({ standalone: true, template: '...' })` | A magic HTML custom element with compiler hooks.   | A standard TypeScript class. The compiler attaches a static property `MyComponent.ɵcmp = ɵɵdefineComponent(...)` containing the Incremental DOM template function. |
+| `[value]="count()"`                                 | Two-way reactive template pipeline.                | Calling the function `ctx.count()` inside the `if (rf & 2)` block and calling `ɵɵproperty("value", ctx.count())` to set the DOM property.                          |
+| `(click)="handleClick($event)"`                     | Attaching a separate listener to the DOM node.     | Calling `ɵɵlistener("click", () => ctx.handleClick($event))` which calls native `addEventListener('click', ...)`.                                                  |
+| `inject(PaymentService)`                            | A magical container finding instances in thin air. | Calling `currentInjector.get(PaymentService)`, which inspects a `Map` of tokens and walks up the `injector.parent` linked list.                                    |
+| `@Injectable({ providedIn: 'root' })`               | Global variable registration.                      | Attaching a static property `Service.ɵprov = ɵɵdefineInjectable(...)` registering a lazy factory in Angular's root environment injector.                           |
+| `signal(10)`                                        | A compiler signal variable or magic proxy.         | A plain JavaScript closure function returning `currentValue` and recording `activeConsumer` into a dependency `Set`.                                               |
+| `computed(() => a() + b())`                         | Continuous background mathematical re-evaluation.  | A lazy function: does zero work until called. When called, if dirty, runs function, caches result, and clears dirty flag.                                          |
+| `@if (isLoggedIn) { ... }`                          | Dynamic HTML DOM surgery.                          | Generated `if` condition in template function calling `ɵɵelementStart` or `ɵɵelementEnd` depending on the boolean expression.                                      |
 
 ---
 
@@ -433,7 +435,7 @@ When a user clicks `<button (click)="items.update(l => [...l, item])">Add</butto
 
 Copy and paste the code below directly into an `index.html` file and open it in Google Chrome, Edge, or Safari with **zero npm packages, zero CLI, and zero build step**. It proves that Incremental DOM, Signals, and Hierarchical DI are 100% pure vanilla JavaScript:
 
-```html
+```html`
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -649,7 +651,7 @@ Below is a complete, production-grade standalone component demonstrating Angular
 
 Create `user-list.component.ts`:
 
-```typescript
+```typescript`
 import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -765,13 +767,13 @@ export class UserListComponent implements OnInit {
 
 ## 6. 5 Critical Beginner Traps & Anti-Patterns
 
-| Anti-Pattern / Trap | Production Impact & Symptom | Root Cause Mechanics | The Wrong Way (Amateur) | The Production Fix (Senior SRE) |
-| :--- | :--- | :--- | :--- | :--- |
-| **1. Dangling RxJS Subscriptions** | Massive memory leaks; components unmounted but background listeners run forever, crashing browsers. | Calling `.subscribe()` on Observables inside components without unsubscribing when the component is destroyed. | `this.dataService.stream$.subscribe(...)` in `ngOnInit` with no teardown. | Use **`takeUntilDestroyed()`** operator, the **`async` pipe** in templates, or migrate state to **Signals**. |
-| **2. Modifying State in `ngAfterViewInit`** | `ExpressionChangedAfterItHasBeenCheckedError` thrown in browser console; UI state corrupts. | Angular's dev-mode verifies that a second change detection pass produces identical values. Modifying a bound variable in `ngAfterViewInit` violates this contract. | `ngAfterViewInit() { this.title = 'Ready'; }` | Move logic to `ngOnInit()`, use asynchronous microtasks (`Promise.resolve()`), or manage state via a **Signal**. |
-| **3. Heavy Function Calls in Templates** | Severe UI stuttering and frame rate drop to 15 FPS on every mouse click or keystroke. | Functions bound in template interpolations (`{{ calculateDiscount(item) }}`) are re-evaluated **on every single change detection cycle**. | `<p>{{ calculateTax(order) }}</p>` inside template loops. | Use a **Pure Pipe** (`order | calculateTax`), which caches output and executes strictly when input references change. |
-| **4. Mutating Array/Object In-Place with `OnPush`** | UI fails to re-render; table shows old data after adding a new item. | `OnPush` change detection only checks component inputs when their **object reference changes** (`===`). Mutating arrays via `.push()` preserves the reference. | `this.items.push(newItem);` (Reference unchanged, OnPush skips check) | Return a **new immutable reference**: `this.items = [...this.items, newItem];` or update a Signal: `this.items.update(list => [...list, newItem]);`. |
-| **5. Multi-Instance Service Collisions in DI** | State is fragmented across components; user logs in on Nav, but Dashboard says "Logged Out". | Adding a singleton state service to a component's `providers: [AuthService]` creates a private, isolated instance for that component instead of the root singleton. | `providers: [AuthService]` placed on individual UI components. | Remove from component `providers`. Ensure service uses `@Injectable({ providedIn: 'root' })`. |
+| Anti-Pattern / Trap                                 | Production Impact & Symptom                                                                         | Root Cause Mechanics                                                                                                                                                | The Wrong Way (Amateur)                                                   | The Production Fix (Senior SRE)                                                                                                                     | -                                                                                        |
+| :-------------------------------------------------- | :-------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| **1. Dangling RxJS Subscriptions**                  | Massive memory leaks; components unmounted but background listeners run forever, crashing browsers. | Calling `.subscribe()` on Observables inside components without unsubscribing when the component is destroyed.                                                      | `this.dataService.stream$.subscribe(...)` in `ngOnInit` with no teardown. | Use**`takeUntilDestroyed()`**operator, the**`async` pipe**in templates, or migrate state to**Signals**.                                             | -                                                                                        |
+| **2. Modifying State in `ngAfterViewInit`**         | `ExpressionChangedAfterItHasBeenCheckedError` thrown in browser console; UI state corrupts.         | Angular's dev-mode verifies that a second change detection pass produces identical values. Modifying a bound variable in `ngAfterViewInit` violates this contract.  | `ngAfterViewInit() { this.title = 'Ready'; }`                             | Move logic to `ngOnInit()`, use asynchronous microtasks (`Promise.resolve()`), or manage state via a**Signal**.                                     | -                                                                                        |
+| **3. Heavy Function Calls in Templates**            | Severe UI stuttering and frame rate drop to 15 FPS on every mouse click or keystroke.               | Functions bound in template interpolations (`{{ calculateDiscount(item) }}`) are re-evaluated**on every single change detection cycle**.                            | `<p>{{ calculateTax(order) }}</p>` inside template loops.                 | Use a**Pure Pipe** (`order`                                                                                                                         | calculateTax`), which caches output and executes strictly when input references change.` |
+| **4. Mutating Array/Object In-Place with `OnPush`** | UI fails to re-render; table shows old data after adding a new item.                                | `OnPush` change detection only checks component inputs when their**object reference changes**(`===`). Mutating arrays via `.push()` preserves the reference.        | `this.items.push(newItem);` (Reference unchanged, OnPush skips check)     | Return a**new immutable reference**: `this.items = [...this.items, newItem];` or update a Signal: `this.items.update(list => [...list, newItem]);`. | -                                                                                        |
+| **5. Multi-Instance Service Collisions in DI**      | State is fragmented across components; user logs in on Nav, but Dashboard says "Logged Out".        | Adding a singleton state service to a component's `providers: [AuthService]` creates a private, isolated instance for that component instead of the root singleton. | `providers: [AuthService]` placed on individual UI components.            | Remove from component `providers`. Ensure service uses `@Injectable({ providedIn: 'root' })`.                                                       | -                                                                                        |
 
 ---
 
@@ -832,10 +834,13 @@ export class UserListComponent implements OnInit {
   - **NgModule (Legacy)**: Containers declaring components, pipes, directives, and exporting them to other modules. Introduced heavy boilerplate and obscured dependency relationships.
   - **Standalone Components (Modern)**: Self-contained units declaring their own `imports: [...]`. Simplifies the mental model, enables finer-grained tree-shaking, accelerates build times, and facilitates simple lazy loading.
 
+| --- | --- | --- |
+| --- | --- | --- |
 ### Q9: What are Functional Route Guards and Resolvers?
 - **ELI5 Analogy**: A Route Guard is a bouncer at a club door checking your ID (`CanActivateFn`); if you're not on the guest list, you get redirected to the sidewalk. A Resolver is a room service waiter who delivers your luggage and drinks into your hotel room *before* you open the door, ensuring you never walk into an empty room.
 - **Senior Technical Deep-Dive**:
-  - **Route Guard (`CanActivateFn`)**: Pure functional predicates returning `boolean | UrlTree | Observable<boolean>`. Evaluated before route navigation completes to enforce authentication, authorization, or unsaved changes warnings.
+| - **Route Guard (`CanActivateFn`)**: Pure functional predicates returning `boolean` | UrlTree | Observable<boolean>`. Evaluated before route navigation completes to enforce authentication, authorization, or unsaved changes warnings.` |
+| ----------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
   - **Resolver (`ResolveFn`)**: Pre-fetches necessary data before the route component mounts, guaranteeing that the target view renders with data immediately available without layout pop-in.
 
 ### Q10: What is the difference between Pure and Impure Pipes?
@@ -889,7 +894,7 @@ A comprehensive architectural catalog detailing modern Angular's core capabiliti
 - **Signal Writes in Effects Restricted by Default**: Writing to signals inside `effect()` requires `{ allowSignalWrites: true }`, which should be treated as an architectural code smell.
 
 ### Production Code Blueprint: Production Signal Store with Computed Totals & Persistence Effect
-```typescript
+```typescript`
 import { Component, signal, computed, effect, inject, Injectable } from '@angular/core';
 
 export interface CartItem {
@@ -980,7 +985,7 @@ export class ShoppingCartStore {
 - **Circular Component References**: If Standalone Component A imports Standalone Component B, and B imports A, bundlers fail with circular dependency errors unless resolved with `forwardRef()`.
 
 ### Production Code Blueprint: Standalone Dashboard Card with Signal Inputs & Outputs
-```typescript
+```typescript`
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -1061,7 +1066,7 @@ export class DeviceTelemetryCardComponent {
 - **Standalone Only for `@defer`**: Components used inside `@defer` must be standalone components. Deferred loading cannot defer components declared in `NgModule`s.
 
 ### Production Code Blueprint: Enterprise List with Modern Control Flow & `@defer` Viewport Loading
-```typescript
+```typescript`
 import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HeavyAuditGraphComponent } from './heavy-audit-graph.component';
@@ -1089,7 +1094,7 @@ interface SecurityIncident {
                 <span class="font-mono text-xs text-gray-400">#{{ incident.id }}</span>
                 <p class="font-medium text-gray-800">{{ incident.summary }}</p>
               </div>
-              
+
               <!-- 2. Compiler @switch block -->
               @switch (incident.severity) {
                 @case ('CRITICAL') {
@@ -1145,7 +1150,7 @@ export class IncidentDashboardComponent {
 ## 2.4 Hierarchical Dependency Injection (`@Injectable`, Injection Tokens, `inject()`)
 
 ### Architecture Overview
-- Angular features an enterprise-grade Inversion of Control (IoC) container structured as a dual hierarchy: the **ElementInjector** hierarchy (components and directives) and the **EnvironmentInjector** hierarchy (`root`, `platform`).
+- Angular features an enterprise-grade Inversion of Control (IoC) container structured as a dual hierarchy: the **ElementInjector**hierarchy (components and directives) and the**EnvironmentInjector** hierarchy (`root`, `platform`).
 - When a dependency is requested via constructor or the modern `inject()` function, Angular searches upward from the local component injector to ancestor components, and finally to the root injector.
 
 ### Pros (Advantages & Strengths)
@@ -1162,7 +1167,7 @@ export class IncidentDashboardComponent {
 - **Component Providers Are Not Singletons**: A service listed in `@Component({ providers: [...] })` is instantiated anew for every instance of that component rendered on screen.
 
 ### Production Code Blueprint: Custom Injection Token & Factory Provider with `inject()`
-```typescript
+```typescript`
 import { InjectionToken, inject, Injectable } from '@angular/core';
 
 export interface ApiClientConfig {
@@ -1218,16 +1223,19 @@ export class EnterpriseApiClient {
 - **Synchronous & Asynchronous Custom Validators**: Easily bind pure validation functions and async validators (e.g. checking username uniqueness against a REST backend).
 - **Observable Value Streams**: `form.valueChanges` and `control.statusChanges` emit typed RxJS streams, allowing reactive debounce, filtering, and cross-field synchronization.
 
+| --- | --- |
+| --- | --- |
+| --- | --- |
 ### Cons (Disadvantages & Pitfalls)
 - **Verbose Boilerplate**: Setting up complex forms requires significantly more code than template-driven forms (`[(ngModel)]`).
-- **Disabled Control Nullability**: When an Angular form control is disabled, its value is excluded from `form.value` and its type includes `T | null` unless instantiated with `nonNullable: true`.
+| - **Disabled Control Nullability**: When an Angular form control is disabled, its value is excluded from `form.value` and its type includes `T` | null` unless instantiated with `nonNullable: true`.` |
 
 ### Hard Limitations & Operational Rules
 - **Synchronous Validation Runs on Every Keystroke**: By default, validation runs on every input change; heavy custom validators can cause input lag unless configured with `{ updateOn: 'blur' }`.
 - **Dynamic Controls Must Use `FormArray`**: Arrays of repeating inputs cannot be standard arrays; they must be wrapped in `FormArray<FormControl<T>>` for Angular tracking.
 
 ### Production Code Blueprint: Strict Typed Form with Async Uniqueness Validator
-```typescript
+```typescript`
 import { Component, inject } from '@angular/core';
 import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -1340,7 +1348,7 @@ export class TypedRegistrationFormComponent {
 - **Immutability of Requests**: `HttpRequest` instances are strictly immutable. You cannot mutate headers directly (`req.headers.set(...)`); you must clone the request using `req.clone({ setHeaders: { ... } })`.
 
 ### Production Code Blueprint: Production Auth Interceptor with Mutex-Locked Token Refresh
-```typescript
+```typescript`
 import { HttpInterceptorFn, HttpRequest, HttpHandlerFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError, BehaviorSubject, filter, take } from 'rxjs';
@@ -1409,13 +1417,16 @@ export const enterpriseAuthInterceptor: HttpInterceptorFn = (
 };
 ```
 
+| --- | --- |
 ---
 
+| --- | --- |
+| --- | --- |
 ## 2.7 Modern Routing & Functional Guards: `CanActivateFn`
 
 ### Architecture Overview
 - Functional route guards (`CanActivateFn`, `CanDeactivateFn`, `ResolveFn`) replace legacy class-based route guards.
-- Defined as pure functions that return `boolean`, `UrlTree`, or an `Observable<boolean | UrlTree>`, deciding whether the router should navigate to a requested URL or redirect elsewhere.
+| - Defined as pure functions that return `boolean`, `UrlTree`, or an `Observable<boolean` | UrlTree>`, deciding whether the router should navigate to a requested URL or redirect elsewhere.` |
 
 ### Pros (Advantages & Strengths)
 - **Functional Composition**: Guards can be easily chained, composed, or parameterized without creating multiple class files.
@@ -1430,7 +1441,7 @@ export const enterpriseAuthInterceptor: HttpInterceptorFn = (
 - **Execution Lifecycle**: Guards execute before route resolvers and before component instantiation. You cannot access the target component instance inside a `CanActivateFn`.
 
 ### Production Code Blueprint: Role-Based Access Control (RBAC) Functional Guard
-```typescript
+```typescript`
 import { CanActivateFn, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { inject } from '@angular/core';
 import { AuthService } from './auth.service';
@@ -1493,7 +1504,7 @@ export function roleAccessGuard(requiredRole: string): CanActivateFn {
 - **Reference Equality Only**: `OnPush` checks `@Input()` properties strictly via shallow reference check (`===`). It does not perform deep object comparison.
 
 ### Production Code Blueprint: High-Frequency Telemetry Widget with `OnPush` & Manual Check Scheduling
-```typescript
+```typescript`
 import { Component, Input, ChangeDetectionStrategy, ChangeDetectorRef, inject, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -1580,7 +1591,7 @@ export class TelemetryGaugeComponent implements OnInit, OnDestroy {
 - **Explicit Viewport Height Required**: The `<cdk-virtual-scroll-viewport>` element must have an explicit CSS height (e.g. `height: 500px;` or `height: 100%;`). If parent height collapses to 0, zero items will render.
 
 ### Production Code Blueprint: Virtualized 10,000-Row Enterprise Audit Stream
-```typescript
+```typescript`
 import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { CommonModule } from '@angular/common';
@@ -1665,7 +1676,7 @@ export class AuditVirtualStreamComponent {
 - **Guard Browser APIs**: Code touching `window` or `localStorage` must be wrapped in `if (isPlatformBrowser(this.platformId))`.
 
 ### Production Code Blueprint: SSR Safe Data Fetching with `TransferState`
-```typescript
+```typescript`
 import { Component, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { isPlatformBrowser, CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -1748,19 +1759,19 @@ Modern Angular (v17.1+, v18+) completely re-architects component I/O and DOM que
 
 ### API Comparison Matrix
 
-| Legacy Decorator API | Modern Signal Primitive API | Return Type | Reactivity & Timing Mechanics |
-| :--- | :--- | :--- | :--- |
-| `@Input() title: string;` | `title = input<string>('Default');` | `InputSignal<string>` | Read-only signal. Reactive throughout entire component lifecycle. |
-| `@Input({ required: true }) id!: string;` | `id = input.required<string>();` | `InputSignal<string>` | Compile-time and runtime validation. Cannot be instantiated without value. |
-| `@Input({ transform: booleanAttribute }) disabled!: boolean;` | `disabled = input(false, { transform: booleanAttribute });` | `InputSignal<boolean>` | Built-in coercion function transforms values before entering signal graph. |
-| `@Output() saved = new EventEmitter<T>();` | `saved = output<T>();` | `OutputEmitterRef<T>` | Lightweight event dispatcher. Does not rely on RxJS `Subject` internally. |
-| `@Input() val: T; @Output() valChange = ...;` | `val = model<T>(initialValue);` | `ModelSignal<T>` | Writable signal. Mutating child calls `val.set()` which automatically emits output. |
-| `@ViewChild('header') header!: ElementRef;` | `header = viewChild<ElementRef>('header');` | `Signal<ElementRef \| undefined>` | Signal value updates dynamically when element mounts or unmounts in DOM. |
-| `@ViewChildren(ItemComponent) items!: QueryList<ItemComponent>;` | `items = viewChildren(ItemComponent);` | `Signal<readonly ItemComponent[]>` | Returns immutable array of matched components as a reactive Signal. |
-| `@ContentChild(CardBodyDirective) body!: CardBodyDirective;` | `body = contentChild(CardBodyDirective);` | `Signal<CardBodyDirective \| undefined>` | Reactive signal matching projected transcluded content elements. |
+| Legacy Decorator API                                             | Modern Signal Primitive API                                 | Return Type                        | Reactivity & Timing Mechanics                                                       | -                                                                        | -   |
+| :--------------------------------------------------------------- | :---------------------------------------------------------- | :--------------------------------- | :---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --- |
+| `@Input() title: string;`                                        | `title = input<string>('Default');`                         | `InputSignal<string>`              | Read-only signal. Reactive throughout entire component lifecycle.                   | -                                                                        | -   |
+| `@Input({ required: true }) id!: string;`                        | `id = input.required<string>();`                            | `InputSignal<string>`              | Compile-time and runtime validation. Cannot be instantiated without value.          | -                                                                        | -   |
+| `@Input({ transform: booleanAttribute }) disabled!: boolean;`    | `disabled = input(false, { transform: booleanAttribute });` | `InputSignal<boolean>`             | Built-in coercion function transforms values before entering signal graph.          | -                                                                        | -   |
+| `@Output() saved = new EventEmitter<T>();`                       | `saved = output<T>();`                                      | `OutputEmitterRef<T>`              | Lightweight event dispatcher. Does not rely on RxJS `Subject` internally.           | -                                                                        | -   |
+| `@Input() val: T; @Output() valChange = ...;`                    | `val = model<T>(initialValue);`                             | `ModelSignal<T>`                   | Writable signal. Mutating child calls `val.set()` which automatically emits output. | -                                                                        | -   |
+| `@ViewChild('header') header!: ElementRef;`                      | `header = viewChild<ElementRef>('header');`                 | `Signal<ElementRef \``             | undefined>``                                                                        | Signal value updates dynamically when element mounts or unmounts in DOM. | ``  |
+| `@ViewChildren(ItemComponent) items!: QueryList<ItemComponent>;` | `items = viewChildren(ItemComponent);`                      | `Signal<readonly ItemComponent[]>` | Returns immutable array of matched components as a reactive Signal.                 | -                                                                        | -   |
+| `@ContentChild(CardBodyDirective) body!: CardBodyDirective;`     | `body = contentChild(CardBodyDirective);`                   | `Signal<CardBodyDirective \``      | undefined>``                                                                        | Reactive signal matching projected transcluded content elements.         | ``  |
 
 ### Production TypeScript Blueprint: Modern Signal Component
-```typescript
+```typescript`
 import {
   Component,
   ChangeDetectionStrategy,
@@ -1885,7 +1896,7 @@ export class EnterpriseFilterCardComponent {
 
 ## 2.12 RxJS-Signal Interop Bridge & Asynchronous Resources
 
-Enterprise Angular applications require mastering both **RxJS** (for asynchronous event streams, web sockets, debounced user inputs, and request cancellation) and **Angular Signals** (for synchronous state representation, computed derivation, and fine-grained DOM updates). The `@angular/core/rxjs-interop` package provides the official high-performance bridge.
+Enterprise Angular applications require mastering both **RxJS**(for asynchronous event streams, web sockets, debounced user inputs, and request cancellation) and**Angular Signals** (for synchronous state representation, computed derivation, and fine-grained DOM updates). The `@angular/core/rxjs-interop` package provides the official high-performance bridge.
 
 ### The Reactive Paradigm Matrix: When to Use What
 
@@ -1924,7 +1935,7 @@ Enterprise Angular applications require mastering both **RxJS** (for asynchronou
 4. **Modern `resource()` & `rxResource()` (Angular 19+)**: The declarative asynchronous state primitive for loading data based on reactive parameters. Manages request state (`idle`, `loading`, `resolved`, `error`), cancellation of obsolete in-flight requests, and manual reloads without manual `switchMap` / `catchError` scaffolding.
 
 ### Production TypeScript Blueprint: Realtime Telemetry with RxJS-Signal Interop
-```typescript
+```typescript`
 import {
   Component,
   ChangeDetectionStrategy,
@@ -2074,15 +2085,15 @@ State management is the critical architectural pillar in enterprise SPAs. Choosi
 
 ### Architectural Comparison Matrix
 
-| Architectural Dimension | NgRx Global Store (`@ngrx/store`) | NgRx ComponentStore (`@ngrx/component-store`) | Modern NgRx SignalStore (`@ngrx/signals`) |
-| :--- | :--- | :--- | :--- |
-| **Primary Architecture** | Centralized Redux pattern (Actions, Reducers, Selectors, Effects). | Class-based localized store (State, Updaters, Effects). | Tree-shakeable, functional, modular Signal-based store. |
-| **Reactivity Paradigm** | 100% RxJS Observables (`store.select()`). | RxJS Observables (`this.state$`). | Native Angular Signals (`store.entity()`). Zero RxJS needed for state reads. |
-| **Boilerplate Level** | High (Separate files for actions, reducers, selectors, effects). | Moderate (Single class, but manual updater typing). | Minimal (Declarative composition via `withState`, `withMethods`). |
-| **Entity Management** | `@ngrx/entity` with entity adapters & IDs. | Manual dictionary manipulation. | `withEntities()` plugin provides native signal-driven entity CRUD. |
-| **Lifecycle & Scoping** | Global singleton in root injector. | Scoped to component tree (`providers: [Store]`). | Flexible: Scoped (`providers`) or Global (`{ providedIn: 'root' }`). |
-| **Tree-Shakability** | Low to moderate. | Moderate. | Exceptional: Functions compiled into lightweight JS closures. |
-| **Recommended Use Case** | Cross-domain global enterprise state (Auth, Permissions, Session). | Legacy medium-complexity component isolation. | **Default modern choice (v17+)** for feature domains, lists, and forms. |
+| Architectural Dimension  | NgRx Global Store (`@ngrx/store`)                                  | NgRx ComponentStore (`@ngrx/component-store`)           | Modern NgRx SignalStore (`@ngrx/signals`)                                    |
+| :----------------------- | :----------------------------------------------------------------- | :------------------------------------------------------ | :--------------------------------------------------------------------------- |
+| **Primary Architecture** | Centralized Redux pattern (Actions, Reducers, Selectors, Effects). | Class-based localized store (State, Updaters, Effects). | Tree-shakeable, functional, modular Signal-based store.                      |
+| **Reactivity Paradigm**  | 100% RxJS Observables (`store.select()`).                          | RxJS Observables (`this.state$`).                       | Native Angular Signals (`store.entity()`). Zero RxJS needed for state reads. |
+| **Boilerplate Level**    | High (Separate files for actions, reducers, selectors, effects).   | Moderate (Single class, but manual updater typing).     | Minimal (Declarative composition via `withState`, `withMethods`).            |
+| **Entity Management**    | `@ngrx/entity` with entity adapters & IDs.                         | Manual dictionary manipulation.                         | `withEntities()` plugin provides native signal-driven entity CRUD.           |
+| **Lifecycle & Scoping**  | Global singleton in root injector.                                 | Scoped to component tree (`providers: [Store]`).        | Flexible: Scoped (`providers`) or Global (`{ providedIn: 'root' }`).         |
+| **Tree-Shakability**     | Low to moderate.                                                   | Moderate.                                               | Exceptional: Functions compiled into lightweight JS closures.                |
+| **Recommended Use Case**| Cross-domain global enterprise state (Auth, Permissions, Session). | Legacy medium-complexity component isolation.           |**Default modern choice (v17+)** for feature domains, lists, and forms.      |
 
 ### The NgRx SignalStore Architecture Deep Dive
 `@ngrx/signals` replaces legacy Redux boilerplate with functional composition using pipeline functions:
@@ -2095,7 +2106,7 @@ State management is the critical architectural pillar in enterprise SPAs. Choosi
 - **`rxMethod<T>()`**: Seamlessly integrates debounced RxJS streams with cancellation into the Signal store.
 
 ### Production TypeScript Blueprint: Enterprise Order Management SignalStore
-```typescript
+```typescript`
 import { inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import {
@@ -2308,7 +2319,7 @@ Enterprise Angular development relies on a curated ecosystem of battle-tested li
 
 ## 3.1 The Ivy Incremental DOM Architecture vs Virtual DOM
 
-Unlike React, which constructs an in-memory tree of Virtual DOM objects on every render pass, Angular's **Ivy Engine** uses an **Incremental DOM** approach:
+Unlike React, which constructs an in-memory tree of Virtual DOM objects on every render pass, Angular's **Ivy Engine**uses an**Incremental DOM** approach:
 
 ```
 Virtual DOM vs Ivy Incremental DOM Compilation:
@@ -2367,7 +2378,7 @@ At runtime, Angular does not store components as object trees. Instead, it parti
 
 ### The Instruction Execution Loop (`refreshView`)
 When change detection runs, Angular invokes the component's compiled template function with the current `RenderFlags`:
-```typescript
+```typescript`
 function UserCard_Template(rf: RenderFlags, ctx: UserCardComponent) {
   // Phase 1: Creation (Runs exactly once when element mounts)
   if (rf & RenderFlags.Create) {
@@ -2482,7 +2493,7 @@ Ivy solves this using **64-bit Bloom Filters**:
 - During compilation, each `@Injectable()` token is hashed to a specific bit position in a 64-bit integer mask.
 - Each `TNode` in the DOM tree stores a composite Bloom filter representing all services provided by that node or its directives.
 - When traversing ancestors, Angular performs a bitwise `AND` operation:
-  ```typescript
+  ```typescript`
   // If (ancestorBloom & tokenBloom) === 0, the service CANNOT possibly exist on this node!
   if ((tNode.injectorBloom & tokenHash) === 0) {
     // Instantly skip to next ancestor without hash map lookup! (O(1) rejection)
@@ -2568,7 +2579,7 @@ A lightweight, enterprise-grade Signal Store pattern managing asynchronous loadi
 
 Create `cart.store.ts`:
 
-```typescript
+```typescript`
 import { Injectable, computed, signal } from '@angular/core';
 
 export interface CartItem {
@@ -2645,7 +2656,7 @@ A production functional HTTP interceptor that injects Bearer tokens, catches 401
 
 Create `auth.interceptor.ts`:
 
-```typescript
+```typescript`
 import { HttpInterceptorFn, HttpRequest, HttpHandlerFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AuthService } from './auth.service';
@@ -2698,7 +2709,7 @@ Following the launch of a live crypto-trading dashboard in an investment bank, t
 ### The Outage & War Room Triage
 - **Symptoms**: Chrome DevTools Memory Profiler revealed 180,000 retained `Subscriber` and `WebSocketSubject` instances in the heap snapshot.
 - **The Culprit Code**:
-```typescript
+```typescript`
 @Component({ selector: 'app-ticker', standalone: true, template: '...' })
 export class TickerComponent implements OnInit {
   ngOnInit() {
@@ -2713,7 +2724,7 @@ export class TickerComponent implements OnInit {
 
 ### The Permanent Engineering Remediation
 1. Enforce the **`takeUntilDestroyed()`** operator:
-```typescript
+```typescript`
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 export class TickerComponent implements OnInit {
@@ -2728,7 +2739,7 @@ export class TickerComponent implements OnInit {
   }
 }
 ```
-2. Alternatively, convert the stream directly to a Signal via `toSignal(this.cryptoService.livePriceStream$)`. Signals automatically manage lifecycle teardown with zero manual unsubscribe handling.
+1. Alternatively, convert the stream directly to a Signal via `toSignal(this.cryptoService.livePriceStream$)`. Signals automatically manage lifecycle teardown with zero manual unsubscribe handling.
 
 ---
 
@@ -2745,7 +2756,7 @@ A collaborative canvas drawing tool experienced massive latency and stuttering (
 
 ### The Permanent Engineering Remediation
 1. Run high-frequency event listeners **outside Angular's Zone** using `NgZone.runOutsideAngular()`:
-```typescript
+```typescript`
 export class CanvasComponent implements AfterViewInit, OnDestroy {
   private readonly ngZone = inject(NgZone);
   private readonly elementRef = inject(ElementRef);
@@ -2773,7 +2784,7 @@ During a peak Black Friday flash sale, customers reported that dynamic discounts
 ### The Outage & War Room Triage
 - **Symptoms**: In production (where Angular's dev-mode second check pass is disabled for performance), the error did not crash the app, but caused **silent data desynchronization**: the UI rendered stale totals while backend credit charges executed with different numbers.
 - **The Culprit Code**:
-```typescript
+```typescript`
 @Component({
   selector: 'app-checkout-summary',
   standalone: true,
@@ -2811,7 +2822,7 @@ export class CouponWidgetComponent implements AfterViewInit {
    Child components must calculate initial states in `ngOnInit` or constructor before rendering begins.
 2. **Re-architect with Modern Angular Signals**:
    Replace imperative parent-child hook mutations with a shared declarative Signal:
-```typescript
+```typescript`
 @Injectable({ providedIn: 'root' })
 export class CheckoutStore {
   readonly baseAmount = signal(500);
@@ -2842,7 +2853,7 @@ Following an update to an SSR e-commerce site, user conversions plummeted by 22%
 ### The Outage & War Room Triage
 - **Symptoms**: The server-rendered page loaded fast, but upon JavaScript hydration, the browser tore down the entire DOM hierarchy, cleared all input fields the user had started typing into, and executed 25 duplicate REST queries.
 - **The Culprit Code**:
-```typescript
+```typescript`
 @Component({
   selector: 'app-user-badge',
   standalone: true,
@@ -2873,7 +2884,7 @@ export class UserBadgeComponent implements OnInit {
 
 ### The Permanent Engineering Remediation
 1. **Guard Platform-Specific Logic via `PLATFORM_ID`**:
-```typescript
+```typescript`
 private readonly platformId = inject(PLATFORM_ID);
 
 ngOnInit() {
@@ -2884,7 +2895,7 @@ ngOnInit() {
 }
 ```
 2. **Serialize Server Values via `TransferState`**:
-```typescript
+```typescript`
 private readonly transferState = inject(TransferState);
 private readonly TIME_KEY = makeStateKey<string>('SERVER_TIME');
 
@@ -2953,7 +2964,7 @@ Phase 4: Zoneless Activation & Polyfill Removal
    └── Run Playwright visual regression and E2E test suites
 ```
 
-```typescript
+```typescript`
 // app.config.ts (Zero-Downtime Zoneless Configuration)
 import { ApplicationConfig, provideExperimentalZonelessChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
@@ -2970,7 +2981,7 @@ export const appConfig: ApplicationConfig = {
 
 When integrating third-party unpatched libraries (e.g., a Highcharts chart or legacy WebSocket), wrap external async events with a reactive Signal or `markForCheck()`:
 
-```typescript
+```typescript`
 @Component({
   selector: 'app-external-telemetry',
   standalone: true,
@@ -3032,7 +3043,7 @@ Modern Angular CLI uses `esbuild` which lacks Webpack's internal runtime chunk l
 ```
 
 ##### 1. Remote Configuration (`federation.config.js`)
-```javascript
+```javascript`
 const { withNativeFederation, shareAll } = require('@angular-architects/native-federation/config');
 
 module.exports = withNativeFederation({
@@ -3052,7 +3063,7 @@ module.exports = withNativeFederation({
 ```
 
 ##### 2. Host Shell Dynamic Route Integration
-```typescript
+```typescript`
 // app.routes.ts in Shell Application
 import { Routes } from '@angular/router';
 import { loadRemoteModule } from '@angular-architects/native-federation';
@@ -3070,7 +3081,7 @@ export const routes: Routes = [
 ##### 3. Cross-MFE State Decoupling Pattern
 Never export an NgRx store directly from a remote to a shell! This creates tight compile-time coupling and circular dependency nightmares. Instead, publish an independent, framework-agnostic npm contracts package: `@company/contracts-events`:
 
-```typescript
+```typescript`
 // Shared Event Contract: zero framework dependencies
 export interface UserSessionChangedEvent {
   type: 'USER_SESSION_CHANGED';
@@ -3125,7 +3136,7 @@ Angular's injector instantiates services lazily upon first request. When resolvi
 
 ##### Tactical Workaround (Technical Debt)
 Wrapping with `inject(Injector)` lazily breaks the constructor cycle:
-```typescript
+```typescript`
 @Injectable({ providedIn: 'root' })
 export class HttpNotificationService {
   private readonly injector = inject(Injector);
@@ -3152,24 +3163,30 @@ The root cause is a violation of the **Single Responsibility Principle (SRP)**: 
                        └────────► SecurityAuditService
 ```
 
+| --- | --- |
 1. **Extract Identity State into a Leaf Service**:
-```typescript
+```typescript`
 // session-context.token.ts (Zero dependencies!)
 import { InjectionToken, signal } from '@angular/core';
 
+| --- | --- |
+| --- | --- |
+| --- | --- |
+| --- | --- |
 export interface UserSession {
   userId: string;
   roles: readonly string[];
 }
+| --- | --- |
 
-export const USER_SESSION_TOKEN = new InjectionToken<WritableSignal<UserSession | null>>(
+| export const USER_SESSION_TOKEN = new InjectionToken<WritableSignal<UserSession | null>>( |
   'USER_SESSION_TOKEN',
-  { factory: () => signal<UserSession | null>(null) }
+| { factory: () => signal<UserSession | null>(null) } |
 );
 ```
 
 2. **Refactor Consumers to Depend on the Leaf Token**:
-```typescript
+```typescript`
 // auth.service.ts
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -3239,7 +3256,7 @@ When Zone.js is enabled, it monkey-patches `WebSocket.prototype.onmessage`. Ever
 ```
 
 ##### Production Implementation
-```typescript
+```typescript`
 import { Injectable, inject, NgZone, signal } from '@angular/core';
 import { Subject, bufferTime, filter } from 'rxjs';
 
@@ -3254,8 +3271,8 @@ export class HighFrequencyOrderBookService {
   private readonly ngZone = inject(NgZone);
 
   // 1. Fine-grained UI State Signal
-  readonly bidsSignal = signal<readonly OrderBookRow[]>([]);
-  readonly asksSignal = signal<readonly OrderBookRow[]>([]);
+  readonly bidsSignal = `signal<readonly OrderBookRow[]>`([]);
+  readonly asksSignal = `signal<readonly OrderBookRow[]>`([]);
 
   private rawStream$ = new Subject<OrderBookRow>();
 
@@ -3315,7 +3332,7 @@ The white-flash and 0.42 CLS score stem from two distinct architectural failures
 2. **Missing HTTP Transfer Cache**: The client bootstrapped with empty in-memory state and re-executed all 18 REST endpoints over the network.
 
 ##### 1. Enabling Non-Destructive Hydration & Event Replay
-```typescript
+```typescript`
 // app.config.ts
 import { ApplicationConfig } from '@angular/core';
 import { provideClientHydration, withEventReplay, withHttpTransferCacheOptions } from '@angular/platform-browser';
@@ -3340,7 +3357,7 @@ When the server executes `HttpClient.get('/api/products')`, Angular intercepts t
 When the client boots up, the client `HttpClient` checks the transfer cache first. Finding the existing response, it yields the data **synchronously** without sending a single network packet to the server!
 
 ##### 3. Eliminating Layout Shift with `@defer` and Image Reservation
-```html
+```html`
 <!-- Reserved Dimensions to prevent CLS -->
 <div class="product-grid" style="min-height: 800px;">
   <!-- Modern image optimization with automatic layout reservation -->
@@ -3390,7 +3407,7 @@ For 150 rows × 12 controls = 1,800 controls, typing a single character triggers
 
 ##### 1. Decouple Typing from Validation (`updateOn: 'blur'`)
 Configure individual controls or form groups to validate strictly on blur:
-```typescript
+```typescript`
 const lineItemForm = new FormGroup({
   amount: new FormControl(0, {
     updateOn: 'blur', // Only fires when user leaves the field!
@@ -3402,7 +3419,7 @@ const lineItemForm = new FormGroup({
 
 ##### 2. Suppress Event Bubbling During Batch Loading
 When initializing or populating 150 rows, never push sequentially without suppressing events!
-```typescript
+```typescript`
 function populateRows(rowsData: LineItemDto[]): void {
   // 1. Push all rows without firing validation or valueChanges events
   rowsData.forEach(item => {
@@ -3416,7 +3433,7 @@ function populateRows(rowsData: LineItemDto[]): void {
 
 ##### 3. Virtualize the Form via Angular CDK
 Never render 1,800 physical input DOM nodes simultaneously! The browser DOM engine cannot maintain 60 FPS scrolling with thousands of active input elements.
-```html
+```html`
 <cdk-virtual-scroll-viewport itemSize="64" class="form-viewport">
   <div *cdkVirtualFor="let rowGroup of formArray.controls; trackBy: trackByRowId" class="form-row">
     <!-- Only the ~15 visible rows exist in the DOM -->
@@ -3425,11 +3442,11 @@ Never render 1,800 physical input DOM nodes simultaneously! The browser DOM engi
       <input formControlName="description" type="text" />
     </div>
   </div>
-</cdk-virtual-scroll-viewport>
+`</cdk-virtual-scroll-viewport>`
 ```
 
 ##### 4. Eliminating Memory Leaks on Row Deletion
-```typescript
+```typescript`
 function removeRow(index: number): void {
   const control = formArray.at(index);
   // Clear any active async validator subscriptions or custom observers
@@ -3482,7 +3499,7 @@ function removeRow(index: number): void {
 ##### 3 Subtle Leaks That Bypass Standard `takeUntil`
 
 ##### Trap 1: The RxJS Operator Sequencing Bug
-```typescript
+```typescript`
 // ❌ LEAK! takeUntil is placed BEFORE switchMap
 this.searchClick$.pipe(
   takeUntil(this.destroy$),
@@ -3498,7 +3515,7 @@ this.searchClick$.pipe(
 If placed before `switchMap`, destroying the component unsubscribes the outer click stream, but the inner `interval` stream created by `switchMap` remains active in memory, retaining the component closure indefinitely!
 
 ##### Trap 2: Lingering CDK Overlays
-```typescript
+```typescript`
 // ❌ LEAK: Component creates overlay but never disposes the portal
 const overlayRef = this.overlay.create({ /* ... */ });
 overlayRef.attach(new ComponentPortal(PatientTooltipComponent));
@@ -3512,7 +3529,7 @@ inject(DestroyRef).onDestroy(() => {
 
 ##### Trap 3: Modern Elimination with `takeUntilDestroyed()`
 Replace manual `Subject` boilerplate with `takeUntilDestroyed()`:
-```typescript
+```typescript`
 export class PatientDetailComponent {
   private readonly telemetry = inject(TelemetryService);
 
@@ -3528,12 +3545,12 @@ export class PatientDetailComponent {
 #### 7.4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"Why does `takeUntilDestroyed()` work seamlessly when declared in a component's constructor, but throws a fatal runtime error `NG0203: inject() must be called from an injection context` if you call it inside `ngOnInit()` or inside a button click handler?"*
 - **Winning Answer**: "`takeUntilDestroyed()` defaults its parameter to `destroyRef = inject(DestroyRef)`. In Angular, the dependency injection context is only active during **instance construction** (class property initializers and constructors) or within `runInInjectionContext()`. By the time `ngOnInit()` or a button click handler executes, the component constructor has finished, and the injection context has exited. To use `takeUntilDestroyed()` outside the constructor, you must inject `DestroyRef` in the constructor and pass it explicitly:
-  ```typescript
+  ```typescript`
   private readonly destroyRef = inject(DestroyRef);
   onLateSubscribe(): void {
     this.data$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
-  ```"
+  ```"`
 
 ---
 
@@ -3567,7 +3584,7 @@ We deploy the **Strangler Fig Pattern**: we do not rewrite the 90,000-line globa
 ```
 
 ##### Production NgRx SignalStore Implementation
-```typescript
+```typescript`
 import { inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { signalStore, withState, withComputed, withMethods, patchState } from '@ngrx/signals';
@@ -3576,15 +3593,19 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { computed } from '@angular/core';
 import { pipe, switchMap, tap, catchError, of } from 'rxjs';
 
+| --- | --- | --- |
+| --- | --- | --- |
+| --- | --- | --- |
+| --- | --- | --- |
 export interface BankAccount {
   id: string;
   accountNumber: string;
   balance: number;
-  type: 'CHECKING' | 'SAVINGS' | 'INVESTMENT';
+| type: 'CHECKING' | 'SAVINGS' | 'INVESTMENT'; |
 }
 
 interface AccountsFilterState {
-  selectedType: BankAccount['type'] | 'ALL';
+| selectedType: BankAccount['type'] | 'ALL'; |
   isLoading: boolean;
 }
 
@@ -3606,7 +3627,8 @@ export const AccountsStore = signalStore(
   })),
   // 4. Encapsulated methods & async side effects via rxMethod
   withMethods((store, http = inject(HttpClient)) => ({
-    filterByType(type: BankAccount['type'] | 'ALL'): void {
+| filterByType(type: BankAccount['type'] | 'ALL'): void { |
+| -------------------------------------- | -------------- |
       patchState(store, { selectedType: type });
     },
     // Reactive async method with auto-cancellation and clean error trapping
@@ -3632,7 +3654,7 @@ export const AccountsStore = signalStore(
 
 ##### Connecting SignalStore to Legacy Global Redux Store
 If a legacy feature fires a global action `[Accounts] Balance Transferred`, the SignalStore can easily dispatch to the legacy global store or consume it:
-```typescript
+```typescript`
 withMethods((store, globalStore = inject(Store)) => ({
   transferCompleted(): void {
     // Dispatches to legacy NgRx Store for analytics effects
@@ -3687,7 +3709,7 @@ withMethods((store, globalStore = inject(Store)) => ({
 ```
 
 ##### Production Implementation
-```typescript
+```typescript`
 import { Component, ChangeDetectionStrategy, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -3700,6 +3722,7 @@ export interface PatientSearchResult {
   mrn: string;
 }
 
+| --- | --- |
 @Component({
   selector: 'app-patient-search',
   standalone: true,
@@ -3717,6 +3740,8 @@ export interface PatientSearchResult {
         <div class="error-banner">{{ searchError() }}</div>
       }
 
+| --- | --- |
+| --- | --- |
       <ul class="results-list">
         @for (patient of searchResults(); track patient.id) {
           <li>{{ patient.fullName }} (MRN: {{ patient.mrn }})</li>
@@ -3733,7 +3758,7 @@ export class PatientSearchComponent {
   private readonly http = inject(HttpClient);
 
   readonly queryControl = new FormControl('', { nonNullable: true });
-  readonly searchError = signal<string | null>(null);
+| readonly searchError = signal<string | null>(null); |
 
   // Glitch-free, race-condition-immune reactive pipeline
   readonly searchResults = toSignal(
@@ -3791,7 +3816,7 @@ When Query 2 ('johnson') arrives at `switchMap`, it automatically **unsubscribes
 ##### 2. Re-architecting Safe Rich Text Rendering with DOMPurify
 Never bypass security for unvetted user input! If formatted HTML is required, use a battle-tested sanitizer library like **DOMPurify** configured with a strict tag/attribute allowlist:
 
-```typescript
+```typescript`
 import { Pipe, PipeTransform } from '@angular/core';
 import DOMPurify from 'dompurify';
 
@@ -3816,7 +3841,7 @@ export class SafeHtmlPipe implements PipeTransform {
 
 ##### 3. Enforcing W3C Trusted Types with Angular
 Configure your enterprise reverse proxy (Nginx / Cloudflare) to return strict CSP headers:
-```http
+```http`
 Content-Security-Policy:
   default-src 'self';
   script-src 'self';
@@ -3829,7 +3854,7 @@ Angular has built-in support for Trusted Types. When `require-trusted-types-for 
 
 ##### 4. Supporting Dynamic Angular Styles with `CSP_NONCE`
 To allow Angular to inject component encapsulated CSS without enabling `'unsafe-inline'`, provide the server-generated cryptographic nonce:
-```typescript
+```typescript`
 // app.config.ts
 import { ApplicationConfig, CSP_NONCE } from '@angular/core';
 
@@ -3879,7 +3904,9 @@ Angular automatically appends `nonce="random123"` to all dynamically injected `<
      DestroyRef.onDestroy(() => componentRef.destroy())
 ```
 
-```typescript
+| --- | --- | --- |
+| --- | --- | --- |
+```typescript`
 import {
   Component,
   Directive,
@@ -3893,18 +3920,20 @@ import {
 
 export interface WidgetConfig {
   id: string;
-  type: 'CHART' | 'METRICS' | 'TABLE';
+| type: 'CHART' | 'METRICS' | 'TABLE'; |
   title: string;
   dataUrl: string;
 }
 
+| --- | --- |
 // Lazy Widget Component Registry
-const WIDGET_REGISTRY: Record<WidgetConfig['type'], () => Promise<Type<any>>> = {
+const WIDGET_REGISTRY: Record<WidgetConfig['type'], () => `Promise<Type<any>>>` = {
   CHART: () => import('./widgets/chart-widget.component').then(m => m.ChartWidgetComponent),
   METRICS: () => import('./widgets/metrics-widget.component').then(m => m.MetricsWidgetComponent),
   TABLE: () => import('./widgets/table-widget.component').then(m => m.TableWidgetComponent)
 };
 
+| --- | --- |
 @Directive({
   selector: '[appWidgetHost]',
   standalone: true
@@ -3913,6 +3942,7 @@ export class WidgetHostDirective {
   readonly vcr = inject(ViewContainerRef);
 }
 
+| --- | --- |
 @Component({
   selector: 'app-dynamic-widget-container',
   standalone: true,
@@ -3923,7 +3953,7 @@ export class DynamicWidgetContainerComponent {
   private readonly vcr = inject(ViewContainerRef);
   readonly config = input.required<WidgetConfig>();
 
-  private componentRef: ComponentRef<any> | null = null;
+| private componentRef: ComponentRef<any> | null = null; |
 
   constructor() {
     effect(async () => {
@@ -3967,7 +3997,7 @@ export class DynamicWidgetContainerComponent {
 #### 12.3. Standout Technical Answer
 
 ##### 1. Define Standalone Leaf Directives
-```typescript
+```typescript`
 @Directive({ selector: '[appTooltip]', standalone: true })
 export class TooltipDirective {
   readonly text = input.required<string>();
@@ -3985,7 +4015,7 @@ export class FocusTrapDirective {
 ```
 
 ##### 2. Compose Behaviors onto Design System Components
-```typescript
+```typescript`
 @Component({
   selector: 'app-enterprise-button',
   standalone: true,
@@ -4014,13 +4044,13 @@ export class EnterpriseButtonComponent {
 ```
 
 Consumers use the button with full type safety:
-```html
+```html`
 <app-enterprise-button
   tooltipText="Submit Wire Transfer"
   rippleColor="#3b82f6"
   [trapFocus]="true">
   Confirm Transfer
-</app-enterprise-button>
+`</app-enterprise-button>`
 ```
 
 #### 12.4. Follow-Up Trap Question & Winning Answer
@@ -4042,9 +4072,10 @@ Consumers use the button with full type safety:
 #### 13.3. Standout Technical Answer
 
 ##### 1. Generate and Implement the Worker (`ledger-parser.worker.ts`)
-```typescript
+```typescript`
 /// <reference lib="webworker" />
 
+| --- | --- |
 addEventListener('message', ({ data }: { data: { buffer: ArrayBuffer } }) => {
   // Executes on dedicated background OS thread - main thread NEVER freezes!
   const textDecoder = new TextDecoder('utf-8');
@@ -4053,6 +4084,7 @@ addEventListener('message', ({ data }: { data: { buffer: ArrayBuffer } }) => {
   const rows = csvContent.split('\n');
   const parsedRecords = [];
 
+| --- | --- |
   for (let i = 1; i < rows.length; i++) {
     const cols = rows[i].split(',');
     if (cols.length >= 3) {
@@ -4060,16 +4092,17 @@ addEventListener('message', ({ data }: { data: { buffer: ArrayBuffer } }) => {
     }
   }
 
+| --- | --- |
   // Return parsed JSON back to main thread
   postMessage({ type: 'PARSED_COMPLETE', records: parsedRecords });
 });
 ```
 
 ##### 2. Bridge Worker with Angular Service via Transferable Objects
-```typescript
+```typescript`
 @Injectable({ providedIn: 'root' })
 export class LedgerParserService {
-  private worker: Worker | null = null;
+| private worker: Worker | null = null; |
 
   constructor() {
     if (typeof Worker !== 'undefined') {
@@ -4113,6 +4146,7 @@ export class LedgerParserService {
 
 ---
 
+| --- | --- | --- |
 ### Scenario 14: Enterprise Global Error Handling & Crash Telemetry (`ErrorHandler`)
 
 #### 14.1. Exact Scenario & Question
@@ -4124,13 +4158,15 @@ export class LedgerParserService {
 - **ChunkLoadError Recovery**: Detecting version mismatches when new deployments invalidate cached JavaScript bundles, and safely triggering automated page reloads without reload loops.
 - **Zone.js Unhandled Rejections**: Capturing unhandled asynchronous Promise rejections within Zone.js.
 
+| --- | --- | --- |
 #### 14.3. Standout Technical Answer
 
-```typescript
+```typescript`
 import { ErrorHandler, Injectable, Injector, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import * as Sentry from '@sentry/angular';
 
+| --- | --- | --- |
 @Injectable()
 export class EnterpriseGlobalErrorHandler implements ErrorHandler {
   // CRITICAL: Inject Injector lazily to prevent circular DI deadlocks!
@@ -4139,10 +4175,11 @@ export class EnterpriseGlobalErrorHandler implements ErrorHandler {
   handleError(error: unknown): void {
     const extractedError = this.unwrapError(error);
 
+| --- | --- | --- |
     // 1. Automated ChunkLoadError Recovery (New deployment cache invalidation)
     if (this.isChunkLoadError(extractedError)) {
       const storageKey = 'CHUNK_RELOAD_TIMESTAMP';
-      const lastReload = parseInt(sessionStorage.getItem(storageKey) || '0', 10);
+| const lastReload = parseInt(sessionStorage.getItem(storageKey) |     | '0', 10); |
       const now = Date.now();
 
       // Guard against infinite reload loops (only reload once per 10 seconds)
@@ -4162,6 +4199,8 @@ export class EnterpriseGlobalErrorHandler implements ErrorHandler {
     console.error('[GLOBAL ERROR HANDLER CAPTURED]:', extractedError);
   }
 
+| --- | --- | --- |
+| --- | --- | --- |
   private displayErrorToast(error: Error): void {
     try {
       // Resolve UI notification service lazily inside method, NEVER in constructor!
@@ -4181,12 +4220,12 @@ export class EnterpriseGlobalErrorHandler implements ErrorHandler {
   }
 
   private isChunkLoadError(error: Error): boolean {
-    return error.name === 'ChunkLoadError' || error.message.includes('Loading chunk');
+| return error.name === 'ChunkLoadError' |     | error.message.includes('Loading chunk'); |
   }
 }
 ```
 
-```typescript
+```typescript`
 // app.config.ts
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -4227,7 +4266,7 @@ export const appConfig: ApplicationConfig = {
 ##### Enterprise Recommendation: Transloco with Scoped Modules
 For a multi-tenant SaaS application requiring dynamic switching, **Transloco** is the clear architectural choice. We mitigate the translation JSON HTTP latency by implementing **scoped feature translations**:
 
-```typescript
+```typescript`
 // features/billing/billing.routes.ts
 import { Routes } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -4244,12 +4283,12 @@ export const BILLING_ROUTES: Routes = [
 ];
 ```
 
-```html
+```html`
 <!-- Reactive Transloco Structural Directive -->
 <ng-container *transloco="let t; read: 'billing'">
   <h2>{{ t('invoiceHeader') }}</h2>
   <button>{{ t('payNow') }}</button>
-</ng-container>
+`</ng-container>`
 ```
 
 #### 15.4. Follow-Up Trap Question & Winning Answer

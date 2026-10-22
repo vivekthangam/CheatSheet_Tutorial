@@ -85,13 +85,13 @@ Look at a modern digital thermostat (Nest, Ecobee):
 
 ## 2. The 5 Core Building Blocks
 
-| Building Block | What It Is in Software | Real-World Production Analogy |
-| :--- | :--- | :--- |
-| **Application (`Application` CRD)** | The primary Kubernetes Custom Resource defining a single deployable unit. Connects a specific **Source** (Git repo, path, revision) to a **Destination** (Kubernetes cluster API, target namespace). | **The Flight Flight Plan**: Directs an aircraft from a specific origin hangar (Git) to an exact runway destination (Cluster Namespace). |
-| **Target State vs Live State** | **Target State:** The desired manifests declared in Git (Helm, Kustomize, plain YAML).<br>**Live State:** The real-time running resources currently stored in Kubernetes `etcd`. | **The Blueprint vs The Built House**: Target is the architectural drawing on paper; Live is the physical bricks and mortar on the ground. |
-| **Sync Status (`Synced` vs `OutOfSync`)** | The state comparison between Target and Live. If etcd matches Git byte-for-byte (modulo ignored fields), it is `Synced`. If Git was updated or someone ran `kubectl edit`, it is `OutOfSync`. | **The Inventory Audit**: Does the stock count on the warehouse ledger match the physical boxes on the shelf? |
-| **Health Status (`Healthy`, `Degraded`, `Progressing`, `Suspended`)** | The operational readiness of live resources. A deployment might be `Synced` (manifest applied), but `Degraded` because container images are failing to pull (`ImagePullBackOff`). | **The Medical Vital Signs**: Even if a patient is wearing the prescribed uniform (Synced), their pulse might be racing (Degraded). |
-| **AppProject (`AppProject` CRD)** | A logical multi-tenant boundary providing RBAC, restricting which Git repositories an application can pull from, which clusters/namespaces it can deploy into, and what cluster-scoped resources it is allowed to touch. | **The Security Passport & Customs Clearance**: Determines which foreign visitors (Git repos) are allowed to enter which internal domestic zones (Namespaces). |
+| Building Block                                                        | What It Is in Software                                                                                                                                                                                                   | Real-World Production Analogy                                                                                                                                 |
+| :-------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Application (`Application` CRD)**| The primary Kubernetes Custom Resource defining a single deployable unit. Connects a specific**Source**(Git repo, path, revision) to a**Destination**(Kubernetes cluster API, target namespace).                         |**The Flight Flight Plan**: Directs an aircraft from a specific origin hangar (Git) to an exact runway destination (Cluster Namespace).                       |
+| **Target State vs Live State**|**Target State:**The desired manifests declared in Git (Helm, Kustomize, plain YAML).<br>**Live State:**The real-time running resources currently stored in Kubernetes `etcd`.                                           | **The Blueprint vs The Built House**: Target is the architectural drawing on paper; Live is the physical bricks and mortar on the ground.                     |
+| **Sync Status (`Synced` vs `OutOfSync`)**| The state comparison between Target and Live. If etcd matches Git byte-for-byte (modulo ignored fields), it is `Synced`. If Git was updated or someone ran `kubectl edit`, it is `OutOfSync`.                            |**The Inventory Audit**: Does the stock count on the warehouse ledger match the physical boxes on the shelf?                                                  |
+| **Health Status (`Healthy`, `Degraded`, `Progressing`, `Suspended`)**| The operational readiness of live resources. A deployment might be `Synced` (manifest applied), but `Degraded` because container images are failing to pull (`ImagePullBackOff`).                                        |**The Medical Vital Signs**: Even if a patient is wearing the prescribed uniform (Synced), their pulse might be racing (Degraded).                            |
+| **AppProject (`AppProject` CRD)**| A logical multi-tenant boundary providing RBAC, restricting which Git repositories an application can pull from, which clusters/namespaces it can deploy into, and what cluster-scoped resources it is allowed to touch. |**The Security Passport & Customs Clearance**: Determines which foreign visitors (Git repos) are allowed to enter which internal domestic zones (Namespaces). |
 
 ---
 
@@ -116,14 +116,14 @@ Look at a modern digital thermostat (Nest, Ecobee):
 
 ### Architectural Trade-Off Matrix
 
-| Dimension | Push-Based CI/CD (Jenkins / Actions) | Pull-Based GitOps (ArgoCD) |
-| :--- | :--- | :--- |
-| **Cluster Ingress Ports** | Must open port `6443` (Kubernetes API) to the internet | **Zero Inbound Ports**. Agent pulls outbound via HTTPS/SSH |
-| **Credential Storage** | Production `kubeconfig` stored on CI servers | Credentials never leave the target Kubernetes cluster |
-| **Configuration Drift** | Blind. Overwritten or fails during next push | **Instantly Detected**. Flags as `OutOfSync` or auto-reverts |
-| **Audit Trail** | Fragmented across CI runner build logs | **100% Immutable Git Commit History** with GPG signatures |
-| **Disaster Recovery (DR)** | Re-run 50 disparate CI build pipelines | Point fresh cluster to Git repo; **cluster restored in 5 min** |
-| **Developer Ergonomics** | Must learn complex CI YAML syntax | Standard Git workflow: Branch $\rightarrow$ Commit $\rightarrow$ PR $\rightarrow$ Merge |
+| Dimension                  | Push-Based CI/CD (Jenkins / Actions)                   | Pull-Based GitOps (ArgoCD)                                                              |
+| :------------------------- | :----------------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| **Cluster Ingress Ports**| Must open port `6443` (Kubernetes API) to the internet |**Zero Inbound Ports**. Agent pulls outbound via HTTPS/SSH                              |
+| **Credential Storage**     | Production `kubeconfig` stored on CI servers           | Credentials never leave the target Kubernetes cluster                                   |
+| **Configuration Drift**| Blind. Overwritten or fails during next push           |**Instantly Detected**. Flags as `OutOfSync` or auto-reverts                            |
+| **Audit Trail**| Fragmented across CI runner build logs                 |**100% Immutable Git Commit History** with GPG signatures                               |
+| **Disaster Recovery (DR)** | Re-run 50 disparate CI build pipelines                 | Point fresh cluster to Git repo;**cluster restored in 5 min**                           |
+| **Developer Ergonomics**   | Must learn complex CI YAML syntax                      | Standard Git workflow: Branch $\rightarrow$ Commit $\rightarrow$ PR $\rightarrow$ Merge |
 
 ---
 
@@ -131,7 +131,7 @@ Look at a modern digital thermostat (Nest, Ecobee):
 
 Save this file as `application.yaml` and apply it once: `kubectl apply -f application.yaml -n argocd`.
 
-```yaml
+```yaml`
 # application.yaml - Declarative ArgoCD Application
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -150,7 +150,7 @@ spec:
     repoURL: 'https://github.com/enterprise/payment-gitops.git'
     targetRevision: main        # Git branch, tag, or commit SHA
     path: environments/prod     # Directory containing Kustomize or plain manifests
-    
+
     # Optional: Kustomize or Helm specific overrides
     kustomize:
       images:
@@ -231,7 +231,7 @@ Healthy     Progressing     Degraded                   │
 ### Mistake 1: Enabling `selfHeal: true` with Resources Mutated at Runtime (HPA / Webhooks)
 - **The Disaster:** A deployment has `replicas: 3` in Git. Horizontal Pod Autoscaler (HPA) scales pods to 12 under load. ArgoCD detects drift (`Live: 12` vs `Git: 3`), triggers `selfHeal`, and kills 9 pods during peak flash sale traffic!
 - **The Fix:** Remove `replicas` from the Git deployment manifest when using HPA, or configure `ignoreDifferences`:
-  ```yaml
+  ```yaml`
   ignoreDifferences:
     - group: apps
       kind: Deployment
@@ -245,11 +245,11 @@ Healthy     Progressing     Degraded                   │
 
 ### Mistake 3: Committing Raw Plaintext Secrets to Git
 - **The Disaster:** A developer commits a Kubernetes `Secret` containing `DB_PASSWORD: "Password123!"` directly into the Git repository. The repository history is indexed, leaking database credentials to all developers.
-- **The Fix:** Never commit raw `Secret` objects. Use **External Secrets Operator (ESO)** with HashiCorp Vault / AWS Secrets Manager, or **Sealed Secrets** with asymmetric public key encryption.
+- **The Fix:**Never commit raw `Secret` objects. Use**External Secrets Operator (ESO)**with HashiCorp Vault / AWS Secrets Manager, or**Sealed Secrets** with asymmetric public key encryption.
 
 ### Mistake 4: Running Monolithic Monorepo Syncs on a Single ArgoCD Application
 - **The Disaster:** 80 microservices live in one Git repo. One single ArgoCD `Application` points to the root. Whenever *one* service changes, ArgoCD renders manifests for all 80 services, exhausting CPU and freezing the `argocd-repo-server`.
-- **The Fix:** Decompose into individual micro-applications using the **App-of-Apps pattern** or **ApplicationSet Git Generator**.
+- **The Fix:**Decompose into individual micro-applications using the**App-of-Apps pattern**or**ApplicationSet Git Generator**.
 
 ### Mistake 5: Deploying Everything into the `default` AppProject
 - **The Disaster:** Developers deploy arbitrary workloads using the default project. A developer accidentally commits a manifest targeting `kube-system`, overwriting the cluster CoreDNS deployment and taking down the entire Kubernetes network.
@@ -266,8 +266,8 @@ Healthy     Progressing     Degraded                   │
 ### Q2: What is the difference between `Synced` and `Healthy` in ArgoCD?
 - **ELI5 Analogy:** `Synced` means you bought the exact medicine prescribed by the doctor. `Healthy` means the medicine actually cured your fever.
 - **Senior Technical Answer:**
-  - **Synced:** Relates to **configuration convergence**. The Kubernetes manifest in Git matches the specification submitted to the Kubernetes API server.
-  - **Healthy:** Relates to **runtime workload status**. Evaluates whether the underlying pods are running, passing liveness/readiness probes, and handling traffic without errors.
+  - **Synced:**Relates to**configuration convergence**. The Kubernetes manifest in Git matches the specification submitted to the Kubernetes API server.
+  - **Healthy:**Relates to**runtime workload status**. Evaluates whether the underlying pods are running, passing liveness/readiness probes, and handling traffic without errors.
 
 ### Q3: What is the purpose of the `resources-finalizer.argocd.argoproj.io` finalizer?
 - **ELI5 Analogy:** If you delete a folder on your computer, this ensures all the files inside the folder are actually shredded rather than left orphaned on your hard drive.
@@ -290,7 +290,7 @@ Healthy     Progressing     Degraded                   │
 
 ### Q7: What is the difference between ArgoCD and Helm?
 - **ELI5 Analogy:** Helm is the packaging machine that puts ingredients into a box. ArgoCD is the delivery driver and chef who unpacks the box, cooks the meal, and ensures it stays warm on the table.
-- **Senior Technical Answer:** Helm is a **package manager and templating engine** for Kubernetes that renders parameterized YAML templates into manifests. ArgoCD is a **declarative GitOps continuous delivery controller**. ArgoCD can natively use Helm as a manifest generator, pulling Helm charts from Git or OCI registries and managing their deployment lifecycle inside clusters.
+- **Senior Technical Answer:**Helm is a**package manager and templating engine**for Kubernetes that renders parameterized YAML templates into manifests. ArgoCD is a**declarative GitOps continuous delivery controller**. ArgoCD can natively use Helm as a manifest generator, pulling Helm charts from Git or OCI registries and managing their deployment lifecycle inside clusters.
 
 ### Q8: What does the `argocd.argoproj.io/sync-wave` annotation do?
 - **ELI5 Analogy:** Ensuring the foundation of a house is poured (Wave 1) before the wooden walls are framed (Wave 2) and the roof is attached (Wave 3).
@@ -298,7 +298,7 @@ Healthy     Progressing     Degraded                   │
 
 ### Q9: How do you roll back an application in ArgoCD?
 - **ELI5 Analogy:** You don't rewrite history in your diary; you write a new entry that says "Go back to what we did yesterday."
-- **Senior Technical Answer:** In true GitOps, **you roll back by reverting the Git commit** (`git revert <commit-sha> && git push`). ArgoCD detects the reverted commit in Git and automatically reconciles the cluster to the previous stable state. While the ArgoCD UI has a manual "Rollback" button, it temporarily disables auto-sync, creating configuration drift, which is an anti-pattern in pure GitOps.
+- **Senior Technical Answer:**In true GitOps,**you roll back by reverting the Git commit** (`git revert <commit-sha> && git push`). ArgoCD detects the reverted commit in Git and automatically reconciles the cluster to the previous stable state. While the ArgoCD UI has a manual "Rollback" button, it temporarily disables auto-sync, creating configuration drift, which is an anti-pattern in pure GitOps.
 
 ### Q10: What is Kustomize and how does ArgoCD use it?
 - **ELI5 Analogy:** A transparent plastic overlay placed on top of a base map that draws red lines for roads without erasing the original blueprint.
@@ -372,16 +372,16 @@ Healthy     Progressing     Degraded                   │
 
 ## 3. Master Comparison Matrix
 
-| Dimension | ArgoCD (v2.10+) | Flux v2 | Jenkins / CI Push | GitLab Agent |
-| :--- | :--- | :--- | :--- | :--- |
-| **Architecture** | Hub-and-Spoke / In-Cluster Monolith | Decoupled Micro-Controllers | Push Runner Daemon | Agent Tunnel to GitLab Server |
-| **Web UI & Visualization** | ⭐⭐⭐⭐⭐ (Industry Standard UI) | ❌ None (Third-party Weave GitOps) | ⭐⭐⭐ (Jenkins Blue Ocean) | ⭐⭐⭐⭐ (GitLab Dashboard) |
-| **Templating Engines** | Helm, Kustomize, Jsonnet, Plugins | Helm, Kustomize | Arbitrary Bash / CLI | Kustomize, Helm via CI |
-| **Multi-Cluster Orchestration**| ⭐⭐⭐⭐⭐ (ApplicationSets) | ⭐⭐⭐⭐ (Gitrepo inheritance) | ⭐⭐ (Complex kubeconfig matrix) | ⭐⭐⭐ (GitLab CI multi-project) |
-| **OCI Artifact Support** | Helm OCI charts | Full OCI Artifacts (Manifests + Helm)| Docker images only | OCI via CI container registry |
-| **Memory Footprint** | Moderate / High (Redis + Server + K8s) | Low / Minimal (Tiny Go binaries) | High (JVM Heap) | Low (Single Go agent) |
-| **RBAC & Multi-Tenancy** | Built-in AppProject + Dex OIDC | Native Kubernetes RBAC | Jenkins Role Matrix | GitLab Project Roles |
-| **Drift Detection Speed** | Instantaneous (K8s Informer cache)| Periodic (Polling interval) | None (Blind to drift) | Periodic polling |
+| Dimension                       | ArgoCD (v2.10+)                        | Flux v2                               | Jenkins / CI Push              | GitLab Agent                  |
+| :------------------------------ | :------------------------------------- | :------------------------------------ | :----------------------------- | :---------------------------- |
+| **Architecture**                | Hub-and-Spoke / In-Cluster Monolith    | Decoupled Micro-Controllers           | Push Runner Daemon             | Agent Tunnel to GitLab Server |
+| **Web UI & Visualization**      | ⭐⭐⭐⭐⭐ (Industry Standard UI)           | ❌ None (Third-party Weave GitOps)     | ⭐⭐⭐ (Jenkins Blue Ocean)       | ⭐⭐⭐⭐ (GitLab Dashboard)       |
+| **Templating Engines**          | Helm, Kustomize, Jsonnet, Plugins      | Helm, Kustomize                       | Arbitrary Bash / CLI           | Kustomize, Helm via CI        |
+| **Multi-Cluster Orchestration** | ⭐⭐⭐⭐⭐ (ApplicationSets)                | ⭐⭐⭐⭐ (Gitrepo inheritance)            | ⭐⭐ (Complex kubeconfig matrix) | ⭐⭐⭐ (GitLab CI multi-project) |
+| **OCI Artifact Support**        | Helm OCI charts                        | Full OCI Artifacts (Manifests + Helm) | Docker images only             | OCI via CI container registry |
+| **Memory Footprint**            | Moderate / High (Redis + Server + K8s) | Low / Minimal (Tiny Go binaries)      | High (JVM Heap)                | Low (Single Go agent)         |
+| **RBAC & Multi-Tenancy**        | Built-in AppProject + Dex OIDC         | Native Kubernetes RBAC                | Jenkins Role Matrix            | GitLab Project Roles          |
+| **Drift Detection Speed**       | Instantaneous (K8s Informer cache)     | Periodic (Polling interval)           | None (Blind to drift)          | Periodic polling              |
 
 ---
 
@@ -516,7 +516,7 @@ ArgoCD does not hardcode health logic for custom resources. It bundles embedded 
 ```
 
 1. **Trigger:** Git push fires an HTTP webhook payload to `argocd-server`.
-2. **Cache Eviction:** The server extracts the Git repository URL from the webhook and invalidates the cached revision entry in **Redis**.
+2. **Cache Eviction:**The server extracts the Git repository URL from the webhook and invalidates the cached revision entry in**Redis**.
 3. **Reconciliation Enqueue:** The `argocd-application-controller` detects the cache invalidation and enqueues the Application for immediate processing.
 4. **Manifest Generation:** The controller issues a gRPC request to `argocd-repo-server`. The repo-server updates its local bare Git mirror (`/tmp/_git/...`), runs `kustomize build`, and returns the raw rendered YAML/JSON manifests.
 5. **Diff Evaluation:** The controller compares the rendered manifests against its in-memory Kubernetes `SharedIndexInformer` cache of the target cluster.
@@ -530,7 +530,7 @@ ArgoCD does not hardcode health logic for custom resources. It bundles embedded 
 ### 1. Sync Waves: Ordered Resource Deployment
 By default, Kubernetes applies all manifests simultaneously in parallel. Sync Waves enforce a strict chronological pipeline:
 
-```yaml
+```yaml`
 # 1. First Wave: Create Namespace & RBAC
 apiVersion: v1
 kind: Namespace
@@ -556,22 +556,22 @@ metadata:
     argocd.argoproj.io/sync-wave: "0"
 ```
 
-- **Wave Execution Rule:** ArgoCD will **not** begin executing Wave `0` until every resource in Wave `-1` has successfully reached a `Healthy` state!
+- **Wave Execution Rule:**ArgoCD will**not** begin executing Wave `0` until every resource in Wave `-1` has successfully reached a `Healthy` state!
 
 ### 2. Resource Hooks Lifecycle
 Hooks allow executing transient tasks outside normal resource definitions:
 
-| Hook Annotation | When It Runs | Common Production Use Case |
-| :--- | :--- | :--- |
-| `PreSync` | Before any manifests or sync waves are applied | Backup database snapshots, verify external API dependencies |
-| `Sync` | Simultaneously alongside Wave 0 resources | Orchestrated companion tasks |
-| `PostSync` | After all sync waves have reached `Healthy` | Trigger integration smoke test jobs, notify Slack channels |
-| `SyncFail` | Triggered ONLY if the sync operation fails | Automated cleanup, dispatch PagerDuty critical alerts |
+| Hook Annotation | When It Runs                                   | Common Production Use Case                                  |
+| :-------------- | :--------------------------------------------- | :---------------------------------------------------------- |
+| `PreSync`       | Before any manifests or sync waves are applied | Backup database snapshots, verify external API dependencies |
+| `Sync`          | Simultaneously alongside Wave 0 resources      | Orchestrated companion tasks                                |
+| `PostSync`      | After all sync waves have reached `Healthy`    | Trigger integration smoke test jobs, notify Slack channels  |
+| `SyncFail`      | Triggered ONLY if the sync operation fails     | Automated cleanup, dispatch PagerDuty critical alerts       |
 
 ### 3. Fine-Grained `ignoreDifferences`
 Preventing false-positive drift loops caused by mutating admission controllers:
 
-```yaml
+```yaml`
 spec:
   ignoreDifferences:
     # Ignore dynamic replica counts managed by HPA
@@ -597,7 +597,7 @@ spec:
 An enterprise operates 40 Kubernetes clusters across AWS EKS and on-premises data centers. Managing separate credentials, access control, and deployment pipelines for each cluster creates massive security risks and operational fragmentation.
 
 ### The Architecture
-A single hardened **Management Cluster** running ArgoCD manages 40 **Target Spoke Clusters**.
+A single hardened **Management Cluster**running ArgoCD manages 40**Target Spoke Clusters**.
 - Spoke clusters grant access via an isolated, least-privilege `ServiceAccount` bound to a scoped `ClusterRole`.
 - Communication is authenticated using mutual TLS and short-lived tokens.
 - Secret credentials for spoke clusters are stored securely as encrypted Kubernetes `Secret` objects in the `argocd` namespace of the management cluster.
@@ -626,7 +626,7 @@ A single hardened **Management Cluster** running ArgoCD manages 40 **Target Spok
 
 ### Production Implementation: Cluster Registration Manifest
 
-```yaml
+```yaml`
 # secret-spoke-cluster-01.yaml
 apiVersion: v1
 kind: Secret
@@ -678,7 +678,7 @@ apps/
 
 ### Production Implementation
 
-```yaml
+```yaml`
 # applicationset-core-services.yaml
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -766,7 +766,7 @@ Deploying a new container version directly to production risks exposing 100% of 
 
 ### Production Implementation
 
-```yaml
+```yaml`
 # rollout.yaml
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
@@ -822,7 +822,7 @@ GitOps mandates that all configuration lives in Git, but committing raw Kubernet
 1. Git contains only a declarative `ExternalSecret` custom resource specifying *where* the secret lives in HashiCorp Vault.
 2. The in-cluster **External Secrets Operator** reads the manifest, authenticates to Vault via Kubernetes Workload Identity, fetches the encrypted value, and dynamically creates a native Kubernetes `Secret` in memory.
 
-```yaml
+```yaml`
 # 1. Connect to Enterprise HashiCorp Vault
 apiVersion: external-secrets.io/v1beta1
 kind: SecretStore
@@ -873,7 +873,7 @@ A single pod deployment of ArgoCD crashes due to high traffic or node failure, f
 - **Clustered Redis:** Deploy Redis in Sentinel / HA mode with 3 replicas.
 - **Controller Sharding:** Shard the `argocd-application-controller` across multiple replicas using `--sharding-method round-robin` to distribute cluster watch workloads.
 
-```yaml
+```yaml`
 # kustomization.yaml overlay for High Availability
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -895,7 +895,7 @@ patches:
         value:
           name: ARGOCD_CONTROLLER_SHARDS
           value: "3"
-  
+
   # Configure Resource Limits for Repo Server
   - target:
       kind: Deployment
@@ -926,7 +926,7 @@ patches:
 - **PagerDuty Alert:** `CRITICAL: ArgoCDRepoServerCrashLooping - Pod OOMKilled`
 - **Prometheus Metric Anomaly:** `container_memory_working_set_bytes{container="argocd-repo-server"}` spikes to 4.0 GB (breaching memory limit); Pod restart count climbs rapidly.
 - **Log Excerpt (`kubectl logs deploy/argocd-repo-server -n argocd`):**
-  ```text
+  ```text`
   time="2026-09-05T08:14:22Z" level=error msg="finished unary call with code Unknown" 
   error="manifest generation error (cached): fork/exec /usr/local/bin/helm: cannot allocate memory" 
   grpc.code=Unknown grpc.method=GenerateManifest
@@ -941,7 +941,7 @@ patches:
 5. The Linux kernel Out-Of-Memory (OOM) killer terminated the process (`Exit Code 137`), causing all active manifest generations to fail.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash
+```bash`
 # 1. Scale up repo-server memory limit immediately
 kubectl patch deployment argocd-repo-server -n argocd --type=merge -p '
 spec:
@@ -962,7 +962,7 @@ kubectl scale deployment argocd-repo-server -n argocd --replicas=5
 ### Permanent Architectural Fix
 Limit the maximum number of concurrent manifest generations allowed per repo-server pod by configuring the `parallelism-limit` flag in the `argocd-repo-server` container arguments:
 
-```yaml
+```yaml`
 containers:
   - name: argocd-repo-server
     command:
@@ -980,7 +980,7 @@ containers:
 - **PagerDuty Alert:** `WARN: ArgoCDHighSyncFrequency - Application: checkout-service`
 - **Prometheus Metric Anomaly:** `argocd_app_sync_total{name="checkout-service"}` rate exceeds 5 syncs per second; target cluster `etcd_disk_wal_fsync_duration_seconds` spikes.
 - **Log Excerpt (`argocd-application-controller`):**
-  ```text
+  ```text`
   time="2026-09-05T11:23:41Z" level=info msg="Updated status" app=checkout-service 
   syncStatus=OutOfSync reason="spec.template.metadata.annotations[sidecar.istio.io/status] changed"
   time="2026-09-05T11:23:42Z" level=info msg="Auto-sync triggered" app=checkout-service
@@ -998,14 +998,14 @@ containers:
 
 ### Immediate Mitigation (Emergency War-Room)
 Disable `selfHeal` on the affected Application immediately:
-```bash
+```bash`
 argocd app set checkout-service --self-heal=false
 ```
 
 ### Permanent Architectural Fix
 Add `ignoreDifferences` to the Application specification or globally in the `argocd-cm` ConfigMap to tell the diffing engine to ignore the mutating webhook's injected fields:
 
-```yaml
+```yaml`
 spec:
   ignoreDifferences:
     - group: apps
@@ -1025,7 +1025,7 @@ spec:
 - **PagerDuty Alert:** `WARN: ArgoCDGitThrottled - HTTP 429 Too Many Requests`
 - **Prometheus Metric Anomaly:** `argocd_git_request_total{status="429"}` spikes; Git request duration climbs from 200ms to 60,000ms.
 - **Log Excerpt (`argocd-repo-server`):**
-  ```text
+  ```text`
   time="2026-09-05T14:10:02Z" level=error msg="Failed to fetch git revision" 
   error="fatal: unable to access 'https://github.com/enterprise/gitops-catalog.git/': 
   The requested URL returned error: 429"
@@ -1040,7 +1040,7 @@ spec:
 
 ### Immediate Mitigation (Emergency War-Room)
 Increase the global reconciliation polling interval in `argocd-cm` to stop the polling stampede:
-```yaml
+```yaml`
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -1053,7 +1053,7 @@ data:
 ### Permanent Architectural Fix
 1. **Transition from Polling to Push Webhooks:** Configure an organization-level webhook in GitHub pointing to `https://argocd.corp.internal/api/webhook`. ArgoCD reconciles immediately upon push, eliminating the need for periodic polling.
 2. **Enable Commit SHA Caching in Redis:** Ensure the repo-server caches `git ls-remote` queries in Redis:
-   ```yaml
+   ```yaml`
    data:
      timeout.hard.reconciliation: "0" # Disables aggressive periodic polling entirely when webhooks are active
    ```
@@ -1072,7 +1072,7 @@ data:
   Both deployments shared the same database, causing concurrent balance deductions, duplicate transaction records, and ghost traffic routing.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash
+```bash`
 # 1. Identify orphaned resources not tracked by any active ArgoCD Application
 argocd app get payment-service-prod --show-params
 
@@ -1083,7 +1083,7 @@ argocd app sync payment-service-prod --prune
 ### Permanent Architectural Fix
 Enforce automated pruning globally across all enterprise applications via policy using an Admission Webhook (Kyverno / OPA Gatekeeper):
 
-```yaml
+```yaml`
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
 metadata:
@@ -1113,7 +1113,7 @@ spec:
 - **Severity:** P1 Blocker (All cluster infrastructure sync operations blocked)
 - **PagerDuty Alert:** `CRITICAL: ArgoCDSyncFailed - Invalid CRD Schema`
 - **Log Excerpt (`argocd-application-controller`):**
-  ```text
+  ```text`
   time="2026-09-05T16:45:10Z" level=error msg="Failed to sync resource" 
   error="error when applying patch: CustomResourceDefinition.apiextensions.k8s.io 
   \"certificates.cert-manager.io\" is invalid: spec.versions[1].schema: 
@@ -1130,7 +1130,7 @@ spec:
 ### Immediate Mitigation & Permanent Architectural Fix
 Use **Sync Waves** and the Server-Side Apply sync option to force CRDs to be applied and fully registered in etcd *before* any child custom resources are processed:
 
-```yaml
+```yaml`
 # 1. Annotate CRDs with Sync Wave -5 and Replace option
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
@@ -1172,8 +1172,8 @@ metadata:
 ### Q2: What is the difference between `auto-sync` and `self-healing` in an ArgoCD Application?
 - **What the Interviewer Evaluates:** GitOps convergence triggers and drift defense mechanisms.
 - **Standout Technical Answer:**
-  - **Auto-Sync (`automated`):** A **unidirectional trigger from Git $\rightarrow$ Cluster**. When a new commit is detected in Git, ArgoCD automatically triggers a sync to push changes to Kubernetes.
-  - **Self-Healing (`selfHeal`):** A **unidirectional defense from Cluster $\rightarrow$ Git**. When someone manually mutates a live resource in the cluster (e.g., `kubectl edit`), ArgoCD detects the drift and immediately overwrites the live state to restore the Git state."
+  - **Auto-Sync (`automated`):**A**unidirectional trigger from Git $\rightarrow$ Cluster**. When a new commit is detected in Git, ArgoCD automatically triggers a sync to push changes to Kubernetes.
+  - **Self-Healing (`selfHeal`):**A**unidirectional defense from Cluster $\rightarrow$ Git**. When someone manually mutates a live resource in the cluster (e.g., `kubectl edit`), ArgoCD detects the drift and immediately overwrites the live state to restore the Git state."
 - **Follow-Up Trap:** *"If you have `automated: {}` configured without `selfHeal: true`, what happens if an engineer deletes a deployment via `kubectl`?"*
   - *Winning Answer:* "The application status becomes `OutOfSync`, but ArgoCD will *not* recreate the deployment until a new commit is pushed to Git or an engineer clicks 'Sync' manually."
 
@@ -1213,7 +1213,7 @@ metadata:
   "Sync Waves dictate the sequential order in which ArgoCD applies resources. Configured via annotation:
   `argocd.argoproj.io/sync-wave: "<integer>"`.
   - Waves can be negative or positive integers (e.g., `-5, -1, 0, 1, 10`).
-  - **Default Value:** If unannotated, every resource defaults to **Wave 0**.
+  - **Default Value:**If unannotated, every resource defaults to**Wave 0**.
   - **Progression Rule:** ArgoCD applies resources wave by wave, waiting for all resources in wave $N$ to reach a `Healthy` state before starting wave $N+1$."
 - **Follow-Up Trap:** *"What happens if a resource in Wave 1 enters an `Unhealthy` or `CrashLoopBackOff` state?"*
   - *Winning Answer:* "ArgoCD halts the sync operation immediately. Wave 2 resources will never be applied, and the sync times out with a failure."
@@ -1224,7 +1224,7 @@ metadata:
 - **What the Interviewer Evaluates:** Diff calculation tuning, ignoring mutations, and scaling integration.
 - **Standout Technical Answer:**
   "In the `Application` manifest, define an `ignoreDifferences` block targeting the Deployment's replica count:
-  ```yaml
+  ```yaml`
   spec:
     ignoreDifferences:
       - group: apps
@@ -1288,7 +1288,7 @@ metadata:
 - **What the Interviewer Evaluates:** Zero-downtime deployments, resource replacement order, and availability protection.
 - **Standout Technical Answer:**
   - **Standard Prune:** During a sync, ArgoCD deletes pruned resources in the first wave or alongside other resources.
-  - **`PruneLast=true`:** ArgoCD guarantees that old or deprecated resources scheduled for deletion are pruned **only at the very end of the sync operation**, after all new resources have been applied and successfully reached a `Healthy` state. This prevents service interruptions during breaking architectural migrations."
+  - **`PruneLast=true`:**ArgoCD guarantees that old or deprecated resources scheduled for deletion are pruned**only at the very end of the sync operation**, after all new resources have been applied and successfully reached a `Healthy` state. This prevents service interruptions during breaking architectural migrations."
 - **Follow-Up Trap:** *"When is `PruneLast=true` essential?"*
   - *Winning Answer:* "When migrating from an older Ingress or Service to a new one, ensuring the new routing endpoints are active before tearing down the old ones."
 
@@ -1298,7 +1298,7 @@ metadata:
 - **What the Interviewer Evaluates:** Resource retention annotations, state preservation, and accidental deletion defense.
 - **Standout Technical Answer:**
   "Add the pruning protection annotation directly to the resource's metadata:
-  ```yaml
+  ```yaml`
   metadata:
     annotations:
       argocd.argoproj.io/sync-options: Prune=false
@@ -1397,7 +1397,7 @@ metadata:
 - **Standout Technical Answer:**
   - **Git Generator:** Scans a Git repo's directories or JSON/YAML files. Emits parameters for every matching path (e.g., `{{path}}`, `{{path.basename}}`).
   - **Cluster Generator:** Queries ArgoCD's internal secret store for registered clusters matching specific labels (e.g., `environment: production`).
-  - **Matrix Generator (Combination):** Takes the **Cartesian product** of both generators:
+  - **Matrix Generator (Combination):**Takes the**Cartesian product** of both generators:
     If Git discovers 5 microservices, and Cluster Generator discovers 10 production clusters, the Matrix Generator automatically deploys and maintains $5 \times 10 = 50$ distinct ArgoCD `Application` resources dynamically."
 - **Follow-Up Trap:** *"What happens if a Git directory is deleted from the repo when using a Git Generator?"*
   - *Winning Answer:* "The ApplicationSet controller automatically detects the removal, deletes the corresponding `Application` CR, and triggers cascading deletion of the cluster workloads if finalizers are present."
@@ -1411,8 +1411,9 @@ metadata:
   **Modern Sidecar CMP Architecture:**
   1. Deploy the custom plugin as a **Sidecar container** inside the `argocd-repo-server` pod.
   2. The sidecar shares an in-memory Unix Domain Socket with the repo-server.
-  3. Inside the sidecar, define a `plugin.yaml` specifying `init` and `generate` commands (e.g., `sops -d secrets.enc.yaml | kustomize build`).
-  4. When an application requests this plugin, the repo-server passes the Git workspace over the Unix domain socket, the sidecar executes the plugin in its own isolated container filesystem, and returns the rendered stream."
+| 3. Inside the sidecar, define a `plugin.yaml` specifying `init` and `generate` commands (e.g., `sops -d secrets.enc.yaml` | kustomize build`).` |
+| --- | --- |
+  1. When an application requests this plugin, the repo-server passes the Git workspace over the Unix domain socket, the sidecar executes the plugin in its own isolated container filesystem, and returns the rendered stream."
 - **Follow-Up Trap:** *"Why is the Unix Domain Socket preferred over localhost TCP networking for CMPs?"*
   - *Winning Answer:* "Unix domain sockets provide faster inter-process communication (IPC) with lower kernel overhead and can be restricted via standard POSIX file permissions."
 
@@ -1422,9 +1423,9 @@ metadata:
 - **What the Interviewer Evaluates:** GitOps secret encryption, asymmetric cryptography, and cloud KMS integration.
 - **Standout Technical Answer:**
   "1. Developers encrypt sensitive values inside Git YAML files using **Mozilla SOPS** backed by AWS KMS, GCP KMS, or HashiCorp Vault.
-  2. The encrypted file (`secrets.enc.yaml`) is committed safely into the public or private Git repository.
-  3. A custom CMP sidecar inside `argocd-repo-server` is configured with IAM permissions to access the Cloud KMS key.
-  4. During manifest generation, the sidecar executes `sops -d secrets.enc.yaml`. The decrypted manifest is streamed directly into memory and pushed to the cluster, ensuring plaintext secrets are **never written to disk**."
+  1. The encrypted file (`secrets.enc.yaml`) is committed safely into the public or private Git repository.
+  2. A custom CMP sidecar inside `argocd-repo-server` is configured with IAM permissions to access the Cloud KMS key.
+  3. During manifest generation, the sidecar executes `sops -d secrets.enc.yaml`. The decrypted manifest is streamed directly into memory and pushed to the cluster, ensuring plaintext secrets are **never written to disk**."
 - **Follow-Up Trap:** *"What is the architectural risk of running SOPS decryption on the `argocd-repo-server`?"*
   - *Winning Answer:* "If an attacker compromises the repo-server, they can decrypt all secrets across all applications that share that KMS key. External Secrets Operator (ESO) is often preferred because decryption happens inside the target namespace."
 
@@ -1434,7 +1435,7 @@ metadata:
 - **What the Interviewer Evaluates:** Kubernetes API resource immutability, `etcd` replace mechanics, and Job execution.
 - **Standout Technical Answer:**
   "Standard ArgoCD syncs issue a `kubectl apply` (`PATCH`) call.
-  **The Problem:** Certain Kubernetes resource specifications contain **immutable fields** that cannot be patched once created (e.g., `spec.clusterIP` on Services, `spec.selector` on Deployments, and `spec.template` on `batch/v1 Job` objects).
+  **The Problem:**Certain Kubernetes resource specifications contain**immutable fields** that cannot be patched once created (e.g., `spec.clusterIP` on Services, `spec.selector` on Deployments, and `spec.template` on `batch/v1 Job` objects).
   If you modify an immutable field in Git, Kubernetes rejects the `PATCH` with an `InvalidValue` error.
   **`Replace=true` Solution:**
   Adding `argocd.argoproj.io/sync-options: Replace=true` instructs ArgoCD to execute a destructive `kubectl replace` or `DELETE` followed by `POST`, allowing immutable resources to be recreated cleanly."
@@ -1453,7 +1454,7 @@ metadata:
   3. Apply a single bootstrap root manifest:
      `kubectl apply -f bootstrap/root-app-of-apps.yaml -n argocd`.
   4. ArgoCD reads Git, provisions all namespaces, RBAC, external secrets, and deploys all 500 microservices in topological Sync Wave order.
-  5. **Total RTO:** $\le 5\text{ minutes}$. **RPO:** Exactly 0 (all state reconciled to latest Git commit SHA)."
+  5. **Total RTO:**$\le 5\text{ minutes}$.**RPO:** Exactly 0 (all state reconciled to latest Git commit SHA)."
 - **Follow-Up Trap:** *"What is the only state NOT restored automatically from Git in this disaster recovery scenario?"*
   - *Winning Answer:* "Stateful persistent volume data (databases). PersistentVolumes must be backed up separately via Velero or AWS EBS CSI volume snapshots."
 
@@ -1464,12 +1465,12 @@ metadata:
 - **Standout Technical Answer:**
   "ArgoCD uses the **Casbin** rule engine configured via the `argocd-rbac-cm` ConfigMap.
   Rules follow the format: `p, <subject>, <resource>, <action>, <project>/<object>, <permission>`.
-  ```csv
+  ```csv`
   # Define a Senior Developer Role
   p, role:senior-dev, applications, get, */*, allow
   p, role:senior-dev, applications, sync, payments/*, allow
   p, role:senior-dev, applications, delete, payments/*, deny
-  
+
   # Bind Okta SSO Group to the Role
   g, "Engineering-Payments-Team", role:senior-dev
   ```
@@ -1487,10 +1488,10 @@ metadata:
   2. Annotations can exceed the 256 KB limit.
   3. Upgrading a CRD schema can invalidate existing custom resources before new conversion webhooks are active.
   **Production Best Practice:**
-  1. Separate CRDs into a dedicated `infrastructure-crds` ArgoCD Application running in Sync Wave `-5`.
-  2. Enable `ServerSideApply=true` and `Replace=true` sync options.
-  3. Deploy the new Operator controller in Sync Wave `-4`.
-  4. Deploy the application custom resources in Sync Wave `0`."
+  4. Separate CRDs into a dedicated `infrastructure-crds` ArgoCD Application running in Sync Wave `-5`.
+  5. Enable `ServerSideApply=true` and `Replace=true` sync options.
+  6. Deploy the new Operator controller in Sync Wave `-4`.
+  7. Deploy the application custom resources in Sync Wave `0`."
 - **Follow-Up Trap:** *"Why does `kubectl apply` fail on massive CRD updates even with Server-Side Apply?"*
   - *Winning Answer:* "If an existing custom resource violates the new CRD schema's OpenAPI validation rules, the Kubernetes API server rejects the CRD update until old custom resources are migrated."
 
@@ -1501,7 +1502,7 @@ metadata:
 - **Standout Technical Answer:**
   "In an Application managing 200 Kubernetes resources, if a Git commit modifies only 1 single ConfigMap:
   - **Standard Sync:** ArgoCD sends 200 `PATCH` requests to the Kubernetes API server for *every* resource in the manifest tree.
-  - **`ApplyOutOfSyncOnly=true`:** ArgoCD filters the diff graph and issues `PATCH` requests **only for the 1 modified ConfigMap**, leaving the 199 identical resources untouched.
+  - **`ApplyOutOfSyncOnly=true`:**ArgoCD filters the diff graph and issues `PATCH` requests**only for the 1 modified ConfigMap**, leaving the 199 identical resources untouched.
   **Impact:** Reduces Kubernetes API request latency and etcd disk I/O writes by over $90\%$ in large microservice deployments."
 - **Follow-Up Trap:** *"Can `ApplyOutOfSyncOnly=true` cause issues with Sync Waves?"*
   - *Winning Answer:* "No. ArgoCD still respects the wave execution order, but simply skips sending network requests for waves containing resources that are already in sync."
@@ -1512,7 +1513,7 @@ metadata:
 - **What the Interviewer Evaluates:** Dynamic parameterization, branch-based promotion, and ApplicationSet Git generators.
 - **Standout Technical Answer:**
   "Use an **ApplicationSet with a Git Branch Generator**:
-  ```yaml
+  ```yaml`
   spec:
     generators:
       - git:
@@ -1537,16 +1538,16 @@ metadata:
 - **What the Interviewer Evaluates:** Multi-tenancy isolation, Kubernetes RBAC, and boundary enforcement.
 - **Standout Technical Answer:**
   "1. Create a dedicated `AppProject` per tenant (e.g., `payments-project`).
-  2. Restrict `destinations`:
-     ```yaml
+  1. Restrict `destinations`:
+     ```yaml`
      spec:
        destinations:
          - namespace: 'payments-*'
            server: 'https://kubernetes.default.svc'
      ```
-  3. Blacklist all cluster-scoped resources (`clusterResourceBlacklist: [{group: "*", kind: "*"}]`).
-  4. Whitelist only safe namespace-scoped resources (`namespaceResourceWhitelist: [{group: "apps", kind: "Deployment"}, {group: "", kind: "Service"}]`).
-  5. Restrict Git sources: Allow only `https://github.com/enterprise/payments-gitops.git`."
+  1. Blacklist all cluster-scoped resources (`clusterResourceBlacklist: [{group: "*", kind: "*"}]`).
+  2. Whitelist only safe namespace-scoped resources (`namespaceResourceWhitelist: [{group: "apps", kind: "Deployment"}, {group: "", kind: "Service"}]`).
+  3. Restrict Git sources: Allow only `https://github.com/enterprise/payments-gitops.git`."
 - **Follow-Up Trap:** *"Can a tenant in `payments-project` deploy a RoleBinding granting themselves cluster-admin?"*
   - *Winning Answer:* "No. Because `ClusterRole` and cluster-scoped bindings are blacklisted, and Kubernetes RBAC prevents any user from granting permissions they do not already possess (RBAC escalation prevention)."
 
@@ -1573,7 +1574,7 @@ metadata:
   "When network WAN disconnects between the Management Cluster and a remote Spoke Cluster:
   1. The controller's in-memory Informer watch drops and marks the cluster status as `ConnectionError`.
   2. Applications on that cluster transition to `ComparisonError`.
-  3. **Crucial Safety Guarantee:** ArgoCD **does NOT delete or modify live workloads** on the spoke cluster! Live pods continue serving customer traffic untouched.
+  3. **Crucial Safety Guarantee:**ArgoCD**does NOT delete or modify live workloads** on the spoke cluster! Live pods continue serving customer traffic untouched.
   4. **Connection Retry Tuning:** Configure cluster connection timeouts in `argocd-cm`:
      `cluster.connection.timeout: 30s` and exponential backoff.
   5. Upon WAN recovery, the Informer re-establishes the TCP socket, resynchronizes state, and clears the comparison error."
@@ -1586,7 +1587,7 @@ metadata:
 - **What the Interviewer Evaluates:** Progressive delivery, canary analysis, traffic shifting, and blast radius control.
 - **Standout Technical Answer:**
   - **Kubernetes RollingUpdate:** Basic, blunt deployment. Replaces old pods with new pods incrementally ($25\%$ at a time). It has zero intelligence: it cannot shift traffic by percentage, cannot query Prometheus for error rates, and cannot automatically roll back if users experience 500 errors.
-  - **Argo Rollouts:** Advanced progressive delivery controller. Supports **Blue/Green** (with instant traffic cutover) and **Canary** (with fine-grained traffic shifting via Istio, NGINX, or AWS ALB). Integrates automated **Metric Analysis** (Prometheus, Datadog) to halt and roll back releases automatically upon anomaly detection."
+  - **Argo Rollouts:**Advanced progressive delivery controller. Supports**Blue/Green**(with instant traffic cutover) and**Canary**(with fine-grained traffic shifting via Istio, NGINX, or AWS ALB). Integrates automated**Metric Analysis** (Prometheus, Datadog) to halt and roll back releases automatically upon anomaly detection."
 - **Follow-Up Trap:** *"Does Argo Rollouts replace ArgoCD?"*
   - *Winning Answer:* "No. They are complementary. ArgoCD is the GitOps tool that deploys the `Rollout` specification to the cluster. Argo Rollouts is the runtime controller that manages the canary pod transitions inside the cluster."
 
@@ -1598,7 +1599,7 @@ metadata:
   "By default, users with read access can view live resource YAML manifests in the ArgoCD UI, which might display base64-encoded secrets or plaintext ConfigMap environment variables.
   **Remediation:**
   1. Enable UI secret redacting in `argocd-cm`:
-     ```yaml
+     ```yaml`
      data:
        resource.customizations: |
          *.Secret:
@@ -1606,7 +1607,7 @@ metadata:
              - data
              - stringData
      ```
-  2. Configure ArgoCD RBAC to block `get` or `action` permissions on `v1/Secret` resources for non-admin developer roles."
+  1. Configure ArgoCD RBAC to block `get` or `action` permissions on `v1/Secret` resources for non-admin developer roles."
 - **Follow-Up Trap:** *"Can developers still see secrets if they have `kubectl` access to the namespace?"*
   - *Winning Answer:* "Yes. Securing the ArgoCD UI only protects the UI/gRPC layer. Kubernetes RBAC must be configured independently on the API server to restrict `kubectl get secret`."
 
@@ -1616,7 +1617,7 @@ metadata:
 - **What the Interviewer Evaluates:** Alerting architecture, template design, and ChatOps integration.
 - **Standout Technical Answer:**
   "Define a custom template and trigger inside `argocd-notifications-cm`:
-  ```yaml
+  ```yaml`
   apiVersion: v1
   kind: ConfigMap
   metadata:
@@ -1654,11 +1655,12 @@ metadata:
 - **What the Interviewer Evaluates:** Tool interoperability and hook precedence.
 - **Standout Technical Answer:**
   "ArgoCD supports both:
-  - **Native ArgoCD Hooks:** Annotated with `argocd.argoproj.io/hook: PreSync|PostSync`. Managed directly by ArgoCD’s sync wave state machine.
-  - **Helm Hooks:** Annotated with `helm.sh/hook: pre-install|post-install|pre-upgrade`.
+| - **Native ArgoCD Hooks:** Annotated with `argocd.argoproj.io/hook: PreSync` | PostSync`. Managed directly by ArgoCD’s sync wave state machine.` | -              |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------- |
+| - **Helm Hooks:** Annotated with `helm.sh/hook: pre-install`                 | post-install                                                      | pre-upgrade`.` |
   **Compatibility Mapping:**
   ArgoCD natively maps Helm hooks into equivalent ArgoCD lifecycle phases (`pre-install` $\rightarrow$ `PreSync`, `post-upgrade` $\rightarrow$ `PostSync`).
-  *Production Warning:* Do not mix both annotations on the same resource; choose one standard across your charts."
+  * Production Warning:* Do not mix both annotations on the same resource; choose one standard across your charts."
 - **Follow-Up Trap:** *"What happens to Helm hooks annotated with `helm.sh/hook-weight`?"*
   - *Winning Answer:* "ArgoCD converts `helm.sh/hook-weight` values directly into equivalent `argocd.argoproj.io/sync-wave` numbers, preserving execution ordering."
 
@@ -1693,10 +1695,10 @@ metadata:
   2. Multi-gigabit cross-region egress network costs.
   3. Remote API rate limits.
   **The Scaled Architecture:**
-  1. **Controller Sharding:** Deploy 20 controller shards, each handling 100 clusters.
-  2. **Informer Tuning:** Reduce Informer resync frequency from 3 minutes to 15 minutes, relying exclusively on event-driven webhooks.
-  3. **Compression:** Enable GZIP/Protobuf compression on client-go connections to remote API servers.
-  4. **Regional Hub Hierarchy:** Deploy regional management hubs (ArgoCD US-East, ArgoCD EU-West) managed by an overarching Git repository, keeping cluster traffic within local cloud regions."
+  4. **Controller Sharding:** Deploy 20 controller shards, each handling 100 clusters.
+  5. **Informer Tuning:** Reduce Informer resync frequency from 3 minutes to 15 minutes, relying exclusively on event-driven webhooks.
+  6. **Compression:** Enable GZIP/Protobuf compression on client-go connections to remote API servers.
+  7. **Regional Hub Hierarchy:** Deploy regional management hubs (ArgoCD US-East, ArgoCD EU-West) managed by an overarching Git repository, keeping cluster traffic within local cloud regions."
 - **Follow-Up Trap:** *"How many TCP connections does one controller shard maintain per remote cluster?"*
   - *Winning Answer:* "A minimum of 30–50 long-lived HTTP/2 multiplexed streaming TCP connections per registered cluster for active Informer watches."
 
@@ -1721,7 +1723,7 @@ metadata:
 - **What the Interviewer Evaluates:** Prometheus PromQL analysis, statistical anomaly detection, and rollback safety.
 - **Standout Technical Answer:**
   "1. Define an `AnalysisTemplate` monitoring p99 latency:
-  ```yaml
+  ```yaml`
   apiVersion: argoproj.io/v1alpha1
   kind: AnalysisTemplate
   metadata:
@@ -1738,9 +1740,9 @@ metadata:
             query: |
               histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{app="checkout",rollouts_pod_template_hash="{{args.canary-hash}}"}[2m])) by (le)) * 1000
   ```
-  2. Embed this template in the Rollout steps.
-  3. **Execution Dynamics:** During the 10% traffic phase, Prometheus calculates p99 latency specifically for the canary pods. If latency hits 210ms, the AnalysisRun status transitions to `Failed`.
-  4. Argo Rollout catches the failure, instantly sets canary traffic weight to 0%, scales down canary pods, and reinstates 100% stable traffic within 2 seconds."
+  1. Embed this template in the Rollout steps.
+  2. **Execution Dynamics:** During the 10% traffic phase, Prometheus calculates p99 latency specifically for the canary pods. If latency hits 210ms, the AnalysisRun status transitions to `Failed`.
+  3. Argo Rollout catches the failure, instantly sets canary traffic weight to 0%, scales down canary pods, and reinstates 100% stable traffic within 2 seconds."
 - **Follow-Up Trap:** *"Why must the PromQL query filter by `rollouts_pod_template_hash`?"*
   - *Winning Answer:* "Without filtering by the pod template hash, the query would aggregate latency across both old stable pods and new canary pods, masking the latency spike."
 
@@ -1753,15 +1755,15 @@ metadata:
   A malicious developer with access to a low-privilege `Application` commits a manifest creating a `ClusterRoleBinding` granting `cluster-admin` to their own ServiceAccount.
   **The Defense Architecture:**
   1. **AppProject Blacklisting:** In the tenant's `AppProject`, add:
-     ```yaml
+     ```yaml`
      clusterResourceBlacklist:
        - group: 'rbac.authorization.k8s.io'
          kind: 'ClusterRole'
        - group: 'rbac.authorization.k8s.io'
          kind: 'ClusterRoleBinding'
      ```
-  2. **Scoped Spoke ServiceAccounts:** The ArgoCD manager ServiceAccount on the target cluster must **not** have `cluster-admin`. It should be bound only to specific namespaces via localized `RoleBinding` objects.
-  3. **Admission Control:** Deploy Kyverno or OPA Gatekeeper to block creation of any Pod specifying `hostNetwork: true`, `privileged: true`, or host volume mounts."
+  1. **Scoped Spoke ServiceAccounts:**The ArgoCD manager ServiceAccount on the target cluster must**not** have `cluster-admin`. It should be bound only to specific namespaces via localized `RoleBinding` objects.
+  2. **Admission Control:** Deploy Kyverno or OPA Gatekeeper to block creation of any Pod specifying `hostNetwork: true`, `privileged: true`, or host volume mounts."
 - **Follow-Up Trap:** *"Can a tenant bypass AppProject rules by modifying their own `AppProject` CR?"*
   - *Winning Answer:* "No. Tenants must only have write permissions to `Application` CRs, never to `AppProject` CRs. AppProjects must be maintained exclusively by platform engineering administrators."
 
@@ -1792,7 +1794,7 @@ metadata:
   `Apply failed with 1 conflict: conflict with "kubectl" using ...`.
   **The Programmatic Resolution:**
   Configure the `ServerSideApply` sync option with force ownership transfer:
-  ```yaml
+  ```yaml`
   syncOptions:
     - ServerSideApply=true
     - Force=true # Forces ArgoCD to forcefully acquire ownership of contested fields
@@ -1836,13 +1838,13 @@ metadata:
 - **Standout Technical Answer:**
   "1. **Identify the Stuck Resource:**
      Run `argocd app get <app-name>`. Locate the exact resource flagged with the blue `Progressing` icon.
-  2. **Inspect Resource Status Subresource:**
+  1. **Inspect Resource Status Subresource:**
      Run `kubectl get <kind> <name> -o yaml`. Inspect `.status.conditions`.
-  3. **Common Root Causes:**
+  2. **Common Root Causes:**
      - A Deployment has `progressDeadlineSeconds: 600` and pods are stuck in `ImagePullBackOff`.
      - A PVC is waiting for the volume provisioner (`WaitForFirstConsumer`).
      - A custom CRD has no built-in Lua health check, and its `.status` block is missing or unpopulated.
-  4. **Lua Health Script Trap:** If using a custom CRD, ArgoCD marks it `Progressing` forever unless a custom Lua script is defined in `argocd-cm` telling ArgoCD which status fields indicate `Healthy`."
+  3. **Lua Health Script Trap:** If using a custom CRD, ArgoCD marks it `Progressing` forever unless a custom Lua script is defined in `argocd-cm` telling ArgoCD which status fields indicate `Healthy`."
 - **Follow-Up Trap:** *"How do you override the health assessment of a custom resource temporarily?"*
   - *Winning Answer:* "Add an inline Lua health check script inside `argocd-cm` under `resource.customizations.health.<group>_<kind>`."
 
@@ -1866,8 +1868,8 @@ metadata:
 ### Q46: What is the difference between ArgoCD and Crossplane, and how do they integrate in modern platform engineering?
 - **What the Interviewer Evaluates:** Cloud-native infrastructure, Control Plane architecture, and GitOps beyond Kubernetes.
 - **Standout Technical Answer:**
-  - **ArgoCD:** Specializes in continuous delivery of **Kubernetes-native resources** (Deployments, Services, ConfigMaps).
-  - **Crossplane:** Extends the Kubernetes API to provision and manage **External Cloud Infrastructure** (AWS RDS databases, S3 buckets, VPCs, IAM roles) using Kubernetes CRDs.
+  - **ArgoCD:**Specializes in continuous delivery of**Kubernetes-native resources** (Deployments, Services, ConfigMaps).
+  - **Crossplane:**Extends the Kubernetes API to provision and manage**External Cloud Infrastructure** (AWS RDS databases, S3 buckets, VPCs, IAM roles) using Kubernetes CRDs.
   **The Integration (Universal GitOps):**
   ArgoCD acts as the GitOps delivery vehicle for Crossplane manifests. A developer commits an `RDSInstance` YAML into Git. ArgoCD syncs the `RDSInstance` CR to the cluster. Crossplane's cloud provider pod detects the CR and uses the AWS API to provision a real cloud database."
 - **Follow-Up Trap:** *"What happens if someone deletes an S3 bucket manually in the AWS Console when managed by ArgoCD + Crossplane?"*
@@ -1881,7 +1883,7 @@ metadata:
   "**The Challenge:** Updating a Kubernetes `Secret` does not automatically notify running pods or reload JVM/Node processes.
   **The Architecture:**
   1. **External Secrets Operator (ESO):** Configured to poll HashiCorp Vault with `refreshInterval: "1h"`. When a secret is rotated in Vault, ESO updates the native Kubernetes Secret in etcd.
-  2. **Automated Rolling Restart (Reloader):** Install the Stakater **Reloader** controller.
+  2. **Automated Rolling Restart (Reloader):**Install the Stakater**Reloader** controller.
   3. Annotate the application Deployment:
      `reloader.stakater.com/auto: "true"`.
   4. When Reloader detects that the underlying Secret's data hash changed, it performs an automated rolling update of the Deployment pods, picking up the new credentials with zero downtime."
@@ -1917,8 +1919,8 @@ metadata:
   2. Older versions of Dex retained unclosed TCP socket connections and failed to garbage-collect unindexed user attribute trees.
   3. The `argocd-dex-server` container memory climbs steadily until terminated by the OOM killer.
   **The Mitigation:**
-  1. Narrow the LDAP search query using a restrictive `userSearch` filter (e.g., `(&(objectClass=person)(memberOf=CN=DevOps,OU=Groups...))`).
-  2. Bypass Dex entirely and configure **Direct OIDC** against Okta or Azure AD, delegating directory scaling to the cloud identity provider."
+  4. Narrow the LDAP search query using a restrictive `userSearch` filter (e.g., `(&(objectClass=person)(memberOf=CN=DevOps,OU=Groups...))`).
+  5. Bypass Dex entirely and configure **Direct OIDC** against Okta or Azure AD, delegating directory scaling to the cloud identity provider."
 - **Follow-Up Trap:** *"Why is Direct OIDC superior to Dex in large enterprises?"*
   - *Winning Answer:* "Direct OIDC eliminates an entire microservice component (`argocd-dex-server`), improves login latency, and leverages the IDP's native high availability."
 
@@ -1930,7 +1932,7 @@ metadata:
   "**The Architecture:**
   1. **Compute:** Deploy two identical Kubernetes clusters: Region A (US-East) and Region B (US-West).
   2. **GitOps Engine:** Centralized ArgoCD or federated ApplicationSets pointing to both clusters simultaneously.
-  3. **Traffic Routing:** Deploy an enterprise **Global Server Load Balancer (GSLB)** (e.g., Cloudflare, AWS Route 53, or F5 BIG-IP GTM) with active health monitors on both regions.
+  3. **Traffic Routing:**Deploy an enterprise**Global Server Load Balancer (GSLB)** (e.g., Cloudflare, AWS Route 53, or F5 BIG-IP GTM) with active health monitors on both regions.
   4. **Data Layer:** Multi-region replicated database (Amazon Aurora Global Database / CockroachDB).
   **Failure Dynamics:**
   - If Region A collapses entirely:

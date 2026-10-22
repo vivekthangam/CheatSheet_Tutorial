@@ -1,18 +1,19 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md) | [🛠️ Concurrency Guide](java_threads_concurrency.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md) | [🛠️ Concurrency Guide](java_threads_concurrency.md) |
+| ---------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
 
 # Java I/O, NIO & Channels: Enterprise Architecture & Production Masterclass
 
-> **Document Identity:** [`interview_prep/01_java_core/java_io_nio_channels.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_io_nio_channels.md)  
-> **Topic Domain:** Blocking I/O (BIO) vs Non-Blocking I/O (NIO) vs Asynchronous I/O (NIO.2), ByteBuffer Pointer State Machine (`position`, `limit`, `capacity`), Direct vs Heap Memory (`sun.misc.Unsafe`), `FileChannel` & `SocketChannel`, OS Multiplexing (`epoll` / `kqueue`), Zero-Copy Direct Memory Access DMA (`sendfile` / `transferTo`), and Netty Reactor Architecture (`J04`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Linux Kernel Syscalls (`epoll_ctl`, `mmap`, `splice`), POSIX API  
-> **Architecture Level:** Principal / Staff+ Systems Architect, High-Performance Network Engineer & Storage Specialist  
-> **Target Depth:** 50 Progressive Technical Scenarios, 10 SEV-1 Network/Disk Outages, OS Syscall Mechanics, and Zero-Copy DMA Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/java_io_nio_channels.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_io_nio_channels.md)
+> **Topic Domain:** Blocking I/O (BIO) vs Non-Blocking I/O (NIO) vs Asynchronous I/O (NIO.2), ByteBuffer Pointer State Machine (`position`, `limit`, `capacity`), Direct vs Heap Memory (`sun.misc.Unsafe`), `FileChannel` & `SocketChannel`, OS Multiplexing (`epoll` / `kqueue`), Zero-Copy Direct Memory Access DMA (`sendfile` / `transferTo`), and Netty Reactor Architecture (`J04`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Linux Kernel Syscalls (`epoll_ctl`, `mmap`, `splice`), POSIX API
+> **Architecture Level:** Principal / Staff+ Systems Architect, High-Performance Network Engineer & Storage Specialist
+> **Target Depth:** 50 Progressive Technical Scenarios, 10 SEV-1 Network/Disk Outages, OS Syscall Mechanics, and Zero-Copy DMA Runbooks
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into Linux epoll_ctl edge-triggered descriptors, ByteBuffer three-pointer position/limit/capacity invariants, DMA bus hardware scatter-gather transfers, and off-heap direct buffer phantom reference cleanups, here is the essential high-level context: what Java I/O subsystems represent, why blocking streams collapsed under high network density, and where non-blocking channels anchor high-throughput systems.*
+* Before diving into Linux epoll_ctl edge-triggered descriptors, ByteBuffer three-pointer position/limit/capacity invariants, DMA bus hardware scatter-gather transfers, and off-heap direct buffer phantom reference cleanups, here is the essential high-level context: what Java I/O subsystems represent, why blocking streams collapsed under high network density, and where non-blocking channels anchor high-throughput systems.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: **Java I/O (Input/Output)** encompasses Java's mechanisms for transferring data between memory and external peripherals (network sockets, disk files, pipes). The evolution spans three paradigms:
@@ -52,12 +53,12 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| I/O Technology | Buffer / Stream Model | Threading Concurrency | Best Enterprise Fit | Primary Production Risk |
-| :--- | :--- | :--- | :--- | :--- |
-| **Java NIO (`SocketChannel` / `Selector`)** | Non-blocking `ByteBuffer` | Event-driven (Single / few threads via epoll) | High-concurrency network servers (Netty, Kafka), WebSocket hubs | Complex pointer state management (`flip`, `compact`); epoll 100% CPU bug |
-| **Zero-Copy DMA (`transferTo`)** | Direct Kernel Page Cache to NIC | Hardware DMA Engine | Static file distribution, streaming video CDN, Kafka log segments | Cannot mutate or encrypt data in flight (bypasses user space) |
-| **Memory-Mapped Files (`MappedByteBuffer`)** | Virtual Memory Page Faulting (`mmap`) | OS Paged Virtual Memory | High-performance local storage engines (RocksDB, LMDB, Lucene) | High page-fault latency spikes; unmapping requires reflection hack |
-| **Java BIO (`InputStream` / `OutputStream`)** | Sequential byte stream | Blocking (1 thread per active connection) | Simple command-line tools, small local file utilities, batch CLI scripts | Total thread starvation under high concurrent connection loads |
+| I/O Technology                                | Buffer / Stream Model                 | Threading Concurrency                         | Best Enterprise Fit                                                      | Primary Production Risk                                                  |
+| :-------------------------------------------- | :------------------------------------ | :-------------------------------------------- | :----------------------------------------------------------------------- | :----------------------------------------------------------------------- |
+| **Java NIO (`SocketChannel` / `Selector`)**   | Non-blocking `ByteBuffer`             | Event-driven (Single / few threads via epoll) | High-concurrency network servers (Netty, Kafka), WebSocket hubs          | Complex pointer state management (`flip`, `compact`); epoll 100% CPU bug |
+| **Zero-Copy DMA (`transferTo`)**              | Direct Kernel Page Cache to NIC       | Hardware DMA Engine                           | Static file distribution, streaming video CDN, Kafka log segments        | Cannot mutate or encrypt data in flight (bypasses user space)            |
+| **Memory-Mapped Files (`MappedByteBuffer`)**  | Virtual Memory Page Faulting (`mmap`) | OS Paged Virtual Memory                       | High-performance local storage engines (RocksDB, LMDB, Lucene)           | High page-fault latency spikes; unmapping requires reflection hack       |
+| **Java BIO (`InputStream` / `OutputStream`)** | Sequential byte stream                | Blocking (1 thread per active connection)     | Simple command-line tools, small local file utilities, batch CLI scripts | Total thread starvation under high concurrent connection loads           |
 
 ---
 
@@ -65,7 +66,7 @@
 
 ![Java I/O: Blocking I/O vs Event-Driven Multiplexing NIO](../../assets/images/io/bio_vs_nio_multiplexing.jpg)
 
-```mermaid
+```mermaid`
 flowchart TB
     subgraph L4 ["Layer 4: High-Level Asynchronous I/O (NIO.2 / JSR 203)"]
         direction LR
@@ -120,7 +121,7 @@ flowchart TB
     class B1,B2,B3 l1;
     class K1,K2,K3 l0;
 ```
-
+### Architectural Breakdown: The 5-Layer Java I/O & NIO Engineering Substrate
 #### Architectural Breakdown: The 5-Layer Java I/O & NIO Engineering Substrate
 
 1. **Visual Architecture & Layer Anatomy**:
@@ -130,16 +131,19 @@ flowchart TB
    - **Layer 3 (Multiplexing & Reactor Substrate)**: Decouples concurrency from thread count. A single `Selector` thread monitors thousands of channels simultaneously using an event-driven Reactor pattern (`BossGroup` accepting new connections, `WorkerGroup` dispatching I/O readiness events).
    - **Layer 4 (High-Level Asynchronous I/O - NIO.2)**: Proactor model abstractions introduced in Java 7 (`AsynchronousSocketChannel`, `AsynchronousFileChannel`) backed by an OS-managed thread pool or POSIX AIO / Windows I/O Completion Ports (IOCP).
 
-2. **Execution Flow & State Machine Transitions**:
-   - **Step 1: Registration**: Channel is set to non-blocking (`channel.configureBlocking(false)`) and registered with a `Selector` for specific interest bitmasks (`SelectionKey.OP_READ | OP_WRITE`). Under the hood, HotSpot invokes `epoll_ctl(epfd, EPOLL_CTL_ADD, fd, &ev)`.
+| --- | --- |
+| --- | --- |
+1. **Execution Flow & State Machine Transitions**:
+| - **Step 1: Registration**: Channel is set to non-blocking (`channel.configureBlocking(false)`) and registered with a `Selector` for specific interest bitmasks (`SelectionKey.OP_READ` | OP_WRITE`). Under the hood, HotSpot invokes `epoll_ctl(epfd, EPOLL_CTL_ADD, fd, &ev)`.` |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
    - **Step 2: Polling & Event Wakeup**: The single event loop thread invokes `selector.select()`, trapping into `epoll_wait()`. The thread is put to sleep in the Linux kernel wait queue with zero CPU utilization. When network packets arrive at the physical NIC, the hardware DMA controller writes packets to the kernel ring buffer and fires a CPU hardware interrupt (IRQ), moving the socket's file descriptor to the `rdllist` and waking `selector.select()`.
    - **Step 3: Dispatching**: The selector returns the count of ready channels. The application iterates through `selector.selectedKeys()`, removes the key to prevent reprocessing, and reads data via `DirectByteBuffer` with zero intermediate user-kernel memory copies.
 
-3. **Low-Level Kernel & JVM Mechanics**:
+1. **Low-Level Kernel & JVM Mechanics**:
    - **Level-Triggered vs. Edge-Triggered epoll**: Linux `epoll` supports two modes. Java NIO operates in **Level-Triggered (`EPOLLLT`)** mode: as long as there is unread data remaining in the kernel socket receive buffer (`SO_RCVBUF`), calls to `select()` will continue returning the channel as ready. In contrast, Edge-Triggered (`EPOLLET`, used by Netty native epoll transport) only fires on state changes, requiring non-blocking loops until `EAGAIN` to prevent deadlocks.
    - **JNI Pinning Overhead Avoidance**: When calling standard `InputStream.read(byte[])`, HotSpot cannot pass the array pointer directly to `sys_read` because the GC could move the array during memory compaction. HotSpot must allocate a temporary native C-buffer, issue `read()`, copy the data into the Java array, and deallocate the native buffer. Direct byte buffers eliminate this double copy completely.
 
-4. **Production Failure Modes & SRE Diagnostics**:
+2. **Production Failure Modes & SRE Diagnostics**:
    - **The Infamous Linux epoll 100% CPU Spin Bug (JDK-6403933)**: A subtle Linux kernel issue where a closed remote socket causes `epoll_wait` to return `POLLHUP` or `POLLERR`, but Java NIO fails to handle the unexpected condition, returning 0 ready channels immediately without blocking. The loop spins indefinitely, pegging a CPU core at 100%. Mitigate by upgrading JDKs or leveraging Netty's `io.netty.selectorAutoRebuildThreshold` which detects empty spin cycles (>512 times) and automatically recreates the selector and re-registers all channels.
    - **Direct Memory OOM & Leaks**: High-throughput microservices allocating unpooled direct buffers can trigger `java.lang.OutOfMemoryError: Direct buffer memory`. SRE triage:
      - `jcmd <PID> VM.native_memory baseline` and `jcmd <PID> VM.native_memory detail.diff`.
@@ -149,7 +153,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Blueprint</summary>
 
-```text
+```text`
 +-----------------------------------------------------------------------------------+
 | Layer 4: High-Level Asynchronous I/O (NIO.2 / JSR 203 - Java 7+)                  |
 | - AsynchronousFileChannel, AsynchronousSocketChannel, WatchService, Path, Files   |
@@ -183,7 +187,7 @@ flowchart TB
 
 ##### 1. Exact Scenario & Question
 You are tasked with building a real-time chat gateway that must maintain 100,000 concurrent, mostly idle WebSocket/TCP connections. A junior engineer implements this using classic blocking I/O (`java.io.ServerSocket` and `java.net.Socket`):
-```java
+```java`
 ServerSocket server = new ServerSocket(8080);
 while (true) {
     Socket client = server.accept(); // Blocks until connection arrives
@@ -210,7 +214,7 @@ Explain why this architecture collapses on Linux when connections scale past 5,0
    - When data arrives on Socket #42, the network card triggers an interrupt, and `selector.select()` wakes up and returns Socket #42 to be read.
    - 100,000 connections can be serviced by **1 to 4 worker threads** with near-zero idle memory footprint.
 
-```java
+```java`
 import java.net.InetSocketAddress;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
@@ -248,7 +252,7 @@ public class BioVsNioDemo {
 
 ##### 1. Exact Scenario & Question
 A junior engineer writes a network message parser:
-```java
+```java`
 ByteBuffer buffer = ByteBuffer.allocate(1024);
 channel.read(buffer); // Reads 50 bytes from network socket
 String message = new String(buffer.array()); // BUG: Reads 1024 bytes containing garbage!
@@ -288,14 +292,14 @@ Detail the invariant `0 <= mark <= position <= limit <= capacity`. Explain what 
 3. **The Junior Bug Explained**:
    `channel.read(buffer)` wrote 50 bytes (`position=50, limit=1024`). The code did not call `flip()`, and accessed `buffer.array()` directly, converting all 1,024 bytes (including 974 uninitialized zero-bytes) into a corrupted string!
 
-```java
+```java`
 import java.nio.ByteBuffer;
 import java.nio.channels.ReadableByteChannel;
 
 public class ByteBufferPointerMastery {
     public static String readPacketSafely(ReadableByteChannel channel) throws Exception {
         ByteBuffer buffer = ByteBuffer.allocate(1024);
-        
+
         // Step 1: Write Mode (Channel writes INTO buffer)
         int bytesRead = channel.read(buffer); // e.g. 50 bytes. position=50, limit=1024
         if (bytesRead == -1) return null; // End of stream
@@ -351,10 +355,10 @@ Compare `ByteBuffer.allocate(size)` (`HeapByteBuffer`) and `ByteBuffer.allocateD
    3. Executes the OS system call (`write`) targeting the pinned direct memory address.
    4. For reads: Receives data into the direct buffer, then copies it into the on-heap array.
    - **Conclusion**: `HeapByteBuffer` incurs a 2x memory copy overhead on every single I/O operation!
-4. **DirectByteBuffer Advantage**:
+1. **DirectByteBuffer Advantage**:
    Passes the native memory pointer directly to the OS kernel without any intermediate copy, enabling maximum throughput for network and file channels.
 
-```java
+```java`
 import java.nio.ByteBuffer;
 
 public class DirectVsHeapAllocation {
@@ -364,7 +368,7 @@ public class DirectVsHeapAllocation {
 
         // Direct Buffer: Slow to allocate, fastest for I/O (Zero-copy native memory)
         ByteBuffer directBuf = ByteBuffer.allocateDirect(1024 * 1024); // 1MB in C-Heap
-        
+
         System.out.println("Is Direct: " + directBuf.isDirect()); // true
     }
 }
@@ -401,7 +405,7 @@ A high-throughput Netty proxy allocates 10GB of direct memory over 2 hours. Prof
    - If a sysadmin configured `-XX:+DisableExplicitGC` in their launch script, that `System.gc()` call is silenced and ignored!
    - The JVM cannot reclaim dead wrappers, and immediately crashes with `java.lang.OutOfMemoryError: Direct buffer memory`.
 
-```java
+```java`
 import java.nio.ByteBuffer;
 
 public class DirectMemoryDiagnostic {
@@ -450,7 +454,7 @@ Compare `java.io.InputStream` / `OutputStream` with `java.nio.channels.Channel`.
      - When a thread blocks in `channel.read()` or `channel.write()`, HotSpot registers an internal interrupt hook.
      - If another thread calls `targetThread.interrupt()`, the channel is **immediately closed**, the blocked thread is awakened, its interrupt flag is set, and it throws `java.nio.channels.ClosedByInterruptException`.
 
-```java
+```java`
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -485,7 +489,7 @@ public class ChannelMasteryDemo {
 
 ##### 1. Exact Scenario & Question
 You are architecting a high-throughput static file or media streaming server (e.g., Netflix CDN node or Apache Kafka broker). An engineer implements file downloading using standard streams:
-```java
+```java`
 byte[] buffer = new byte[8192];
 while ((read = fileInputStream.read(buffer)) != -1) {
     socketOutputStream.write(buffer, 0, read);
@@ -514,9 +518,9 @@ Copy 3 (CPU):   Kernel CPU copies data from User-Space Heap Buffer into Socket B
 Step 3: Network Transfer
 Copy 4 (DMA):   Network Interface Card (NIC) DMA engine transfers data from Socket Buffer to Wire.
 ```
-*Total Cost: 4 Context Switches + 4 Memory Copies (2 consuming heavy CPU cycles).*
+* Total Cost: 4 Context Switches + 4 Memory Copies (2 consuming heavy CPU cycles).*
 
-2. **The Zero-Copy `FileChannel.transferTo()` Architecture**:
+1. **The Zero-Copy `FileChannel.transferTo()` Architecture**:
    `FileChannel.transferTo(position, count, targetChannel)` maps directly to the Linux **`sendfile(2)`** system call:
 
 ```
@@ -527,9 +531,9 @@ Copy 2 (SG-DMA):With Scatter-Gather DMA, the kernel appends only a descriptor
                 The NIC DMA engine reads bytes DIRECTLY from the Kernel Page Cache to the Wire!
                 Context Switch: Kernel Mode -> User Mode.
 ```
-*Total Cost: 2 Context Switches + 0 CPU Copies! CPU usage drops to near 0%.*
+* Total Cost: 2 Context Switches + 0 CPU Copies! CPU usage drops to near 0%.*
 
-```java
+```java`
 import java.io.RandomAccessFile;
 import java.net.InetSocketAddress;
 import java.nio.channels.FileChannel;
@@ -584,7 +588,7 @@ You are implementing a high-performance, persistent message journal (like Apache
    - If the application process crashes, the OS kernel flushes the page cache to disk automatically without data loss!
    - **`force()`**: Invokes native `msync(MS_SYNC)`, forcing the OS to immediately flush all dirty pages to physical NVMe storage (equivalent to `fsync`), ensuring durable ACID persistence.
 
-```java
+```java`
 import java.io.RandomAccessFile;
 import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
@@ -624,7 +628,7 @@ public class HighSpeedPersistentJournal {
 You are implementing a custom network protocol where every message consists of:
 1. Fixed-size Header (16 bytes: magic number, sequence ID, body length).
 2. Variable-size Body (JSON or binary payload).
-An engineer serializes messages by allocating a single large byte array and copying both header and body bytes into it before writing. Explain why this creates GC allocation churn, and show how **Scattering Reads** (`ScatteringByteChannel`) and **Gathering Writes** (`GatheringByteChannel`) implement vectorized I/O using arrays of `ByteBuffer`s.
+An engineer serializes messages by allocating a single large byte array and copying both header and body bytes into it before writing. Explain why this creates GC allocation churn, and show how **Scattering Reads**(`ScatteringByteChannel`) and**Gathering Writes** (`GatheringByteChannel`) implement vectorized I/O using arrays of `ByteBuffer`s.
 
 ##### 2. What the Interviewer Evaluates
 - **Vectorized I/O Syscalls**: Linux `readv(2)` and `writev(2)`.
@@ -642,7 +646,7 @@ An engineer serializes messages by allocating a single large byte array and copy
    `ScatteringByteChannel.read(ByteBuffer[] dsts)` delegates to native **`readv(2)`**.
    - It fills `headerBuffer` completely (16 bytes), and automatically spills all remaining incoming bytes into `bodyBuffer`.
 
-```java
+```java`
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 
@@ -700,7 +704,7 @@ Why is `ATOMIC_MOVE` critical for crash-resilient file writes?
    - In Linux filesystem inode tables (ext4, XFS), `rename` swaps directory pointer entries atomically within the filesystem journal.
    - Any reader process observes either the complete old file or the complete new file; a partially written file is physically impossible to observe.
 
-```java
+```java`
 import java.nio.file.*;
 
 public class CrashResilientFileWriter {
@@ -751,7 +755,7 @@ You are building an automatic configuration reloader that detects changes to `/e
 4. **The `OVERFLOW` Hazard**:
    If files are created faster than the application consumes events, the kernel's internal `inotify` queue fills up. The OS drops events and emits `StandardWatchEventKinds.OVERFLOW`. The application must detect `OVERFLOW` and execute a full directory re-scan.
 
-```java
+```java`
 import java.nio.file.*;
 import static java.nio.file.StandardWatchEventKinds.*;
 
@@ -814,7 +818,7 @@ In high-throughput network streaming, UTF-8 character bytes arrive in arbitrary 
    - If a multi-byte sequence is split, the decoder detects `CoderResult.UNDERFLOW`, leaves the partial bytes unconsumed in `byteBuf`, and waits for the next packet to arrive.
    - When the next packet arrives, `byteBuf.compact()` shifts the unread bytes to the front, combines them with the new incoming bytes, and decodes the complete 4-byte emoji successfully!
 
-```java
+```java`
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.CharsetDecoder;
@@ -831,7 +835,7 @@ public class ResilientCharsetStreamDecoder {
         accumulatedBytes.flip(); // Prepare for decoding
 
         CoderResult result = decoder.decode(accumulatedBytes, decodedChars, false);
-        
+
         // Compact preserves partial multi-byte character fragments for the next chunk!
         accumulatedBytes.compact(); 
 
@@ -878,7 +882,7 @@ Explain the low-level execution path of `SocketChannel.connect()` and `SocketCha
 3. **The Production Solution**:
    Write as much as possible. If bytes remain, **stop writing**, register `SelectionKey.OP_WRITE` on the selector, and yield. When the OS flushes bytes to the network and frees send buffer space, the selector wakes up with `isWritable()`, allowing you to resume writing. Once finished, deregister `OP_WRITE`!
 
-```java
+```java`
 import java.nio.ByteBuffer;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.SocketChannel;
@@ -923,7 +927,7 @@ Financial market data feeds (e.g., NASDAQ ITCH, CME MDP 3.0) broadcast stock quo
    - UDP is connectionless and broadcast-oriented: an exchange broadcasts a single packet, and network switches duplicate it in hardware to all participating broker servers simultaneously.
 2. **Joining a Multicast Group in Java**:
 
-```java
+```java`
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.NetworkInterface;
@@ -959,8 +963,12 @@ public class MarketDataMulticastReceiver {
 }
 ```
 
-3. **Packet Loss Mechanics**:
-   UDP has no flow control. If the exchange broadcasts a burst of 500,000 packets/sec during market open, and the Java application thread is delayed (e.g., by a minor GC pause), the kernel's socket receive buffer (`SO_RCVBUF`) overflows. The Linux kernel silently drops incoming packets (`netstat -s | grep "packet receive errors"`). Tuning `sysctl -w net.core.rmem_max=67108864` is mandatory.
+| --- | --- |
+| --- | --- |
+| --- | --- |
+1. **Packet Loss Mechanics**:
+| UDP has no flow control. If the exchange broadcasts a burst of 500,000 packets/sec during market open, and the Java application thread is delayed (e.g., by a minor GC pause), the kernel's socket receive buffer (`SO_RCVBUF`) overflows. The Linux kernel silently drops incoming packets (`netstat -s` | grep "packet receive errors"`). Tuning `sysctl -w net.core.rmem_max=67108864` is mandatory.` |
+| --- | --- |
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "Can `DatagramChannel.read(buffer)` be called if the channel is not explicitly connected via `channel.connect()`?"
@@ -985,7 +993,7 @@ Does `AsynchronousFileChannel` use true asynchronous I/O at the Linux kernel lev
 1. **The Programming Model**:
    `AsynchronousFileChannel` executes file I/O operations asynchronously:
 
-```java
+```java`
 import java.nio.ByteBuffer;
 import java.nio.channels.AsynchronousFileChannel;
 import java.nio.channels.CompletionHandler;
@@ -1014,7 +1022,7 @@ public class AsyncFileIoDemo {
 }
 ```
 
-2. **The Hard Kernel Reality**:
+1. **The Hard Kernel Reality**:
    - On **Windows**: `AsynchronousFileChannel` leverages true native OS asynchronous I/O via **I/O Completion Ports (IOCP)**.
    - On **Linux**: Historically, Linux did **not** support true asynchronous file I/O for regular files! POSIX `aio_read` was implemented in userspace via pthreads, and native `io_submit` required `O_DIRECT` which bypassed the page cache.
    - Consequently, in OpenJDK on Linux, `AsynchronousFileChannel` **emulates asynchronous I/O using an internal thread pool** (`ThreadPoolExecutor`)! When you call `asyncChannel.read()`, HotSpot simply dispatches a standard synchronous blocking `pread()` call to a background worker thread.
@@ -1046,7 +1054,7 @@ Explain what `java.nio.channels.Pipe` is. Detail its internal structure consisti
 3. **OS Implementation**:
    On Linux, HotSpot maps `Pipe.open()` to either the native **`pipe(2)`** system call or a pair of connected UNIX domain sockets / loopback sockets (`socketpair(2)`).
 
-```java
+```java`
 import java.nio.ByteBuffer;
 import java.nio.channels.Pipe;
 
@@ -1086,7 +1094,7 @@ public class InterThreadNioPipe {
 #### Q16: Big-Endian vs Little-Endian & Binary Protocol Serialization
 
 ##### 1. Exact Scenario & Question
-A C++ application running on an x86 server (Little-Endian) sends a binary 32-bit integer `42` across a network socket to a Java application. The Java developer reads the integer using `byteBuffer.getInt()`, but receives `704643072` instead of `42`. Explain what **Endianness** is, why network protocols standardise on **Big-Endian (Network Byte Order)**, how x86 hardware operates on **Little-Endian**, and how to configure `buffer.order(ByteOrder.LITTLE_ENDIAN)` in Java.
+A C++ application running on an x86 server (Little-Endian) sends a binary 32-bit integer `42` across a network socket to a Java application. The Java developer reads the integer using `byteBuffer.getInt()`, but receives `704643072` instead of `42`. Explain what **Endianness**is, why network protocols standardise on**Big-Endian (Network Byte Order)**, how x86 hardware operates on **Little-Endian**, and how to configure `buffer.order(ByteOrder.LITTLE_ENDIAN)` in Java.
 
 ##### 2. What the Interviewer Evaluates
 - **Hardware Architecture**: Most Significant Byte (MSB) vs Least Significant Byte (LSB).
@@ -1109,7 +1117,7 @@ A C++ application running on an x86 server (Little-Endian) sends a binary 32-bit
 3. **The Solution**:
    Configure the byte order explicitly on the `ByteBuffer`:
 
-```java
+```java`
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
@@ -1182,7 +1190,7 @@ Network Packet Arrives ===> Hardware Interrupt ===> Kernel adds FD to Ready List
 #### Q18: Level-Triggered (LT) vs Edge-Triggered (ET) Multiplexing
 
 ##### 1. Exact Scenario & Question
-Compare **Level-Triggered (LT)** and **Edge-Triggered (ET)** notification modes in Linux `epoll`. Which mode does standard Java NIO `Selector` utilize, and why? Explain what happens in Edge-Triggered mode if an application reads only 500 bytes from a socket when 1,000 bytes were delivered by the kernel, and how Netty Native Epoll Transport leverages ET mode for maximum performance.
+Compare **Level-Triggered (LT)**and**Edge-Triggered (ET)** notification modes in Linux `epoll`. Which mode does standard Java NIO `Selector` utilize, and why? Explain what happens in Edge-Triggered mode if an application reads only 500 bytes from a socket when 1,000 bytes were delivered by the kernel, and how Netty Native Epoll Transport leverages ET mode for maximum performance.
 
 ##### 2. What the Interviewer Evaluates
 - **Notification Physics**: State-based notification (LT) vs State-change notification (ET).
@@ -1212,7 +1220,7 @@ Compare **Level-Triggered (LT)** and **Edge-Triggered (ET)** notification modes 
 
 ##### 1. Exact Scenario & Question
 A developer writes an NIO server event loop:
-```java
+```java`
 while (selector.select() > 0) {
     Set<SelectionKey> keys = selector.selectedKeys();
     for (SelectionKey key : keys) {
@@ -1223,10 +1231,14 @@ while (selector.select() > 0) {
 ```
 Under production traffic, the server immediately spikes to 100% CPU and crashes with `NullPointerException`s. Explain why calling `iterator.remove()` on `selectedKeys()` is **mandatory**, what happens if a processed key is left in the set, and detail the four bitwise interest operations (`OP_ACCEPT`, `OP_CONNECT`, `OP_READ`, `OP_WRITE`).
 
+| --- | --- |
+| --- | --- |
+| --- | --- |
 ##### 2. What the Interviewer Evaluates
 - **The SelectedKeys Contract**: The selector adds keys to `selectedKeys()`, but **never removes them**!
 - **Stale Event Triggering**: Re-processing already handled keys on subsequent loops.
-- **Bitwise Mask Arithmetic**: Managing interest sets via `&` and `|`.
+| - **Bitwise Mask Arithmetic**: Managing interest sets via `&` and `` | `.` |
+| --- | --- |
 
 ##### 3. Standout Technical Answer
 1. **The `selectedKeys().remove()` Contract**:
@@ -1240,7 +1252,7 @@ Under production traffic, the server immediately spikes to 100% CPU and crashes 
    - `OP_READ (1 << 0 = 1)`: Socket has bytes ready to be read from OS buffer.
    - `OP_WRITE (1 << 2 = 4)`: Socket send buffer has space to accept outgoing bytes.
 
-```java
+```java`
 import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
 import java.util.Iterator;
@@ -1249,7 +1261,7 @@ public class CorrectNioEventLoop {
     public static void runEventLoop(Selector selector) throws Exception {
         while (selector.select() > 0) {
             Iterator<SelectionKey> it = selector.selectedKeys().iterator();
-            
+
             while (it.hasNext()) {
                 SelectionKey key = it.next();
                 // MANDATORY: Remove key from set immediately!
@@ -1279,7 +1291,7 @@ public class CorrectNioEventLoop {
 #### Q20: The Classic NIO Epoll 100% CPU Bug (JDK-6670302)
 
 ##### 1. Exact Scenario & Question
-Explain the infamous **Java NIO Epoll 100% CPU Bug** (JDK-6670302). How does an unexpected connection reset (`RST`) or premature client disconnect cause Linux `epoll` to emit an `EPOLLHUP` or `EPOLLERR` event that HotSpot's `Selector` fails to clear, causing `selector.select()` to wake up immediately with **0 ready keys** in an infinite loop? Detail how modern frameworks (Netty) detect and rebuild the selector to self-heal.
+Explain the infamous **Java NIO Epoll 100% CPU Bug**(JDK-6670302). How does an unexpected connection reset (`RST`) or premature client disconnect cause Linux `epoll` to emit an `EPOLLHUP` or `EPOLLERR` event that HotSpot's `Selector` fails to clear, causing `selector.select()` to wake up immediately with**0 ready keys** in an infinite loop? Detail how modern frameworks (Netty) detect and rebuild the selector to self-heal.
 
 ##### 2. What the Interviewer Evaluates
 - **JVM Core Bug Literacy**: One of the most famous production bugs in Java history.
@@ -1302,7 +1314,7 @@ Explain the infamous **Java NIO Epoll 100% CPU Bug** (JDK-6670302). How does an 
      3. Close the old corrupted selector.
      4. Resume the event loop smoothly!
 
-```java
+```java`
 // Conceptual Netty Selector Auto-Rebuild Logic
 public class EpollBugRebuilder {
     private static final int THRESHOLD = 512;
@@ -1355,7 +1367,7 @@ Detail how the Master thread handles connection establishment (`OP_ACCEPT`) and 
    - **Boss Reactor (1 Thread)**: Listens on `ServerSocketChannel` for `OP_ACCEPT`. When a client connects, it accepts the `SocketChannel` and hands it off using round-robin to a Worker pool.
    - **Worker Reactors ($N$ Threads = CPU Cores)**: Each worker thread runs its own private `Selector`. It handles `OP_READ` and `OP_WRITE` for its assigned subset of channels.
 
-```java
+```java`
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.*;
@@ -1505,7 +1517,7 @@ Explain why this happens at the TCP window and MTU layer (Nagle's Algorithm), an
    `[ 4-Byte Length (N) ] [ N-Byte Body Payload ]`.
 3. **The NIO Frame Decoder**:
 
-```java
+```java`
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 import java.util.ArrayList;
@@ -1577,7 +1589,7 @@ In high-frequency trading gateways processing 1,000,000 messages/second, allocat
    - Both pointers advance forward monotonically: `index & (capacity - 1)`.
    - **Zero memory copying, zero object allocations**. Data is read and written in-place continuously.
 
-```java
+```java`
 import java.nio.ByteBuffer;
 
 public class ReusableBufferManager {
@@ -1589,7 +1601,7 @@ public class ReusableBufferManager {
         if (read <= 0) return;
 
         reusableDirectBuffer.flip();
-        
+
         // Process as many full messages as possible...
         consumeCompletePackets(reusableDirectBuffer);
 
@@ -1633,7 +1645,7 @@ Analyze the production impact of low-level TCP socket options in Java NIO:
    - Default: Calling `channel.close()` returns immediately, and the OS buffers any unsent data and closes the connection in the background via a graceful 4-way FIN handshake.
    - Enabled with timeout 0 (`setOption(SO_LINGER, 0)`): Discards any unwritten data immediately and sends a TCP **`RST` (Reset)** packet to the peer, violently killing the connection and bypassing the `TIME_WAIT` state entirely.
 
-```java
+```java`
 import java.net.InetSocketAddress;
 import java.net.StandardSocketOptions;
 import java.nio.channels.ServerSocketChannel;
@@ -1641,10 +1653,10 @@ import java.nio.channels.ServerSocketChannel;
 public class HighResilienceServerConfig {
     public static ServerSocketChannel configureServer(int port) throws Exception {
         ServerSocketChannel server = ServerSocketChannel.open();
-        
+
         // 1. Avoid BindException on rapid deployments
         server.setOption(StandardSocketOptions.SO_REUSEADDR, true);
-        
+
         // 2. Bound Accept Queue to 4096 (must also tune Linux /proc/sys/net/core/somaxconn!)
         server.bind(new InetSocketAddress(port), 4096);
         server.configureBlocking(false);
@@ -1664,7 +1676,7 @@ public class HighResilienceServerConfig {
 
 ##### 1. Exact Scenario & Question
 Two completely independent Java application instances (Process A and Process B) run on the same physical host and access `/var/data/catalog.db`. Process A acquires an exclusive lock via:
-```java
+```java`
 FileLock lock = fileChannel.lock(0, Long.MAX_VALUE, false);
 ```
 Can Process B read the file? Can Process B acquire a shared lock? What happens if two threads **within the same JVM process** attempt to lock the same file using `FileChannel.lock()`?
@@ -1678,15 +1690,15 @@ Can Process B read the file? Can Process B acquire a shared lock? What happens i
 1. **Inter-Process Locking (Process A vs Process B)**:
    - `FileChannel.lock(position, size, shared)` maps to the OS kernel's native file locking API (`fcntl` on Linux, `LockFileEx` on Windows).
    - Because Process A holds an **exclusive lock (`shared = false`)**, Process B will be **blocked** if it attempts to call `fileChannel.lock()`.
-   - If Process B attempts an unlocked read via standard file streams, behavior depends on the OS: on Linux, locks are **Advisory** (cooperating processes respect it; uncooperating processes can still bypass and read raw bytes); on Windows, locks are **Mandatory** (the OS enforces read/write blocks on all processes).
+   - If Process B attempts an unlocked read via standard file streams, behavior depends on the OS: on Linux, locks are **Advisory**(cooperating processes respect it; uncooperating processes can still bypass and read raw bytes); on Windows, locks are**Mandatory** (the OS enforces read/write blocks on all processes).
 2. **The Intra-JVM Disaster (Threads within the SAME Process)**:
    - **`FileLock` is an inter-process lock, NOT a thread lock!**
    - The JVM's `FileChannel` maintains an internal lock table per JVM process.
-   - If Thread 1 holds a `FileLock` on `file.dat`, and Thread 2 within the **same JVM** attempts to call `fileChannel.lock()` on that same file, HotSpot does **not** block! It immediately throws:
+   - If Thread 1 holds a `FileLock` on `file.dat`, and Thread 2 within the **same JVM**attempts to call `fileChannel.lock()` on that same file, HotSpot does**not** block! It immediately throws:
      `java.nio.channels.OverlappingFileLockException`!
    - To synchronize file access between threads in the *same* JVM, you must use standard Java concurrency (`ReentrantReadWriteLock`).
 
-```java
+```java`
 import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
@@ -1753,7 +1765,7 @@ An application uses `MappedByteBuffer` to read an 8GB dataset from a network-mou
 
 ##### 1. Exact Scenario & Question
 Explain the **Zip Slip Vulnerability** (Arbitrary File Overwrite). A backend service unpacks uploaded ZIP archives using Java NIO:
-```java
+```java`
 Path targetDir = Paths.get("/var/www/uploads");
 for (ZipEntry entry : zipFile.entries()) {
     Path resolved = targetDir.resolve(entry.getName());
@@ -1777,7 +1789,7 @@ Show how a malicious archive containing entry `../../../../etc/shadow` overwrite
 2. **The Airtight Defensive Fix**:
    Normalize the path and verify that the canonical destination strictly begins with the base directory:
 
-```java
+```java`
 import java.io.InputStream;
 import java.nio.file.*;
 
@@ -1808,7 +1820,7 @@ public class SecureZipExtractor {
 
 ##### 1. Exact Scenario & Question
 You are implementing a multi-threaded data ingestion pipeline where 16 worker threads read disjoint chunks of a 100GB binary dataset concurrently using a single shared `FileChannel`. A developer uses:
-```java
+```java`
 fileChannel.position(chunkStart);
 fileChannel.read(buffer);
 ```
@@ -1834,7 +1846,7 @@ Explain why this code produces catastrophic race conditions and corrupted reads,
    - The offset is passed as an independent argument to the OS kernel.
    - 16 worker threads can execute `pread()` simultaneously on the **exact same `FileChannel` instance with zero synchronization and zero race conditions**!
 
-```java
+```java`
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -1902,7 +1914,7 @@ Why did the creators of Netty abandon Java NIO's standard `java.nio.ByteBuffer` 
 4. **Reference Counting**:
    Netty manages off-heap memory deterministically via explicit reference counting (`retain()` increments count; `release()` decrements count). When count hits 0, native memory is returned to the pool immediately without waiting for Java GC sweeps.
 
-```java
+```java`
 // Netty ByteBuf Architecture (Conceptual):
 // +-------------------+------------------+------------------+
 // | Discardable Bytes |  Readable Bytes  |  Writable Bytes  |
@@ -1912,14 +1924,14 @@ Why did the creators of Netty abandon Java NIO's standard `java.nio.ByteBuffer` 
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "What happens in Netty if a developer forgets to call `ReferenceCountUtil.release(byteBuf)`?"
-- **Winning Answer**: "A **Direct Memory Leak** occurs! The pooled native buffer is never returned to the jemalloc pool. Over time, the pool exhausts native memory, leading to an OOM. To detect this, Netty provides a **ResourceLeakDetector** (`-Dio.netty.leakDetection.level=PARANOID`) which tracks allocations via phantom references and logs the exact line of code where the leaked buffer was instantiated."
+- **Winning Answer**: "A **Direct Memory Leak**occurs! The pooled native buffer is never returned to the jemalloc pool. Over time, the pool exhausts native memory, leading to an OOM. To detect this, Netty provides a**ResourceLeakDetector** (`-Dio.netty.leakDetection.level=PARANOID`) which tracks allocations via phantom references and logs the exact line of code where the leaked buffer was instantiated."
 
 ---
 
 #### Q31: Dynamic Epoll Thread Rebalancing & The Thundering Herd Problem
 
 ##### 1. Exact Scenario & Question
-In multi-core network architectures, multiple worker threads listen for incoming connections. Detail the **Thundering Herd Problem** in network programming: when a new TCP client connects, all worker threads blocked in `epoll_wait()` wake up simultaneously, but only one thread successfully accepts the socket while the remaining threads incur wasted context switches. How does the Linux kernel **`SO_REUSEPORT`** socket option solve this via kernel-level connection load balancing across multiple server channels?
+In multi-core network architectures, multiple worker threads listen for incoming connections. Detail the **Thundering Herd Problem**in network programming: when a new TCP client connects, all worker threads blocked in `epoll_wait()` wake up simultaneously, but only one thread successfully accepts the socket while the remaining threads incur wasted context switches. How does the Linux kernel**`SO_REUSEPORT`** socket option solve this via kernel-level connection load balancing across multiple server channels?
 
 ##### 2. What the Interviewer Evaluates
 - **Thundering Herd Mechanics**: CPU cache thrashing during concurrent accept wakeups.
@@ -1940,7 +1952,7 @@ In multi-core network architectures, multiple worker threads listen for incoming
    - When a client connects, the Linux kernel executes a 4-tuple hash (`clientIP`, `clientPort`, `serverIP`, `serverPort`) and **wakes up exactly ONE worker thread**!
    - Completely eliminates the Thundering Herd, provides hardware-level load balancing, and scales linearly across 128+ CPU cores.
 
-```java
+```java`
 import java.net.InetSocketAddress;
 import java.net.StandardSocketOptions;
 import java.nio.channels.ServerSocketChannel;
@@ -1984,7 +1996,7 @@ You are architecting inter-process communication (IPC) between a Java microservi
    - Yields up to **2x higher throughput and 50% lower latency** than TCP loopback.
 3. **Java 16+ Implementation**:
 
-```java
+```java`
 import java.net.StandardProtocolFamily;
 import java.net.UnixDomainSocketAddress;
 import java.nio.ByteBuffer;
@@ -1995,10 +2007,10 @@ public class UnixDomainSocketClient {
     public static void communicateOverUds(Path socketPath) throws Exception {
         // Java 16+ Unix Domain Socket
         UnixDomainSocketAddress address = UnixDomainSocketAddress.of(socketPath);
-        
+
         try (SocketChannel channel = SocketChannel.open(StandardProtocolFamily.UNIX)) {
             channel.connect(address); // Connects to filesystem socket!
-            
+
             ByteBuffer payload = ByteBuffer.wrap("PING\r\n".getBytes());
             channel.write(payload);
 
@@ -2030,18 +2042,18 @@ A containerized Java application with `-Xmx4g` is killed by the Kubernetes OOM K
 ##### 3. Standout Technical Answer
 1. **Enable Native Memory Tracking**:
    Start the JVM with NMT enabled (adds ~2% CPU overhead):
-   ```bash
+   ```bash`
    java -XX:NativeMemoryTracking=detail -Xms4g -Xmx4g -jar app.jar
    ```
-2. **Establish Baseline and Diff**:
-   ```bash
+1. **Establish Baseline and Diff**:
+   ```bash`
    # Step 1: Capture baseline when application stabilizes
    jcmd <PID> VM.native_memory baseline
 
    # Step 2: After traffic spike, compare against baseline
    jcmd <PID> VM.native_memory detail.diff > /tmp/nmt_diff.txt
    ```
-3. **Analyze Subsystem Growth**:
+1. **Analyze Subsystem Growth**:
    Inspect the output sections:
    - **Internal / Other (Direct ByteBuffers)**:
      ```
@@ -2055,9 +2067,9 @@ A containerized Java application with `-Xmx4g` is killed by the Kubernetes OOM K
      Tracks native thread stack allocations (`-Xss`). Growth indicates thread pool leakage.
    - **Class / Metaspace**:
      Tracks dynamic class loading (e.g., CGLIB/bytecode generation leaks).
-   - If NMT reports 0 growth, but OS `RES` memory continues climbing, the leak resides in a **native C/C++ library** (e.g., RocksDB, Netty tcnative, or zlib via JNI) that bypasses HotSpot memory tracking! Use Linux **`jemalloc` profiling** or **`valgrind`** to isolate native C `malloc` leaks.
+   - If NMT reports 0 growth, but OS `RES` memory continues climbing, the leak resides in a **native C/C++ library**(e.g., RocksDB, Netty tcnative, or zlib via JNI) that bypasses HotSpot memory tracking! Use Linux**`jemalloc` profiling**or**`valgrind`** to isolate native C `malloc` leaks.
 
-```bash
+```bash`
 # Diagnostic command to inspect Direct Memory allocations specifically
 jcmd <PID> VM.native_memory | grep -A 5 "Internal"
 ```
@@ -2086,9 +2098,9 @@ High-throughput databases and messaging engines (MySQL InnoDB, Apache RocketMQ) 
    - Inode updates require writing to the **filesystem journal**, forcing synchronous disk flushes and acquiring exclusive filesystem locks.
    - Blocks are scattered across physical sectors, turning fast sequential writes into fragmented random I/O.
 2. **The Pre-Allocation Solution**:
-   Pre-allocating a 1GB file in advance ensures the filesystem allocates **contiguous physical disk extents** in a single operation. Subsequent writes simply modify pre-allocated blocks without changing file size, requiring **zero filesystem metadata updates and zero journal writes**!
+   Pre-allocating a 1GB file in advance ensures the filesystem allocates **contiguous physical disk extents**in a single operation. Subsequent writes simply modify pre-allocated blocks without changing file size, requiring**zero filesystem metadata updates and zero journal writes**!
 
-```java
+```java`
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -2126,7 +2138,7 @@ public class ContiguousFilePreallocator {
 
 ##### 1. Exact Scenario & Question
 Linux kernel 5.1+ introduced **`io_uring`** to replace `epoll`. Detail the revolutionary architectural differences between `epoll` and `io_uring`:
-1. Shared Ring Buffers in kernel-user memory: **Submission Queue (SQ)** and **Completion Queue (CQ)**.
+1. Shared Ring Buffers in kernel-user memory: **Submission Queue (SQ)**and**Completion Queue (CQ)**.
 2. Eliminating system calls completely via Kernel Polling (`IORING_SETUP_SQPOLL`).
 3. Unified interface for both network sockets and disk files.
 How does `io_uring` achieve up to 3x higher I/O throughput than Java NIO's standard `epoll` Selector?
@@ -2189,7 +2201,7 @@ In ultra-low-latency algorithmic trading engines, converting network byte buffer
      - `quantity`: offset 16 (int, 4 bytes)
    - Reads execute via `VarHandle.get()` directly from CPU registers in **under 1 nanosecond with ZERO heap allocations**!
 
-```java
+```java`
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import java.nio.ByteBuffer;
@@ -2239,18 +2251,19 @@ During an infrastructure failover, 50,000 client microservices attempt to reconn
    - The client returns `ACK`. The connection is now `ESTABLISHED` and moved to the **Accept Queue** (`somaxconn`).
    - If the Java Boss Reactor thread is delayed by even 50ms, the Accept Queue (default: 128) **overflows**!
 2. **The Kernel Drop Policy**:
-   - By default, Linux does **NOT** send an error when the accept queue overflows! It silently **drops the incoming `ACK` packet**.
+   - By default, Linux does **NOT**send an error when the accept queue overflows! It silently**drops the incoming `ACK` packet**.
    - The client believes it is connected, but the server has no record of it. The client hangs until its connection timeout expires.
-   - Metric: `netstat -s | grep "listen queue"` shows `listen overflows`.
-3. **Production Remediation Checklist**:
+| - Metric: `netstat -s` | grep "listen queue"` shows `listen overflows`.` |
+| ---------------------- | ----------------------------------------------- |
+1. **Production Remediation Checklist**:
    - **OS Kernel Tuning (`/etc/sysctl.conf`)**:
-     ```bash
+     ```bash`
      net.core.somaxconn = 65535           # Maximize Accept Queue
      net.ipv4.tcp_max_syn_backlog = 65535 # Maximize SYN Queue
      net.ipv4.tcp_abort_on_overflow = 0   # Tolerate transient bursts
      ```
    - **Java ServerSocketChannel Configuration**:
-     ```java
+     ```java`
      serverChannel.bind(new InetSocketAddress(port), 65535); // Match OS somaxconn
      ```
    - **Enable `SO_REUSEPORT`**: Bind multiple worker reactor threads to the same port to parallelize connection acceptance across all CPU cores.
@@ -2280,7 +2293,7 @@ A production microservice runs smoothly for 3 days, then abruptly rejects all ne
    - Once reached, any attempt to call `open()`, `socket()`, or `accept()` fails with:
      `IOException: Too many open files`.
 2. **Production Diagnostic Workflow**:
-   ```bash
+   ```bash`
    # Step 1: Check total open FDs for the Java process PID
    ls -l /proc/<PID>/fd | wc -l
 
@@ -2292,7 +2305,7 @@ A production microservice runs smoothly for 3 days, then abruptly rejects all ne
    ```
    If you see 50,000 sockets in `CLOSE_WAIT` state, the remote client closed the connection, but your Java code forgot to call `channel.close()`!
 
-```java
+```java`
 // Anti-pattern causing FD leak:
 public void handleClient(SocketChannel client) {
     try {
@@ -2337,7 +2350,7 @@ A gateway using Java NIO assigns a 64KB Direct ByteBuffer to every `SelectionKey
    Do **not** attach dedicated buffers to connections!
    Maintain a global, bounded pool of direct buffers. When a channel signals `isReadable()`, borrow a buffer from the pool, read data, process it, and immediately return the buffer back to the pool:
 
-```java
+```java`
 import java.nio.ByteBuffer;
 import java.util.concurrent.ArrayBlockingQueue;
 
@@ -2385,7 +2398,7 @@ You are implementing an ultra-high-speed TCP Proxy / Load Balancer (similar to H
 1. **The Limitation of `FileChannel.transferTo()`**:
    - `FileChannel.transferTo()` maps to Linux `sendfile(2)`.
    - The Linux kernel man page for `sendfile(2)` explicitly mandates:
-     *The in_fd argument must correspond to a file which supports mmap-like operations (i.e., it cannot be a socket).*
+     * The in_fd argument must correspond to a file which supports mmap-like operations (i.e., it cannot be a socket).*
    - Therefore, you **cannot** use `transferTo()` to proxy data directly from one `SocketChannel` to another `SocketChannel`!
 2. **The Naive Proxy Trap**:
    Reading bytes from `socket1` into a user-space buffer and writing them to `socket2` requires 2 context switches and 2 CPU memory copies per packet, capping throughput at high line rates.
@@ -2432,14 +2445,14 @@ Explain what a **TCP Zero-Window** condition is. In a bi-directional streaming p
    - Both Client and Server are blocked writing to each other; **Bidirectional Deadlock!**
 3. **Linux Diagnostics**:
    Run `ss -ntp`:
-   ```bash
+   ```bash`
    ss -ntp '( sport = :8080 )'
    # State      Recv-Q Send-Q Local Address:Port  Peer Address:Port
    # ESTAB      0      131072 10.0.0.1:8080       10.0.0.2:45120
    ```
    If `Send-Q` matches the maximum socket buffer size (e.g., 128KB), the remote client has advertised a Zero Window, stalling transmission!
 
-```bash
+```bash`
 # TCP Zero Window Probing check in Linux
 netstat -s | grep -i "zero window"
 ```
@@ -2478,7 +2491,7 @@ and explain why `NEED_TASK` must be offloaded to a background thread pool.
    - `NEED_TASK`: **Crucial Phase**! The engine must execute an expensive cryptographic computation (e.g., validating X.509 certificate chains, calculating RSA signatures, or generating Diffie-Hellman shared secrets).
    - **Why `NEED_TASK` Must Be Offloaded**: Cryptographic operations take 5 to 50 milliseconds of pure CPU computation. If executed directly on the NIO Selector thread, the entire event loop freezes! The engine returns a `Runnable` via `engine.getDelegatedTask()`, which must be submitted to a worker thread pool. Once complete, the task signals the selector to resume.
 
-```java
+```java`
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
 import java.util.concurrent.ExecutorService;
@@ -2527,7 +2540,7 @@ In a long-running WebSocket gateway, thousands of clients connect and disconnect
 3. **The Memory Leak Scenario**:
    If an application closes channels from worker threads, but the main reactor thread calls `selectNow()` irregularly, or stops calling `select()` because no active channels exist, the `cancelledKeys` set continues accumulating dead keys and socket channels forever, resulting in a permanent heap and file descriptor leak!
 
-```java
+```java`
 // Diagnostic Inspection of Selector Cancelled Keys
 public class SelectorLeakInspection {
     public static void inspectSelector(java.nio.channels.Selector selector) throws Exception {
@@ -2567,7 +2580,7 @@ You are transferring 100GB files between two cloud data centers (New York to Lon
 3. **The Solution**:
    Both the Linux OS and Java NIO socket options must be tuned to support a 100MB TCP sliding window:
 
-```bash
+```bash`
 # Linux Kernel Tuning (/etc/sysctl.conf)
 # min, default, max buffer sizes in bytes
 net.ipv4.tcp_rmem = 4096 87380 134217728  # 128MB Max RCVBUF
@@ -2575,7 +2588,7 @@ net.ipv4.tcp_wmem = 4096 65536 134217728  # 128MB Max SNDBUF
 net.ipv4.tcp_window_scaling = 1            # Enable RFC 1323 Window Scaling
 ```
 
-```java
+```java`
 import java.net.StandardSocketOptions;
 import java.nio.channels.SocketChannel;
 
@@ -2597,7 +2610,7 @@ public class HighBdpSocketTuning {
 #### Q45: Off-Heap Native Memory Fragmentation & Jemalloc Integration
 
 ##### 1. Exact Scenario & Question
-After running for 5 days, a high-throughput Java NIO gateway consumes 16GB of physical RAM (`RES` in `top`), even though total active Direct ByteBuffers measure only 4GB. An engineer determines the cause is **Native Memory Fragmentation** inside the default glibc `malloc` allocator. Explain why allocating and freeing variable-sized off-heap buffers causes native heap fragmentation in Linux, and demonstrate how to replace glibc with **Jemalloc** via `LD_PRELOAD` to eliminate fragmentation.
+After running for 5 days, a high-throughput Java NIO gateway consumes 16GB of physical RAM (`RES` in `top`), even though total active Direct ByteBuffers measure only 4GB. An engineer determines the cause is **Native Memory Fragmentation**inside the default glibc `malloc` allocator. Explain why allocating and freeing variable-sized off-heap buffers causes native heap fragmentation in Linux, and demonstrate how to replace glibc with**Jemalloc** via `LD_PRELOAD` to eliminate fragmentation.
 
 ##### 2. What the Interviewer Evaluates
 - **OS Memory Allocators**: Glibc `malloc` arena mechanics vs Jemalloc/TCMalloc.
@@ -2619,11 +2632,11 @@ After running for 5 days, a high-throughput Java NIO gateway consumes 16GB of ph
    - Eliminates multi-threaded lock contention on memory arenas.
    - Aggressively purges unused dirty pages back to the Linux kernel via `madvise`.
    - To use Jemalloc with any Java application without modifying code:
-     ```bash
+     ```bash`
      LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so java -Xmx4g -jar app.jar
      ```
 
-```bash
+```bash`
 # Verify Jemalloc is actively managing JVM native allocations
 lsof -p <PID> | grep jemalloc
 ```
@@ -2638,7 +2651,7 @@ lsof -p <PID> | grep jemalloc
 
 ##### 1. Exact Scenario & Question
 In Java NIO.2, when you instantiate:
-```java
+```java`
 AsynchronousChannelGroup group = AsynchronousChannelGroup.withThreadPool(customExecutor);
 AsynchronousServerSocketChannel server = AsynchronousServerSocketChannel.open(group);
 ```
@@ -2667,7 +2680,7 @@ Explain the internal threading model:
    - If all worker threads in the group are blocked in user callbacks, the group **cannot dispatch any subsequent completed I/O events**, stalling network processing across all channels in that group!
    - **Architectural Rule**: Keep `CompletionHandler` callbacks ultra-fast, or offload business processing to a separate dedicated business thread pool.
 
-```java
+```java`
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.*;
@@ -2687,7 +2700,7 @@ public class ChannelGroupArchitectureDemo {
             public void completed(AsynchronousSocketChannel client, Void att) {
                 // Immediately accept next connection
                 server.accept(null, this);
-                
+
                 // Read from newly accepted client
                 ByteBuffer buf = ByteBuffer.allocateDirect(1024);
                 client.read(buf, buf, new CompletionHandler<Integer, ByteBuffer>() {
@@ -2714,7 +2727,7 @@ public class ChannelGroupArchitectureDemo {
 #### Q47: The Java Memory Model (JMM) in Non-Blocking Ring Buffers
 
 ##### 1. Exact Scenario & Question
-You are implementing a high-speed lock-free single-producer single-consumer (SPSC) byte queue between an NIO reader thread and a business processing thread. The queue is backed by an array `byte[] buffer` and two monotonic pointers: `long head` and `long tail`. Detail the memory barrier semantics required: why must `tail` be written with a **StoreStore barrier** (`VarHandle.setRelease`), and why must `head` be read with a **LoadLoad barrier** (`VarHandle.getAcquire`) to ensure the consumer never observes uncommitted bytes in the buffer?
+You are implementing a high-speed lock-free single-producer single-consumer (SPSC) byte queue between an NIO reader thread and a business processing thread. The queue is backed by an array `byte[] buffer` and two monotonic pointers: `long head` and `long tail`. Detail the memory barrier semantics required: why must `tail` be written with a **StoreStore barrier**(`VarHandle.setRelease`), and why must `head` be read with a**LoadLoad barrier** (`VarHandle.getAcquire`) to ensure the consumer never observes uncommitted bytes in the buffer?
 
 ##### 2. What the Interviewer Evaluates
 - **JMM Hardware Fences**: StoreStore, LoadLoad, Acquire/Release memory ordering.
@@ -2734,7 +2747,7 @@ You are implementing a high-speed lock-free single-producer single-consumer (SPS
      Read `TAIL.getAcquire(this)`.
      `getAcquire` emits a **LoadLoad + LoadStore barrier**, guaranteeing that the load of `tail` occurs before any subsequent reads from `buffer`, ensuring the consumer always observes valid committed bytes.
 
-```java
+```java`
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 
@@ -2783,7 +2796,7 @@ public class LockFreeSpscByteRing {
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "Why is `setRelease` superior to a standard volatile write (`volatile long tail`) on ARM architectures?"
-- **Winning Answer**: "A standard volatile write emits a heavy **StoreLoad barrier** (e.g., `dmb ish` on ARM) to prevent subsequent reads from floating above the write. `setRelease` emits only a lightweight **StoreStore barrier**, allowing subsequent loads to proceed without stalling the CPU execution pipeline, providing significantly higher throughput."
+- **Winning Answer**: "A standard volatile write emits a heavy **StoreLoad barrier**(e.g., `dmb ish` on ARM) to prevent subsequent reads from floating above the write. `setRelease` emits only a lightweight**StoreStore barrier**, allowing subsequent loads to proceed without stalling the CPU execution pipeline, providing significantly higher throughput."
 
 ---
 
@@ -2792,11 +2805,15 @@ public class LockFreeSpscByteRing {
 ##### 1. Exact Scenario & Question
 Why do enterprise relational databases (PostgreSQL, Oracle, MySQL InnoDB) bypass the OS Page Cache using **Direct I/O (`O_DIRECT`)** when writing transaction logs (WAL / Redo Log)? Explain why double-buffering (caching data in JVM heap AND caching the same data in the Linux Page Cache) wastes 50% of RAM, and explain why standard Java NIO `FileChannel` does not support `O_DIRECT`.
 
+| --- | --- |
+| --- | --- |
 ##### 2. What the Interviewer Evaluates
 - **OS Page Cache Overhead**: Double buffering, dirty page writeback jitter, and kernel CPU copy overhead.
 - **Direct I/O Alignment Rules**: Memory addresses, file offsets, and write lengths aligned strictly to physical disk sector boundaries (typically 4096 bytes).
 - **Database Storage Engine Design**: Why high-performance transactional engines bypass the kernel cache.
 
+| --- | --- |
+| --- | --- |
 ##### 3. Standout Technical Answer
 1. **The Double-Buffering Disaster**:
    When writing via standard `FileChannel`:
@@ -2805,11 +2822,12 @@ Why do enterprise relational databases (PostgreSQL, Oracle, MySQL InnoDB) bypass
    - **Result**: The same data is stored twice in RAM, wasting 50% of server memory!
    - Furthermore, when the Linux flusher daemon writes dirty pages to disk, it causes massive CPU cache-line invalidation and I/O latency spikes (Writeback Stalls).
 2. **Direct I/O (`O_DIRECT`)**:
-   - Opens the file with the `O_DIRECT` flag (`open("/data/wal.log", O_RDWR | O_DIRECT)`).
+| - Opens the file with the `O_DIRECT` flag (`open("/data/wal.log", O_RDWR` | O_DIRECT)`).` |
+| --- | --- |
    - **Completely bypasses the OS Page Cache**!
    - DMA transfers bytes directly from the user application's memory buffer to physical NVMe storage sectors.
    - **The Strict Alignment Requirement**: Memory buffer address, file offset, and write length **must be strictly aligned to the physical disk block sector** (typically 4,096 bytes / 4KB). A single misaligned byte causes `write()` to fail with `EINVAL` (Invalid Argument)!
-3. **Java NIO Reality**:
+1. **Java NIO Reality**:
    Standard Java NIO `FileChannel` does **not** expose the `O_DIRECT` open flag because cross-platform alignment guarantees cannot be enforced cleanly in pure Java bytecode. Applications requiring `O_DIRECT` must use native libraries (like JayDB, Agrona, or Netty Native Transport).
 
 ##### 4. Follow-Up Trap Question & Winning Answer
@@ -2838,7 +2856,7 @@ A client establishes a TCP connection to an NIO server, writes a 1MB payload, an
 2. **The Graceful Teardown Pattern (Half-Close)**:
    Never call `channel.close()` immediately after writing!
    Use **Half-Close**:
-   ```java
+   ```java`
    // 1. Tell remote peer: "I am finished writing data" (Sends FIN packet)
    socketChannel.shutdownOutput();
 
@@ -2873,7 +2891,7 @@ You are hired as Principal Systems Architect to build the core network engine fo
 
 ##### 3. Standout Technical Answer
 
-```java
+```java`
 import java.net.InetSocketAddress;
 import java.net.StandardSocketOptions;
 import java.nio.ByteBuffer;
@@ -3052,13 +3070,13 @@ public class MillionConnectionGateway {
 
 ## Section 2: Comprehensive Pros, Cons & Architectural Trade-Off Matrix
 
-| I/O Architecture | Throughput | Concurrency Limit | Memory Efficiency | Architectural Complexity | Ideal Production Scenarios |
-|---|---|---|---|---|---|
-| **BIO (Blocking I/O)** | Moderate (Sequential) | Low (~1,000–5,000 threads) | **Terrible** (1MB native stack per connection) | Trivial (Straightforward procedural code) | Simple internal batch tools; low-concurrency CLI scripts. |
-| **Java NIO (`Selector`/`epoll`)** | **Ultra-High** | **Massive** (1,000,000+ connections) | **Optimal** (Few worker threads for all FDs) | High (Event loops, state machines, buffer flipping) | High-scale API Gateways; distributed message brokers (Kafka); proxies. |
-| **Java NIO.2 (`AsyncChannels`)** | High | High | Good (Thread pool management required) | Moderate (Callback completion handlers) | Windows IOCP-optimized services; asynchronous local file ETL. |
-| **Memory-Mapped (`mmap`)** | **Maximum** (Direct Virtual RAM) | Bound by Virtual Memory address space | Maximum (Zero JVM heap allocation) | High (Requires handling page faults and flushing) | Persistent write-ahead transaction logs (Kafka, RocksDB, SQLite). |
-| **Zero-Copy (`transferTo`)** | **Hardware Line Rate** | Bound by NIC DMA throughput | **Perfect** (Zero CPU copies, zero heap memory) | Low | Static CDN media streaming; Kafka consumer partition drainage. |
+| I/O Architecture                  | Throughput                       | Concurrency Limit                     | Memory Efficiency                               | Architectural Complexity                            | Ideal Production Scenarios                                             |
+| --------------------------------- | -------------------------------- | ------------------------------------- | ----------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------- |
+| **BIO (Blocking I/O)**| Moderate (Sequential)            | Low (~1,000–5,000 threads)            |**Terrible** (1MB native stack per connection)  | Trivial (Straightforward procedural code)           | Simple internal batch tools; low-concurrency CLI scripts.              |
+| **Java NIO (`Selector`/`epoll`)**|**Ultra-High**|**Massive**(1,000,000+ connections)   | **Optimal** (Few worker threads for all FDs)    | High (Event loops, state machines, buffer flipping) | High-scale API Gateways; distributed message brokers (Kafka); proxies. |
+| **Java NIO.2 (`AsyncChannels`)**  | High                             | High                                  | Good (Thread pool management required)          | Moderate (Callback completion handlers)             | Windows IOCP-optimized services; asynchronous local file ETL.          |
+| **Memory-Mapped (`mmap`)**|**Maximum** (Direct Virtual RAM) | Bound by Virtual Memory address space | Maximum (Zero JVM heap allocation)              | High (Requires handling page faults and flushing)   | Persistent write-ahead transaction logs (Kafka, RocksDB, SQLite).      |
+| **Zero-Copy (`transferTo`)**|**Hardware Line Rate**| Bound by NIC DMA throughput           |**Perfect** (Zero CPU copies, zero heap memory) | Low                                                 | Static CDN media streaming; Kafka consumer partition drainage.         |
 
 ---
 
@@ -3066,14 +3084,14 @@ public class MillionConnectionGateway {
 
 ### Anti-Pattern 1: Forgetting `buffer.flip()` Before Reading
 - ❌ **The Mistake**:
-  ```java
+  ```java`
   ByteBuffer buf = ByteBuffer.allocate(1024);
   channel.read(buf); // position = 50, limit = 1024
   channel.write(buf); // Writes 974 bytes of uninitialized zeros!
   ```
 - 💥 **Why It Fails**: Writing to another channel without calling `buf.flip()` writes from `position` (50) to `limit` (1024), transmitting 974 empty zero-bytes and omitting the 50 bytes actually read!
 - ✅ **The Fix**:
-  ```java
+  ```java`
   channel.read(buf);
   buf.flip(); // limit = 50, position = 0 (Crucial!)
   channel.write(buf);
@@ -3085,14 +3103,14 @@ public class MillionConnectionGateway {
 
 ### Anti-Pattern 2: Spinning on Non-Blocking Writes
 - ❌ **The Mistake**:
-  ```java
+  ```java`
   while (buffer.hasRemaining()) {
       socketChannel.write(buffer); // 100% CPU SPINNING HAZARD!
   }
   ```
 - 💥 **Why It Fails**: If the OS socket send buffer (`SO_SNDBUF`) is saturated, non-blocking `write()` returns 0 bytes. The `while` loop spins billions of times per second, burning 100% CPU on that core.
 - ✅ **The Fix**:
-  ```java
+  ```java`
   socketChannel.write(buffer);
   if (buffer.hasRemaining()) {
       key.interestOps(key.interestOps() | SelectionKey.OP_WRITE); // Register OP_WRITE
@@ -3105,7 +3123,7 @@ public class MillionConnectionGateway {
 
 ### Anti-Pattern 3: Omitting `it.remove()` on `selectedKeys()`
 - ❌ **The Mistake**:
-  ```java
+  ```java`
   for (SelectionKey key : selector.selectedKeys()) {
       handleKey(key);
       // Forgot: it.remove()
@@ -3113,7 +3131,7 @@ public class MillionConnectionGateway {
   ```
 - 💥 **Why It Fails**: The selector does not remove ready keys automatically. On the next loop, the old keys remain in the set, triggering duplicate processing, stale accept calls, and infinite CPU busy-waits.
 - ✅ **The Fix**:
-  ```java
+  ```java`
   Iterator<SelectionKey> it = selector.selectedKeys().iterator();
   while (it.hasNext()) {
       SelectionKey key = it.next();

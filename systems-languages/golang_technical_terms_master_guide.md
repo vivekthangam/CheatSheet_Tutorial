@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🐹 Golang 50+ Scenarios](golang_scenarios_master_guide.md) | [🦀 Rust Terms](rust_technical_terms_master_guide.md)
+| [🏠 Back to Home](README.md) | [🐹 Golang 50+ Scenarios](golang_scenarios_master_guide.md) | [🦀 Rust Terms](rust_technical_terms_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
 
 # 🐹 Golang Systems & Concurrency: Technical Terms & Core Concepts Encyclopedia
 
@@ -50,19 +51,19 @@ Every single term in this guide strictly follows the **6-Part Zero-Ambiguity Bre
 # Section 1: Golang Runtime & Memory Architecture Terms
 
 ---
-
+## 1.1 The GMP Scheduler: Goroutines (G), Machines (M), Processors (P)
 ### 1.1 The GMP Scheduler: Goroutines (G), Machines (M), Processors (P)
 - **Plain-English Definition & Real-World Analogy:**
-  The Go runtime does not map Goroutines 1:1 to operating system threads. It uses an **$M:N$ Work-Stealing Multiplexer** called the **GMP Scheduler**:
+  The Go runtime does not map Goroutines 1:1 to operating system threads. It uses an **$M:N$ Work-Stealing Multiplexer**called the**GMP Scheduler**:
   - **G (Goroutine):** A lightweight green thread (starts at only 2KB of RAM).
   - **M (Machine):** A real OS Kernel thread created by the OS scheduler.
   - **P (Processor):** A logical context representing execution resource. The number of `P`s strictly equals `GOMAXPROCS` (CPU cores).
-  *Real-World Analogy:* A supermarket checkout.
+  * Real-World Analogy:* A supermarket checkout.
   - `G` = Customers waiting in line with carts.
   - `P` = Checkout registers (fixed number equal to store size).
   - `M` = Cashiers operating the registers.
 - **Why It Exists & What It Solves:**
-  OS threads are heavy: each consumes **1MB to 8MB of stack memory**, and switching between them requires an expensive OS kernel context switch (costing 1,000 to 2,000 CPU cycles). Goroutines cost **only 2KB** and context-switch entirely in user-space in **sub-100 nanoseconds**, enabling a single Go process to run **millions of concurrent connections**!
+  OS threads are heavy: each consumes **1MB to 8MB of stack memory**, and switching between them requires an expensive OS kernel context switch (costing 1,000 to 2,000 CPU cycles). Goroutines cost **only 2KB**and context-switch entirely in user-space in**sub-100 nanoseconds**, enabling a single Go process to run **millions of concurrent connections**!
 
 ---
 
@@ -88,7 +89,7 @@ Every single term in this guide strictly follows the **6-Part Zero-Ambiguity Bre
   During compilation, the Go compiler analyzes variable scopes:
   - If a variable's lifetime is strictly bounded by the function call, it is allocated on the **Stack**.
   - If a variable's pointer escapes the function (returned, assigned to a global, or passed to an interface like `fmt.Println`), it **escapes to the Heap**!
-```bash
+```bash`
 # How to inspect compiler escape decisions:
 go build -gcflags="-m" ./...
 # Output: ./main.go:12:2: moved to heap: order
@@ -120,7 +121,7 @@ Go uses a concurrent, non-generational **Tri-Color Mark-and-Sweep Garbage Collec
 
 ### 1.6 The "Interface Nil" Trap (`iface` vs `eface`)
 - **The Infamous Gotcha:**
-  ```go
+  ```go`
   func getCustomError() error {
       var err *MyCustomError = nil // Typed pointer is nil
       return err                   // Returned as 'error' interface!
@@ -139,18 +140,18 @@ Go uses a concurrent, non-generational **Tri-Color Mark-and-Sweep Garbage Collec
   `iface = { tab: *itab (Type Information), data: unsafe.Pointer (Value) }`
   An interface variable is strictly `nil` **ONLY if BOTH Type (`tab`) AND Value (`data`) are `nil`**!
   Because `err` holds `tab = *MyCustomError`, the interface itself is **NOT `nil`**, causing the `if err != nil` check to pass!
-  *Rule:* **Always return untyped `nil` on success: `return nil`!**
+  * Rule:* **Always return untyped `nil` on success: `return nil`!**
 
 ---
 
 # Section 2: Concurrency Primitives & Synchronization Terms
 
 ---
-
+## 2.1 Channels Under the Hood: `hchan`, Ring Buffer & `sudog` Wait Queues
 ### 2.1 Channels Under the Hood: `hchan`, Ring Buffer & `sudog` Wait Queues
 - **Channels are NOT Magic; they are a Mutex-Protected Struct on the Heap:**
   When you call `make(chan T, cap)`, Go allocates an **`hchan`** struct:
-  ```go
+  ```go`
   type hchan struct {
       qcount   uint           // total data in the queue
       dataqsiz uint           // size of circular buffer
@@ -179,11 +180,11 @@ Go uses a concurrent, non-generational **Tri-Color Mark-and-Sweep Garbage Collec
 ---
 
 ### 2.3 Channel States: Nil, Open, Closed (Panics, Blocks, Zero Values)
-| Channel State | Read (`<-ch`) | Write (`ch <- val`) | Close (`close(ch)`) |
-| :--- | :--- | :--- | :--- |
-| **Open (Ready)** | Value (or blocks if empty) | Writes (or blocks if full) | Closes channel |
-| **Closed** | Returns **Zero-Value + `false`** | 💥 **PANIC: send on closed channel** | 💥 **PANIC: close of closed channel** |
-| **Nil (`var ch chan int`)**| 🛑 **BLOCKS FOREVER** | 🛑 **BLOCKS FOREVER** | 💥 **PANIC: close of nil channel** |
+| Channel State               | Read (`<-ch`)                   | Write (`ch <- val`)                 | Close (`close(ch)`)                  |
+| :-------------------------- | :------------------------------ | :---------------------------------- | :----------------------------------- |
+| **Open (Ready)**            | Value (or blocks if empty)      | Writes (or blocks if full)          | Closes channel                       |
+| **Closed**                  | Returns**Zero-Value + `false`** | 💥**PANIC: send on closed channel** | 💥**PANIC: close of closed channel** |
+| **Nil (`var ch chan int`)** | 🛑**BLOCKS FOREVER**            | 🛑**BLOCKS FOREVER**                | 💥**PANIC: close of nil channel**    |
 
 ---
 
@@ -195,7 +196,7 @@ Go uses a concurrent, non-generational **Tri-Color Mark-and-Sweep Garbage Collec
   This prevents starvation, ensuring a high-frequency channel does not monopolize processing while other ready channels starve.
 - **Non-Blocking Channel Operations:**
   Adding a `default:` case makes the `select` non-blocking:
-  ```go
+  ```go`
   select {
   case msg := <-ch:
       process(msg)
@@ -227,7 +228,7 @@ Go uses a concurrent, non-generational **Tri-Color Mark-and-Sweep Garbage Collec
 ### 2.7 `context.Context`: Deadlines, Timeouts & Tree Cancellation
 - **Mental Model:**
   A tree-like propagation mechanism carrying deadlines, cancellation signals, and request-scoped values across API boundaries and goroutines.
-```go
+```go`
 ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 defer cancel() // Guarantees resources are freed!
 
@@ -241,10 +242,11 @@ res, err := httpClient.Do(req)
 # Section 3: Slices, Maps & Memory Layouts
 
 ---
-
+## 3.1 Slice Internals: Pointer, Length, Capacity & Re-allocation Trap
 ### 3.1 Slice Internals: Pointer, Length, Capacity & Re-allocation Trap
 - **A Slice is a 24-byte Header on the Stack:**
-  `[ Data Pointer (8B) | Length (8B) | Capacity (8B) ]`
+| `[ Data Pointer (8B)` | Length (8B) | Capacity (8B) ]`` |
+| --------------------- | ----------- | ----------------- |
 - **The Re-allocation Trap:**
   When `append(slice, val)` exceeds `Capacity`, Go allocates a **brand-new backing array on the heap (doubling size)** and copies elements.
   If two functions hold the same slice header:
@@ -261,14 +263,14 @@ res, err := httpClient.Do(req)
 - **The Concurrent Map Panic:**
   Go maps are **NOT thread-safe**. If one goroutine writes to a map while another reads or writes, Go's runtime throws an immediate, un-recoverable crash:
   `fatal error: concurrent map read and map write`!
-  *Fix:* Use `sync.RWMutex` or `sync.Map`.
+  * Fix:* Use `sync.RWMutex` or `sync.Map`.
 
 ---
 
 ### 3.3 Struct Alignment, Field Ordering & CPU Cache Line Padding
 - **Why Field Order Matters in Go Structs:**
   CPUs read memory in 64-bit (8-byte) words. Struct fields are padded to align on their natural byte boundaries.
-```go
+```go`
 // BAD: Consumes 24 bytes due to padding!
 type BadStruct struct {
     a bool   // 1 byte + 7 bytes padding!
@@ -287,7 +289,7 @@ type GoodStruct struct {
 ---
 
 # Section 4: Web Frameworks, Networking & Database ORM
-
+## 4.1 `net/http` Thread-Per-Connection vs Fasthttp Zero-Copy
 ---
 
 ### 4.1 `net/http` Thread-Per-Connection vs Fasthttp Zero-Copy
@@ -319,16 +321,19 @@ type GoodStruct struct {
 
 ## 🧭 Golang Terminology Quick Reference Cheat Sheet
 
-| Term | Domain | One-Sentence Summary |
-| :--- | :--- | :--- |
-| **GMP Scheduler** | Runtime | $M:N$ multiplexer scheduling $G$ goroutines across $P$ processors onto $M$ OS threads. |
-| **Goroutine** | Concurrency | 2KB user-space green thread context-switching in sub-100 nanoseconds. |
-| **Escape Analysis**| Memory | Compiler check deciding whether a variable stays on the Stack or moves to the Heap. |
-| **Tri-Color GC** | Memory | Concurrent Mark-and-Sweep garbage collector with hybrid write barriers for low latency. |
-| **`hchan`** | Concurrency | Mutex-protected ring-buffer heap struct managing channel sends, receives, and wait queues. |
-| **Interface Nil** | Gotchas | An interface is `nil` only if both Type and Value are `nil`; typed nil is not `nil`. |
-| **Data Race** | Concurrency | Concurrent unsynchronized memory access with at least one write, caught via `-race`. |
-| **`context.Context`**| Concurrency | Propagation tree for deadlines, cancellation signals, and request-scoped metadata. |
+| Term                  | Domain      | One-Sentence Summary                                                                       |
+| :-------------------- | :---------- | :----------------------------------------------------------------------------------------- |
+| **GMP Scheduler**     | Runtime     | $M:N$ multiplexer scheduling $G$ goroutines across $P$ processors onto $M$ OS threads.     |
+| **Goroutine**         | Concurrency | 2KB user-space green thread context-switching in sub-100 nanoseconds.                      |
+| **Escape Analysis**   | Memory      | Compiler check deciding whether a variable stays on the Stack or moves to the Heap.        |
+| **Tri-Color GC**      | Memory      | Concurrent Mark-and-Sweep garbage collector with hybrid write barriers for low latency.    |
+| **`hchan`**           | Concurrency | Mutex-protected ring-buffer heap struct managing channel sends, receives, and wait queues. |
+| **Interface Nil**     | Gotchas     | An interface is `nil` only if both Type and Value are `nil`; typed nil is not `nil`.       |
+| **Data Race**         | Concurrency | Concurrent unsynchronized memory access with at least one write, caught via `-race`.       |
+| **`context.Context`** | Concurrency | Propagation tree for deadlines, cancellation signals, and request-scoped metadata.         |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🐹 Golang 50+ Scenarios](golang_scenarios_master_guide.md) | [🦀 Rust Terms](rust_technical_terms_master_guide.md)
+| [🏠 Back to Home](README.md) | [🐹 Golang 50+ Scenarios](golang_scenarios_master_guide.md) | [🦀 Rust Terms](rust_technical_terms_master_guide.md) |
+| --- | --- | --- |

@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: spring-testing-testcontainers-cheatsheet
+  threads:
+    virtual:
+      enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+logging:
+  level:
+    com.cheatsheet.testing.harness: INFO
+    org.testcontainers: INFO

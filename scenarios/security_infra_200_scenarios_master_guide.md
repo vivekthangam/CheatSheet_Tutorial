@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🛡️ Security & Auth Master Guide](security_auth_master_guide.md) | [🌐 Microservices & Infrastructure Guide](microservices_gateway_infrastructure_master_guide.md) | [🏛️ System Design Guide](system_design.md)
+| [🏠 Back to Home](README.md) | [🛡️ Security & Auth Master Guide](security_auth_master_guide.md) | [🌐 Microservices & Infrastructure Guide](microservices_gateway_infrastructure_master_guide.md) | [🏛️ System Design Guide](system_design.md) |
+| --- | --- | --- | --- |
 
 # 🔬 Hands-On Setup Labs & 200 Real-World Production Scenarios: Security, Identity & Cloud Infrastructure
 
@@ -39,7 +40,7 @@ Deploy an industry-standard OpenID Connect (OIDC) Authorization Server (**Keyclo
 ### 2. Step-by-Step Setup
 
 #### Step 1: Run Keycloak via Docker
-```bash
+```bash`
 docker run -d --name keycloak-lab \
   -p 8080:8080 \
   -e KEYCLOAK_ADMIN=admin \
@@ -50,7 +51,7 @@ docker run -d --name keycloak-lab \
 Verify Keycloak is healthy at `http://localhost:8080`.
 
 #### Step 2: Configure Realm & Client via Keycloak CLI
-```bash
+```bash`
 # Exec into container
 docker exec -it keycloak-lab bash
 
@@ -77,14 +78,14 @@ docker exec -it keycloak-lab bash
 ```
 
 #### Step 3: Build Spring Boot 3 Resource Server (`pom.xml` & `application.yml`)
-```xml
+```xml`
 <!-- pom.xml dependency -->
 <dependency>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
 </dependency>
 ```
-```yaml
+```yaml`
 # application.yml
 server:
   port: 8081
@@ -97,7 +98,7 @@ spring:
           issuer-uri: http://localhost:8080/realms/enterprise-realm
           jwk-set-uri: http://localhost:8080/realms/enterprise-realm/protocol/openid-connect/certs
 ```
-```java
+```java`
 // SecurityConfig.java
 package com.enterprise.orders;
 
@@ -123,7 +124,7 @@ public class SecurityConfig {
 ```
 
 #### Step 4: Verification via cURL (Direct Grant / Token Issuance)
-```bash
+```bash`
 # Obtain Access Token for Alice
 TOKEN=$(curl -s -X POST "http://localhost:8080/realms/enterprise-realm/protocol/openid-connect/token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
@@ -147,7 +148,7 @@ Configure Keycloak as an enterprise **SAML 2.0 Identity Provider (IdP)**, genera
 ### 2. Step-by-Step Setup
 
 #### Step 1: Generate SP Cryptographic X.509 Keys
-```bash
+```bash`
 mkdir -p certs && cd certs
 openssl req -newkey rsa:2048 -nodes -keyout sp-private-key.pem \
   -x509 -days 365 -out sp-certificate.crt \
@@ -155,7 +156,7 @@ openssl req -newkey rsa:2048 -nodes -keyout sp-private-key.pem \
 ```
 
 #### Step 2: Configure Spring Security 6 SAML SP (`application.yml`)
-```yaml
+```yaml`
 server:
   port: 8082
 
@@ -174,7 +175,7 @@ spring:
 ```
 
 #### Step 3: Register SAML Client in Keycloak
-```bash
+```bash`
 /opt/keycloak/bin/kcadm.sh create clients -r enterprise-realm \
   -s clientId=http://localhost:8082/saml2/service-provider-metadata/keycloak-idp \
   -s protocol=saml \
@@ -201,7 +202,7 @@ Deploy an **OpenLDAP** directory tree, initialize enterprise schemas with Organi
 ### 2. Step-by-Step Setup
 
 #### Step 1: Run OpenLDAP via Docker
-```bash
+```bash`
 docker run -d --name openldap-lab \
   -p 389:389 -p 636:636 \
   -e LDAP_ORGANISATION="Enterprise Corp" \
@@ -211,7 +212,7 @@ docker run -d --name openldap-lab \
 ```
 
 #### Step 2: Define Directory Structure (`users.ldif`)
-```ldif
+```ldif`
 # Create Organizational Units
 dn: ou=Engineering,dc=enterprise,dc=com
 objectClass: organizationalUnit
@@ -237,7 +238,7 @@ member: cn=Alice Smith,ou=Engineering,dc=enterprise,dc=com
 ```
 
 #### Step 3: Load LDIF & Query LDAP
-```bash
+```bash`
 # Add entries into directory
 ldapadd -x -H ldap://localhost:389 \
   -D "cn=admin,dc=enterprise,dc=com" -w AdminLdapPassword123 \
@@ -259,7 +260,7 @@ Act as an enterprise PKI: build a private Root Certificate Authority (CA), issue
 ### 2. Step-by-Step Setup
 
 #### Step 1: Build the Private Root CA
-```bash
+```bash`
 mkdir -p mtls-lab && cd mtls-lab
 
 # 1. Generate Root CA Private Key & Self-Signed Cert
@@ -281,7 +282,7 @@ openssl x509 -req -in client.csr -CA rootCA.crt -CAkey rootCA.key \
 ```
 
 #### Step 2: Configure NGINX for Strict mTLS (`nginx.conf`)
-```nginx
+```nginx`
 server {
     listen 8443 ssl;
     server_name api.internal.local;
@@ -300,7 +301,7 @@ server {
 ```
 
 #### Step 3: Verification
-```bash
+```bash`
 # 1. Test without client cert (MUST FAIL)
 curl -k https://localhost:8443
 # Response: 400 Bad Request (No required SSL certificate was sent)
@@ -320,12 +321,12 @@ Deploy an edge API Gateway backed by Redis, configure route predicates to upstre
 ### 2. Step-by-Step Setup
 
 #### Step 1: Run Redis Container
-```bash
+```bash`
 docker run -d --name gateway-redis -p 6379:6379 redis:7.2-alpine
 ```
 
 #### Step 2: Spring Cloud Gateway Configuration (`application.yml`)
-```yaml
+```yaml`
 server:
   port: 8080
 
@@ -349,7 +350,7 @@ spring:
                 redis-rate-limiter.burstCapacity: 20
                 key-resolver: "#{@ipKeyResolver}"
 ```
-```java
+```java`
 // RateLimiterConfig.java
 package com.enterprise.gateway;
 
@@ -371,7 +372,7 @@ public class RateLimiterConfig {
 
 #### Step 3: Verification
 Execute 25 rapid requests using a bash loop:
-```bash
+```bash`
 for i in {1..25}; do curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/api/v1/orders; done
 # Output:
 # 200 (first 20 requests)
@@ -388,7 +389,7 @@ Deploy **HAProxy** simulating an F5 BIG-IP LTM. Configure Layer 7 content routin
 ### 2. Step-by-Step Setup
 
 #### Step 1: HAProxy Configuration (`haproxy.cfg`)
-```haproxy
+```haproxy`
 global
     log stdout format raw local0
 
@@ -417,13 +418,13 @@ backend web_cluster_pool
     http-check expect status 200
     # Cookie-based session persistence
     cookie SERVERID insert indirect nocache
-    
+
     server web01 10.0.1.10:8080 check cookie web01 inter 2000ms fall 3 rise 2
     server web02 10.0.1.11:8080 check cookie web02 inter 2000ms fall 3 rise 2
 ```
 
 #### Step 2: Verification
-```bash
+```bash`
 # Verify Cookie Insertion
 curl -i -k https://localhost/
 # Response Headers:
@@ -441,7 +442,7 @@ Deploy **CoreDNS** configured as an authoritative GSLB nameserver to dynamically
 ### 2. Step-by-Step Setup
 
 #### Step 1: CoreDNS Configuration (`Corefile`)
-```text
+```text`
 enterprise.com:53 {
     log
     errors
@@ -458,7 +459,7 @@ enterprise.com:53 {
 ```
 
 #### Step 2: Verification with `dig` ECS Queries
-```bash
+```bash`
 # Query simulating London client (EU)
 dig @localhost -p 53 +subnet=185.10.0.0/16 app.enterprise.com A +short
 # Output: 185.10.20.10 (EU Datacenter VIP)
@@ -473,7 +474,7 @@ dig @localhost -p 53 +subnet=198.51.0.0/16 app.enterprise.com A +short
 ## Lab 8: Avi Networks (VMware NSX ALB) Architecture & Deployment from Scratch
 
 ### 1. Architectural Goal
-Understand and construct the deployment topology of **Avi Networks**: separating the centralized **Avi Controller** from distributed **Avi Service Engines (SEs)**, and configuring container ingress automation via the **Avi Kubernetes Operator (AKO)**.
+Understand and construct the deployment topology of **Avi Networks**: separating the centralized **Avi Controller**from distributed**Avi Service Engines (SEs)**, and configuring container ingress automation via the **Avi Kubernetes Operator (AKO)**.
 
 ### 2. Step-by-Step Deployment Guide
 
@@ -506,7 +507,7 @@ Understand and construct the deployment topology of **Avi Networks**: separating
 2. **Cloud Infrastructure Connector**: In the Avi UI, select **Infrastructure $\to$ Clouds $\to$ Create Cloud**. Provide vCenter or AWS IAM credentials. Avi Controller automatically discovers networks and hypervisor clusters.
 3. **Service Engine Group (SEG)**: Configure autoscaling parameters: `Min SEs = 2`, `Max SEs = 8`, `Scale-Out Threshold = 80% CPU`.
 4. **Deploy Avi Kubernetes Operator (AKO)**:
-```bash
+```bash`
 helm repo add ako https://projects.registry.vmware.com/chartrepo/ako
 helm install ako/ako --generate-name \
   --set ControllerSettings.controllerHost="10.10.10.100" \
@@ -515,8 +516,8 @@ helm install ako/ako --generate-name \
   --set AKOSettings.clusterName="production-k8s" \
   --namespace avi-system
 ```
-5. **Declare Kubernetes Ingress**:
-```yaml
+1. **Declare Kubernetes Ingress**:
+```yaml`
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -534,19 +535,19 @@ spec:
                 port:
                   number: 80
 ```
-*Result*: AKO intercepts the Ingress, calls the Avi Controller REST API, provisions a Virtual Service with real-time analytics, and programs the Service Engines within seconds!
+* Result*: AKO intercepts the Ingress, calls the Avi Controller REST API, provisions a Virtual Service with real-time analytics, and programs the Service Engines within seconds!
 
 ---
 
 ## Lab 9: Zero-Trust Microservices & Service Mesh (Istio/Envoy) from Scratch
 
 ### 1. Architectural Goal
-Deploy two microservices on Kubernetes, inject **Envoy sidecars**, enforce **STRICT mutual TLS (mTLS)** across the cluster, and define fine-grained **AuthorizationPolicies** preventing unauthorized inter-service lateral movement.
+Deploy two microservices on Kubernetes, inject **Envoy sidecars**, enforce **STRICT mutual TLS (mTLS)**across the cluster, and define fine-grained**AuthorizationPolicies** preventing unauthorized inter-service lateral movement.
 
 ### 2. Step-by-Step Setup
 
 #### Step 1: Enable Sidecar Injection & Deploy Services
-```bash
+```bash`
 # Enable automatic Envoy sidecar injection
 kubectl label namespace default istio-injection=enabled
 
@@ -558,7 +559,7 @@ kubectl expose deployment payment-service --port=80
 ```
 
 #### Step 2: Enforce STRICT Zero-Trust mTLS
-```yaml
+```yaml`
 apiVersion: security.istio.io/v1beta1
 kind: PeerAuthentication
 metadata:
@@ -568,13 +569,13 @@ spec:
   mtls:
     mode: STRICT
 ```
-```bash
+```bash`
 kubectl apply -f strict-mtls.yaml
 ```
 
 #### Step 3: Enforce Service-to-Service Authorization Policy
 Allow **ONLY** `order-service` to call `payment-service`:
-```yaml
+```yaml`
 apiVersion: security.istio.io/v1beta1
 kind: AuthorizationPolicy
 metadata:
@@ -592,7 +593,7 @@ spec:
 ```
 
 #### Step 4: Verification
-```bash
+```bash`
 # Exec into order-service and call payment-service (MUST SUCCEED)
 kubectl exec $(kubectl get pod -l app=order-service -o jsonpath='{.items[0].metadata.name}') \
   -- curl -s http://payment-service
@@ -631,7 +632,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **Root Cause**: Natural NTP drift between physical servers in a Kubernetes cluster.
 - **How Tech Solves It**: Add a **Clock Skew Tolerance** (typically 30–60 seconds) in the JWT validator.
 - **Concrete Solution**: In Spring Security:
-  ```java
+  ```java`
   JwtTimestampValidator validator = new JwtTimestampValidator(Duration.ofSeconds(60));
   ```
 - **How It Helps**: Tolerates normal millisecond-level server clock drift without compromising security.
@@ -669,7 +670,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **Root Cause**: Microservices validated cryptographic signature but ignored the `aud` (Audience) and `tenant_id` claims.
 - **How Tech Solves It**: Strict **Audience & Tenant Claim Validation** in the resource server security filter.
 - **Concrete Solution**:
-  ```java
+  ```java`
   OAuth2TokenValidator<Jwt> audienceValidator = new JwtClaimValidator<List<String>>(
       "aud", aud -> aud.contains("tenant-b-api")
   );
@@ -756,28 +757,28 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 ### 🧩 Scenario 20: Mobile Deep Link Hijacking of OAuth Redirect URI
 - **Problem**: A malicious Android app registers the custom URI scheme `myapp://oauth-callback`. When the user logs in via browser, Android prompts the user or directs the auth code to the attacker's app.
 - **Root Cause**: Custom URI schemes have no ownership verification on mobile operating systems.
-- **How Tech Solves It**: Use **Android App Links** / **iOS Universal Links** (`https://app.enterprise.com/callback`) with cryptographic domain verification (`assetlinks.json`).
+- **How Tech Solves It**: Use **Android App Links**/**iOS Universal Links** (`https://app.enterprise.com/callback`) with cryptographic domain verification (`assetlinks.json`).
 - **Concrete Solution**: In `assetlinks.json`: bind the app package name and SHA-256 fingerprint to the domain.
 - **How It Helps**: Guarantees only the genuine mobile app can intercept the authorization code.
 
 ### 🧩 Scenarios 21–35: Rapid-Fire Authentication Failure Matrix
-| # | Production Scenario | Root Cause | Solution & Tech | Operational Impact |
-| :--- | :--- | :--- | :--- | :--- |
-| **21** | Basic Auth passwords logged in cleartext in APM. | Logstash indexer logged raw HTTP headers. | Configure Gateway to sanitize/mask `Authorization` header in logs. | Zero credential leaks in Splunk/Datadog. |
-| **22** | Digest Auth fails behind AWS ALB. | AWS ALB does not support Digest challenge-response. | Migrate to TLS + OAuth2 / Bearer Token. | Modernized protocol compatibility. |
-| **23** | Cookie dropped on iOS Safari browsers. | Safari ITP (Intelligent Tracking Prevention) blocks cross-subdomain cookies. | Host API and frontend on first-party same origin (`api.site.com` $\to$ `site.com/api`). | Zero cookie drops on iOS devices. |
-| **24** | API Key rate limit shared across distinct customers. | Rate limiter hashed only the IP, not the API key. | Hash `X-API-Key` as the Redis rate limit bucket key. | Fair per-customer quota isolation. |
-| **25** | HMAC signature fails due to URL query param ordering. | Client sent `?b=2&a=1`; server canonicalized as `?a=1&b=2`. | Enforce strict alphabetical query string sorting prior to hashing. | 100% signature calculation consistency. |
-| **26** | mTLS handshake fails: "Certificate Expired" on client. | Client cert passed 365-day validity window. | Automate cert renewal via cert-manager & Let's Encrypt / Vault. | Zero manual certificate expiry outages. |
-| **27** | FIDO2 registration fails on HTTP localhost. | WebAuthn API is disabled by browsers on non-HTTPS origins. | Provide valid local TLS certificate via `mkcert` for dev environments. | Reproducible local WebAuthn testing. |
-| **28** | Active Directory NTLM fallback security vulnerability. | Kerberos SPN (Service Principal Name) misconfigured. | Register correct SPN (`setspn -A HTTP/app.corp.com svc_app`) to force Kerberos. | Eliminates vulnerable NTLM relay attacks. |
-| **29** | OIDC UserInfo endpoint returning HTTP 429. | Every microservice called UserInfo endpoint instead of reading JWT claims. | Embed standard claims (`email`, `name`, `roles`) directly in the ID/Access JWT. | 95% reduction in Authorization Server load. |
-| **30** | Session fixation attack on login. | Application retained pre-login session ID after successful auth. | Call `HttpServletRequest.changeSessionId()` upon successful login. | Prevents session hijacking via shared links. |
-| **31** | Broken logout: User logged out of frontend but JWT remains valid. | JWT is stateless; backend microservices accept token until expiration. | Implement token blacklist in Redis with TTL = remaining token lifespan. | Immediate revocation across all services. |
-| **32** | Azure AD token validation fails: Invalid Issuer. | Multi-tenant Azure AD app returns variable `{tenantid}` in `iss` claim. | Configure `JwtIssuerValidator` to match Azure AD tenant pattern. | Seamless multi-tenant enterprise B2B login. |
-| **33** | LDAP search injection via username field. | Code concatenated username directly into LDAP query string. | Use parameterized LDAP queries (`LdapQueryBuilder.query().where("uid").is(user)`). | Immunity to LDAP injection bypasses. |
-| **34** | Missing CORS headers on 401 Unauthorized responses. | Security filter rejected request before CORS filter executed. | Position `CorsFilter` at highest precedence before `SecurityFilterChain`. | Clean error parsing in browser fetch/Axios. |
-| **35** | Mobile app biometric prompt bypassed on rooted device. | App checked biometric boolean flag locally in client code. | Store private cryptographic key in hardware Keystore requiring biometric unlock. | Hardware-backed biometric security. |
+| #      | Production Scenario                                               | Root Cause                                                                   | Solution & Tech                                                                         | Operational Impact                           |
+| :----- | :---------------------------------------------------------------- | :--------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :------------------------------------------- |
+| **21** | Basic Auth passwords logged in cleartext in APM.                  | Logstash indexer logged raw HTTP headers.                                    | Configure Gateway to sanitize/mask `Authorization` header in logs.                      | Zero credential leaks in Splunk/Datadog.     |
+| **22** | Digest Auth fails behind AWS ALB.                                 | AWS ALB does not support Digest challenge-response.                          | Migrate to TLS + OAuth2 / Bearer Token.                                                 | Modernized protocol compatibility.           |
+| **23** | Cookie dropped on iOS Safari browsers.                            | Safari ITP (Intelligent Tracking Prevention) blocks cross-subdomain cookies. | Host API and frontend on first-party same origin (`api.site.com` $\to$ `site.com/api`). | Zero cookie drops on iOS devices.            |
+| **24** | API Key rate limit shared across distinct customers.              | Rate limiter hashed only the IP, not the API key.                            | Hash `X-API-Key` as the Redis rate limit bucket key.                                    | Fair per-customer quota isolation.           |
+| **25** | HMAC signature fails due to URL query param ordering.             | Client sent `?b=2&a=1`; server canonicalized as `?a=1&b=2`.                  | Enforce strict alphabetical query string sorting prior to hashing.                      | 100% signature calculation consistency.      |
+| **26** | mTLS handshake fails: "Certificate Expired" on client.            | Client cert passed 365-day validity window.                                  | Automate cert renewal via cert-manager & Let's Encrypt / Vault.                         | Zero manual certificate expiry outages.      |
+| **27** | FIDO2 registration fails on HTTP localhost.                       | WebAuthn API is disabled by browsers on non-HTTPS origins.                   | Provide valid local TLS certificate via `mkcert` for dev environments.                  | Reproducible local WebAuthn testing.         |
+| **28** | Active Directory NTLM fallback security vulnerability.            | Kerberos SPN (Service Principal Name) misconfigured.                         | Register correct SPN (`setspn -A HTTP/app.corp.com svc_app`) to force Kerberos.         | Eliminates vulnerable NTLM relay attacks.    |
+| **29** | OIDC UserInfo endpoint returning HTTP 429.                        | Every microservice called UserInfo endpoint instead of reading JWT claims.   | Embed standard claims (`email`, `name`, `roles`) directly in the ID/Access JWT.         | 95% reduction in Authorization Server load.  |
+| **30** | Session fixation attack on login.                                 | Application retained pre-login session ID after successful auth.             | Call `HttpServletRequest.changeSessionId()` upon successful login.                      | Prevents session hijacking via shared links. |
+| **31** | Broken logout: User logged out of frontend but JWT remains valid. | JWT is stateless; backend microservices accept token until expiration.       | Implement token blacklist in Redis with TTL = remaining token lifespan.                 | Immediate revocation across all services.    |
+| **32** | Azure AD token validation fails: Invalid Issuer.                  | Multi-tenant Azure AD app returns variable `{tenantid}` in `iss` claim.      | Configure `JwtIssuerValidator` to match Azure AD tenant pattern.                        | Seamless multi-tenant enterprise B2B login.  |
+| **33** | LDAP search injection via username field.                         | Code concatenated username directly into LDAP query string.                  | Use parameterized LDAP queries (`LdapQueryBuilder.query().where("uid").is(user)`).      | Immunity to LDAP injection bypasses.         |
+| **34** | Missing CORS headers on 401 Unauthorized responses.               | Security filter rejected request before CORS filter executed.                | Position `CorsFilter` at highest precedence before `SecurityFilterChain`.               | Clean error parsing in browser fetch/Axios.  |
+| **35** | Mobile app biometric prompt bypassed on rooted device.            | App checked biometric boolean flag locally in client code.                   | Store private cryptographic key in hardware Keystore requiring biometric unlock.        | Hardware-backed biometric security.          |
 
 ---
 
@@ -795,7 +796,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **Root Cause**: The service verified that User 101 was authenticated, but never checked if User 101 *owned* Order 999.
 - **How Tech Solves It**: Data-layer authorization checks (`WHERE order_id = :id AND user_id = :current_user`).
 - **Concrete Solution**:
-  ```java
+  ```java`
   @Query("SELECT o FROM Order o WHERE o.id = :orderId AND o.userId = :#{principal.id}")
   Optional<Order> findByIdAndCurrentUser(Long orderId);
   ```
@@ -823,33 +824,33 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **How It Helps**: Constant memory footprint under 20,000 RPS.
 
 ### 🧩 Scenarios 41–65: Rapid-Fire Authorization Scenario Matrix
-| # | Production Scenario | Root Cause | Solution & Tech | Operational Impact |
-| :--- | :--- | :--- | :--- | :--- |
-| **41** | Multi-tenant data leak in shared PostgreSQL DB. | Developer omitted `tenant_id = :current_tenant` in custom query. | Enable PostgreSQL Row-Level Security (RLS) policies tied to connection session variable. | DB-enforced tenant isolation. |
-| **42** | Contractor access revoked in HR, but active for 2 hours. | User roles cached in long-lived JWT claims. | Shorten JWT TTL to 5 min; check Redis blacklist on high-risk operations. | Near real-time contractor deprovisioning. |
-| **43** | BFLA: Normal user calls `DELETE /api/users/12`. | Controller lacked `@PreAuthorize("hasRole('ADMIN')")`. | Enforce global Method Security and deny-by-default filter chains. | Complete administrative endpoint lockdown. |
-| **44** | GraphQL nested query bypassing authorization. | Resolvers only checked auth on the root query, not child relations. | Implement field-level authorization directives in GraphQL schema. | Prevents deep relation privilege escalation. |
-| **45** | Edge gateway header spoofing (`X-User-Role: ADMIN`). | Gateway forwarded untrusted client headers without stripping. | Configure Gateway to strip all incoming `X-User-*` headers from public requests. | Neutralizes internal header spoofing. |
-| **46** | Inconsistent permissions between Web and Mobile APIs. | AuthZ logic duplicated in separate BFF microservices. | Centralize policy evaluation into shared Open Policy Agent sidecars. | Unified, auditable authorization across channels. |
-| **47** | ABAC rule evaluates outdated employee department. | Department attribute cached in local JVM memory for 24h. | Invalidate attribute cache via Redis Pub/Sub when HR updates user profile. | Real-time attribute synchronization. |
-| **48** | AWS IAM permission boundary exceeded. | CI/CD pipeline attempted to grant `s3:*` to lambda role. | Apply AWS IAM Permission Boundaries restricting max grantable permissions. | Prevents pipeline privilege escalation. |
-| **49** | Database migration deletes custom role, breaking login. | DB migration dropped foreign key records without code synchronization. | Decouple permissions from database IDs; use string-based capability keys. | Resilient zero-downtime database upgrades. |
-| **50** | ReBAC cache stampede when enterprise root folder changes. | Invalidating cache for 50,000 files caused massive DB queries. | Use asynchronous background cache rebuilds with probabilistic early expiration. | Smooth cache invalidation without DB spikes. |
-| **51** | Read-after-write permission anomaly in distributed DB. | User granted access, but query hit read-replica before replication sync. | Route permission checks to primary database node for 2 seconds after grant. | Immediate access grant consistency. |
-| **52** | Blind service-to-service token forwarding. | Service A forwards user's full token to Service C. | Implement RFC 8693 Token Exchange to down-scope token to Service C's audience. | Enforces least-privilege token delegation. |
-| **53** | Spring `@Secured` annotation ignored. | Forgot `@EnableMethodSecurity` on Spring Boot configuration class. | Add `@EnableMethodSecurity` to activate annotation proxy evaluation. | Eliminates silent authorization bypasses. |
-| **54** | Privilege escalation via mass assignment on user update. | User sent `{"role":"ADMIN"}` in `PUT /api/profile` payload. | Use strict Request DTOs excluding administrative fields. | Blocks payload property tampering. |
-| **55** | Third-party webhook endpoint unauthenticated. | Webhook provider cannot send OAuth2 Bearer tokens. | Verify HMAC signature header (`X-Hub-Signature-256`) using shared secret. | Secure 3rd-party webhook ingestion. |
-| **56** | Kubernetes RBAC allows developer to read cluster secrets. | ClusterRole assigned `verbs: ["*"]` on `resources: ["secrets"]`. | Scope role to `verbs: ["get"]` within specific namespace only. | Hardened Kubernetes cluster governance. |
-| **57** | ABAC evaluation timeout on complex nested policies. | Policy performed external REST calls inside evaluation loop. | Pre-fetch and cache all required attributes into the request context. | Sub-millisecond policy evaluation. |
-| **58** | Static IP allowlisting broken by dynamic cloud IPs. | Cloud provider rotated egress IP ranges. | Replace IP allowlisting with mTLS client certificates or OAuth Client Credentials. | Reliable zero-trust cloud connectivity. |
-| **59** | User retains permissions after moving to another subsidiary. | User assigned roles directly instead of via group memberships. | Enforce Group-Based Access Control (GBAC); sync groups from Active Directory. | Automated corporate transfer compliance. |
-| **60** | Overly permissive S3 bucket policy exposing customer data. | Bucket policy had `"Principal": "*"`. | Enable AWS S3 Block Public Access at the account root level. | Guarantees private storage buckets. |
-| **61** | Feature flag service exposes unreleased features. | Feature flag engine checked only boolean flags without user tenancy. | Integrate ABAC context into feature flag checks (e.g., LaunchDarkly targeting). | Secure canary and beta feature releases. |
-| **62** | File upload endpoint allows overwriting existing files. | Authorization checked write permission to folder, not target file. | Verify ownership of target filename before executing file overwrite. | Prevents malicious document overwrites. |
-| **63** | Exporting customer data bypasses GDPR export consent. | Export batch worker executed without checking user consent attributes. | Evaluate consent attributes in the batch processor pipeline. | Full regulatory compliance with GDPR/CCPA. |
-| **64** | Kafka consumer processes messages intended for another tenant. | Shared Kafka topic without tenant metadata filtering. | Inject tenant ID in Kafka record headers; consumer validates against whitelist. | Multi-tenant event stream isolation. |
-| **65** | System administrator bypasses audit logs on manual DB edits. | Admin logged directly into PostgreSQL with superuser credentials. | Mandate PAM (Privileged Access Management) with session recording (e.g., Teleport). | 100% auditable infrastructure operations. |
+| #      | Production Scenario                                            | Root Cause                                                               | Solution & Tech                                                                          | Operational Impact                                |
+| :----- | :------------------------------------------------------------- | :----------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- | :------------------------------------------------ |
+| **41** | Multi-tenant data leak in shared PostgreSQL DB.                | Developer omitted `tenant_id = :current_tenant` in custom query.         | Enable PostgreSQL Row-Level Security (RLS) policies tied to connection session variable. | DB-enforced tenant isolation.                     |
+| **42** | Contractor access revoked in HR, but active for 2 hours.       | User roles cached in long-lived JWT claims.                              | Shorten JWT TTL to 5 min; check Redis blacklist on high-risk operations.                 | Near real-time contractor deprovisioning.         |
+| **43** | BFLA: Normal user calls `DELETE /api/users/12`.                | Controller lacked `@PreAuthorize("hasRole('ADMIN')")`.                   | Enforce global Method Security and deny-by-default filter chains.                        | Complete administrative endpoint lockdown.        |
+| **44** | GraphQL nested query bypassing authorization.                  | Resolvers only checked auth on the root query, not child relations.      | Implement field-level authorization directives in GraphQL schema.                        | Prevents deep relation privilege escalation.      |
+| **45** | Edge gateway header spoofing (`X-User-Role: ADMIN`).           | Gateway forwarded untrusted client headers without stripping.            | Configure Gateway to strip all incoming `X-User-*` headers from public requests.         | Neutralizes internal header spoofing.             |
+| **46** | Inconsistent permissions between Web and Mobile APIs.          | AuthZ logic duplicated in separate BFF microservices.                    | Centralize policy evaluation into shared Open Policy Agent sidecars.                     | Unified, auditable authorization across channels. |
+| **47** | ABAC rule evaluates outdated employee department.              | Department attribute cached in local JVM memory for 24h.                 | Invalidate attribute cache via Redis Pub/Sub when HR updates user profile.               | Real-time attribute synchronization.              |
+| **48** | AWS IAM permission boundary exceeded.                          | CI/CD pipeline attempted to grant `s3:*` to lambda role.                 | Apply AWS IAM Permission Boundaries restricting max grantable permissions.               | Prevents pipeline privilege escalation.           |
+| **49** | Database migration deletes custom role, breaking login.        | DB migration dropped foreign key records without code synchronization.   | Decouple permissions from database IDs; use string-based capability keys.                | Resilient zero-downtime database upgrades.        |
+| **50** | ReBAC cache stampede when enterprise root folder changes.      | Invalidating cache for 50,000 files caused massive DB queries.           | Use asynchronous background cache rebuilds with probabilistic early expiration.          | Smooth cache invalidation without DB spikes.      |
+| **51** | Read-after-write permission anomaly in distributed DB.         | User granted access, but query hit read-replica before replication sync. | Route permission checks to primary database node for 2 seconds after grant.              | Immediate access grant consistency.               |
+| **52** | Blind service-to-service token forwarding.                     | Service A forwards user's full token to Service C.                       | Implement RFC 8693 Token Exchange to down-scope token to Service C's audience.           | Enforces least-privilege token delegation.        |
+| **53** | Spring `@Secured` annotation ignored.                          | Forgot `@EnableMethodSecurity` on Spring Boot configuration class.       | Add `@EnableMethodSecurity` to activate annotation proxy evaluation.                     | Eliminates silent authorization bypasses.         |
+| **54** | Privilege escalation via mass assignment on user update.       | User sent `{"role":"ADMIN"}` in `PUT /api/profile` payload.              | Use strict Request DTOs excluding administrative fields.                                 | Blocks payload property tampering.                |
+| **55** | Third-party webhook endpoint unauthenticated.                  | Webhook provider cannot send OAuth2 Bearer tokens.                       | Verify HMAC signature header (`X-Hub-Signature-256`) using shared secret.                | Secure 3rd-party webhook ingestion.               |
+| **56** | Kubernetes RBAC allows developer to read cluster secrets.      | ClusterRole assigned `verbs: ["*"]` on `resources: ["secrets"]`.         | Scope role to `verbs: ["get"]` within specific namespace only.                           | Hardened Kubernetes cluster governance.           |
+| **57** | ABAC evaluation timeout on complex nested policies.            | Policy performed external REST calls inside evaluation loop.             | Pre-fetch and cache all required attributes into the request context.                    | Sub-millisecond policy evaluation.                |
+| **58** | Static IP allowlisting broken by dynamic cloud IPs.            | Cloud provider rotated egress IP ranges.                                 | Replace IP allowlisting with mTLS client certificates or OAuth Client Credentials.       | Reliable zero-trust cloud connectivity.           |
+| **59** | User retains permissions after moving to another subsidiary.   | User assigned roles directly instead of via group memberships.           | Enforce Group-Based Access Control (GBAC); sync groups from Active Directory.            | Automated corporate transfer compliance.          |
+| **60** | Overly permissive S3 bucket policy exposing customer data.     | Bucket policy had `"Principal": "*"`.                                    | Enable AWS S3 Block Public Access at the account root level.                             | Guarantees private storage buckets.               |
+| **61** | Feature flag service exposes unreleased features.              | Feature flag engine checked only boolean flags without user tenancy.     | Integrate ABAC context into feature flag checks (e.g., LaunchDarkly targeting).          | Secure canary and beta feature releases.          |
+| **62** | File upload endpoint allows overwriting existing files.        | Authorization checked write permission to folder, not target file.       | Verify ownership of target filename before executing file overwrite.                     | Prevents malicious document overwrites.           |
+| **63** | Exporting customer data bypasses GDPR export consent.          | Export batch worker executed without checking user consent attributes.   | Evaluate consent attributes in the batch processor pipeline.                             | Full regulatory compliance with GDPR/CCPA.        |
+| **64** | Kafka consumer processes messages intended for another tenant. | Shared Kafka topic without tenant metadata filtering.                    | Inject tenant ID in Kafka record headers; consumer validates against whitelist.          | Multi-tenant event stream isolation.              |
+| **65** | System administrator bypasses audit logs on manual DB edits.   | Admin logged directly into PostgreSQL with superuser credentials.        | Mandate PAM (Privileged Access Management) with session recording (e.g., Teleport).      | 100% auditable infrastructure operations.         |
 
 ---
 
@@ -860,7 +861,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **Root Cause**: Tight synchronous blocking coupling without timeouts or **Circuit Breakers**.
 - **How Tech Solves It**: Circuit Breaker pattern with **Resilience4j** + Non-blocking thread isolation.
 - **Concrete Solution**:
-  ```yaml
+  ```yaml`
   resilience4j.circuitbreaker:
     instances:
       paymentService:
@@ -899,38 +900,38 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **How It Helps**: Isolates latency-critical traffic from bulk transfers.
 
 ### 🧩 Scenarios 71–100: Rapid-Fire Microservices Resilience Matrix
-| # | Production Scenario | Root Cause | Solution & Tech | Operational Impact |
-| :--- | :--- | :--- | :--- | :--- |
-| **71** | Duplicate payment charged on network timeout. | Client retried request without an idempotency key. | Require `Idempotency-Key` header; cache completed transaction response in Redis. | Guaranteed exactly-once business execution. |
-| **72** | JVM OOMKilled during JSON deserialization. | Client uploaded an uncompressed $200\text{ MB}$ JSON payload. | Set Gateway request body size limit (`max-request-body-size: 5MB`). | Protects microservice JVM heap from allocation spikes. |
-| **73** | Distributed trace ID lost across thread pools. | Java `CompletableFuture` did not propagate MDC context. | Wrap executor in OpenTelemetry `Context.taskWithContext()`. | Unbroken end-to-end distributed tracing in Jaeger. |
-| **74** | Kafka poison pill message crashes consumers. | Malformed JSON payload triggers unhandled deserialization error. | Configure Kafka `ErrorHandlingDeserializer` with Dead Letter Queue (DLQ). | Poison pills routed to DLQ without blocking topic. |
-| **75** | Microservice pod restarts during heavy GC pause. | Kubernetes liveness probe timeout was too aggressive ($1\text{ s}$). | Increase liveness probe `timeoutSeconds: 5`, `failureThreshold: 3`. | Eliminates false-positive pod termination during GC. |
-| **76** | Read-after-write inconsistency in CQRS architecture. | Query service reads read-model before read-model projector updates. | Return optimistic response from command handler or use client-side polling. | Consistent user interface state transitions. |
-| **77** | Thundering herd on DB when microservice cache expires. | 1,000 concurrent threads fetch the same missing key from DB. | Implement distributed locking (Redlock) or Mutex on cache miss. | Database protected from sudden concurrent load spikes. |
-| **78** | Connection pool exhaustion under slow database queries. | HikariCP pool size (10) depleted by unindexed $8\text{ s}$ queries. | Optimize queries; configure connection timeout (`connectionTimeout: 2000ms`). | Fast failure prevents entire thread starvation. |
-| **79** | Service discovery returns crashed pod IP address. | K8s kube-proxy endpoint propagation lag after pod termination. | Configure `preStop` hook (`sleep 5`) in pod container lifecycle. | Zero dropped packets during rolling deployments. |
-| **80** | Asymmetric schema change breaks older microservices. | Service B deployed with renamed field without backward compatibility. | Follow Expand/Contract pattern; maintain old field until clients migrate. | True independent zero-downtime microservice releases. |
-| **81** | Outbox table grows to 100 million rows, degrading DB. | Outbox records were published but never pruned. | Implement partitioned outbox table with automated TTL drop job. | Constant outbox table size and high write throughput. |
-| **82** | Microservice logging exhausts disk, locking host node. | Application logged debug messages at 50,000 RPS without rotation. | Configure Docker log rotation (`max-size: 100m`, `max-file: 3`). | Eliminates disk full crashes on Kubernetes nodes. |
-| **83** | Eventual consistency out-of-order event processing. | "Order Cancelled" event arrived before "Order Created" event. | Include version/timestamp in event; ignore or buffer out-of-order events. | Prevents state corruption in distributed event stores. |
-| **84** | Microservice DNS lookup caching stale Kubernetes IPs. | JVM cached DNS resolution indefinitely (`networkaddress.cache.ttl = -1`). | Set JVM DNS TTL to 5 seconds (`networkaddress.cache.ttl=5`). | Fast DNS adaptation to autoscaled pod IP changes. |
-| **85** | High HTTP/1.1 connection setup latency inter-service. | Microservice created new TCP connection on every HTTP request. | Use shared `HttpClient` with persistent keep-alive connection pool. | Eliminates 3-way handshake latency overhead. |
-| **86** | Kafka consumer lag grows uncontrollably during peak sale. | Consumer processing was single-threaded per partition. | Increase topic partition count and scale consumer pods horizontally. | Consumer throughput scales linearly with load. |
-| **87** | Microservice thread pool exhaustion via unbounded queues. | ThreadPoolExecutor configured with `LinkedBlockingQueue` without max. | Use bounded queue (`ArrayBlockingQueue(500)`) with CallerRunsPolicy. | Graceful backpressure propagation to caller. |
-| **88** | Redis cache cluster failover causes connection reset storm. | Client driver did not support Redis Cluster topology updates. | Use Lettuce driver with auto-reconnect and periodic topology refresh. | Seamless failover with zero manual app restarts. |
-| **89** | Circular REST dependency between Service A and B. | Service A calls B to get user; B calls A to get order. | Refactor shared context into a common library or publish an event. | Eliminates architectural coupling and call cycles. |
-| **90** | Distributed lock not released if container dies. | Container crashed before reaching `lock.unlock()` block. | Always set lease time / TTL on distributed lock (e.g., Redisson 30s). | Lock automatically auto-expires, preventing permanent freeze. |
-| **91** | High latency due to cross-availability-zone traffic. | Pod in AZ-1 communicating with DB replica in AZ-2. | Enable Kubernetes topology-aware routing (`topologyKeys`). | Keeps traffic inside local availability zone ($<1\text{ ms}$). |
-| **92** | In-memory cache desynchronization across 10 pods. | Pod A updated local memory; Pods B-J served stale data. | Replace local JVM maps with distributed Redis cache or publish invalidation topic. | Guarantees cache consistency across replica pods. |
-| **93** | Microservice fails to start due to dependency boot order. | Service A crashes on startup because Service B is not yet online. | Implement startup retry with exponential backoff; never crash on boot. | Resilient cold-cluster bootstrap behavior. |
-| **94** | Unbounded recursive event loop across microservices. | Service A emits event, B consumes and emits, triggering A again. | Track correlation ID and hop count; drop events exceeding max depth. | Stops runaway event loops consuming cluster resources. |
-| **95** | N+1 network call problem in API aggregator. | BFF calls Customer Service 50 times in a loop for 50 orders. | Implement batch endpoint: `POST /customers/batch-get [1, 2, ... 50]`. | Reduces 50 network round trips down to 1. |
-| **96** | Database transaction held open during slow external HTTP call. | `@Transactional` method wrapped external Stripe REST call. | Move external REST call outside the `@Transactional` boundary. | Minimizes DB transaction lock duration. |
-| **97** | RabbitMQ broker out of memory due to unacknowledged messages. | Consumer failed to send `basicAck` after processing. | Wrap consumer in try-finally block sending ack; configure auto-ack limits. | Stable RabbitMQ memory consumption. |
-| **98** | Service Mesh sidecar consuming 50% of node CPU. | Envoy sidecar collected fine-grained metrics on every single request. | Tune telemetry collection rate; use sampling on distributed traces (1%). | Reduces sidecar CPU overhead to $<2\%$. |
-| **99** | Uncompressed payload bandwidth exhaustion across WAN. | Microservices exchanged uncompressed $10\text{ MB}$ JSON payloads. | Enable GZIP / Snappy compression on HTTP and Kafka messages. | 70% reduction in WAN bandwidth consumption. |
-| **100**| Split-brain in Cassandra database cluster during network partition. | Cluster configured with `LOCAL_ONE` consistency on writes. | Use `LOCAL_QUORUM` for both reads and writes. | Guarantees strong consistency across datacenter partitions. |
+| #       | Production Scenario                                                 | Root Cause                                                                | Solution & Tech                                                                    | Operational Impact                                             |
+| :------ | :------------------------------------------------------------------ | :------------------------------------------------------------------------ | :--------------------------------------------------------------------------------- | :------------------------------------------------------------- |
+| **71**  | Duplicate payment charged on network timeout.                       | Client retried request without an idempotency key.                        | Require `Idempotency-Key` header; cache completed transaction response in Redis.   | Guaranteed exactly-once business execution.                    |
+| **72**  | JVM OOMKilled during JSON deserialization.                          | Client uploaded an uncompressed $200\text{ MB}$ JSON payload.             | Set Gateway request body size limit (`max-request-body-size: 5MB`).                | Protects microservice JVM heap from allocation spikes.         |
+| **73**  | Distributed trace ID lost across thread pools.                      | Java `CompletableFuture` did not propagate MDC context.                   | Wrap executor in OpenTelemetry `Context.taskWithContext()`.                        | Unbroken end-to-end distributed tracing in Jaeger.             |
+| **74**  | Kafka poison pill message crashes consumers.                        | Malformed JSON payload triggers unhandled deserialization error.          | Configure Kafka `ErrorHandlingDeserializer` with Dead Letter Queue (DLQ).          | Poison pills routed to DLQ without blocking topic.             |
+| **75**  | Microservice pod restarts during heavy GC pause.                    | Kubernetes liveness probe timeout was too aggressive ($1\text{ s}$).      | Increase liveness probe `timeoutSeconds: 5`, `failureThreshold: 3`.                | Eliminates false-positive pod termination during GC.           |
+| **76**  | Read-after-write inconsistency in CQRS architecture.                | Query service reads read-model before read-model projector updates.       | Return optimistic response from command handler or use client-side polling.        | Consistent user interface state transitions.                   |
+| **77**  | Thundering herd on DB when microservice cache expires.              | 1,000 concurrent threads fetch the same missing key from DB.              | Implement distributed locking (Redlock) or Mutex on cache miss.                    | Database protected from sudden concurrent load spikes.         |
+| **78**  | Connection pool exhaustion under slow database queries.             | HikariCP pool size (10) depleted by unindexed $8\text{ s}$ queries.       | Optimize queries; configure connection timeout (`connectionTimeout: 2000ms`).      | Fast failure prevents entire thread starvation.                |
+| **79**  | Service discovery returns crashed pod IP address.                   | K8s kube-proxy endpoint propagation lag after pod termination.            | Configure `preStop` hook (`sleep 5`) in pod container lifecycle.                   | Zero dropped packets during rolling deployments.               |
+| **80**  | Asymmetric schema change breaks older microservices.                | Service B deployed with renamed field without backward compatibility.     | Follow Expand/Contract pattern; maintain old field until clients migrate.          | True independent zero-downtime microservice releases.          |
+| **81**  | Outbox table grows to 100 million rows, degrading DB.               | Outbox records were published but never pruned.                           | Implement partitioned outbox table with automated TTL drop job.                    | Constant outbox table size and high write throughput.          |
+| **82**  | Microservice logging exhausts disk, locking host node.              | Application logged debug messages at 50,000 RPS without rotation.         | Configure Docker log rotation (`max-size: 100m`, `max-file: 3`).                   | Eliminates disk full crashes on Kubernetes nodes.              |
+| **83**  | Eventual consistency out-of-order event processing.                 | "Order Cancelled" event arrived before "Order Created" event.             | Include version/timestamp in event; ignore or buffer out-of-order events.          | Prevents state corruption in distributed event stores.         |
+| **84**  | Microservice DNS lookup caching stale Kubernetes IPs.               | JVM cached DNS resolution indefinitely (`networkaddress.cache.ttl = -1`). | Set JVM DNS TTL to 5 seconds (`networkaddress.cache.ttl=5`).                       | Fast DNS adaptation to autoscaled pod IP changes.              |
+| **85**  | High HTTP/1.1 connection setup latency inter-service.               | Microservice created new TCP connection on every HTTP request.            | Use shared `HttpClient` with persistent keep-alive connection pool.                | Eliminates 3-way handshake latency overhead.                   |
+| **86**  | Kafka consumer lag grows uncontrollably during peak sale.           | Consumer processing was single-threaded per partition.                    | Increase topic partition count and scale consumer pods horizontally.               | Consumer throughput scales linearly with load.                 |
+| **87**  | Microservice thread pool exhaustion via unbounded queues.           | ThreadPoolExecutor configured with `LinkedBlockingQueue` without max.     | Use bounded queue (`ArrayBlockingQueue(500)`) with CallerRunsPolicy.               | Graceful backpressure propagation to caller.                   |
+| **88**  | Redis cache cluster failover causes connection reset storm.         | Client driver did not support Redis Cluster topology updates.             | Use Lettuce driver with auto-reconnect and periodic topology refresh.              | Seamless failover with zero manual app restarts.               |
+| **89**  | Circular REST dependency between Service A and B.                   | Service A calls B to get user; B calls A to get order.                    | Refactor shared context into a common library or publish an event.                 | Eliminates architectural coupling and call cycles.             |
+| **90**  | Distributed lock not released if container dies.                    | Container crashed before reaching `lock.unlock()` block.                  | Always set lease time / TTL on distributed lock (e.g., Redisson 30s).              | Lock automatically auto-expires, preventing permanent freeze.  |
+| **91**  | High latency due to cross-availability-zone traffic.                | Pod in AZ-1 communicating with DB replica in AZ-2.                        | Enable Kubernetes topology-aware routing (`topologyKeys`).                         | Keeps traffic inside local availability zone ($<1\text{ ms}$). |
+| **92**  | In-memory cache desynchronization across 10 pods.                   | Pod A updated local memory; Pods B-J served stale data.                   | Replace local JVM maps with distributed Redis cache or publish invalidation topic. | Guarantees cache consistency across replica pods.              |
+| **93**  | Microservice fails to start due to dependency boot order.           | Service A crashes on startup because Service B is not yet online.         | Implement startup retry with exponential backoff; never crash on boot.             | Resilient cold-cluster bootstrap behavior.                     |
+| **94**  | Unbounded recursive event loop across microservices.                | Service A emits event, B consumes and emits, triggering A again.          | Track correlation ID and hop count; drop events exceeding max depth.               | Stops runaway event loops consuming cluster resources.         |
+| **95**  | N+1 network call problem in API aggregator.                         | BFF calls Customer Service 50 times in a loop for 50 orders.              | Implement batch endpoint: `POST /customers/batch-get [1, 2, ... 50]`.              | Reduces 50 network round trips down to 1.                      |
+| **96**  | Database transaction held open during slow external HTTP call.      | `@Transactional` method wrapped external Stripe REST call.                | Move external REST call outside the `@Transactional` boundary.                     | Minimizes DB transaction lock duration.                        |
+| **97**  | RabbitMQ broker out of memory due to unacknowledged messages.       | Consumer failed to send `basicAck` after processing.                      | Wrap consumer in try-finally block sending ack; configure auto-ack limits.         | Stable RabbitMQ memory consumption.                            |
+| **98**  | Service Mesh sidecar consuming 50% of node CPU.                     | Envoy sidecar collected fine-grained metrics on every single request.     | Tune telemetry collection rate; use sampling on distributed traces (1%).           | Reduces sidecar CPU overhead to $<2\%$.                        |
+| **99**  | Uncompressed payload bandwidth exhaustion across WAN.               | Microservices exchanged uncompressed $10\text{ MB}$ JSON payloads.        | Enable GZIP / Snappy compression on HTTP and Kafka messages.                       | 70% reduction in WAN bandwidth consumption.                    |
+| **100** | Split-brain in Cassandra database cluster during network partition. | Cluster configured with `LOCAL_ONE` consistency on writes.                | Use `LOCAL_QUORUM` for both reads and writes.                                      | Guarantees strong consistency across datacenter partitions.    |
 
 ---
 
@@ -939,7 +940,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 ### 🧩 Scenario 101: Distributed Rate Limiting Boundary Edge-Burst Bypass
 - **Problem**: Fixed Window counter allows 100 req/min. Attacker sends 100 requests at 11:59:59 and 100 requests at 12:00:01 (200 requests within 2 seconds), crashing backend servers.
 - **Root Cause**: Fixed Window algorithm resets counters at exact clock minute boundaries.
-- **How Tech Solves It**: **Sliding Window Counter** or **Token Bucket** algorithm backed by Redis.
+- **How Tech Solves It**: **Sliding Window Counter**or**Token Bucket** algorithm backed by Redis.
 - **Concrete Solution**: Execute an atomic Redis Lua script tracking timestamps in a sorted set (`ZADD` + `ZREMRANGEBYSCORE`).
 - **How It Helps**: Smooths rate limits across continuous sliding time intervals.
 
@@ -958,7 +959,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **How It Helps**: Reduces Authorization Server load by 99.9% during peak morning surges.
 
 ### 🧩 Scenario 104: Path Traversal Bypass via Double-Encoded Slashes (`%252F`)
-- **Problem**: Gateway blocks `/admin/**`. Attacker sends `/public/..%252Fadmin`. Gateway normalizes once to `/public/../%2Fadmin` and allows it. Backend normalizes again to `/admin`, granting access.
+- **Problem**: Gateway blocks `/admin/**`. Attacker sends `/public/..%252Fadmin`. Gateway normalizes once to `/public/../%2Fadmin` and allows it. Backend normalizes again to `/admin`, granting access.**
 - **Root Cause**: Inconsistent URI normalization between API Gateway and backend microservice.
 - **How Tech Solves It**: Canonicalize and decode URIs to absolute paths before evaluating route matching rules.
 - **Concrete Solution**: In Spring Cloud Gateway / NGINX: reject requests containing un-normalized `..` or double-encoded characters at the perimeter.
@@ -969,7 +970,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **Root Cause**: Missing `Access-Control-Max-Age` header in Gateway CORS responses.
 - **How Tech Solves It**: Configure CORS Preflight caching at the API Gateway.
 - **Concrete Solution**:
-  ```yaml
+  ```yaml`
   spring.cloud.gateway.globalcors.cors-configurations:
     '[/**]':
       max-age: 86400 # Cache preflight for 24 hours
@@ -977,38 +978,38 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **How It Helps**: Browsers cache CORS preflights for 24 hours, eliminating redundant preflight network overhead.
 
 ### 🧩 Scenarios 106–135: Rapid-Fire Gateway Security & Routing Matrix
-| # | Production Scenario | Root Cause | Solution & Tech | Operational Impact |
-| :--- | :--- | :--- | :--- | :--- |
-| **106**| WAF blocks legitimate Base64-encoded PDF uploads. | WAF rule misidentified Base64 string as SQL injection. | Configure WAF exclusion rule on `/api/documents/upload` path. | Legitimate business workflows proceed without false alarms. |
-| **107**| Slowloris DDoS attack exhausts Gateway file descriptors.| Attacker opens 10,000 HTTP connections sending 1 byte/minute. | Configure strict client header read timeouts (`client_header_timeout 5s`). | Drops stale, slow connections immediately. |
-| **108**| Gateway memory leak from unclosed backend connections. | Upstream HTTP client connection pool lacked idle eviction. | Configure `evict-idle-connections: 30s` in Gateway connection pool. | Stable Gateway memory footprint over months of uptime. |
-| **109**| Microservice returns 500 HTML stack trace to public user. | Unhandled exception bubbled past microservice to Gateway. | Gateway intercepts 5xx responses; rewrites to RFC 7807 Problem JSON. | Hides internal architecture and stack traces from attackers. |
-| **110**| Mobile app receives massive unneeded JSON fields. | Backend returned 100 database columns for mobile listing. | Gateway executes response transformation / GraphQL aggregation (BFF). | 80% reduction in mobile payload size. |
-| **111**| High CPU on Gateway due to regex route matching. | Route predicates used 200 complex regular expressions. | Replace complex regex with prefix/path wildcards (`/orders/**`). | 10x throughput increase in route evaluation. |
-| **112**| SSL certificate renewal drops live WebSocket connections.| Gateway reloaded configuration without graceful drain. | Use NGINX/Envoy hot-reloading without terminating active sockets. | Zero dropped WebSocket sessions during cert rotation. |
-| **113**| Gateway routes traffic to dead microservice instance. | Gateway local service registry cache was stale. | Integrate Gateway with Consul/Eureka health event bus for instant eviction. | Sub-second routing table updates on pod death. |
-| **114**| Client IP logged as Gateway internal IP in microservice. | Gateway stripped or failed to append `X-Forwarded-For`. | Enable `X-Forwarded-For` appending in Gateway proxy filter. | Microservices obtain true originating client IP for audits. |
-| **115**| Unauthenticated actuator endpoints exposed publicly. | Route predicate `/actuator/**` was routed through Gateway. | Blacklist all `/actuator/**` paths at the API Gateway perimeter. | Protects internal operational metrics and heap dumps. |
-| **116**| gRPC-to-JSON transcoding buffer exhaustion. | Streaming gRPC response buffered completely in Gateway RAM. | Enable streaming chunked transfer encoding in transcoding filter. | Constant memory usage regardless of gRPC stream size. |
-| **117**| Third-party API rate limit exceeded by microservices. | Multiple microservice instances called 3rd-party API independently. | Route 3rd-party egress through central Egress Gateway with global rate limit. | Enforces compliance with third-party API quotas. |
-| **118**| Gateway drops query parameters during path rewrite. | Rewrite filter did not preserve incoming query string. | Use `rewritePath: "/old/(?<segment>.*), /new/${segment}"` preserving queries. | Eliminates silent data truncation on rewritten paths. |
-| **119**| Malicious client sends $50\text{ MB}$ header causing buffer overflow. | Gateway header buffer size had no upper boundary. | Set `client_header_buffer_size 4k` and `large_client_header_buffers 4 8k`. | Rejects oversized malicious headers with HTTP 431. |
-| **120**| Microservice response headers leaking internal IP addresses.| Backend returned `X-Server-IP: 10.0.1.20`. | Gateway strips all internal headers before forwarding to client. | Prevents internal network topology enumeration. |
-| **121**| Gateway connection reset under high concurrent connections. | Linux kernel `somaxconn` and `tcp_max_syn_backlog` set to 128. | Tune kernel sysctl: `net.core.somaxconn = 65535`. | Enables Gateway to accept 65,000+ simultaneous connections. |
-| **122**| Upstream microservice timeout causes 504 Gateway Timeout. | Backend took $35\text{ s}$; Gateway timeout was $30\text{ s}$. | Tune timeouts per route; return cached fallback for slow read paths. | Eliminates raw 504 errors for end users. |
-| **123**| Gateway fails to validate JWT signature after key rotation. | Gateway cached JWKS keys forever without refreshing on unknown `kid`. | Configure reactive JWKS cache to refresh when an unknown `kid` is received. | Zero downtime during Authorization Server key rotation. |
-| **124**| HTTP Request Smuggling attack on frontend/backend boundary. | Frontend (Gateway) and backend parsed `Transfer-Encoding` differently. | Normalize HTTP headers at Gateway; enforce HTTP/2 or reject ambiguous headers. | Blocks HTTP desync and request smuggling exploits. |
-| **125**| Client bypasses rate limit by rotating spoofed IP headers. | Rate limiter trusted spoofed `X-Forwarded-For` from untrusted client. | Only accept `X-Forwarded-For` from trusted edge CDN proxies (Cloudflare). | Prevents rate limiting evasion via fake IP headers. |
-| **126**| Large file upload times out at Gateway. | Gateway proxy timeout (10s) triggered before upload completed. | Increase timeout specifically on `/api/v1/uploads` to 300s. | Large document and video uploads succeed reliably. |
-| **127**| Gateway logs flood storage with health check probes. | Kubernetes liveness probes logged at INFO level every second. | Exclude `/actuator/health` from access logs in Gateway logging filter. | 60% reduction in Gateway log storage volume. |
-| **128**| API key passed in query parameter logged in proxy logs. | Query string logged in cleartext by intermediate proxies. | Mandate API key in `X-API-Key` header; strip from query strings. | Eliminates credential leakage in access logs. |
-| **129**| Asynchronous Gateway thread pool deadlocks under heavy load. | Blocking JDBC call executed on reactive Netty event loop thread. | Offload all blocking operations to dedicated `Schedulers.boundedElastic()`. | Prevents reactive event loop starvation. |
-| **130**| SSRF attack via dynamic Gateway redirection. | Gateway allowed client-specified redirect URL (`?redirect=http://169.254...`).| Validate redirect URLs against strict whitelist of internal domains. | Blocks Server-Side Request Forgery attacks. |
-| **131**| WebSocket connection disconnects after 60 seconds. | Gateway idle read timeout severed inactive WebSocket TCP socket. | Enable periodic WebSocket ping/pong heartbeats every 30 seconds. | Keeps real-time WebSocket connections alive indefinitely. |
-| **132**| Gateway fails to balance traffic across heterogeneous backends.| Default round-robin overloaded smaller 4-core microservice pods. | Implement Weighted Round Robin matching pod CPU/memory allocations. | Balanced, proportional load distribution across pods. |
-| **133**| Unencrypted HTTP traffic accepted by Gateway. | Port 80 listener allowed unencrypted cleartext requests. | Enforce automatic HTTP to HTTPS redirect (`return 301 https://$host$request_uri`).| 100% encrypted traffic enforcement at edge. |
-| **134**| Gateway crashes under thundering herd after network glitch. | 100,000 disconnected clients retried instantly at the same second. | Implement client exponential backoff with full jitter on retries. | Prevents thundering herd self-inflicted DDoS. |
-| **135**| Outdated TLS 1.0/1.1 protocols allowed by Gateway. | Legacy ciphers enabled in SSL configuration. | Enforce `ssl_protocols TLSv1.2 TLSv1.3;` disable weak CBC ciphers. | Pass enterprise PCI-DSS and SOC2 compliance audits. |
+| #       | Production Scenario                                                   | Root Cause                                                                     | Solution & Tech                                                                    | Operational Impact                                           | -   |
+| :------ | :-------------------------------------------------------------------- | :----------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- | :----------------------------------------------------------- | --- |
+| **106** | WAF blocks legitimate Base64-encoded PDF uploads.                     | WAF rule misidentified Base64 string as SQL injection.                         | Configure WAF exclusion rule on `/api/documents/upload` path.                      | Legitimate business workflows proceed without false alarms.  | -   |
+| **107** | Slowloris DDoS attack exhausts Gateway file descriptors.              | Attacker opens 10,000 HTTP connections sending 1 byte/minute.                  | Configure strict client header read timeouts (`client_header_timeout 5s`).         | Drops stale, slow connections immediately.                   | -   |
+| **108** | Gateway memory leak from unclosed backend connections.                | Upstream HTTP client connection pool lacked idle eviction.                     | Configure `evict-idle-connections: 30s` in Gateway connection pool.                | Stable Gateway memory footprint over months of uptime.       | -   |
+| **109** | Microservice returns 500 HTML stack trace to public user.             | Unhandled exception bubbled past microservice to Gateway.                      | Gateway intercepts 5xx responses; rewrites to RFC 7807 Problem JSON.               | Hides internal architecture and stack traces from attackers. | -   |
+| **110** | Mobile app receives massive unneeded JSON fields.                     | Backend returned 100 database columns for mobile listing.                      | Gateway executes response transformation / GraphQL aggregation (BFF).              | 80% reduction in mobile payload size.                        | -   |
+| **111**| High CPU on Gateway due to regex route matching.                      | Route predicates used 200 complex regular expressions.                         | Replace complex regex with prefix/path wildcards (`/orders/**`).                   | 10x throughput increase in route evaluation.                 |**  |
+| **112** | SSL certificate renewal drops live WebSocket connections.             | Gateway reloaded configuration without graceful drain.                         | Use NGINX/Envoy hot-reloading without terminating active sockets.                  | Zero dropped WebSocket sessions during cert rotation.        | -   |
+| **113** | Gateway routes traffic to dead microservice instance.                 | Gateway local service registry cache was stale.                                | Integrate Gateway with Consul/Eureka health event bus for instant eviction.        | Sub-second routing table updates on pod death.               | -   |
+| **114** | Client IP logged as Gateway internal IP in microservice.              | Gateway stripped or failed to append `X-Forwarded-For`.                        | Enable `X-Forwarded-For` appending in Gateway proxy filter.                        | Microservices obtain true originating client IP for audits.  | -   |
+| **115** | Unauthenticated actuator endpoints exposed publicly.                  | Route predicate `/actuator/**` was routed through Gateway.                     | Blacklist all `/actuator/**` paths at the API Gateway perimeter.                   | Protects internal operational metrics and heap dumps.        | -   |
+| **116** | gRPC-to-JSON transcoding buffer exhaustion.                           | Streaming gRPC response buffered completely in Gateway RAM.                    | Enable streaming chunked transfer encoding in transcoding filter.                  | Constant memory usage regardless of gRPC stream size.        | -   |
+| **117** | Third-party API rate limit exceeded by microservices.                 | Multiple microservice instances called 3rd-party API independently.            | Route 3rd-party egress through central Egress Gateway with global rate limit.      | Enforces compliance with third-party API quotas.             | -   |
+| **118** | Gateway drops query parameters during path rewrite.                   | Rewrite filter did not preserve incoming query string.                         | Use `rewritePath: "/old/(?<segment>.*), /new/${segment}"` preserving queries.      | Eliminates silent data truncation on rewritten paths.        | -   |
+| **119** | Malicious client sends $50\text{ MB}$ header causing buffer overflow. | Gateway header buffer size had no upper boundary.                              | Set `client_header_buffer_size 4k` and `large_client_header_buffers 4 8k`.         | Rejects oversized malicious headers with HTTP 431.           | -   |
+| **120** | Microservice response headers leaking internal IP addresses.          | Backend returned `X-Server-IP: 10.0.1.20`.                                     | Gateway strips all internal headers before forwarding to client.                   | Prevents internal network topology enumeration.              | -   |
+| **121** | Gateway connection reset under high concurrent connections.           | Linux kernel `somaxconn` and `tcp_max_syn_backlog` set to 128.                 | Tune kernel sysctl: `net.core.somaxconn = 65535`.                                  | Enables Gateway to accept 65,000+ simultaneous connections.  | -   |
+| **122** | Upstream microservice timeout causes 504 Gateway Timeout.             | Backend took $35\text{ s}$; Gateway timeout was $30\text{ s}$.                 | Tune timeouts per route; return cached fallback for slow read paths.               | Eliminates raw 504 errors for end users.                     | -   |
+| **123** | Gateway fails to validate JWT signature after key rotation.           | Gateway cached JWKS keys forever without refreshing on unknown `kid`.          | Configure reactive JWKS cache to refresh when an unknown `kid` is received.        | Zero downtime during Authorization Server key rotation.      | -   |
+| **124** | HTTP Request Smuggling attack on frontend/backend boundary.           | Frontend (Gateway) and backend parsed `Transfer-Encoding` differently.         | Normalize HTTP headers at Gateway; enforce HTTP/2 or reject ambiguous headers.     | Blocks HTTP desync and request smuggling exploits.           | -   |
+| **125** | Client bypasses rate limit by rotating spoofed IP headers.            | Rate limiter trusted spoofed `X-Forwarded-For` from untrusted client.          | Only accept `X-Forwarded-For` from trusted edge CDN proxies (Cloudflare).          | Prevents rate limiting evasion via fake IP headers.          | -   |
+| **126** | Large file upload times out at Gateway.                               | Gateway proxy timeout (10s) triggered before upload completed.                 | Increase timeout specifically on `/api/v1/uploads` to 300s.                        | Large document and video uploads succeed reliably.           | -   |
+| **127** | Gateway logs flood storage with health check probes.                  | Kubernetes liveness probes logged at INFO level every second.                  | Exclude `/actuator/health` from access logs in Gateway logging filter.             | 60% reduction in Gateway log storage volume.                 | -   |
+| **128** | API key passed in query parameter logged in proxy logs.               | Query string logged in cleartext by intermediate proxies.                      | Mandate API key in `X-API-Key` header; strip from query strings.                   | Eliminates credential leakage in access logs.                | -   |
+| **129** | Asynchronous Gateway thread pool deadlocks under heavy load.          | Blocking JDBC call executed on reactive Netty event loop thread.               | Offload all blocking operations to dedicated `Schedulers.boundedElastic()`.        | Prevents reactive event loop starvation.                     | -   |
+| **130** | SSRF attack via dynamic Gateway redirection.                          | Gateway allowed client-specified redirect URL (`?redirect=http://169.254...`). | Validate redirect URLs against strict whitelist of internal domains.               | Blocks Server-Side Request Forgery attacks.                  | -   |
+| **131** | WebSocket connection disconnects after 60 seconds.                    | Gateway idle read timeout severed inactive WebSocket TCP socket.               | Enable periodic WebSocket ping/pong heartbeats every 30 seconds.                   | Keeps real-time WebSocket connections alive indefinitely.    | -   |
+| **132** | Gateway fails to balance traffic across heterogeneous backends.       | Default round-robin overloaded smaller 4-core microservice pods.               | Implement Weighted Round Robin matching pod CPU/memory allocations.                | Balanced, proportional load distribution across pods.        | -   |
+| **133** | Unencrypted HTTP traffic accepted by Gateway.                         | Port 80 listener allowed unencrypted cleartext requests.                       | Enforce automatic HTTP to HTTPS redirect (`return 301 https://$host$request_uri`). | 100% encrypted traffic enforcement at edge.                  | -   |
+| **134** | Gateway crashes under thundering herd after network glitch.           | 100,000 disconnected clients retried instantly at the same second.             | Implement client exponential backoff with full jitter on retries.                  | Prevents thundering herd self-inflicted DDoS.                | -   |
+| **135** | Outdated TLS 1.0/1.1 protocols allowed by Gateway.                    | Legacy ciphers enabled in SSL configuration.                                   | Enforce `ssl_protocols TLSv1.2 TLSv1.3;` disable weak CBC ciphers.                 | Pass enterprise PCI-DSS and SOC2 compliance audits.          | -   |
 
 ---
 
@@ -1040,7 +1041,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **Root Cause**: The backend servers had the VIP IP address configured on a physical network interface, causing them to respond to ARP broadcasts for the VIP, colliding with the LTM!
 - **How Tech Solves It**: Bind the VIP to a **Dummy / Loopback interface (`lo:0`)** and disable ARP announcements on the backend servers.
 - **Concrete Solution**: On Linux backend servers:
-  ```bash
+  ```bash`
   sysctl -w net.ipv4.conf.all.arp_ignore=1
   sysctl -w net.ipv4.conf.all.arp_announce=2
   ip addr add 198.51.100.50/32 dev lo
@@ -1055,33 +1056,33 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **How It Helps**: Rejects renegotiation attempts, completely immunizing the appliance from SSL DoS.
 
 ### 🧩 Scenarios 141–165: Rapid-Fire LTM & Load Balancing Matrix
-| # | Production Scenario | Root Cause | Solution & Tech | Operational Impact |
-| :--- | :--- | :--- | :--- | :--- |
-| **141**| Asymmetric routing drops TCP packets. | Outbound packet bypassed LTM, missing state table entry in firewall. | Enforce SNAT on LTM to guarantee symmetric return traffic flow. | Prevents stateful firewall packet drops. |
-| **142**| Sticky cookie tampering allows routing to decommissioned node.| Attacker manipulated `BIGipServer` cookie value manually. | Enable Cookie Encryption in LTM persistence profile using AES-256. | Eliminates cookie tampering and internal IP leaks. |
-| **143**| Active checkout connections dropped during server maintenance. | Operator marked node DOWN immediately without draining connections. | Set node state to **DRAIN** (allows existing connections to finish; routes new traffic elsewhere). | Zero dropped active shopping transactions. |
-| **144**| Backend servers receive wrong protocol scheme (HTTP instead of HTTPS).| LTM offloaded SSL; backend generated unencrypted redirect loops. | LTM injects `X-Forwarded-Proto: https`; backend Spring app trusts header. | Resolves infinite HTTP-to-HTTPS redirect loops. |
-| **145**| Pool member marked DOWN due to database query timeout in `/health`.| Health check executed heavy SQL query; DB load caused false down. | Decouple liveness from deep dependency checks in health probe. | Eliminates false-positive node ejections. |
-| **146**| Least Connections algorithm overloads newly added server. | New server had 0 connections; LTM dumped 5,000 new requests in 1 second.| Enable Slow Ramp Time on new pool member. | Smooth, gradual traffic onboarding over 60 seconds. |
-| **147**| Hardware LTM ASIC crypto chip failure during peak sale. | Physical SSL accelerator chip hardware fault. | Configure High Availability (HA) Active-Standby pairing with stateful failover.| Instantaneous sub-second failover to standby LTM. |
-| **148**| Backend servers log LTM self-IP instead of true client IP. | Backend server logging was not configured to read `X-Forwarded-For`. | Update NGINX backend log format to use `$http_x_forwarded_for`. | Accurate client IP tracking in security audits. |
-| **149**| HTTP 502 Bad Gateway during keep-alive idle race condition. | Backend idle timeout (60s) was shorter than LTM idle timeout (300s).| Set LTM client idle timeout shorter than backend server idle timeout. | Eliminates TCP resets on reused keep-alive sockets. |
-| **150**| LTM memory leak under high volume of unclosed TCP connections. | Slow clients never sent FIN or ACK; TCP connection table bloated. | Configure TCP Profile with aggressive idle timeout (e.g., 30 seconds). | Fast reclamation of abandoned TCP sockets. |
-| **151**| Uneven load distribution under Weighted Round Robin. | Server weights configured proportionally to RAM instead of CPU cores. | Set weights based on CPU core count and benchmarked request throughput. | Perfectly balanced CPU utilization across pool. |
-| **152**| WebSocket connections severed after 5 minutes of inactivity. | LTM TCP idle timeout defaulted to 300 seconds. | Apply dedicated WebSocket TCP profile with 3600-second idle timeout. | Prevents silent disconnects on long-lived sockets. |
-| **153**| LTM config synchronization collision in active-active cluster. | Admins made simultaneous changes on both LTM units. | Enforce centralized declarative configuration management via Terraform/Ansible. | Eliminates split-brain configuration drifts. |
-| **154**| TCP SYN flood exhausts LTM connection memory. | Volumetric botnet attack sending spoofed TCP SYN packets. | Enable **SYN Cookies** in LTM TCP profile (stateless SYN challenge). | Absorbs multi-gigabit SYN floods without memory usage. |
-| **155**| Client receives mixed HTTP and HTTPS content warnings. | Application embedded hardcoded `http://` asset links. | Use LTM iRule / Rewrite Profile to rewrite `http://` URLs to `https://`. | Clean SSL padlock without browser security warnings. |
-| **156**| Dynamic Ratio algorithm pinging dead server continuously. | SNMP monitoring agent on pool member crashed. | Fallback to Least Connections if SNMP dynamic metric agent fails. | Resilient automated metric degradation. |
-| **157**| HTTP/2 protocol downgrade between client and LTM. | LTM client SSL profile did not have ALPN (Application-Layer Protocol Neg).| Enable `alpn h2,http/1.1` in LTM Client SSL Profile. | Unlocks high-speed HTTP/2 multiplexing for users. |
-| **158**| LTM dropped large file uploads with 413 Payload Too Large. | Client max body size exceeded default buffer allocation. | Adjust `request-buffer-max` in LTM HTTP profile. | Accommodates large medical and video uploads. |
-| **159**| Packet loss on high-throughput 10Gbps interfaces. | Interface ring buffer dropped packets during micro-bursts. | Increase Linux/LTM network interface ring buffer size (`ethtool -G rx 4096`).| Zero packet drops during multi-gigabit bursts. |
-| **160**| Backup pool never receives traffic during primary pool failure. | Fallback pool configuration had wrong priority group activation. | Configure `Priority Group Activation < 1` with secondary fallback pool. | Automatic automated disaster pool activation. |
-| **161**| Server certificate chain incomplete causing Android SSL errors. | LTM provided server cert but omitted intermediate CA certificate. | Bundle intermediate CA cert directly into LTM SSL profile. | Universal SSL trust across all mobile devices. |
-| **162**| LTM failover takes 30 seconds to update network switches. | Gratuitous ARP (GARP) was blocked or throttled by datacenter switches. | Tune switch port portfast and verify GARP propagation on failover. | Sub-second IP takeover across datacenter fabric. |
-| **163**| Session persistence lost when pool member port changes. | Persistence profile was configured per-port instead of per-node. | Set persistence profile to **Match Across Services** (cross-port). | User session persists across HTTP and HTTPS ports. |
-| **164**| Backend server overloaded by LTM health check volume. | 10 separate LTM units polled `/health` every 1 second (10 req/s). | Increase poll interval to 10s and designate a single health monitoring node. | 90% reduction in monitoring overhead on backend. |
-| **165**| Client timeout waiting for DNS resolution of LTM VIP. | Public DNS had multiple stale VIP records. | Integrate LTM with GTM for automated dynamic VIP status reporting. | 100% active VIP advertisement in DNS. |
+| #       | Production Scenario                                                    | Root Cause                                                                 | Solution & Tech                                                                                   | Operational Impact                                     |
+| :------ | :--------------------------------------------------------------------- | :------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------- |
+| **141** | Asymmetric routing drops TCP packets.                                  | Outbound packet bypassed LTM, missing state table entry in firewall.       | Enforce SNAT on LTM to guarantee symmetric return traffic flow.                                   | Prevents stateful firewall packet drops.               |
+| **142** | Sticky cookie tampering allows routing to decommissioned node.         | Attacker manipulated `BIGipServer` cookie value manually.                  | Enable Cookie Encryption in LTM persistence profile using AES-256.                                | Eliminates cookie tampering and internal IP leaks.     |
+| **143** | Active checkout connections dropped during server maintenance.         | Operator marked node DOWN immediately without draining connections.        | Set node state to**DRAIN** (allows existing connections to finish; routes new traffic elsewhere). | Zero dropped active shopping transactions.             |
+| **144** | Backend servers receive wrong protocol scheme (HTTP instead of HTTPS). | LTM offloaded SSL; backend generated unencrypted redirect loops.           | LTM injects `X-Forwarded-Proto: https`; backend Spring app trusts header.                         | Resolves infinite HTTP-to-HTTPS redirect loops.        |
+| **145** | Pool member marked DOWN due to database query timeout in `/health`.    | Health check executed heavy SQL query; DB load caused false down.          | Decouple liveness from deep dependency checks in health probe.                                    | Eliminates false-positive node ejections.              |
+| **146** | Least Connections algorithm overloads newly added server.              | New server had 0 connections; LTM dumped 5,000 new requests in 1 second.   | Enable Slow Ramp Time on new pool member.                                                         | Smooth, gradual traffic onboarding over 60 seconds.    |
+| **147** | Hardware LTM ASIC crypto chip failure during peak sale.                | Physical SSL accelerator chip hardware fault.                              | Configure High Availability (HA) Active-Standby pairing with stateful failover.                   | Instantaneous sub-second failover to standby LTM.      |
+| **148** | Backend servers log LTM self-IP instead of true client IP.             | Backend server logging was not configured to read `X-Forwarded-For`.       | Update NGINX backend log format to use `$http_x_forwarded_for`.                                   | Accurate client IP tracking in security audits.        |
+| **149** | HTTP 502 Bad Gateway during keep-alive idle race condition.            | Backend idle timeout (60s) was shorter than LTM idle timeout (300s).       | Set LTM client idle timeout shorter than backend server idle timeout.                             | Eliminates TCP resets on reused keep-alive sockets.    |
+| **150** | LTM memory leak under high volume of unclosed TCP connections.         | Slow clients never sent FIN or ACK; TCP connection table bloated.          | Configure TCP Profile with aggressive idle timeout (e.g., 30 seconds).                            | Fast reclamation of abandoned TCP sockets.             |
+| **151** | Uneven load distribution under Weighted Round Robin.                   | Server weights configured proportionally to RAM instead of CPU cores.      | Set weights based on CPU core count and benchmarked request throughput.                           | Perfectly balanced CPU utilization across pool.        |
+| **152** | WebSocket connections severed after 5 minutes of inactivity.           | LTM TCP idle timeout defaulted to 300 seconds.                             | Apply dedicated WebSocket TCP profile with 3600-second idle timeout.                              | Prevents silent disconnects on long-lived sockets.     |
+| **153** | LTM config synchronization collision in active-active cluster.         | Admins made simultaneous changes on both LTM units.                        | Enforce centralized declarative configuration management via Terraform/Ansible.                   | Eliminates split-brain configuration drifts.           |
+| **154** | TCP SYN flood exhausts LTM connection memory.                          | Volumetric botnet attack sending spoofed TCP SYN packets.                  | Enable**SYN Cookies** in LTM TCP profile (stateless SYN challenge).                               | Absorbs multi-gigabit SYN floods without memory usage. |
+| **155** | Client receives mixed HTTP and HTTPS content warnings.                 | Application embedded hardcoded `http://` asset links.                      | Use LTM iRule / Rewrite Profile to rewrite `http://` URLs to `https://`.                          | Clean SSL padlock without browser security warnings.   |
+| **156** | Dynamic Ratio algorithm pinging dead server continuously.              | SNMP monitoring agent on pool member crashed.                              | Fallback to Least Connections if SNMP dynamic metric agent fails.                                 | Resilient automated metric degradation.                |
+| **157** | HTTP/2 protocol downgrade between client and LTM.                      | LTM client SSL profile did not have ALPN (Application-Layer Protocol Neg). | Enable `alpn h2,http/1.1` in LTM Client SSL Profile.                                              | Unlocks high-speed HTTP/2 multiplexing for users.      |
+| **158** | LTM dropped large file uploads with 413 Payload Too Large.             | Client max body size exceeded default buffer allocation.                   | Adjust `request-buffer-max` in LTM HTTP profile.                                                  | Accommodates large medical and video uploads.          |
+| **159** | Packet loss on high-throughput 10Gbps interfaces.                      | Interface ring buffer dropped packets during micro-bursts.                 | Increase Linux/LTM network interface ring buffer size (`ethtool -G rx 4096`).                     | Zero packet drops during multi-gigabit bursts.         |
+| **160** | Backup pool never receives traffic during primary pool failure.        | Fallback pool configuration had wrong priority group activation.           | Configure `Priority Group Activation < 1` with secondary fallback pool.                           | Automatic automated disaster pool activation.          |
+| **161** | Server certificate chain incomplete causing Android SSL errors.        | LTM provided server cert but omitted intermediate CA certificate.          | Bundle intermediate CA cert directly into LTM SSL profile.                                        | Universal SSL trust across all mobile devices.         |
+| **162** | LTM failover takes 30 seconds to update network switches.              | Gratuitous ARP (GARP) was blocked or throttled by datacenter switches.     | Tune switch port portfast and verify GARP propagation on failover.                                | Sub-second IP takeover across datacenter fabric.       |
+| **163** | Session persistence lost when pool member port changes.                | Persistence profile was configured per-port instead of per-node.           | Set persistence profile to**Match Across Services** (cross-port).                                 | User session persists across HTTP and HTTPS ports.     |
+| **164** | Backend server overloaded by LTM health check volume.                  | 10 separate LTM units polled `/health` every 1 second (10 req/s).          | Increase poll interval to 10s and designate a single health monitoring node.                      | 90% reduction in monitoring overhead on backend.       |
+| **165** | Client timeout waiting for DNS resolution of LTM VIP.                  | Public DNS had multiple stale VIP records.                                 | Integrate LTM with GTM for automated dynamic VIP status reporting.                                | 100% active VIP advertisement in DNS.                  |
 
 ---
 
@@ -1109,25 +1110,25 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **How It Helps**: Guarantees a single writer per user, preventing split-brain data corruption.
 
 ### 🧩 Scenarios 169–185: Rapid-Fire GTM & Multi-Region Scenario Matrix
-| # | Production Scenario | Root Cause | Solution & Tech | Operational Impact |
-| :--- | :--- | :--- | :--- | :--- |
-| **169**| GTM false-positive failover during WAN link congestion. | iQuery heartbeat between GTM and LTM timed out over congested WAN. | Increase iQuery heartbeat timeout from 5s to 15s; run dual redundant links. | Eliminates unnecessary cross-region panic failovers. |
-| **170**| Outdated GeoIP database routes New Zealand users to UK. | GeoIP database was not updated after ISP IP reallocations. | Automate weekly GeoIP database updates via CI/CD cron jobs. | Accurate regional traffic steering. |
-| **171**| Cold standby datacenter crashes during disaster failover drill.| Standby datacenter had not autoscaled; 100% traffic hit cold VMs. | Use Active-Active topology or pre-scale standby infrastructure before failover.| Seamless disaster recovery execution without capacity crashes. |
-| **172**| Cross-region database replication lag causes dirty reads. | Asynchronous cross-region replication lag was $2.5\text{ s}$. | Enforce read-your-own-writes session pinning to primary region for 5s. | Eliminates ghost data rollback perceptions for users. |
-| **173**| BGP Anycast route flapping causing TCP reset loops. | Upstream Tier-1 transit provider had unstable peering link. | Implement BGP route dampening and multi-homed ISP peering. | Stable TCP handshakes across global edge networks. |
-| **174**| GTM DNS responses blocked by corporate firewalls. | GTM responses exceeded 512 bytes; firewall blocked UDP fragmentation. | Enable EDNS0 buffer sizing and fallback to TCP port 53. | Reliable DNS resolution through enterprise firewalls. |
-| **175**| Regional blackout leaves users stranded with no response. | GTM instances were hosted inside the same datacenter that failed! | Distribute GTM sync group across globally diverse cloud regions and on-prem. | High-availability DNS control plane survives regional power loss. |
-| **176**| European users routed to US datacenter violating GDPR. | Geolocation rule was misconfigured with global fallback. | Configure strict Geo-Fencing policy: European users *must* stay in EU region. | 100% regulatory compliance with data residency laws. |
-| **177**| Split-brain DNS resolution between Intranet and Internet. | Internal DNS server had stale manual A record for `app.company.com`.| Delegate internal zone resolution to central GTM nameserver. | Unified, consistent DNS resolution across intranet and WAN. |
-| **178**| Global latency spikes during undersea cable severing event. | GTM continued routing over primary fiber path without latency probes. | Enable dynamic RTT (Round Trip Time) metric probing in GTM routing engine. | GTM automatically routes around severed undersea cables. |
-| **179**| Thundering herd crash on primary region after recovery. | GTM immediately flipped 100% traffic back when primary recovered. | Enable gradual fallback ratio (e.g., 10% per minute over 10 minutes). | Smooth, safe recovery without overwhelming restored systems. |
-| **180**| Public DNS poisoning of GSLB domain. | Domain lacked DNSSEC (Domain Name System Security Extensions). | Implement DNSSEC signing on GTM authoritative DNS zones. | Cryptographically authenticates DNS records against spoofing. |
-| **181**| Cloudflare CDN edge cache serving stale data during failover. | CDN cached origin error response (`500`) for 5 minutes. | Configure CDN to cache errors for max 1 second; enable Cloudflare failover origin. | Instantaneous origin failover at CDN layer. |
-| **182**| Asymmetric cross-region routing breaks stateful firewall. | Outbound packet from EU routed through US gateway. | Enforce strict regional routing boundaries and policy-based routing tables. | Clean stateful firewall connection tracking. |
-| **183**| Multi-region Kafka cluster partition under transatlantic outage. | Kafka brokers spanned regions with synchronous replication. | Use regional independent Kafka clusters with MirrorMaker 2 replication. | Datacenters operate autonomously during transatlantic cuts. |
-| **184**| Mobile app DNS caching ignores GTM failover for days. | iOS/Android app cached DNS IP in local memory for app lifecycle. | Configure mobile networking library (OkHttp) to enforce 30s DNS TTL. | Mobile apps respect GSLB failovers within 30 seconds. |
-| **185**| GTM DNS query rate limit exceeded during DDoS attack. | Volumetric DNS flood exhausted GTM CPU. | Front GTM with Anycast DNS DDoS scrubbing service (Cloudflare/Route 53). | Absorbs multi-million QPS DNS amplification attacks. |
+| #       | Production Scenario                                              | Root Cause                                                            | Solution & Tech                                                                    | Operational Impact                                                |
+| :------ | :--------------------------------------------------------------- | :-------------------------------------------------------------------- | :--------------------------------------------------------------------------------- | :---------------------------------------------------------------- |
+| **169** | GTM false-positive failover during WAN link congestion.          | iQuery heartbeat between GTM and LTM timed out over congested WAN.    | Increase iQuery heartbeat timeout from 5s to 15s; run dual redundant links.        | Eliminates unnecessary cross-region panic failovers.              |
+| **170** | Outdated GeoIP database routes New Zealand users to UK.          | GeoIP database was not updated after ISP IP reallocations.            | Automate weekly GeoIP database updates via CI/CD cron jobs.                        | Accurate regional traffic steering.                               |
+| **171** | Cold standby datacenter crashes during disaster failover drill.  | Standby datacenter had not autoscaled; 100% traffic hit cold VMs.     | Use Active-Active topology or pre-scale standby infrastructure before failover.    | Seamless disaster recovery execution without capacity crashes.    |
+| **172** | Cross-region database replication lag causes dirty reads.        | Asynchronous cross-region replication lag was $2.5\text{ s}$.         | Enforce read-your-own-writes session pinning to primary region for 5s.             | Eliminates ghost data rollback perceptions for users.             |
+| **173** | BGP Anycast route flapping causing TCP reset loops.              | Upstream Tier-1 transit provider had unstable peering link.           | Implement BGP route dampening and multi-homed ISP peering.                         | Stable TCP handshakes across global edge networks.                |
+| **174** | GTM DNS responses blocked by corporate firewalls.                | GTM responses exceeded 512 bytes; firewall blocked UDP fragmentation. | Enable EDNS0 buffer sizing and fallback to TCP port 53.                            | Reliable DNS resolution through enterprise firewalls.             |
+| **175** | Regional blackout leaves users stranded with no response.        | GTM instances were hosted inside the same datacenter that failed!     | Distribute GTM sync group across globally diverse cloud regions and on-prem.       | High-availability DNS control plane survives regional power loss. |
+| **176** | European users routed to US datacenter violating GDPR.           | Geolocation rule was misconfigured with global fallback.              | Configure strict Geo-Fencing policy: European users *must* stay in EU region.      | 100% regulatory compliance with data residency laws.              |
+| **177** | Split-brain DNS resolution between Intranet and Internet.        | Internal DNS server had stale manual A record for `app.company.com`.  | Delegate internal zone resolution to central GTM nameserver.                       | Unified, consistent DNS resolution across intranet and WAN.       |
+| **178** | Global latency spikes during undersea cable severing event.      | GTM continued routing over primary fiber path without latency probes. | Enable dynamic RTT (Round Trip Time) metric probing in GTM routing engine.         | GTM automatically routes around severed undersea cables.          |
+| **179** | Thundering herd crash on primary region after recovery.          | GTM immediately flipped 100% traffic back when primary recovered.     | Enable gradual fallback ratio (e.g., 10% per minute over 10 minutes).              | Smooth, safe recovery without overwhelming restored systems.      |
+| **180** | Public DNS poisoning of GSLB domain.                             | Domain lacked DNSSEC (Domain Name System Security Extensions).        | Implement DNSSEC signing on GTM authoritative DNS zones.                           | Cryptographically authenticates DNS records against spoofing.     |
+| **181** | Cloudflare CDN edge cache serving stale data during failover.    | CDN cached origin error response (`500`) for 5 minutes.               | Configure CDN to cache errors for max 1 second; enable Cloudflare failover origin. | Instantaneous origin failover at CDN layer.                       |
+| **182** | Asymmetric cross-region routing breaks stateful firewall.        | Outbound packet from EU routed through US gateway.                    | Enforce strict regional routing boundaries and policy-based routing tables.        | Clean stateful firewall connection tracking.                      |
+| **183** | Multi-region Kafka cluster partition under transatlantic outage. | Kafka brokers spanned regions with synchronous replication.           | Use regional independent Kafka clusters with MirrorMaker 2 replication.            | Datacenters operate autonomously during transatlantic cuts.       |
+| **184** | Mobile app DNS caching ignores GTM failover for days.            | iOS/Android app cached DNS IP in local memory for app lifecycle.      | Configure mobile networking library (OkHttp) to enforce 30s DNS TTL.               | Mobile apps respect GSLB failovers within 30 seconds.             |
+| **185** | GTM DNS query rate limit exceeded during DDoS attack.            | Volumetric DNS flood exhausted GTM CPU.                               | Front GTM with Anycast DNS DDoS scrubbing service (Cloudflare/Route 53).           | Absorbs multi-million QPS DNS amplification attacks.              |
 
 ---
 
@@ -1169,18 +1170,18 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **How It Helps**: 90% reduction in cross-cloud egress costs.
 
 ### 🧩 Scenarios 191–200: Rapid-Fire Avi Networks & Modern Infrastructure Matrix
-| # | Production Scenario | Root Cause | Solution & Tech | Operational Impact |
-| :--- | :--- | :--- | :--- | :--- |
-| **191**| Real-time analytics pipeline drops metrics under heavy load. | SE streaming too many metrics to Controller during peak traffic. | Enable **Significant Log Sampling** (only log full headers on errors or anomalies).| 80% reduction in telemetry bandwidth with zero data loss on bugs. |
-| **192**| Dynamic BGP route withdrawal failure during SE maintenance. | BGP peer held stale route for 60 seconds after SE shutdown. | Enable BGP Graceful Restart and Bidirectional Forwarding Detection (BFD).| Sub-second BGP route convergence during maintenance. |
-| **193**| Avi WAF latency spikes to $40\text{ ms}$ on large XML payloads. | Regular expression rule evaluation on uncompressed XML strings. | Enable WAF hardware acceleration and optimize CRS (Core Rule Set) exclusions. | WAF inspection latency drops to $<1.5\text{ ms}$. |
-| **194**| Avi Controller disk full from historical analytics data. | Telemetry retention period set to 90 days on local storage. | Stream historical telemetry to external Elasticsearch / Splunk cluster; prune local to 7 days.| Permanent disk stability on Controller cluster. |
-| **195**| AKO assigns public VIP to internal test service. | Ingress YAML lacked proper Avi IPAM subnet annotation. | Enforce OPA Gatekeeper policy requiring `avi.vmware.com/network: internal-tier`.| Prevents accidental public exposure of internal microservices. |
-| **196**| Service Engine CPU pinned by single high-bandwidth video stream. | Single core handled entire single-stream packet flow. | Enable multi-queue network interfaces and RSS (Receive Side Scaling). | Distributes packet processing across all CPU cores. |
-| **197**| SSL handshake fails on legacy IoT devices connecting to Avi VIP. | Modern default TLS profile disabled TLS 1.2 legacy cipher suites. | Create dedicated Custom TLS Profile for legacy IoT devices. | Legacy IoT devices connect securely without lowering enterprise security. |
-| **198**| Avi Controller cluster split-brain during vSphere network glitch. | 3-node Controller cluster had 2 nodes isolated in one rack. | Distribute 3 Controller nodes across independent anti-affinity failure zones. | Quorum maintained; split-brain eliminated. |
-| **199**| Packet loss on VMware vSphere VMXNET3 interface. | Default vSphere virtual NIC driver ring buffer was too small (256). | Increase VMXNET3 ring buffer size to 4096 in Service Engine VM template. | Zero packet drops during multi-gigabit throughput bursts. |
-| **200**| End-to-end transaction latency mystery resolved instantly. | Developers blamed network; network blamed database. | Avi end-to-end latency waterfall telemetry pinpointed exact $450\text{ ms}$ SQL wait time.| Instant root-cause discovery, saving engineering hours of blame-game meetings. |
+| #       | Production Scenario                                               | Root Cause                                                          | Solution & Tech                                                                                | Operational Impact                                                             |
+| :------ | :---------------------------------------------------------------- | :------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| **191** | Real-time analytics pipeline drops metrics under heavy load.      | SE streaming too many metrics to Controller during peak traffic.    | Enable**Significant Log Sampling** (only log full headers on errors or anomalies).             | 80% reduction in telemetry bandwidth with zero data loss on bugs.              |
+| **192** | Dynamic BGP route withdrawal failure during SE maintenance.       | BGP peer held stale route for 60 seconds after SE shutdown.         | Enable BGP Graceful Restart and Bidirectional Forwarding Detection (BFD).                      | Sub-second BGP route convergence during maintenance.                           |
+| **193** | Avi WAF latency spikes to $40\text{ ms}$ on large XML payloads.   | Regular expression rule evaluation on uncompressed XML strings.     | Enable WAF hardware acceleration and optimize CRS (Core Rule Set) exclusions.                  | WAF inspection latency drops to $<1.5\text{ ms}$.                              |
+| **194** | Avi Controller disk full from historical analytics data.          | Telemetry retention period set to 90 days on local storage.         | Stream historical telemetry to external Elasticsearch / Splunk cluster; prune local to 7 days. | Permanent disk stability on Controller cluster.                                |
+| **195** | AKO assigns public VIP to internal test service.                  | Ingress YAML lacked proper Avi IPAM subnet annotation.              | Enforce OPA Gatekeeper policy requiring `avi.vmware.com/network: internal-tier`.               | Prevents accidental public exposure of internal microservices.                 |
+| **196** | Service Engine CPU pinned by single high-bandwidth video stream.  | Single core handled entire single-stream packet flow.               | Enable multi-queue network interfaces and RSS (Receive Side Scaling).                          | Distributes packet processing across all CPU cores.                            |
+| **197** | SSL handshake fails on legacy IoT devices connecting to Avi VIP.  | Modern default TLS profile disabled TLS 1.2 legacy cipher suites.   | Create dedicated Custom TLS Profile for legacy IoT devices.                                    | Legacy IoT devices connect securely without lowering enterprise security.      |
+| **198** | Avi Controller cluster split-brain during vSphere network glitch. | 3-node Controller cluster had 2 nodes isolated in one rack.         | Distribute 3 Controller nodes across independent anti-affinity failure zones.                  | Quorum maintained; split-brain eliminated.                                     |
+| **199** | Packet loss on VMware vSphere VMXNET3 interface.                  | Default vSphere virtual NIC driver ring buffer was too small (256). | Increase VMXNET3 ring buffer size to 4096 in Service Engine VM template.                       | Zero packet drops during multi-gigabit throughput bursts.                      |
+| **200** | End-to-end transaction latency mystery resolved instantly.        | Developers blamed network; network blamed database.                 | Avi end-to-end latency waterfall telemetry pinpointed exact $450\text{ ms}$ SQL wait time.     | Instant root-cause discovery, saving engineering hours of blame-game meetings. |
 
 ---
 [🏠 Back to Central Home Documentation Hub](README.md)

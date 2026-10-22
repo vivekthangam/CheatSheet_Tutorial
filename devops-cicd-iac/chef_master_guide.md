@@ -1,5 +1,5 @@
 # Chef Infra & Configuration Management Engineering Master Guide
-### Enterprise Fleet Orchestration, Idempotent Convergence, Policyfiles & Production Systems Architecture
+## Enterprise Fleet Orchestration, Idempotent Convergence, Policyfiles & Production Systems Architecture
 
 [🏠 Back to Home](README.md)
 
@@ -61,7 +61,7 @@ If the Head Chef tried to physically pick up a frying pan in Tokyo, then fly to 
 > 5. **HQ Reporting (Node Save)**: Sends status report back to Central HQ: *"Kitchen 402 is verified compliant."*
 
 ### The Dual-Track Reality
-1. **The Intuitive Angle**: Chef is **not** a script that blindly executes commands like `apt-get install nginx` or `systemctl restart nginx` every 30 minutes. Chef is an **autonomous state inspector**. It inspects what the machine *currently is*, compares it against what the cookbook says it *should be*, and makes the minimum necessary adjustments to reach compliance.
+1. **The Intuitive Angle**: Chef is **not**a script that blindly executes commands like `apt-get install nginx` or `systemctl restart nginx` every 30 minutes. Chef is an**autonomous state inspector**. It inspects what the machine *currently is*, compares it against what the cookbook says it *should be*, and makes the minimum necessary adjustments to reach compliance.
 2. **The Systems Angle**: At the Linux operating system layer, the `chef-client` daemon wakes up via a `systemd` timer or cron job. It spawns an `Ohai` subprocess that collects system state by reading kernel virtual filesystems (`/proc/cpuinfo`, `/proc/meminfo`, `/sys/class/net/*`), queries system routing tables via netlink sockets, and deserializes this state into a nested Ruby hash called the `node` object. It then compiles recipes into a linear directed graph called the `Resource Collection` (Compile Phase) and iteratively invokes underlying Linux system primitives (e.g., `stat(2)`, `chown(2)`, `dpkg(1)`, `systemctl(1)`) only when delta drifts are detected (Converge Phase).
 
 ---
@@ -74,7 +74,7 @@ The architectural blueprint above illustrates the enterprise topology of Chef In
 
 ---
 
-#### Component 1: Chef Workstation & Authoring Toolchain
+### Component 1: Chef Workstation & Authoring Toolchain
 The **Chef Workstation** is the engineer's authoring environment and control plane for designing, testing, and distributing infrastructure code:
 - **Authoring Tools (`knife`, `chef-cli`)**: Provides the command-line interface for querying Chef Server nodes, managing environments, and securely uploading cookbooks and policy bundles.
 - **Static Analysis & Linting (`cookstyle`)**: A specialized RuboCop-based static analysis engine tailored for Chef Infra. Enforces Ruby syntax hygiene, detects deprecated resource properties, and prevents common performance antipatterns (e.g., shelling out during the compile phase).
@@ -139,15 +139,15 @@ Once the Resource Collection has converged, the client executes cleanup, notific
 
 ## 1.3 Architecture Taxonomy: How Chef Compares to Alternative Philosophies
 
-| Feature / Dimension | Chef Infra | Ansible | Puppet | HashiCorp Terraform |
-| :--- | :--- | :--- | :--- | :--- |
-| **Execution Architecture** | **Agent-Based Pull** (Client-Server) or Agentless Local (`chef-zero`) | **Agentless Push** over SSH / WinRM | **Agent-Based Pull** (Puppet Master / Agent) | **Agentless Push** via Cloud / SaaS APIs |
-| **Primary Domain** | OS & VM Config Management, Fleet Compliance | Lightweight Ad-Hoc Orchestration, OS Config | OS & VM Config Management, Model-Driven | Cloud & Virtualized Infrastructure Provisioning |
-| **Configuration DSL** | **Pure Ruby DSL** (Extensible, imperative or declarative) | **YAML + Jinja2** (Declarative task lists) | **Puppet DSL** (Declarative custom syntax) | **HCL2** (HashiCorp Configuration Language) |
-| **Execution Paradigm** | **Two-Phase**: Compile Phase (AST build) -> Converge Phase (Delta action) | **Single-Pass Sequential**: Task by task top-to-bottom | **Catalog Compilation**: Server builds DAG -> Agent enforces catalog | **State Graph**: Builds Resource DAG -> Calculates state diff -> Executes API calls |
-| **Dynamic Discovery** | Native runtime indexing (`knife search`, Solr) | Dynamic Inventories (AWS/GCP CLI plugins) | PuppetDB (PQL - Puppet Query Language) | Remote State outputs (`terraform_remote_state`) |
-| **Drift Management** | Autonomous local reconciliation every $N$ minutes | Requires scheduled orchestrator (AWX/Tower) | Autonomous local catalog enforcement | Requires scheduled CI/CD pipeline runs |
-| **Testing Framework** | **Test Kitchen + InSpec** (Industry gold standard) | Molecule + Testinfra | PDK + Beaker | Terratest + OPA/Conftest |
+| Feature / Dimension        | Chef Infra                                                                | Ansible                                                | Puppet                                                               | HashiCorp Terraform                                                                 |
+| :------------------------- | :------------------------------------------------------------------------ | :----------------------------------------------------- | :------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| **Execution Architecture**|**Agent-Based Pull**(Client-Server) or Agentless Local (`chef-zero`)      | **Agentless Push**over SSH / WinRM                     | **Agent-Based Pull**(Puppet Master / Agent)                          | **Agentless Push** via Cloud / SaaS APIs                                            |
+| **Primary Domain**         | OS & VM Config Management, Fleet Compliance                               | Lightweight Ad-Hoc Orchestration, OS Config            | OS & VM Config Management, Model-Driven                              | Cloud & Virtualized Infrastructure Provisioning                                     |
+| **Configuration DSL**|**Pure Ruby DSL**(Extensible, imperative or declarative)                  | **YAML + Jinja2**(Declarative task lists)              | **Puppet DSL**(Declarative custom syntax)                            | **HCL2** (HashiCorp Configuration Language)                                         |
+| **Execution Paradigm**|**Two-Phase**: Compile Phase (AST build) -> Converge Phase (Delta action) | **Single-Pass Sequential**: Task by task top-to-bottom | **Catalog Compilation**: Server builds DAG -> Agent enforces catalog | **State Graph**: Builds Resource DAG -> Calculates state diff -> Executes API calls |
+| **Dynamic Discovery**      | Native runtime indexing (`knife search`, Solr)                            | Dynamic Inventories (AWS/GCP CLI plugins)              | PuppetDB (PQL - Puppet Query Language)                               | Remote State outputs (`terraform_remote_state`)                                     |
+| **Drift Management**       | Autonomous local reconciliation every $N$ minutes                         | Requires scheduled orchestrator (AWX/Tower)            | Autonomous local catalog enforcement                                 | Requires scheduled CI/CD pipeline runs                                              |
+| **Testing Framework**|**Test Kitchen + InSpec** (Industry gold standard)                        | Molecule + Testinfra                                   | PDK + Beaker                                                         | Terratest + OPA/Conftest                                                            |
 
 ---
 
@@ -170,7 +170,7 @@ cookbooks/enterprise_webserver/
 ```
 
 ### 2. Metadata Definition (`metadata.rb`)
-```ruby
+```ruby`
 name 'enterprise_webserver'
 maintainer 'Enterprise Platform Engineering'
 maintainer_email 'platforms@enterprise.internal'
@@ -182,7 +182,7 @@ supports 'redhat', '>= 8.0'
 ```
 
 ### 3. Default Attributes (`attributes/default.rb`)
-```ruby
+```ruby`
 # Deep-mergeable default attributes. Never hardcode inside recipes!
 default['enterprise_webserver']['port'] = 80
 default['enterprise_webserver']['worker_processes'] = node['cpu']['total'].to_i rescue 2
@@ -202,7 +202,7 @@ end
 ```
 
 ### 4. The Idempotent Recipe (`recipes/default.rb`)
-```ruby
+```ruby`
 # Step 1: Ensure system user exists with isolated shell
 user node['enterprise_webserver']['service_user'] do
   comment 'Isolated Web Service Account'
@@ -256,7 +256,7 @@ end
 ```
 
 ### 5. The Template (`templates/default/nginx.conf.erb`)
-```erb
+```erb`
 # Generated automatically by Chef Infra Client. Local edits will be clobbered!
 user <%= @service_user %>;
 worker_processes <%= @worker_processes %>;
@@ -301,19 +301,19 @@ http {
 
 A hallmark of a senior Chef engineer is diagnosing the exact lifecycle phase of an error within seconds of reading a stack trace.
 
-| Lifecycle Phase | Failure Characteristics | Typical Root Causes | System Impact |
-| :--- | :--- | :--- | :--- |
-| **Phase 1: Compile Phase** | Breaks **before** any operating system resource is touched. Zero mutations applied. | Ruby syntax errors, missing variables, type validation errors, unhandled exceptions in top-level code. | Completely safe; target node remains in pristine pre-run state. |
-| **Phase 2: Converge Phase** | Breaks **during** active system mutation. Preceding resources in run-list have already taken effect. | Package dependency conflicts, bad template syntax causing daemon crashes, port conflicts, missing users. | Partial convergence; target node left in intermediate state requiring remediation. |
+| Lifecycle Phase             | Failure Characteristics                                                                             | Typical Root Causes                                                                                      | System Impact                                                                      |
+| :-------------------------- | :-------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| **Phase 1: Compile Phase**  | Breaks**before** any operating system resource is touched. Zero mutations applied.                  | Ruby syntax errors, missing variables, type validation errors, unhandled exceptions in top-level code.   | Completely safe; target node remains in pristine pre-run state.                    |
+| **Phase 2: Converge Phase** | Breaks**during** active system mutation. Preceding resources in run-list have already taken effect. | Package dependency conflicts, bad template syntax causing daemon crashes, port conflicts, missing users. | Partial convergence; target node left in intermediate state requiring remediation. |
 
-#### Compile Phase Failure Example:
-```text
+### Compile Phase Failure Example:
+```text`
 Chef::Exceptions::ValidationFailed: Proposed attribute is not valid: port must be an Integer!
 [Cookbook Trace]: /var/chef/cache/cookbooks/enterprise_webserver/recipes/default.rb:14:in `from_file'
 ```
 
 #### Converge Phase Failure Example:
-```text
+```text`
 Mixlib::ShellOut::ShellCommandFailed: Expected process to exit with [0], but received '1'
 ---- Begin output of systemctl start nginx ----
 Job for nginx.service failed because the control process exited with error code.
@@ -401,39 +401,39 @@ See "systemctl status nginx.service" and "journalctl -xe" for details.
 
 ## 2.1 The 4 Core Chef Execution Archetypes
 
-| Archetype | Topology & Network Flow | Target Use Cases | Architectural Trade-Offs |
-| :--- | :--- | :--- | :--- |
-| **1. Classic Client/Server** | Hundreds to 50,000+ `chef-client` nodes authenticating via RSA signatures to central `Erchef` cluster backed by PostgreSQL and Solr/OpenSearch. | Enterprise multi-tier fleets requiring cross-node search, centralized compliance, and unified dashboarding. | Central server cluster is a critical operational dependency; potential database contention during synchronized fleet boot storms. |
-| **2. Chef Solo / Chef Zero (Local-Mode)** | Headless, standalone execution. The entire cookbook repository is copied locally onto the target machine (or baked into Golden AMIs/Vagrant boxes via Packer) and executed using `chef-client -z` (zero mode). | Immutable golden image baking (Packer), local testing, and air-gapped secure enclaves. | No cross-node dynamic search; no centralized real-time dashboard; configuration updates require re-baking images or pushing new archives. |
-| **3. Policyfile Fleet Model** | Workstation compiles cookbook dependency tree into an immutable `Policyfile.lock.json` with cryptographic SHA-256 hashes for every file. Pushed to Chef Server under named Policy Groups (`staging`, `prod`). | Modern zero-drift enterprise fleets requiring strict reproducibility and elimination of version-lock bleeding. | Completely deterministic; eliminates runtime version solving on the server; requires adopting Policyfile workflow over legacy roles. |
-| **4. Chef InSpec Compliance Audit** | Decoupled read-only compliance testing. Uses declarative Ruby DSL to audit operating systems, cloud accounts, and container configurations against CIS/NIST benchmarks. | Continuous regulatory compliance, security auditing, and automated vulnerability detection. | Read-only detection engine; does not modify or mutate system state unless paired with remediation recipes. |
+| Archetype                                 | Topology & Network Flow                                                                                                                                                                                        | Target Use Cases                                                                                               | Architectural Trade-Offs                                                                                                                  |
+| :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Classic Client/Server**              | Hundreds to 50,000+ `chef-client` nodes authenticating via RSA signatures to central `Erchef` cluster backed by PostgreSQL and Solr/OpenSearch.                                                                | Enterprise multi-tier fleets requiring cross-node search, centralized compliance, and unified dashboarding.    | Central server cluster is a critical operational dependency; potential database contention during synchronized fleet boot storms.         |
+| **2. Chef Solo / Chef Zero (Local-Mode)** | Headless, standalone execution. The entire cookbook repository is copied locally onto the target machine (or baked into Golden AMIs/Vagrant boxes via Packer) and executed using `chef-client -z` (zero mode). | Immutable golden image baking (Packer), local testing, and air-gapped secure enclaves.                         | No cross-node dynamic search; no centralized real-time dashboard; configuration updates require re-baking images or pushing new archives. |
+| **3. Policyfile Fleet Model**             | Workstation compiles cookbook dependency tree into an immutable `Policyfile.lock.json` with cryptographic SHA-256 hashes for every file. Pushed to Chef Server under named Policy Groups (`staging`, `prod`).  | Modern zero-drift enterprise fleets requiring strict reproducibility and elimination of version-lock bleeding. | Completely deterministic; eliminates runtime version solving on the server; requires adopting Policyfile workflow over legacy roles.      |
+| **4. Chef InSpec Compliance Audit**       | Decoupled read-only compliance testing. Uses declarative Ruby DSL to audit operating systems, cloud accounts, and container configurations against CIS/NIST benchmarks.                                        | Continuous regulatory compliance, security auditing, and automated vulnerability detection.                    | Read-only detection engine; does not modify or mutate system state unless paired with remediation recipes.                                |
 
 ---
 
 ## 2.2 Master Infrastructure Orchestration Comparison Matrix
 
-| Dimension | Chef Infra | Ansible | Puppet | SaltStack (Salt) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Control Plane** | Chef Infra Server (`Erchef` + PostgreSQL + Solr) | None (Stateless Control Node) | Puppet Master (Puppet Server + PuppetDB) | Salt Master (ZeroMQ broker) |
-| **Agent Topology** | **Pull**: `chef-client` daemon or systemd timer | **Push**: Agentless over SSH / WinRM | **Pull**: `puppet-agent` daemon (30m catalog poll) | **Push / Pull**: Persistent Minion daemon |
-| **Transport Protocol** | HTTPS / REST (TCP 443) with RSA request signing | SSH (TCP 22) / WinRM (TCP 5986) | HTTPS / REST (TCP 8140) with mTLS certificates | ZeroMQ / Raw TCP (Ports 4505 publisher & 4506 return) |
-| **Language & DSL** | Pure Ruby DSL (Extensible, imperative/declarative) | YAML + Jinja2 templating | Puppet Declarative DSL | YAML + Python Jinja2 |
-| **Execution Throughput** | High (Autonomous independent node runs) | Moderate (Bounded by controller SSH process forks) | High (Autonomous independent agent runs) | Extremely High (Asynchronous ZeroMQ broadcast bus) |
-| **State Tracking** | Persistent Node JSON document on Chef Server | Ephemeral (InMemory facts per playbook run) | Compiled catalog cached in PuppetDB | Grains and Pillars cached on Salt Master |
-| **Testing Harness** | **Test Kitchen + InSpec** | Molecule + Testinfra | PDK + Beaker | PyTest + Salt-Check |
-| **Blast Radius Control** | Policyfile Groups (`staging`, `production`) | Playbook `--limit` and canary batch sizing (`serial`) | Environment directory isolation | Compound minion target matchers (PCRE, grains) |
+| Dimension                | Chef Infra                                         | Ansible                                               | Puppet                                             | SaltStack (Salt)                                      |
+| :----------------------- | :------------------------------------------------- | :---------------------------------------------------- | :------------------------------------------------- | :---------------------------------------------------- |
+| **Control Plane**        | Chef Infra Server (`Erchef` + PostgreSQL + Solr)   | None (Stateless Control Node)                         | Puppet Master (Puppet Server + PuppetDB)           | Salt Master (ZeroMQ broker)                           |
+| **Agent Topology**|**Pull**: `chef-client` daemon or systemd timer    | **Push**: Agentless over SSH / WinRM                  | **Pull**: `puppet-agent` daemon (30m catalog poll) | **Push / Pull**: Persistent Minion daemon             |
+| **Transport Protocol**   | HTTPS / REST (TCP 443) with RSA request signing    | SSH (TCP 22) / WinRM (TCP 5986)                       | HTTPS / REST (TCP 8140) with mTLS certificates     | ZeroMQ / Raw TCP (Ports 4505 publisher & 4506 return) |
+| **Language & DSL**       | Pure Ruby DSL (Extensible, imperative/declarative) | YAML + Jinja2 templating                              | Puppet Declarative DSL                             | YAML + Python Jinja2                                  |
+| **Execution Throughput** | High (Autonomous independent node runs)            | Moderate (Bounded by controller SSH process forks)    | High (Autonomous independent agent runs)           | Extremely High (Asynchronous ZeroMQ broadcast bus)    |
+| **State Tracking**       | Persistent Node JSON document on Chef Server       | Ephemeral (InMemory facts per playbook run)           | Compiled catalog cached in PuppetDB                | Grains and Pillars cached on Salt Master              |
+| **Testing Harness**|**Test Kitchen + InSpec**                          | Molecule + Testinfra                                  | PDK + Beaker                                       | PyTest + Salt-Check                                   |
+| **Blast Radius Control** | Policyfile Groups (`staging`, `production`)        | Playbook `--limit` and canary batch sizing (`serial`) | Environment directory isolation                    | Compound minion target matchers (PCRE, grains)        |
 
 ---
 
 ## 2.3 Architectural Decision Matrix: Fleet Management & IaC Strategy
 
-| Engineering Objective | Recommended Toolchain | Architectural Rationale |
-| :--- | :--- | :--- |
-| **Provisioning Cloud Topologies** (VPCs, Subnets, IAM, RDS, EKS) | **Terraform / OpenTofu** | Declarative state graph engine (`.tfstate`) tracking cloud resource lifecycles, dependencies, and API state diffs. |
-| **Air-Gapped Golden Image Baking** (Packer, Vagrant, AMI) | **Chef Solo / Zero** or **Ansible Local** | Standalone headless execution without dependencies on an external master server. |
-| **Persistent Fleets (500 to 50,000+ nodes) Requiring Continuous Drift Reversal** | **Chef Infra with Policyfiles** | Autonomous client-side pull loops continuously enforcing declarative baseline state without human intervention. |
-| **Ad-Hoc Rolling Deployments & Rapid Task Orchestration** | **Ansible** | Instant push execution over OpenSSH; zero agent maintenance footprint across fleet. |
-| **Massive Scale (<100ms reactions across 50,000+ nodes)** | **SaltStack** | Persistent ZeroMQ socket connections allowing real-time event broadcasting and reactor triggers. |
+| Engineering Objective                                                            | Recommended Toolchain                   | Architectural Rationale                                                                                            |
+| :------------------------------------------------------------------------------- | :-------------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| **Provisioning Cloud Topologies**(VPCs, Subnets, IAM, RDS, EKS)                  | **Terraform / OpenTofu**                | Declarative state graph engine (`.tfstate`) tracking cloud resource lifecycles, dependencies, and API state diffs. |
+| **Air-Gapped Golden Image Baking**(Packer, Vagrant, AMI)                         | **Chef Solo / Zero**or**Ansible Local** | Standalone headless execution without dependencies on an external master server.                                   |
+| **Persistent Fleets (500 to 50,000+ nodes) Requiring Continuous Drift Reversal**|**Chef Infra with Policyfiles**         | Autonomous client-side pull loops continuously enforcing declarative baseline state without human intervention.    |
+| **Ad-Hoc Rolling Deployments & Rapid Task Orchestration**|**Ansible**                             | Instant push execution over OpenSSH; zero agent maintenance footprint across fleet.                                |
+| **Massive Scale (<100ms reactions across 50,000+ nodes)**|**SaltStack**                           | Persistent ZeroMQ socket connections allowing real-time event broadcasting and reactor triggers.                   |
 
 ---
 
@@ -468,7 +468,7 @@ The central engine of `chef-client` is fundamentally different from a sequential
 ### The Subtle Compile vs Converge Execution Race
 Consider this lethal junior bug:
 
-```ruby
+```ruby`
 # FATAL FLAW IN LOGIC:
 package 'curl' do
   action :install
@@ -488,7 +488,7 @@ end
 ### The Corrected Production Implementation
 To defer logic to the Converge Phase, wrap it inside a `ruby_block` or use lazy attribute evaluation:
 
-```ruby
+```ruby`
 package 'curl' do
   action :install
 end
@@ -506,15 +506,15 @@ end
 
 Ohai acts as Chef's sensory organ. When invoked, it loads a hierarchy of plugins that make direct Linux kernel queries:
 
-| Plugin Name | Linux Kernel Virtual File / Subsystem | Target Attribute in `node` Object | Data Collected |
-| :--- | :--- | :--- | :--- |
-| **Kernel** | `/proc/sys/kernel/{osrelease,version}` | `node['kernel']['release']` | Kernel version, architecture (`x86_64`, `aarch64`), boot flags. |
-| **CPU** | `/proc/cpuinfo` | `node['cpu']['total']`, `node['cpu']['0']['mhz']` | Total physical/logical cores, clock speed, flags (AES-NI, VMX). |
-| **Memory** | `/proc/meminfo` (`MemTotal`, `SwapFree`) | `node['memory']['total']`, `node['memory']['swap']` | Total RAM, available cache buffers, active swap partition size. |
-| **Network** | Netlink Sockets / `/proc/net/dev` | `node['ipaddress']`, `node['macaddress']` | Primary IPv4/IPv6 addresses, CIDR masks, MAC, default gateways. |
-| **Block Devices** | `/sys/block/*` (sysfs queue/rotational) | `node['block_device']` | Partitions, SSD/HDD rotational flags, disk size, mountpoints. |
-| **DMI / BIOS** | `/sys/class/dmi/id/*` | `node['dmi']['system']` | Motherboard serial, vendor (`Dell`, `HPE`), BIOS revision. |
-| **Cloud** | AWS IMDSv2 / GCP Metadata | `node['ec2']['instance_id']` | Cloud instance type, VPC ID, subnet ID, public/private IPs. |
+| Plugin Name       | Linux Kernel Virtual File / Subsystem    | Target Attribute in `node` Object                   | Data Collected                                                  |
+| :---------------- | :--------------------------------------- | :-------------------------------------------------- | :-------------------------------------------------------------- |
+| **Kernel**        | `/proc/sys/kernel/{osrelease,version}`   | `node['kernel']['release']`                         | Kernel version, architecture (`x86_64`, `aarch64`), boot flags. |
+| **CPU**           | `/proc/cpuinfo`                          | `node['cpu']['total']`, `node['cpu']['0']['mhz']`   | Total physical/logical cores, clock speed, flags (AES-NI, VMX). |
+| **Memory**        | `/proc/meminfo` (`MemTotal`, `SwapFree`) | `node['memory']['total']`, `node['memory']['swap']` | Total RAM, available cache buffers, active swap partition size. |
+| **Network**       | Netlink Sockets / `/proc/net/dev`        | `node['ipaddress']`, `node['macaddress']`           | Primary IPv4/IPv6 addresses, CIDR masks, MAC, default gateways. |
+| **Block Devices** | `/sys/block/*` (sysfs queue/rotational)  | `node['block_device']`                              | Partitions, SSD/HDD rotational flags, disk size, mountpoints.   |
+| **DMI / BIOS**    | `/sys/class/dmi/id/*`                    | `node['dmi']['system']`                             | Motherboard serial, vendor (`Dell`, `HPE`), BIOS revision.      |
+| **Cloud**         | AWS IMDSv2 / GCP Metadata                | `node['ec2']['instance_id']`                        | Cloud instance type, VPC ID, subnet ID, public/private IPs.     |
 
 ### Deep Dive: How Ohai Extracts Network Topologies
 Rather than shelling out to `ifconfig` or `ip addr`, modern Ohai plugins leverage Ruby bindings to query the Linux `rtnetlink(7)` interface. It opens a raw Netlink socket (`AF_NETLINK`, `NETLINK_ROUTE`), sends an `RTM_GETADDR` request message, and parses the returned binary route attributes (`RTA_GATEWAY`, `RTA_OIF`). This guarantees millisecond data collection without spawning external processes.
@@ -523,30 +523,30 @@ Rather than shelling out to `ifconfig` or `ip addr`, modern Ohai plugins leverag
 
 ## 3.3 The 15-Level Attribute Precedence Hierarchy & Deep Merge Algebra
 
-Chef provides the most granular configuration layering in the industry, but improper understanding leads to debugging despair. The hierarchy is evaluated from **Lowest Precedence (Level 1)** up to **Highest Precedence (Level 15 - Absolute Override)**:
+Chef provides the most granular configuration layering in the industry, but improper understanding leads to debugging despair. The hierarchy is evaluated from **Lowest Precedence (Level 1)**up to**Highest Precedence (Level 15 - Absolute Override)**:
 
-| Tier | Precedence Level | Declaration Location | Typical Use Case |
-| :---: | :--- | :--- | :--- |
-| **15 (Highest)** | Automatic Attributes | Discovered by Ohai (`node['ipaddress']`) | Immutable system facts; cannot be overridden by recipes. |
-| **14** | Compiler Force Override | Recipe: `node.force_override['x']` | Emergency overrides applied programmatically during compile. |
-| **13** | Role Force Override | Role file: `override_attributes` | Mandatory role constants forced across all environments. |
-| **12** | Environment Override | Environment: `override_attributes` | Staging vs Production environment-specific overrides. |
-| **11** | Role Override | Role file: `override_attributes` | Standard role-level configuration values. |
-| **10** | Recipe Override | Recipe: `node.override['x']` | Overrides declared inside a specific recipe. |
-| **9** | Environment Force Default | Environment: `default_attributes` | Forced environment defaults. |
-| **8** | Role Force Default | Role file: `default_attributes` | Forced role defaults. |
-| **7** | Compiler Force Default | Recipe: `node.force_default['x']` | Recipe defaults forced over standard defaults. |
-| **6** | Environment Default | Environment: `default_attributes` | Standard environment default values. |
-| **5** | Role Default | Role file: `default_attributes` | Standard role default values. |
-| **4** | Recipe Default | Recipe: `node.default['x']` | Defaults set inside recipes. |
-| **3** | Cookbook Attributes Default | `attributes/default.rb` | Baseline configuration packaged with the cookbook. |
-| **2** | Normal / Persistent | `node.normal['x']` (Stored on Chef Server) | Persisted node attributes (discouraged in modern Chef). |
-| **1 (Lowest)** | Precedence Floor | Internal engine boundary | Lowest possible baseline. |
+| Tier             | Precedence Level            | Declaration Location                       | Typical Use Case                                             |
+| :--------------: | :-------------------------- | :----------------------------------------- | :----------------------------------------------------------- |
+| **15 (Highest)** | Automatic Attributes        | Discovered by Ohai (`node['ipaddress']`)   | Immutable system facts; cannot be overridden by recipes.     |
+| **14**           | Compiler Force Override     | Recipe: `node.force_override['x']`         | Emergency overrides applied programmatically during compile. |
+| **13**           | Role Force Override         | Role file: `override_attributes`           | Mandatory role constants forced across all environments.     |
+| **12**           | Environment Override        | Environment: `override_attributes`         | Staging vs Production environment-specific overrides.        |
+| **11**           | Role Override               | Role file: `override_attributes`           | Standard role-level configuration values.                    |
+| **10**           | Recipe Override             | Recipe: `node.override['x']`               | Overrides declared inside a specific recipe.                 |
+| **9**            | Environment Force Default   | Environment: `default_attributes`          | Forced environment defaults.                                 |
+| **8**            | Role Force Default          | Role file: `default_attributes`            | Forced role defaults.                                        |
+| **7**            | Compiler Force Default      | Recipe: `node.force_default['x']`          | Recipe defaults forced over standard defaults.               |
+| **6**            | Environment Default         | Environment: `default_attributes`          | Standard environment default values.                         |
+| **5**            | Role Default                | Role file: `default_attributes`            | Standard role default values.                                |
+| **4**            | Recipe Default              | Recipe: `node.default['x']`                | Defaults set inside recipes.                                 |
+| **3**            | Cookbook Attributes Default | `attributes/default.rb`                    | Baseline configuration packaged with the cookbook.           |
+| **2**            | Normal / Persistent         | `node.normal['x']` (Stored on Chef Server) | Persisted node attributes (discouraged in modern Chef).      |
+| **1 (Lowest)**   | Precedence Floor            | Internal engine boundary                   | Lowest possible baseline.                                    |
 
 ### Deep Merge Algebra: Arrays vs Hashes
 When Chef combines attributes across precedence levels:
-- **Hashes** are deeply merged: If Level 3 defines `default['app']['db']['host'] = 'localhost'`, and Level 12 defines `override['app']['db']['port'] = 5432`, the resulting merged object contains **both** keys: `{"host" => "localhost", "port" => 5432}`.
-- **Arrays** are overwritten by default: If Level 3 defines `default['app']['allowed_ips'] = ['10.0.0.1']`, and Level 10 defines `override['app']['allowed_ips'] = ['192.168.1.1']`, the final array is `['192.168.1.1']` (it does **not** concatenate, unless explicit array operations are coded).
+- **Hashes**are deeply merged: If Level 3 defines `default['app']['db']['host'] = 'localhost'`, and Level 12 defines `override['app']['db']['port'] = 5432`, the resulting merged object contains**both** keys: `{"host" => "localhost", "port" => 5432}`.
+- **Arrays**are overwritten by default: If Level 3 defines `default['app']['allowed_ips'] = ['10.0.0.1']`, and Level 10 defines `override['app']['allowed_ips'] = ['192.168.1.1']`, the final array is `['192.168.1.1']` (it does**not** concatenate, unless explicit array operations are coded).
 
 ---
 
@@ -554,20 +554,21 @@ When Chef combines attributes across precedence levels:
 
 Every HTTP request sent by `chef-client` to the Erchef REST API is cryptographically signed using the client’s private RSA key (`/etc/chef/client.pem`). This prevents replay attacks, MITM tampering, and credential leakage.
 
-| Header Name | Protocol Purpose | Payload Format / Content |
-| :--- | :--- | :--- |
-| `X-Ops-Sign` | Protocol version & hashing algorithm identifier | `algorithm=sha256;version=1.3` (or legacy `sha1;version=1.0`) |
-| `X-Ops-UserId` | Unique identity of the requesting node | Node client name (e.g., `node-web-production-42.internal`) |
-| `X-Ops-Timestamp` | ISO-8601 UTC timestamp of request generation | Replay attack window; Erchef rejects requests older than 15 minutes. |
-| `X-Ops-Content-Hash` | Cryptographic integrity checksum of the HTTP request body | Base64-encoded SHA-256 hash of the JSON payload. |
-| `X-Ops-Authorization-N` | Split Base64 RSA cryptographic signature blocks | Six headers (`N = 1..6`) containing 60-character chunks of the RSA signature. |
+| Header Name             | Protocol Purpose                                          | Payload Format / Content                                                      |
+| :---------------------- | :-------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| `X-Ops-Sign`            | Protocol version & hashing algorithm identifier           | `algorithm=sha256;version=1.3` (or legacy `sha1;version=1.0`)                 |
+| `X-Ops-UserId`          | Unique identity of the requesting node                    | Node client name (e.g., `node-web-production-42.internal`)                    |
+| `X-Ops-Timestamp`       | ISO-8601 UTC timestamp of request generation              | Replay attack window; Erchef rejects requests older than 15 minutes.          |
+| `X-Ops-Content-Hash`    | Cryptographic integrity checksum of the HTTP request body | Base64-encoded SHA-256 hash of the JSON payload.                              |
+| `X-Ops-Authorization-N` | Split Base64 RSA cryptographic signature blocks           | Six headers (`N = 1..6`) containing 60-character chunks of the RSA signature. |
 
 ### Wire-Level Verification at the Server:
 1. Erchef receives the HTTP request at `https://chef-server.internal/nodes/node-web-42`.
-2. Erchef checks `X-Ops-Timestamp`. If `|server_time - request_time| > 900 seconds`, it rejects the request with `HTTP 401 Unauthorized` (Replay Attack Defense).
-3. Erchef recalculates the cryptographic hash of the HTTP body and compares it against `X-Ops-Content-Hash`.
-4. Erchef retrieves the client's public key from the PostgreSQL database (`chef_node` table) matching `X-Ops-UserId`.
-5. Erchef concatenates the `X-Ops-Authorization-N` headers and verifies the RSA signature against the canonical request string:
+| 2. Erchef checks `X-Ops-Timestamp`. If `` | server_time - request_time | > 900 seconds`, it rejects the request with `HTTP 401 Unauthorized` (Replay Attack Defense).` |
+| --- | --- | --- |
+1. Erchef recalculates the cryptographic hash of the HTTP body and compares it against `X-Ops-Content-Hash`.
+2. Erchef retrieves the client's public key from the PostgreSQL database (`chef_node` table) matching `X-Ops-UserId`.
+3. Erchef concatenates the `X-Ops-Authorization-N` headers and verifies the RSA signature against the canonical request string:
 
 $$\text{CanonicalString} = \text{Method} + "\backslash\text{n}" + \text{HashedPath} + "\backslash\text{n}" + \text{X-Ops-Content-Hash} + "\backslash\text{n}" + \text{X-Ops-Timestamp} + "\backslash\text{n}" + \text{X-Ops-UserId}$$
 
@@ -605,7 +606,7 @@ An enterprise manages 3,000 edge web proxies. Developers need a clean, declarati
 ### Production Implementation: Custom Resource Definition
 Create `cookbooks/enterprise_security/resources/tls_certificate.rb`:
 
-```ruby
+```ruby`
 # Custom Resource: enterprise_tls_certificate
 unified_mode true # Chef Infra 17+ Modern Unified Execution Mode
 
@@ -663,7 +664,7 @@ end
 ```
 
 ### Usage Inside Application Recipe (`cookbooks/my_app/recipes/web.rb`)
-```ruby
+```ruby`
 enterprise_tls_certificate 'api.enterprise.internal' do
   owner 'nginx'
   group 'nginx'
@@ -684,7 +685,7 @@ end
 A banking platform must pass strict PCI-DSS and CIS Level 1 OS hardening across 12,000 Linux compute instances. The team must eliminate Berkshelf version drift, enforce immutable cookbook locks, disable insecure kernel parameters, enforce SSH ciphers, and audit compliance continuously.
 
 ### 1. The Immutable Policyfile (`Policyfile.rb`)
-```ruby
+```ruby`
 name 'pci_hardened_node'
 default_source :supermarket
 default_source :chef_server, 'https://chef.infra.bank.internal/organizations/pci'
@@ -713,7 +714,7 @@ default['ssh_hardening']['ssh']['server']['password_authentication'] = 'no'
 ```
 
 ### 2. Kernel Hardening Recipe (`recipes/kernel_sysctl.rb`)
-```ruby
+```ruby`
 # Immutable CIS Benchmark Kernel Parameter Table
 sysctl_settings = {
   'net.ipv4.ip_forward' => 0,
@@ -739,12 +740,12 @@ end
 ```
 
 ### 3. Automated InSpec Verification Profile (`test/integration/default/cis_spec.rb`)
-```ruby
+```ruby`
 control 'cis-kernel-aslr-check' do
   impact 1.0
   title 'Ensure ASLR is fully enabled'
   desc 'Address Space Layout Randomization defends against buffer overflow attacks'
-  
+
   describe kernel_parameter('kernel.randomize_va_space') do
     its('value') { should eq 2 }
   end
@@ -753,7 +754,7 @@ end
 control 'cis-ssh-no-passwords' do
   impact 1.0
   title 'Ensure SSH password authentication is disabled'
-  
+
   describe sshd_config do
     its('PasswordAuthentication') { should eq 'no' }
     its('PermitRootLogin') { should eq 'no' }
@@ -796,7 +797,7 @@ Every node authenticates dynamically against HashiCorp Vault using its local AWS
 ### Production Implementation: Custom Library Helper
 Create `cookbooks/enterprise_vault/libraries/vault_helper.rb`:
 
-```ruby
+```ruby`
 require 'net/http'
 require 'json'
 require 'uri'
@@ -837,7 +838,7 @@ end
 ```
 
 ### Usage in Application Recipe (`cookbooks/my_api/recipes/database.rb`)
-```ruby
+```ruby`
 # Retrieve dynamic credential at runtime during CONVERGE phase
 db_creds = lazy {
   Enterprise::VaultHelper.fetch_database_credential(
@@ -889,7 +890,7 @@ Provision an automated 3-node PostgreSQL replication cluster. The primary node m
 ```
 
 ### Recipe Implementation (`cookbooks/enterprise_postgres/recipes/cluster.rb`)
-```ruby
+```ruby`
 # Step 1: Detect Primary vs Replica status using Chef Search
 is_primary = node['enterprise_postgres']['is_primary']
 
@@ -925,12 +926,12 @@ else
   # REPLICA CONFIGURATION
   # Step 2: Query Chef Server dynamically for the current Primary
   primary_nodes = search(:node, 'roles:postgres_primary AND chef_environment:' + node.chef_environment)
-  
+
   if primary_nodes.empty?
     Chef::Log.warn("No Primary PostgreSQL node found in environment #{node.chef_environment}! Aborting replication setup.")
     return
   end
-  
+
   primary_ip = primary_nodes.first['ipaddress']
 
   service 'postgresql' do
@@ -976,7 +977,7 @@ Prevent broken cookbooks from merging into production. Create a fully automated 
 ```
 
 ### 1. Test Kitchen Configuration (`kitchen.yml`)
-```yaml
+```yaml`
 ---
 driver:
   name: docker
@@ -1012,7 +1013,7 @@ suites:
 ```
 
 ### 2. GitHub Actions Automation Workflow (`.github/workflows/kitchen.yml`)
-```yaml
+```yaml`
 name: Chef Cookbook CI (Test Kitchen)
 
 on:
@@ -1091,7 +1092,7 @@ NoMethodError: undefined method `[]' for nil:NilClass
 5. Because Chef exited non-zero, the cloud-init bootstrap script aborted, causing the AWS EC2 Autoscaling Health Check to mark the instance unhealthy and terminate it, triggering an infinite auto-scaling death spiral.
 
 ### Emergency Mitigation (War-Room Fix)
-```bash
+```bash`
 # 1. Immediately rollback policyfile lock in Chef Server
 knife policyfile rollback payment_api_prod --to-version 3.9.0
 
@@ -1103,7 +1104,7 @@ aws autoscaling suspend-processes --auto-scaling-group-name payment-api-asg \
 ### Permanent Architectural Fix
 Rewrite the recipe to defer the secret fetch to the Converge Phase and leverage native Ruby libraries rather than shelling out to unverified binaries:
 
-```ruby
+```ruby`
 # Secure, deferred evaluation:
 package 'vault' do
   action :install
@@ -1156,16 +1157,16 @@ Impact: Entire fleet unable to converge; configuration freeze across 15,000 serv
 
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. **The Trigger**: A data analytics cookbook executed:
-   ```ruby
+   ```ruby`
    all_nodes = search(:node, '*:*') # Fetched all 15,000 node JSON records!
    ```
-2. **The Cascade**: This search query ran inside a loop for 200 microservice nodes scheduled via cron at `:00`.
-3. 200 nodes simultaneously executed `search(:node, '*:*')`. Solr attempted to deserialize 15,000 node objects per query (3,000,000 full JSON records).
-4. Solr garbage collection stalled under severe JVM heap pressure. Erchef processes waiting for Solr responses held their PostgreSQL database connections open.
-5. In seconds, Erchef's `poolboy` connection pool exhausted all available PostgreSQL sockets. All subsequent standard node convergence runs crashed with HTTP 500.
+1. **The Cascade**: This search query ran inside a loop for 200 microservice nodes scheduled via cron at `:00`.
+2. 200 nodes simultaneously executed `search(:node, '*:*')`. Solr attempted to deserialize 15,000 node objects per query (3,000,000 full JSON records).
+3. Solr garbage collection stalled under severe JVM heap pressure. Erchef processes waiting for Solr responses held their PostgreSQL database connections open.
+4. In seconds, Erchef's `poolboy` connection pool exhausted all available PostgreSQL sockets. All subsequent standard node convergence runs crashed with HTTP 500.
 
 ### Emergency Mitigation (War-Room Fix)
-```bash
+```bash`
 # 1. Terminate orphaned PostgreSQL backend queries
 sudo -u postgres psql -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE state = 'active' AND query ILIKE '%nodes%';"
 
@@ -1178,7 +1179,7 @@ chef-server-ctl reconfigure
 ### Permanent Architectural Fix
 1. **Filter Query Restrictions**: Forbid unconstrained `*:*` queries. Mandate `filter_result` in all searches to extract only required attributes, slashing network payload size by 99%:
 
-```ruby
+```ruby`
 # BEFORE: Downloads 15,000 massive multi-megabyte JSON blobs
 # nodes = search(:node, 'role:analytics_worker')
 
@@ -1189,7 +1190,7 @@ worker_ips = search(:node, 'role:analytics_worker',
   }
 ).map { |result| result['data']['ip'] }
 ```
-2. **Shift to Service Discovery**: Discontinue using Chef Search for high-frequency runtime clustering. Migrate dynamic cluster membership to HashiCorp Consul or DNS SRV records.
+1. **Shift to Service Discovery**: Discontinue using Chef Search for high-frequency runtime clustering. Migrate dynamic cluster membership to HashiCorp Consul or DNS SRV records.
 
 ---
 
@@ -1205,23 +1206,23 @@ Trigger: Standby replica nodes executing DROP DATABASE commands; massive replica
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. A developer intended to test database auto-vacuuming parameters in the `development` Chef environment.
 2. Instead of committing to `environments/dev.json`, they mistakenly edited `environments/production.json` and executed:
-   ```bash
+   ```bash`
    knife environment from file environments/production.json
    ```
-3. Inside `production.json`, they had set:
-   ```json
+1. Inside `production.json`, they had set:
+   ```json`
    "override_attributes": {
      "postgresql": {
        "data_dir": "/mnt/temp_scratch"
      }
    }
    ```
-4. **The Precedence Trap**: `override_attributes` defined in an Environment file occupy **Precedence Level 12**.
-5. The cookbook's default attributes (`default['postgresql']['data_dir'] = '/var/lib/postgresql/data'`) were completely overridden.
-6. The next `chef-client` run on all production primary and replica databases created a blank directory at `/mnt/temp_scratch`, initialized an empty database via `initdb`, pointed `systemd` to it, and restarted PostgreSQL, wiping access to all active transaction logs.
+1. **The Precedence Trap**: `override_attributes` defined in an Environment file occupy **Precedence Level 12**.
+2. The cookbook's default attributes (`default['postgresql']['data_dir'] = '/var/lib/postgresql/data'`) were completely overridden.
+3. The next `chef-client` run on all production primary and replica databases created a blank directory at `/mnt/temp_scratch`, initialized an empty database via `initdb`, pointed `systemd` to it, and restarted PostgreSQL, wiping access to all active transaction logs.
 
 ### Emergency Mitigation & Recovery
-```bash
+```bash`
 # 1. Stop chef-client across the entire fleet instantly via Ansible emergency ad-hoc command:
 ansible all -m shell -a "systemctl stop chef-client"
 
@@ -1263,16 +1264,16 @@ Requests/sec
 
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. Golden AMIs had `chef-client` installed via standard cron:
-   ```cron
+   ```cron`
    0,30 * * * * root /usr/bin/chef-client > /dev/null 2>&1
    ```
-2. When the fleet scaled past 10,000 instances, exactly at minute `00` and `30`, all 10,000 servers woke up within the exact same clock second (synced via NTP) and initiated SSL handshakes against the Chef Server load balancer.
-3. 10,000 simultaneous TLS 1.3 handshakes saturated the Chef Server CPU interrupts (`ksoftirqd`), exhausted Linux TCP backlog queues (`net.core.somaxconn`), and overwhelmed Erchef workers.
+1. When the fleet scaled past 10,000 instances, exactly at minute `00` and `30`, all 10,000 servers woke up within the exact same clock second (synced via NTP) and initiated SSL handshakes against the Chef Server load balancer.
+2. 10,000 simultaneous TLS 1.3 handshakes saturated the Chef Server CPU interrupts (`ksoftirqd`), exhausted Linux TCP backlog queues (`net.core.somaxconn`), and overwhelmed Erchef workers.
 
 ### Permanent Architectural Fix: Splay and Jitter
 Never run `chef-client` via raw cron. Use the daemonized client or systemd timers with explicit **splay**:
 
-```ruby
+```ruby`
 # cookbooks/base_system/recipes/chef_client.rb
 # Configure systemd timer with randomized RandomizedDelaySec (Splay)
 
@@ -1319,7 +1320,7 @@ end
 
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. A team wrote a custom Ohai plugin to capture Docker container metadata:
-   ```ruby
+   ```ruby`
    # Bad Ohai Plugin:
    Ohai.plugin(:DockerTelemetry) do
      provides 'docker_containers'
@@ -1328,22 +1329,22 @@ end
      end
    end
    ```
-2. On CI/CD build worker hosts, thousands of ephemeral Docker containers were created daily.
-3. The custom Ohai plugin captured the IDs, command strings, and environment variables of over 50,000 historical dead containers.
-4. This bloated each node’s in-memory JSON document from a standard 50 KB up to **180 Megabytes**!
-5. When `chef-client` finished its run, it serialized this 180 MB JSON string and uploaded it via HTTP PUT to Erchef.
-6. Erchef attempted to write these massive JSON blobs into PostgreSQL's `nodes` table and re-index them into Solr.
-7. Result: Erchef JVM exhausted its heap, PostgreSQL bloat consumed 500 GB of storage, and network interfaces saturated transmitting hundreds of gigabytes of useless container logs during routine convergence.
+1. On CI/CD build worker hosts, thousands of ephemeral Docker containers were created daily.
+2. The custom Ohai plugin captured the IDs, command strings, and environment variables of over 50,000 historical dead containers.
+3. This bloated each node’s in-memory JSON document from a standard 50 KB up to **180 Megabytes**!
+4. When `chef-client` finished its run, it serialized this 180 MB JSON string and uploaded it via HTTP PUT to Erchef.
+5. Erchef attempted to write these massive JSON blobs into PostgreSQL's `nodes` table and re-index them into Solr.
+6. Result: Erchef JVM exhausted its heap, PostgreSQL bloat consumed 500 GB of storage, and network interfaces saturated transmitting hundreds of gigabytes of useless container logs during routine convergence.
 
 ### Mitigation & Prevention: Attribute Blacklisting
 1. Purge dead data immediately:
-   ```bash
+   ```bash`
    knife node edit build-worker-01.internal
    # Manually remove 'docker_containers' attribute tree
    ```
-2. Blacklist massive custom attributes from saving to the Chef Server:
+1. Blacklist massive custom attributes from saving to the Chef Server:
    Add to `/etc/chef/client.rb`:
-   ```ruby
+   ```ruby`
    # Blacklist node attributes from being persisted to Chef Server:
    blocked_attributes [
      ['docker_containers'],
@@ -1361,7 +1362,7 @@ end
 **Question**: You need to ensure that a directory exists before writing a configuration file to it, but you also want to delete the file if an environment variable `DECOMMISSION=true` is present. How do you implement this cleanly in a Chef recipe?
 * **Evaluator Criteria**: Tests understanding of basic resource actions, ordering, and dynamic condition guards (`only_if`/`not_if`).
 * **Standout Technical Answer**:
-  ```ruby
+  ```ruby`
   directory '/etc/enterprise_app' do
     owner 'app_user'
     group 'app_user'
@@ -1539,7 +1540,7 @@ end
 **Question**: You need to execute an `apt-get update` only when an APT repository source file changes, but never on every single Chef run. How do you construct this dependency graph?
 * **Evaluator Criteria**: Advanced resource wiring and idempotency architecture.
 * **Standout Technical Answer**:
-  ```ruby
+  ```ruby`
   # Register the update action as dormant (:nothing)
   execute 'apt_get_update' do
     command 'apt-get update'
@@ -1685,7 +1686,7 @@ end
 **Question**: You need to manage 20 microservices that share 90% of their systemd unit configuration, differing only in port and binary path. How do you design this cleanly without duplicating code?
 * **Evaluator Criteria**: Modular resource architecture and DRY principles.
 * **Standout Technical Answer**: Create a single Custom Resource named `enterprise_microservice` inside a core library cookbook:
-  ```ruby
+  ```ruby`
   # resources/microservice.rb
   unified_mode true
   property :app_name, String, name_property: true
@@ -1709,7 +1710,7 @@ end
   end
   ```
   Application recipes simply call:
-  ```ruby
+  ```ruby`
   enterprise_microservice 'auth_service' do
     binary_path '/opt/bin/auth'
     port 8081
@@ -1735,7 +1736,7 @@ end
 **Question**: How does `chef-client` authenticate against an HTTP proxy when communicating with the Chef Server or downloading external packages?
 * **Evaluator Criteria**: Enterprise networking and proxy configurations.
 * **Standout Technical Answer**: In `/etc/chef/client.rb`, configure the proxy properties:
-  ```ruby
+  ```ruby`
   http_proxy 'http://proxy.corp.internal:8080'
   https_proxy 'http://proxy.corp.internal:8080'
   no_proxy 'localhost,127.0.0.1,*.internal,chef-server.corp.internal'
@@ -1763,7 +1764,7 @@ end
 **Question**: How do you prevent a Chef run from executing if a system reboot is currently pending on a Windows or Linux server?
 * **Evaluator Criteria**: Safe orchestration and reboot handling.
 * **Standout Technical Answer**: Use the built-in `reboot` resource in conjunction with platform-specific checks:
-  ```ruby
+  ```ruby`
   # Check for pending reboots on Linux (e.g., Ubuntu kernel updates)
   if ::File.exist?('/var/run/reboot-required')
     reboot 'post_kernel_update_reboot' do
@@ -1793,7 +1794,7 @@ end
 **Question**: How do you test that your Chef recipes correctly raise an error when given invalid input parameters?
 * **Evaluator Criteria**: Unit testing proficiency using ChefSpec.
 * **Standout Technical Answer**: Use **ChefSpec**, which executes recipes in-memory using an abstracted FakeFS without touching real hardware:
-  ```ruby
+  ```ruby`
   # spec/unit/recipes/default_spec.rb
   require 'chefspec'
 
@@ -1863,8 +1864,8 @@ end
 * **Standout Technical Answer**:
   1. **The Code Fix**: Write an emergency remediation cookbook containing a single recipe that targets the file hash and replaces the vulnerable JAR with the patched binary, followed by a graceful service reload.
   2. **Compile & Push Policy**: Compile the policy lock and push to the `production` policy group.
-  3. **Fleet Orchestration & Throttling**: Do **not** wait for normal 30-minute cron runs, and do **not** trigger a global `pssh` that restarts all services simultaneously. Use an orchestrator (like Ansible, Rundeck, or AWS SSM) to trigger `chef-client` in rolling batches:
-     ```bash
+  3. **Fleet Orchestration & Throttling**: Do **not**wait for normal 30-minute cron runs, and do**not** trigger a global `pssh` that restarts all services simultaneously. Use an orchestrator (like Ansible, Rundeck, or AWS SSM) to trigger `chef-client` in rolling batches:
+     ```bash`
      aws ssm send-command \
        --document-name "AWS-RunShellScript" \
        --targets "Key=tag:Environment,Values=production" \
@@ -1872,7 +1873,7 @@ end
        --max-concurrency "10%" \
        --max-errors "1%"
      ```
-  4. **Validation**: Use Chef Automate or an InSpec compliance profile triggered across the fleet to audit that 100% of nodes report the patched SHA-256 hash.
+  1. **Validation**: Use Chef Automate or an InSpec compliance profile triggered across the fleet to audit that 100% of nodes report the patched SHA-256 hash.
 * **Follow-Up Trap & Winning Answer**:
   * *Trap*: "What if `--max-errors 1%` is breached during the rollout?"
   * *Winning Answer*: AWS SSM immediately pauses the execution wave, containing the blast radius to a maximum of 1% of the fleet while on-call engineers investigate the failure logs.
@@ -1887,7 +1888,7 @@ end
   2. **Investigate Filesystem Checks**: Look for `file`, `directory`, or `remote_directory` resources managing deep directory structures containing tens of thousands of files (e.g., inspecting permissions on `/var/lib/data/` with `recursive true`).
   3. **Kernel Call Mechanics**: A `directory` resource with `recursive true` performs recursive `stat(2)` and `chown(2)` syscalls across every single inode on disk. On a 10-million-file directory, this thrashes page caches and takes 10+ minutes.
   4. **Optimization**: Replace recursive Chef file resources with custom shell guards or state files:
-     ```ruby
+     ```ruby`
      execute 'chown_large_data_dir' do
        command 'chown -R db:db /var/lib/data && touch /var/lib/data/.chef_perms_applied'
        not_if { ::File.exist?('/var/lib/data/.chef_perms_applied') }
@@ -1923,7 +1924,7 @@ end
 * **Standout Technical Answer**:
   - Erchef is completely **stateless**. It stores no persistent state on local disk.
   - Multiple Erchef instances run concurrently behind an L7 Nginx reverse proxy.
-  - All shared state is externalized into an enterprise-grade **PostgreSQL** cluster (using Patroni or AWS Aurora for HA replication) and an **OpenSearch/Solr** cluster for indexing.
+  - All shared state is externalized into an enterprise-grade **PostgreSQL**cluster (using Patroni or AWS Aurora for HA replication) and an**OpenSearch/Solr** cluster for indexing.
   - When an HTTP request hits the Nginx load balancer, it is routed via round-robin to any healthy Erchef node. The Erchef node authenticates the RSA request against PostgreSQL, performs the business logic, and returns the response.
 * **Follow-Up Trap & Winning Answer**:
   * *Trap*: "Where are cookbook file contents (blobs) stored in an enterprise Chef Server cluster?"
@@ -1937,14 +1938,14 @@ end
 * **Standout Technical Answer**:
   1. **Audit as Code**: Author compliance profiles in Chef InSpec, mapping directly to CIS benchmarks.
   2. **Dual-Loop Execution**: Run `chef-client` on a 15-minute systemd timer. The run-list pairs the remediation cookbook with the InSpec audit cookbook:
-     ```ruby
+     ```ruby`
      # First: Remediate state
      include_recipe 'enterprise_hardening::remediate'
      # Second: Audit and verify
      include_recipe 'audit::default'
      ```
-  3. **Telemetry Ingestion**: The `audit` cookbook executes InSpec in-process and posts JSON reports to Chef Automate.
-  4. **Drift Detection**: If an unauthorized administrator manually runs `chmod 777 /etc/shadow`, within a maximum of 15 minutes `chef-client` wakes up, re-enforces `0640` via the POSIX `file` resource, runs InSpec to verify compliance, and transmits the remediation event to Automate.
+  1. **Telemetry Ingestion**: The `audit` cookbook executes InSpec in-process and posts JSON reports to Chef Automate.
+  2. **Drift Detection**: If an unauthorized administrator manually runs `chmod 777 /etc/shadow`, within a maximum of 15 minutes `chef-client` wakes up, re-enforces `0640` via the POSIX `file` resource, runs InSpec to verify compliance, and transmits the remediation event to Automate.
 * **Follow-Up Trap & Winning Answer**:
   * *Trap*: "How do you alert the Security Operations Center (SOC) that unauthorized tampering occurred before Chef fixed it?"
   * *Winning Answer*: Hook into Chef Automate’s webhook notification bus. Configure a rule: if a node reports `resources_updated > 0` on security-sensitive resources (like `/etc/shadow`), send a high-severity alert to Splunk/SIEM detailing the drift and automatic correction.
@@ -1965,7 +1966,7 @@ end
 **Question**: How would you build a custom Chef Provider from scratch using pure Ruby to interact with a proprietary hardware appliance via a local Unix domain socket?
 * **Evaluator Criteria**: Deep internals of Chef::Provider, Custom Resources, and IPC mechanisms.
 * **Standout Technical Answer**:
-  ```ruby
+  ```ruby`
   # libraries/appliance_provider.rb
   require 'socket'
 
@@ -2048,7 +2049,7 @@ end
 * **Evaluator Criteria**: Cryptographic isolation and memory hygiene.
 * **Standout Technical Answer**:
   Never assign secrets to `node.default` or `node.override`. Use `node.run_state` or local Ruby variables fetched directly within the recipe, and pass them explicitly into the template's `variables` property with `sensitive true`:
-  ```ruby
+  ```ruby`
   # Fetched dynamically; never assigned to node attributes!
   secret_token = fetch_token_from_vault()
 
@@ -2071,7 +2072,7 @@ end
 **Question**: You need to implement an active/passive failover mechanism for a service across two nodes without using external tooling like Keepalived or Pacemaker. Can Chef handle this natively?
 * **Evaluator Criteria**: Distributed state understanding and knowing the boundary of configuration management tools.
 * **Standout Technical Answer**:
-  **No.** Configuration management systems like Chef should **never** be used as dynamic runtime failover orchestrators.
+  **No.**Configuration management systems like Chef should**never** be used as dynamic runtime failover orchestrators.
   - Chef operates on an asynchronous convergence cycle (e.g., every 15–30 minutes).
   - High-availability failover requires millisecond-level heartbeats, split-brain protection (fencing/STONITH), and quorum voting (Raft/Paxos).
   - Attempting to do failover via Chef Search would result in 30-minute recovery times and catastrophic split-brain states if network partitions occur.

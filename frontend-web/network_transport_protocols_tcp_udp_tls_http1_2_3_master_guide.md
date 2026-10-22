@@ -28,15 +28,15 @@ The new flagship guide has been seamlessly indexed across the repository:
 
 ### 2. Comprehensive 6-Way Protocol Comparison Matrix
 
-| Protocol | OSI Layer | Underlying Transport | Connection State | Reliability & Ordering | Handshake Latency | Head-of-Line Blocking |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **UDP** | Layer 4 | Raw IP Packets | Stateless (No connection) | **Unreliable / Unordered** | **0 RTT** (Instant push) | **None** (Packets independent) |
-| **TCP** | Layer 4 | Raw IP Packets | Stateful (3-Way Handshake) | **100% Reliable / In-Order** | **1 RTT** (SYN $\to$ SYN-ACK $\to$ ACK) | **Severe** at TCP packet level |
-| **SSL/TLS 1.2**| Layer 4.5/5| TCP | Cryptographic Session | Reliable (Inherits TCP) | **2 RTT** (TCP + 2 TLS flights) | Severe (Inherits TCP) |
-| **TLS 1.3** | Layer 4.5/5| TCP or QUIC | Cryptographic Session | Reliable (Inherits TCP/QUIC) | **1 RTT** (Combined with QUIC) / 0-RTT | Severe on TCP; Zero on QUIC |
-| **HTTP/1.1** | Layer 7 | TCP (TLS optional) | Request / Response Cycles | Reliable / In-Order | 1 RTT (TCP) + 1 RTT (TLS) + HTTP | **Severe** (1 active req per socket)|
-| **HTTP/2** | Layer 7 | TCP + TLS 1.2+ | Multiplexed Binary Streams | Reliable / In-Order | 1 RTT (TCP) + 1 RTT (TLS) + Frames | **Eliminated at HTTP layer, but STALLS at TCP layer** |
-| **HTTP/3** | Layer 7 | **QUIC over UDP** | Independent Multiplexed Streams | Reliable / In-Order Streams | **1 RTT total** (QUIC + TLS 1.3 combined) / 0-RTT | **Completely Eliminated** |
+| Protocol        | OSI Layer   | Underlying Transport | Connection State                | Reliability & Ordering       | Handshake Latency                                | Head-of-Line Blocking                                 |
+| :-------------- | :---------- | :------------------- | :------------------------------ | :--------------------------- | :----------------------------------------------- | :---------------------------------------------------- |
+| **UDP**| Layer 4     | Raw IP Packets       | Stateless (No connection)       |**Unreliable / Unordered**|**0 RTT**(Instant push)                          | **None** (Packets independent)                        |
+| **TCP**| Layer 4     | Raw IP Packets       | Stateful (3-Way Handshake)      |**100% Reliable / In-Order**|**1 RTT**(SYN $\to$ SYN-ACK $\to$ ACK)           | **Severe** at TCP packet level                        |
+| **SSL/TLS 1.2**| Layer 4.5/5 | TCP                  | Cryptographic Session           | Reliable (Inherits TCP)      |**2 RTT** (TCP + 2 TLS flights)                  | Severe (Inherits TCP)                                 |
+| **TLS 1.3**| Layer 4.5/5 | TCP or QUIC          | Cryptographic Session           | Reliable (Inherits TCP/QUIC) |**1 RTT** (Combined with QUIC) / 0-RTT           | Severe on TCP; Zero on QUIC                           |
+| **HTTP/1.1**| Layer 7     | TCP (TLS optional)   | Request / Response Cycles       | Reliable / In-Order          | 1 RTT (TCP) + 1 RTT (TLS) + HTTP                 |**Severe** (1 active req per socket)                  |
+| **HTTP/2**| Layer 7     | TCP + TLS 1.2+       | Multiplexed Binary Streams      | Reliable / In-Order          | 1 RTT (TCP) + 1 RTT (TLS) + Frames               |**Eliminated at HTTP layer, but STALLS at TCP layer** |
+| **HTTP/3**| Layer 7     |**QUIC over UDP**| Independent Multiplexed Streams | Reliable / In-Order Streams  |**1 RTT total**(QUIC + TLS 1.3 combined) / 0-RTT | **Completely Eliminated**                             |
 
 ### 3. Deep Protocol Tracks Covered in the Guide
 
@@ -154,7 +154,7 @@ A UDP packet consists of an **8-byte header** followed by the raw data payload:
 
 ## 1.4 Complete Runnable UDP Server & Client (TypeScript / Node.js)
 
-```typescript
+```typescript`
 import dgram from 'dgram';
 
 // ==========================================
@@ -332,7 +332,7 @@ A standard TCP packet header is **20 to 60 bytes** (20 bytes fixed + up to 40 by
 
 ## 2.5 Complete Runnable TCP Server & Client (TypeScript / Node.js)
 
-```typescript
+```typescript`
 import net from 'net';
 
 // ==========================================
@@ -352,7 +352,7 @@ export class ProductionTcpServer {
 
       socket.on('data', (chunk) => {
         console.log(`[TCP:SERVER] Received ${chunk.length} bytes from ${clientIp}`);
-        
+
         // Handle backpressure: write returns false if kernel buffer is full
         const canWriteMore = socket.write(`ECHO:${chunk.toString()}`);
         if (!canWriteMore) {
@@ -434,7 +434,7 @@ Client                                                    Server
 
 ## 3.3 Mutual TLS (mTLS) Architecture
 
-In standard TLS, only the **server** proves its identity to the client via a certificate. In **mTLS**, both parties authenticate each other:
+In standard TLS, only the **server**proves its identity to the client via a certificate. In**mTLS**, both parties authenticate each other:
 
 ```
 [Client] ── (1) Verify Server Cert ──► [Server Trust Store]
@@ -456,7 +456,7 @@ In standard TLS, only the **server** proves its identity to the client via a cer
 
 HTTP/1.1 is a **human-readable plaintext ASCII protocol**:
 
-```http
+```http`
 GET /api/v1/orders HTTP/1.1
 Host: api.enterprise.com
 User-Agent: Mozilla/5.0
@@ -467,7 +467,7 @@ Connection: keep-alive
 
 Server Response:
 
-```http
+```http`
 HTTP/1.1 200 OK
 Content-Type: application/json
 Transfer-Encoding: chunked
@@ -576,7 +576,7 @@ HTTP/3 completely removes the foundation of TCP. It reconstructs HTTP directly o
 └──────┴──────────────────────────────────────────┴──────────────────────────────────────┘
 ```
 
-### 7.1 The 40ms Nagle's Algorithm vs Delayed ACK Deadlock
+## 7.1 The 40ms Nagle's Algorithm vs Delayed ACK Deadlock
 * **The Physics**: Nagle's Algorithm (`TCP_NODELAY = false`) buffers outgoing small packets until previous packets are ACKed. Delayed ACK instructs the receiver to hold ACKs for 40ms to piggyback on response data. When a client sends a small header and waits for server reply, both endpoints enter a mutual 40ms wait state.
 * **Fix**: Always set `socket.setNoDelay(true)` on real-time microservices and API gateways.
 
@@ -598,18 +598,18 @@ HTTP/3 completely removes the foundation of TCP. It reconstructs HTTP directly o
 
 ## 8.1 Top 10 Beginner Mistakes
 
-| # | Mistake | Real Consequence | Proper Architectural Fix |
-|---|---|---|---|
-| 1 | **Opening New TCP Socket per Request** | Ephemeral port exhaustion and TLS handshake overhead. | Use persistent HTTP/1.1 connection pools or HTTP/2. |
-| 2 | **Ignoring Nagle's Algorithm** | 40ms latency jitter on small microservice payloads. | Set `socket.setNoDelay(true)` explicitly. |
-| 3 | **Hardcoding IP Addresses** | Broken connection migration and loss of DNS load balancing. | Always resolve hostnames via DNS with TTL. |
-| 4 | **Using Plaintext HTTP/1.1 in Production** | Man-in-the-Middle credential interception. | Enforce HTTPS with TLS 1.3 and HSTS headers. |
-| 5 | **Assuming UDP Packets Never Drop on LAN** | Critical cluster coordination messages lost permanently. | Add application-level ACK or use TCP. |
-| 6 | **Deploying Self-Signed Certs Without Private CA**| Mobile apps and microservices reject connections. | Use Let's Encrypt or private Vault PKI. |
-| 7 | **Not Handling Socket Backpressure** | Node.js process runs out of memory buffering socket writes. | Check return of `socket.write()` and await `drain`. |
-| 8 | **Forgetting to Close Sockets** | File descriptor leaks leading to `EMFILE` server crash. | Always close sockets in `finally` or `error` handlers. |
-| 9 | **Using 0-RTT on Non-Idempotent Endpoints** | Replay attacks trigger double financial payments. | Restrict 0-RTT to idempotent `GET` requests. |
-| 10| **Assuming HTTP/2 Server Push is Supported** | Wasted server CPU (Chrome/Edge removed Server Push). | Use `103 Early Hints` or standard `<link rel="preload">`. |
+| #   | Mistake                                            | Real Consequence                                            | Proper Architectural Fix                                  |
+| --- | -------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------- |
+| 1   | **Opening New TCP Socket per Request**             | Ephemeral port exhaustion and TLS handshake overhead.       | Use persistent HTTP/1.1 connection pools or HTTP/2.       |
+| 2   | **Ignoring Nagle's Algorithm**                     | 40ms latency jitter on small microservice payloads.         | Set `socket.setNoDelay(true)` explicitly.                 |
+| 3   | **Hardcoding IP Addresses**                        | Broken connection migration and loss of DNS load balancing. | Always resolve hostnames via DNS with TTL.                |
+| 4   | **Using Plaintext HTTP/1.1 in Production**         | Man-in-the-Middle credential interception.                  | Enforce HTTPS with TLS 1.3 and HSTS headers.              |
+| 5   | **Assuming UDP Packets Never Drop on LAN**         | Critical cluster coordination messages lost permanently.    | Add application-level ACK or use TCP.                     |
+| 6   | **Deploying Self-Signed Certs Without Private CA** | Mobile apps and microservices reject connections.           | Use Let's Encrypt or private Vault PKI.                   |
+| 7   | **Not Handling Socket Backpressure**               | Node.js process runs out of memory buffering socket writes. | Check return of `socket.write()` and await `drain`.       |
+| 8   | **Forgetting to Close Sockets**                    | File descriptor leaks leading to `EMFILE` server crash.     | Always close sockets in `finally` or `error` handlers.    |
+| 9   | **Using 0-RTT on Non-Idempotent Endpoints**        | Replay attacks trigger double financial payments.           | Restrict 0-RTT to idempotent `GET` requests.              |
+| 10  | **Assuming HTTP/2 Server Push is Supported**       | Wasted server CPU (Chrome/Edge removed Server Push).        | Use `103 Early Hints` or standard `<link rel="preload">`. |
 
 ---
 

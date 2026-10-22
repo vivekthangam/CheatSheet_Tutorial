@@ -1,18 +1,19 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md) | [🧩 Design Principles & SOLID](design_principles_solid.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md) | [🧩 Design Principles & SOLID](design_principles_solid.md) |
+| --- | --- | --- | --- |
 
 # Java Reflection, Dynamic Proxies & ByteBuddy Engineering: Enterprise Architecture & Production Masterclass
 
-> **Document Identity:** [`interview_prep/01_java_core/java_reflection_proxies_bytebuddy.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_reflection_proxies_bytebuddy.md)  
-> **Topic Domain:** Core Reflection Architecture, Reflection Inflation Mechanics (`sun.reflect.inflationThreshold`), JDK Dynamic Proxies (`java.lang.reflect.Proxy`), CGLIB vs ByteBuddy Runtime Subclassing, `MethodHandle` & `LambdaForm` JIT Inlining, `VarHandle` Low-Overhead Field Access, JPMS Strong Encapsulation (`--add-opens`), Metaspace ClassLoader Memory Leaks, and Runtime AOP Interception (`J07`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, ByteBuddy 1.14+, Spring Boot 3.3+ AOP  
-> **Architecture Level:** Principal / Staff+ Framework Systems Architect, JVM Runtime Engineer & AOP Specialist  
-> **Target Depth:** 50 Battle-Tested Technical Scenarios, 10 SEV-1 Metaspace OOM/Reflection Outages, HotSpot Assembly/JIT Inlining Proofs, and Dynamic Bytecode Generation Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/java_reflection_proxies_bytebuddy.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_reflection_proxies_bytebuddy.md)
+> **Topic Domain:** Core Reflection Architecture, Reflection Inflation Mechanics (`sun.reflect.inflationThreshold`), JDK Dynamic Proxies (`java.lang.reflect.Proxy`), CGLIB vs ByteBuddy Runtime Subclassing, `MethodHandle` & `LambdaForm` JIT Inlining, `VarHandle` Low-Overhead Field Access, JPMS Strong Encapsulation (`--add-opens`), Metaspace ClassLoader Memory Leaks, and Runtime AOP Interception (`J07`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, ByteBuddy 1.14+, Spring Boot 3.3+ AOP
+> **Architecture Level:** Principal / Staff+ Framework Systems Architect, JVM Runtime Engineer & AOP Specialist
+> **Target Depth:** 50 Battle-Tested Technical Scenarios, 10 SEV-1 Metaspace OOM/Reflection Outages, HotSpot Assembly/JIT Inlining Proofs, and Dynamic Bytecode Generation Runbooks
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into HotSpot native JNI-to-bytecode reflection inflation transitions, ByteBuddy TypePool dynamic subclass transformations, MethodHandle LambdaForm JIT polymorphic inline caches, and JPMS illegal reflective access barriers, here is the essential high-level context: what runtime metaprogramming represents, why enterprise frameworks rely on dynamic bytecode generation, and where dynamic proxies anchor mission-critical architectures.*
+* Before diving into HotSpot native JNI-to-bytecode reflection inflation transitions, ByteBuddy TypePool dynamic subclass transformations, MethodHandle LambdaForm JIT polymorphic inline caches, and JPMS illegal reflective access barriers, here is the essential high-level context: what runtime metaprogramming represents, why enterprise frameworks rely on dynamic bytecode generation, and where dynamic proxies anchor mission-critical architectures.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: **Java Reflection & Dynamic Bytecode Engineering** is the runtime metaprogramming subsystem that allows a Java program to inspect, modify, and synthesize its own structural components—classes, interfaces, fields, methods, annotations, and bytecode—while executing in the JVM. Dynamic proxies provide mechanisms to generate new classes at runtime that intercept method invocations:
@@ -52,19 +53,19 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Metaprogramming Mechanism | Proxy Target | Performance Profile | JIT Inlining | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **JDK Dynamic Proxy** | Interfaces only | Medium (Inflation to bytecode after 15 calls) | Limited | Interface-based service layers, Spring default proxies |
-| **ByteBuddy / CGLIB** | Concrete classes & interfaces | High (Direct compiled bytecode subclassing) | High | Class-based Spring beans, Hibernate entities, Mockito |
-| **`MethodHandle` / `VarHandle`** | Any method or field | Ultra-High (Transforms to direct machine pointers) | 🟢 Complete JIT Inlining | Custom high-performance serialization, low-latency queues |
-| **Traditional Reflection (`Method.invoke`)** | Any visible member | Low-Medium (JNI overhead until inflated) | Poor | Small CLI tools, configuration loaders, legacy systems |
-| **Compile-Time Annotation Processor (APT)** | Source code generation | Maximum (Zero runtime overhead; pure Java code) | 🟢 Complete | MapStruct, Lombok, Google AutoValue, Micronaut / Quarkus |
+| Metaprogramming Mechanism                    | Proxy Target                  | Performance Profile                                | JIT Inlining             | Best Enterprise Fit                                       |
+| :------------------------------------------- | :---------------------------- | :------------------------------------------------- | :----------------------- | :-------------------------------------------------------- |
+| **JDK Dynamic Proxy**                        | Interfaces only               | Medium (Inflation to bytecode after 15 calls)      | Limited                  | Interface-based service layers, Spring default proxies    |
+| **ByteBuddy / CGLIB**                        | Concrete classes & interfaces | High (Direct compiled bytecode subclassing)        | High                     | Class-based Spring beans, Hibernate entities, Mockito     |
+| **`MethodHandle` / `VarHandle`**             | Any method or field           | Ultra-High (Transforms to direct machine pointers) | 🟢 Complete JIT Inlining | Custom high-performance serialization, low-latency queues |
+| **Traditional Reflection (`Method.invoke`)** | Any visible member            | Low-Medium (JNI overhead until inflated)           | Poor                     | Small CLI tools, configuration loaders, legacy systems    |
+| **Compile-Time Annotation Processor (APT)**  | Source code generation        | Maximum (Zero runtime overhead; pure Java code)    | 🟢 Complete              | MapStruct, Lombok, Google AutoValue, Micronaut / Quarkus  |
 
 ---
 
 ## 2. Architecture Blueprint: Java Proxy Generation & Bytecode Mechanics
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph JDKProxy ["1. JDK Dynamic Proxy (java.lang.reflect.Proxy)"]
         InterfaceOnly["Target Interface<br/>OrderService"]
@@ -108,16 +109,16 @@ flowchart TD
 
 ## Module 0: Reflection & Proxy Terminology Encyclopedia
 
-| Term / Concept | Plain-English Meaning | Low-Level JVM / Bytecode Mechanics | Production Failure Mode / Symptom |
-| :--- | :--- | :--- | :--- |
-| **JDK Dynamic Proxy** | Built-in JVM proxy mechanism that creates dynamic implementations of one or more interfaces at runtime. | Emits a synthetic class (`$Proxy0`) that extends `java.lang.Proxy` and implements the target interfaces. Delegates every call to `InvocationHandler.invoke()`. | Cannot proxy concrete classes; boxing primitives in `Object[]` adds GC allocation churn. |
-| **CGLIB Proxy** | Code generation library that creates dynamic proxies by subclassing concrete classes at runtime. | Generates enhanced subclasses using the ASM bytecode library. Overrides non-final methods and delegates to `MethodInterceptor`. | Fails silently on `final` methods or `final` classes; deprecated in modern Java due to module restrictions. |
-| **ByteBuddy** | Modern, type-safe runtime bytecode generation and manipulation library. | Generates bytecode cleanly conforming to Java 9+ module boundaries and classloader constraints. Used by Mockito, Hibernate, and Spring. | Unbounded runtime class generation leaks JVM Metaspace. |
-| **Reflection Inflation** | The optimization where HotSpot switches reflective method calls from slow native JNI to dynamically generated bytecode. | Initial 15 calls execute via C++ `NativeMethodAccessorImpl`. Call 16 triggers inflation: HotSpot generates a `GeneratedMethodAccessor` class, enabling JIT inlining. | If disabled (`inflationThreshold=0`), high CPU time is wasted in native JNI calls. |
-| **`MethodHandle`** | A typed, directly executable reference to an underlying method, constructor, or field. | Backed by `java.lang.invoke`. Compiles into optimized **LambdaForms**. When stored in `static final` fields, C2 inlines calls directly with zero overhead. | Slower than reflection if instantiated dynamically per request without caching. |
-| **`VarHandle`** | A safe, strongly typed reference to a variable, providing fine-grained memory access modes. | Introduced in Java 9 to replace dangerous `sun.misc.Unsafe`. Supports Volatile, Acquire/Release, and CAS memory orderings. | Misconfiguring access modes breaks memory visibility across CPU cores. |
-| **Strong Encapsulation** | Java 9+ Module System barrier preventing illegal deep reflection into internal JDK packages. | Reflective access to non-public members of other modules throws `InaccessibleObjectException` unless explicitly opened via `--add-opens`. | Application fails to start on Java 17+ when older libraries attempt to reflect private JVM fields. |
-| **Metaspace Class Leak** | Memory exhaustion caused by continuous dynamic class generation without proper garbage collection. | Every generated proxy class requires metadata in off-heap Metaspace. If held by strong classloader references, Metaspace exhausts (`OOM: Metaspace`). | Out of memory crash and cascading container pod restarts. |
+| Term / Concept           | Plain-English Meaning                                                                                                   | Low-Level JVM / Bytecode Mechanics                                                                                                                                   | Production Failure Mode / Symptom                                                                           |
+| :----------------------- | :---------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| **JDK Dynamic Proxy**    | Built-in JVM proxy mechanism that creates dynamic implementations of one or more interfaces at runtime.                 | Emits a synthetic class (`$Proxy0`) that extends `java.lang.Proxy` and implements the target interfaces. Delegates every call to `InvocationHandler.invoke()`.       | Cannot proxy concrete classes; boxing primitives in `Object[]` adds GC allocation churn.                    |
+| **CGLIB Proxy**          | Code generation library that creates dynamic proxies by subclassing concrete classes at runtime.                        | Generates enhanced subclasses using the ASM bytecode library. Overrides non-final methods and delegates to `MethodInterceptor`.                                      | Fails silently on `final` methods or `final` classes; deprecated in modern Java due to module restrictions. |
+| **ByteBuddy**            | Modern, type-safe runtime bytecode generation and manipulation library.                                                 | Generates bytecode cleanly conforming to Java 9+ module boundaries and classloader constraints. Used by Mockito, Hibernate, and Spring.                              | Unbounded runtime class generation leaks JVM Metaspace.                                                     |
+| **Reflection Inflation** | The optimization where HotSpot switches reflective method calls from slow native JNI to dynamically generated bytecode. | Initial 15 calls execute via C++ `NativeMethodAccessorImpl`. Call 16 triggers inflation: HotSpot generates a `GeneratedMethodAccessor` class, enabling JIT inlining. | If disabled (`inflationThreshold=0`), high CPU time is wasted in native JNI calls.                          |
+| **`MethodHandle`**       | A typed, directly executable reference to an underlying method, constructor, or field.                                  | Backed by `java.lang.invoke`. Compiles into optimized**LambdaForms**. When stored in `static final` fields, C2 inlines calls directly with zero overhead.            | Slower than reflection if instantiated dynamically per request without caching.                             |
+| **`VarHandle`**          | A safe, strongly typed reference to a variable, providing fine-grained memory access modes.                             | Introduced in Java 9 to replace dangerous `sun.misc.Unsafe`. Supports Volatile, Acquire/Release, and CAS memory orderings.                                           | Misconfiguring access modes breaks memory visibility across CPU cores.                                      |
+| **Strong Encapsulation** | Java 9+ Module System barrier preventing illegal deep reflection into internal JDK packages.                            | Reflective access to non-public members of other modules throws `InaccessibleObjectException` unless explicitly opened via `--add-opens`.                            | Application fails to start on Java 17+ when older libraries attempt to reflect private JVM fields.          |
+| **Metaspace Class Leak** | Memory exhaustion caused by continuous dynamic class generation without proper garbage collection.                      | Every generated proxy class requires metadata in off-heap Metaspace. If held by strong classloader references, Metaspace exhausts (`OOM: Metaspace`).                | Out of memory crash and cascading container pod restarts.                                                   |
 
 ---
 
@@ -144,7 +145,7 @@ flowchart TD
 * **Interview Question**: If you dump the bytecodes of a JDK Dynamic Proxy (`$Proxy0.class`) to disk, what does the internal implementation look like?
 * **Architecture Answer**:
   - By setting `-Djdk.proxy.ProxyGenerator.saveGeneratedFiles=true`, HotSpot dumps the `.class` file:
-    ```java
+    ```java`
     public final class $Proxy0 extends Proxy implements OrderService {
         private static Method m1; // equals
         private static Method m2; // toString
@@ -223,7 +224,7 @@ flowchart TD
     - Bypasses module system and JVM type safety.
   - **`VarHandle` Architecture**:
     - Strongly typed reference to a variable:
-      ```java
+      ```java`
       private static final VarHandle STATE;
       static {
           try {
@@ -283,7 +284,7 @@ flowchart TD
 ### Scenario 10: ByteBuddy Runtime Subclass Generation Example
 * **Interview Question**: Write an idiomatic ByteBuddy code snippet that subclasses a class at runtime and intercepts a method with custom timing logic.
 * **Architecture Answer**:
-  ```java
+  ```java`
   import net.bytebuddy.ByteBuddy;
   import net.bytebuddy.implementation.MethodDelegation;
   import net.bytebuddy.implementation.bind.annotation.*;
@@ -453,7 +454,7 @@ flowchart TD
 * **Interview Question**: How does ReflectASM achieve higher reflection throughput than standard `Method.invoke()`?
 * **Architecture Answer**:
   - ReflectASM uses ASM to generate a custom accessor class containing a direct `switch` statement on method index:
-    ```java
+    ```java`
     public Object invoke(Object obj, int index, Object[] args) {
         switch (index) {
             case 0: return ((UserService)obj).getUser((Long)args[0]);
@@ -531,7 +532,7 @@ flowchart TD
 * **Interview Question**: How can you inspect permitted subclasses of a sealed class using reflection?
 * **Architecture Answer**:
   - Use `clazz.isSealed()` and `clazz.getPermittedSubclasses()`:
-    ```java
+    ```java`
     if (PaymentMethod.class.isSealed()) {
         Class<?>[] permitted = PaymentMethod.class.getPermittedSubclasses();
         for (Class<?> sub : permitted) {
@@ -671,7 +672,7 @@ flowchart TD
 ### Scenario 47: Safe Dynamic Method Calling with MethodHandles
 * **Interview Question**: Write an example using `MethodHandles.Lookup` to call a private method safely.
 * **Architecture Answer**:
-  ```java
+  ```java`
   MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(Target.class, MethodHandles.lookup());
   MethodHandle mh = lookup.findSpecial(Target.class, "secret", MethodType.methodType(void.class), Target.class);
   mh.invoke(targetInstance);
@@ -782,30 +783,30 @@ flowchart TD
 
 ## ⚠️ 8 Fatal Beginner Mistakes & Anti-Patterns
 
-| Anti-Pattern | Fatal Consequence | Production Fix | Architectural Principle |
-| :--- | :--- | :--- | :--- |
-| **1. Self-Invocation in Spring Proxies** | `@Transactional`, `@Async`, and `@Cacheable` are silently bypassed. | Inject self or split into separate beans. | Interceptors only execute when calls pass through the proxy boundary. |
-| **2. Making Proxied Methods `final`** | Subclass proxies (CGLIB/ByteBuddy) cannot override `final` methods, bypassing security and transactions. | Keep proxied methods non-final. | Subclassing requires overridable methods. |
-| **3. Non-Static `MethodHandle` Storage** | JIT compiler cannot inline calls, eliminating performance advantages over reflection. | Store `MethodHandle` in `static final` constants. | C2 requires constant targets for speculative inlining. |
-| **4. Unbounded Class Generation** | Continuous dynamic proxy creation without caching exhausts Metaspace. | Cache and reuse generated proxy classes. | Class metadata is an expensive off-heap resource. |
-| **5. Disabling Reflection Inflation** | Setting inflation threshold to 0 or extreme values wastes CPU cycles in JNI stubs. | Leave default threshold (15) intact. | Balance startup class creation with long-term JIT optimization. |
-| **6. Catching Only Checked Exceptions on Proxies** | Undeclared checked exceptions are wrapped in `UndeclaredThrowableException`, escaping error handlers. | Unwrap `UndeclaredThrowableException` or catch `Throwable`. | Proxies wrap unexpected checked exceptions. |
-| **7. Mutating Final Fields via Reflection** | Fails in modern Java and leads to silent inconsistencies due to JIT constant folding. | Avoid mutating final fields; use builders or factory methods. | Treat final fields as genuinely immutable. |
-| **8. Using CGLIB in Modern Java 17+ Modules** | Triggers illegal reflection warnings or fails with `InaccessibleObjectException`. | Migrate to ByteBuddy or standard JDK Dynamic Proxies. | Comply with JPMS strong encapsulation boundaries. |
+| Anti-Pattern                                       | Fatal Consequence                                                                                        | Production Fix                                                | Architectural Principle                                               |
+| :------------------------------------------------- | :------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------ | :-------------------------------------------------------------------- |
+| **1. Self-Invocation in Spring Proxies**           | `@Transactional`, `@Async`, and `@Cacheable` are silently bypassed.                                      | Inject self or split into separate beans.                     | Interceptors only execute when calls pass through the proxy boundary. |
+| **2. Making Proxied Methods `final`**              | Subclass proxies (CGLIB/ByteBuddy) cannot override `final` methods, bypassing security and transactions. | Keep proxied methods non-final.                               | Subclassing requires overridable methods.                             |
+| **3. Non-Static `MethodHandle` Storage**           | JIT compiler cannot inline calls, eliminating performance advantages over reflection.                    | Store `MethodHandle` in `static final` constants.             | C2 requires constant targets for speculative inlining.                |
+| **4. Unbounded Class Generation**                  | Continuous dynamic proxy creation without caching exhausts Metaspace.                                    | Cache and reuse generated proxy classes.                      | Class metadata is an expensive off-heap resource.                     |
+| **5. Disabling Reflection Inflation**              | Setting inflation threshold to 0 or extreme values wastes CPU cycles in JNI stubs.                       | Leave default threshold (15) intact.                          | Balance startup class creation with long-term JIT optimization.       |
+| **6. Catching Only Checked Exceptions on Proxies** | Undeclared checked exceptions are wrapped in `UndeclaredThrowableException`, escaping error handlers.    | Unwrap `UndeclaredThrowableException` or catch `Throwable`.   | Proxies wrap unexpected checked exceptions.                           |
+| **7. Mutating Final Fields via Reflection**        | Fails in modern Java and leads to silent inconsistencies due to JIT constant folding.                    | Avoid mutating final fields; use builders or factory methods. | Treat final fields as genuinely immutable.                            |
+| **8. Using CGLIB in Modern Java 17+ Modules**      | Triggers illegal reflection warnings or fails with `InaccessibleObjectException`.                        | Migrate to ByteBuddy or standard JDK Dynamic Proxies.         | Comply with JPMS strong encapsulation boundaries.                     |
 
 ---
 
 ## 📊 Rapid-Fire Architectural Comparison Matrix
 
-| Feature / Dimension | Standard Reflection | JDK Dynamic Proxy | CGLIB Proxy | ByteBuddy | MethodHandles |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Target Requirement** | Any class/member | **Interfaces Only** | Non-final Class | Any non-final Class/Interface | Any method/constructor/field |
-| **Bytecode Generation** | Lazy (after 15 calls) | Runtime (`$Proxy0`) | Runtime (ASM) | Runtime (Custom engine) | Runtime LambdaForms |
-| **JIT Inlining Capability** | Supported after inflation | Supported (via CHA) | Supported | Supported | **Maximum** (when static final) |
-| **JPMS Compatibility** | Requires `--add-opens` | **Fully Compliant** | Broken in Java 17+ | **Fully Compliant** | **Fully Compliant** |
-| **Argument Boxing Overhead**| High (`Object[]`) | High (`Object[]`) | Medium | Low / Configurable | **Zero** (`invokeExact`) |
-| **Class Creation Speed** | N/A | Fast | Moderate | Fast | Instant (no class file) |
-| **Primary Production Use** | Dependency Injection, Serialization | Spring AOP interfaces, RMI | Legacy Spring 5 / Hibernate | Spring 6, Mockito, Bytecode Agents | Concurrency, JVM Intrinsics, JSR 292 |
+| Feature / Dimension          | Standard Reflection                 | JDK Dynamic Proxy          | CGLIB Proxy                 | ByteBuddy                          | MethodHandles                        |
+| :--------------------------- | :---------------------------------- | :------------------------- | :-------------------------- | :--------------------------------- | :----------------------------------- |
+| **Target Requirement**| Any class/member                    |**Interfaces Only**        | Non-final Class             | Any non-final Class/Interface      | Any method/constructor/field         |
+| **Bytecode Generation**      | Lazy (after 15 calls)               | Runtime (`$Proxy0`)        | Runtime (ASM)               | Runtime (Custom engine)            | Runtime LambdaForms                  |
+| **JIT Inlining Capability**| Supported after inflation           | Supported (via CHA)        | Supported                   | Supported                          |**Maximum** (when static final)      |
+| **JPMS Compatibility**| Requires `--add-opens`              |**Fully Compliant**| Broken in Java 17+          |**Fully Compliant**|**Fully Compliant**                  |
+| **Argument Boxing Overhead**| High (`Object[]`)                   | High (`Object[]`)          | Medium                      | Low / Configurable                 |**Zero** (`invokeExact`)             |
+| **Class Creation Speed**     | N/A                                 | Fast                       | Moderate                    | Fast                               | Instant (no class file)              |
+| **Primary Production Use**   | Dependency Injection, Serialization | Spring AOP interfaces, RMI | Legacy Spring 5 / Hibernate | Spring 6, Mockito, Bytecode Agents | Concurrency, JVM Intrinsics, JSR 292 |
 
 ---
 

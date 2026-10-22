@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [🛡️ Java Cryptography](java_spring_cryptography_master_guide.md) | [🔒 Spring Security](spring_security.md) | [💻 IT Tech Words](it_tech_words_master_guide.md)
+| [🏠 Back to Home](README.md) | [🛡️ Java Cryptography](java_spring_cryptography_master_guide.md) | [🔒 Spring Security](spring_security.md) | [💻 IT Tech Words](it_tech_words_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------- |
 
 # 🔐 HashiCorp Vault, Zero-Trust Architecture & Dynamic Secrets Master Guide
-
+## *(The Definitive Staff Security Architect's Manual: Shamir's Secret Sharing, Transit Encryption-as-a-Service, Dynamic Database Credentials, Vault Agent Auto-Auth, PKI Engine & 50 Production Scenarios)*
 ### *(The Definitive Staff Security Architect's Manual: Shamir's Secret Sharing, Transit Encryption-as-a-Service, Dynamic Database Credentials, Vault Agent Auto-Auth, PKI Engine & 50 Production Scenarios)*
 
 [![HashiCorp Vault](https://img.shields.io/badge/HashiCorp%20Vault-1.16%2B-black.svg?style=for-the-badge&logo=vault)]()
@@ -99,7 +100,7 @@ Imagine a 5-star hotel with electronic room keys:
 ## 4. Beginner Code Walkthrough
 
 ### 1. Spring Cloud Vault Configuration (`application.yml`)
-```yaml
+```yaml`
 spring:
   application:
     name: payment-service
@@ -142,7 +143,7 @@ spring:
 ---
 
 ## 7. Top 10 Junior Interview Questions
-
+### Q1: What is Shamir's Secret Sharing in HashiCorp Vault?
 #### Q1: What is Shamir's Secret Sharing in HashiCorp Vault?
 > **ELI5**: A treasure chest with 5 keyholes that requires any 3 keyholders to turn their keys together to open it.
 > **Technical**: It is an algorithm that splits the Vault master unseal key into $N$ distinct shares, requiring a threshold of $K$ shares ($K \le N$, typically 3 of 5) to reconstruct the unseal key and decrypt the barrier keyring.
@@ -157,13 +158,13 @@ spring:
 
 ## 1. Master Comparison Matrix
 
-| Dimension | HashiCorp Vault | AWS Secrets Manager | Azure Key Vault | Kubernetes Secrets |
-| :--- | :--- | :--- | :--- | :--- |
-| **Hosting Model** | Self-Hosted / Cloud | Fully Managed AWS | Fully Managed Azure | In-Cluster (etcd) |
-| **Dynamic Secrets**| **Native (DB, Cloud, SSH)**| Lambda Rotation | Basic Auto-rotation | ❌ None |
-| **Transit Crypto** | **Native EaaS** | Via AWS KMS | Via Azure Key Vault | ❌ None |
-| **Multi-Cloud** | **Native Cross-Cloud** | AWS Locked | Azure Locked | Kubernetes Only |
-| **Data Encryption** | **AES-256-GCM Barrier** | AWS KMS Envelope | Azure HSM Envelope | Base64 (Plaintext by default)|
+| Dimension           | HashiCorp Vault             | AWS Secrets Manager | Azure Key Vault     | Kubernetes Secrets            |
+| :------------------ | :-------------------------- | :------------------ | :------------------ | :---------------------------- |
+| **Hosting Model**   | Self-Hosted / Cloud         | Fully Managed AWS   | Fully Managed Azure | In-Cluster (etcd)             |
+| **Dynamic Secrets**|**Native (DB, Cloud, SSH)** | Lambda Rotation     | Basic Auto-rotation | ❌ None                        |
+| **Transit Crypto**|**Native EaaS**             | Via AWS KMS         | Via Azure Key Vault | ❌ None                        |
+| **Multi-Cloud**|**Native Cross-Cloud**      | AWS Locked          | Azure Locked        | Kubernetes Only               |
+| **Data Encryption**|**AES-256-GCM Barrier**     | AWS KMS Envelope    | Azure HSM Envelope  | Base64 (Plaintext by default) |
 
 ---
 
@@ -190,7 +191,7 @@ spring:
 
 ## Blueprint 1: Ephemeral PostgreSQL Credentials for Microservices
 
-```hcl
+```hcl`
 # 1. Mount database engine
 path "database/config/production-postgres" {
   plugin_name = "postgresql-database-plugin"
@@ -219,12 +220,12 @@ path "database/roles/order-service-role" {
 ---
 
 # TRACK 5: THE PRODUCTION SCENARIO MASTER BANK (TROUBLESHOOTING & RCA)
-
+## Incident 1: Disaster Recovery Failure During Vault Seal-State Outage
 ### Incident 1: Disaster Recovery Failure During Vault Seal-State Outage
 - **Severity**: P0 Enterprise Outage (All microservices unable to fetch DB passwords on startup).
 - **RCA**: A node rebooted after an OS patch. Vault restarted into its default **Sealed state**. Engineers could not find the 3 Shamir keyholders because 2 were on vacation and 1 had lost their key share.
 - **Remediation**:
-```hcl
+```hcl`
 # Migrate cluster to Cloud KMS Auto-Unseal:
 seal "awskms" {
   region     = "us-east-1"
@@ -235,8 +236,8 @@ seal "awskms" {
 ---
 
 # TRACK 6: CRACK-THE-INTERVIEW QUESTION BANK (50 PRODUCTION SCENARIOS)
-
-#### Q1: What is the difference between an AppRole `role_id` and `secret_id`?
+## Q1: What is the difference between an AppRole `role_id` and `secret_id`?
+### Q1: What is the difference between an AppRole `role_id` and `secret_id`?
 > **Interviewer Evaluates**: Deep understanding of machine-to-machine authentication security in zero-trust architectures.
 > **Standout Answer**: An AppRole functions like a username and password for automated workloads. The `role_id` is a static, non-sensitive identifier representing the service identity (similar to a username) and can be safely baked into deployment configs or CI manifests. The `secret_id` is a high-entropy, short-lived secret token (equivalent to a password) delivered out-of-band via secure response wrapping or ephemeral injection. Vault requires both to issue an access token.
 > **Trap Follow-Up**: What is Response Wrapping (`cubbyhole`) and why is it used during `secret_id` distribution?
@@ -296,16 +297,19 @@ seal "awskms" {
 
 ## ⚖️ HashiCorp Vault Production Hardening Cheat Sheet
 
-| Feature / Setting | Production Standard | Operational Purpose |
-| :--- | :--- | :--- |
-| **Storage Engine** | Integrated Storage (`raft`) | Eliminates external Consul dependencies; provides low-latency Raft consensus |
-| **Unseal Method** | Cloud KMS / HSM Auto-Unseal | Enables automated pod restarts without manual Shamir ceremony downtime |
-| **Audit Logging** | 2 Independent Audit Devices | Prevents total API lockup if one disk volume fills up |
-| **Dynamic Secrets** | PostgreSQL / MySQL with 1h TTL | Eliminates long-lived static DB passwords; automatic `DROP ROLE` upon expiry |
-| **Transit Engine** | AES-256-GCM AEAD (`convergent_encryption`) | Protects sensitive data in databases without storing plaintexts in Vault |
-| **Kubernetes Auth** | Vault Agent Sidecar Injector | Transparents secret rendering to memory-backed emptyDir volumes |
-| **Telemetry** | Prometheus metrics on `/v1/sys/metrics` | Real-time monitoring of token counts, lease expirations, and Raft replication lag |
+| Feature / Setting   | Production Standard                        | Operational Purpose                                                               |
+| :------------------ | :----------------------------------------- | :-------------------------------------------------------------------------------- |
+| **Storage Engine**  | Integrated Storage (`raft`)                | Eliminates external Consul dependencies; provides low-latency Raft consensus      |
+| **Unseal Method**   | Cloud KMS / HSM Auto-Unseal                | Enables automated pod restarts without manual Shamir ceremony downtime            |
+| **Audit Logging**   | 2 Independent Audit Devices                | Prevents total API lockup if one disk volume fills up                             |
+| **Dynamic Secrets** | PostgreSQL / MySQL with 1h TTL             | Eliminates long-lived static DB passwords; automatic `DROP ROLE` upon expiry      |
+| **Transit Engine**  | AES-256-GCM AEAD (`convergent_encryption`) | Protects sensitive data in databases without storing plaintexts in Vault          |
+| **Kubernetes Auth** | Vault Agent Sidecar Injector               | Transparents secret rendering to memory-backed emptyDir volumes                   |
+| **Telemetry**       | Prometheus metrics on `/v1/sys/metrics`    | Real-time monitoring of token counts, lease expirations, and Raft replication lag |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🔐 Security Auth Master Guide](security_auth_master_guide.md) | [📜 DevOps & IaC Terms](devops_iac_technical_terms_master_guide.md)
+| [🏠 Back to Home](README.md) | [🔐 Security Auth Master Guide](security_auth_master_guide.md) | [📜 DevOps & IaC Terms](devops_iac_technical_terms_master_guide.md) |
+| --- | --- | --- |
 

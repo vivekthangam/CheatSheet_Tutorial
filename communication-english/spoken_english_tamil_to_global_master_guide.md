@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [💬 500 Real-World Scenarios Guide](spoken_english_500_scenarios_master_guide.md) | [📚 Phrases, Idioms & Root Words Guide](english_phrases_idioms_root_words_master_guide.md)
-
+| [🏠 Back to Home](README.md) | [💬 500 Real-World Scenarios Guide](spoken_english_500_scenarios_master_guide.md) | [📚 Phrases, Idioms & Root Words Guide](english_phrases_idioms_root_words_master_guide.md) |
+| ---------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+## *(Specially Designed for Indian Tamil Software Engineers & Tech Professionals)*
 # 🗣️ Spoken English, Grammar, Business & IT Communication Master Guide
-### *(Specially Designed for Indian Tamil Software Engineers & Tech Professionals)*
+## *(Specially Designed for Indian Tamil Software Engineers & Tech Professionals)*
 
 [![English](https://img.shields.io/badge/Language-Global%20English-blue.svg?style=for-the-badge)](https://en.wikipedia.org/wiki/English_language)
 [![Phonetics](https://img.shields.io/badge/Accent-Neutral%20Global%20Tone-brightgreen.svg?style=for-the-badge)]()
@@ -54,15 +55,15 @@ Most Tamil native speakers who struggle with spoken English are **not** bad at E
 [ Step 3: Speak aloud with hesitation & Indian cadence ]
   ❌ "I told to him"  (Wrong preposition & unnatural rhythm)
 ```
-
+## Why English and Tamil Collide:
 ### Why English and Tamil Collide:
 1. **Word Order Inversion**:
-   - **Tamil** is an **SOV** language: *Naan* (Subject) + *Coffee* (Object) + *Kudikkiren* (Verb).
-   - **English** is an **SVO** language: *I* (Subject) + *drink* (Verb) + *coffee* (Object).
+   - **Tamil**is an**SOV** language: *Naan* (Subject) + *Coffee* (Object) + *Kudikkiren* (Verb).
+   - **English**is an**SVO** language: *I* (Subject) + *drink* (Verb) + *coffee* (Object).
 2. **Missing Prepositions in Tamil**:
    - In Tamil, prepositions are suffixes attached directly to nouns (*veet-la* = in the house, *avan-kitta* = with him / to him). When translating to English, speakers either invent unnecessary prepositions (*"I discussed about the problem"*) or omit required ones (*"Listen me"* instead of *"Listen to me"*).
 3. **No Direct Equivalent for "Doubt"**:
-   - In Tamil, *Sandhegam* (சந்தேகம்) means both "suspicion" and "clarification/question". In native English, **"I have a doubt"** sounds like you distrust someone's honesty! Native speakers say: **"I have a question"** or **"Could you clarify something?"**.
+   - In Tamil, *Sandhegam* (சந்தேகம்) means both "suspicion" and "clarification/question". In native English, **"I have a doubt"**sounds like you distrust someone's honesty! Native speakers say:**"I have a question"**or**"Could you clarify something?"**.
 
 ---
 
@@ -70,50 +71,50 @@ Most Tamil native speakers who struggle with spoken English are **not** bad at E
 
 Here is the master conversion table of phrases Tamil speakers commonly use, why they sound awkward to global colleagues, and what to say instead:
 
-| # | What We Think in Tamil | ❌ What We Say (Tanglish / Indian English) | ✅ What Global Professionals Say | Why It Matters / Rule |
-| :- | :--- | :--- | :--- | :--- |
-| **1** | எனக்கு ஒரு சந்தேகம் இருக்கு | *"I have a doubt."* | *"I have a question."* / *"Could you clarify that?"* | In English, "doubt" implies you suspect someone is lying or wrong. |
-| **2** | நான் நேத்தே சொன்னேனே | *"Today only I finished."* / *"Yesterday only he came."* | *"I finished it just today."* / *"He arrived yesterday."* | "Only" is overused to mimic the Tamil emphatic suffix *-dhan* (இன்னைக்குதான்). |
-| **3** | நீங்க இன்னைக்கு வரீங்க தானே? | *"You are coming today, no?"* / *"...na?"* | *"You're coming today, aren't you?"* / *"Are you coming today?"* | Don't end statements with ", no?". Use proper tag questions or direct questions. |
-| **4** | அவன் கிட்ட சொன்னேன் | *"I told to him."* | *"I told him."* / *"I said to him."* | "Tell" takes a direct object without "to". (*He told me*, NOT *He told to me*). |
-| **5** | பிரச்சனைய பத்தி பேசினோம் | *"We discussed about the bug."* | *"We discussed the bug."* | "Discuss" already means "talk about". Adding "about" is redundant. |
-| **6** | காலேஜ் முடிச்சுட்டேன் | *"I passed out in 2022."* | *"I graduated in 2022."* | "Pass out" in English means **to faint/lose consciousness**! Use "graduated". |
-| **7** | திரும்ப எனக்கு ரிப்ளை பண்ணுங்க | *"Please revert back to me."* | *"Please get back to me."* / *"Please reply to this email."* | "Revert" means to roll back code to a previous state. Use "reply" or "get back". |
-| **8** | மீட்டிங்க முன்னாடியே வைக்க முடியுமா? | *"Can we prepone the meeting?"* | *"Can we move the meeting up / bring it forward?"* | "Prepone" is Indian-only coinage. International teams say "move up" or "reschedule earlier". |
-| **9** | நான் ஊர்ல இல்ல | *"I am out of station."* | *"I am out of town."* / *"I'm traveling this week."* | "Out of station" is British-colonial military jargon. Use "out of town". |
-| **10** | ஒன்னு பண்ணுங்க | *"Do one thing..."* | *"Here is what we can do..."* / *"How about we try this..."* | Literal translation of "Oru vishayam pannunga". Sounds commanding or awkward. |
-| **11** | என் பேரு விவேக் | *"Myself Vivek."* | *"I'm Vivek."* / *"My name is Vivek."* | "Myself" is a reflexive pronoun. You cannot use it as the subject of a sentence. |
-| **12** | சாப்டீங்களா? | *"Did you had your food?"* | *"Did you have lunch?"* / *"Have you eaten?"* | After the helper verb "Did", always use base verb "have" (NOT "had"). |
-| **13** | அவன் இப்போதான் வந்தான் | *"He did not came today."* | *"He didn't come today."* | "Did" + Past tense (*came*) is a double past tense error. Use *did not come*. |
-| **14** | நான் 5 வருஷமா வேலை பாக்குறேன் | *"I am working here since 5 years."* | *"I have been working here for 5 years."* | Ongoing actions take Present Perfect Continuous (*have been*). Use "for" for duration, "since" for a starting year (*since 2019*). |
-| **15** | அவன் என் கூட வேலை பாக்குறான் | *"He is my colleague / co-brother."* | *"He is my colleague / coworker."* | "Co-brother" does not exist in English. |
-| **16** | என்னால முடியல | *"I cannot be able to do this."* | *"I won't be able to do this."* / *"I cannot do this."* | "Can" and "be able to" mean the same thing. Don't combine them. |
-| **17** | எனக்கு பசிக்குது | *"Food is needed for me."* | *"I'm hungry."* / *"Let's grab a bite."* | Translate the human feeling, not the object. |
-| **18** | லைட் போடு / ஆஃப் பண்ணு | *"Open the light."* / *"Close the fan."* | *"Turn on the light."* / *"Switch off the fan."* | In Tamil we say "moodu/thira". In English, devices are turned *on* or *off*. |
-| **19** | போன் கட் பண்ணிட்டான் | *"He cut the call."* | *"He hung up."* / *"The call got disconnected."* | Don't say "cut the call". Say "he hung up" or "we got cut off". |
-| **20** | எனக்கு மெசேஜ் பண்ணு | *"Ping me in WhatsApp."* | *"Ping me on WhatsApp / Slack."* | Digital platforms take the preposition **on** (*on Slack, on Teams, on mobile*), not *in*. |
-| **21** | ஒரு நிமிஷம் நில்லுங்க | *"Wait na, doing only."* | *"Just a moment, I'm working on it."* | Avoid adding "na" or using incomplete verbs. |
-| **22** | எனக்கு இது புரியல | *"It is going above my head."* | *"I'm having a hard time following this."* | Sounds too informal in client meetings. Use polished phrasing. |
-| **23** | அவங்க நல்லா பண்றாங்க | *"They are doing good."* | *"They are doing well."* | "Good" is an adjective; "well" is an adverb describing the verb *doing*. |
-| **24** | என் தம்பி / அண்ணன் | *"He is my real brother / cousin brother."* | *"He is my brother / my cousin."* | In English, "cousin" never takes "brother" or "sister". Just say "my cousin". |
-| **25** | அவங்க என்ன கேட்டாங்கன்னா... | *"What they asked means..."* | *"What they asked was..."* / *"Their question was..."* | Literal translation of Tamil *enna-na* (என்னன்னா). Avoid saying "means". |
-| **26** | நாங்க நாலு பேரு இருக்கோம் | *"We are four members."* | *"There are four of us."* | Don't say "four members". Say "four of us" or "a team of four". |
-| **27** | இத நான் பாத்துக்குறேன் | *"I will take care."* | *"I'll take care of it."* / *"I'll handle this."* | "Take care" without "of it" means wishing someone good health! |
-| **28** | அவனுக்கு வயசாயிடுச்சு | *"He is expired."* | *"He passed away."* | "Expired" is for milk, passports, and credit cards. For humans, say "passed away". |
-| **29** | உங்க நல்ல பேரு என்ன? | *"What is your good name?"* | *"May I know your name?"* / *"What's your name?"* | Literal translation of *Shubha naam* / *Nalla peyar*. In English, names are just names. |
-| **30** | எனக்கு தலை வலிக்குது | *"My head is paining."* | *"I have a headache."* | Body parts don't usually take continuous "-ing" pain. Say *"I have a headache / stomach ache"*. |
-| **31** | நான் சொல்றத கேளு | *"Hear what I'm saying."* | *"Listen to what I'm saying."* | "Hear" is passive sensory perception; "Listen" is paying active conscious attention. |
-| **32** | அவன் வர மாட்டேன்னு சொல்லிட்டான் | *"He told that he will not come."* | *"He said that he wouldn't come."* | When reporting past speech, "will" shifts to "would". |
-| **33** | இன்னும் வரல | *"He did not come as yet."* | *"He hasn't arrived yet."* | Use present perfect with *yet* (*hasn't arrived yet*). |
-| **34** | நான் லேப்டாப் சார்ஜ்ல போட்டேன் | *"I kept the laptop for charge."* | *"I plugged in my laptop."* / *"I put my laptop on charge."* | Say "plugged in" or "charging". |
-| **35** | அது அப்படி இல்ல | *"Not like that."* | *"That's not quite what I meant."* / *"Actually, it works like this."* | "Not like that" sounds abrupt and confrontational to Western ears. |
+| #      | What We Think in Tamil               | ❌ What We Say (Tanglish / Indian English)                | ✅ What Global Professionals Say                                        | Why It Matters / Rule                                                                                                              |
+| :----- | :----------------------------------- | :------------------------------------------------------- | :--------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| **1**  | எனக்கு ஒரு சந்தேகம் இருக்கு          | *"I have a doubt."*                                      | *"I have a question."* / *"Could you clarify that?"*                   | In English, "doubt" implies you suspect someone is lying or wrong.                                                                 |
+| **2**  | நான் நேத்தே சொன்னேனே                 | *"Today only I finished."* / *"Yesterday only he came."* | *"I finished it just today."* / *"He arrived yesterday."*              | "Only" is overused to mimic the Tamil emphatic suffix *-dhan* (இன்னைக்குதான்).                                                     |
+| **3**  | நீங்க இன்னைக்கு வரீங்க தானே?         | *"You are coming today, no?"* / *"...na?"*               | *"You're coming today, aren't you?"* / *"Are you coming today?"*       | Don't end statements with ", no?". Use proper tag questions or direct questions.                                                   |
+| **4**  | அவன் கிட்ட சொன்னேன்                  | *"I told to him."*                                       | *"I told him."* / *"I said to him."*                                   | "Tell" takes a direct object without "to". (*He told me*, NOT *He told to me*).                                                    |
+| **5**  | பிரச்சனைய பத்தி பேசினோம்             | *"We discussed about the bug."*                          | *"We discussed the bug."*                                              | "Discuss" already means "talk about". Adding "about" is redundant.                                                                 |
+| **6**  | காலேஜ் முடிச்சுட்டேன்                | *"I passed out in 2022."*                                | *"I graduated in 2022."*                                               | "Pass out" in English means**to faint/lose consciousness**! Use "graduated".                                                       |
+| **7**  | திரும்ப எனக்கு ரிப்ளை பண்ணுங்க       | *"Please revert back to me."*                            | *"Please get back to me."* / *"Please reply to this email."*           | "Revert" means to roll back code to a previous state. Use "reply" or "get back".                                                   |
+| **8**  | மீட்டிங்க முன்னாடியே வைக்க முடியுமா? | *"Can we prepone the meeting?"*                          | *"Can we move the meeting up / bring it forward?"*                     | "Prepone" is Indian-only coinage. International teams say "move up" or "reschedule earlier".                                       |
+| **9**  | நான் ஊர்ல இல்ல                       | *"I am out of station."*                                 | *"I am out of town."* / *"I'm traveling this week."*                   | "Out of station" is British-colonial military jargon. Use "out of town".                                                           |
+| **10** | ஒன்னு பண்ணுங்க                       | *"Do one thing..."*                                      | *"Here is what we can do..."* / *"How about we try this..."*           | Literal translation of "Oru vishayam pannunga". Sounds commanding or awkward.                                                      |
+| **11** | என் பேரு விவேக்                      | *"Myself Vivek."*                                        | *"I'm Vivek."* / *"My name is Vivek."*                                 | "Myself" is a reflexive pronoun. You cannot use it as the subject of a sentence.                                                   |
+| **12** | சாப்டீங்களா?                         | *"Did you had your food?"*                               | *"Did you have lunch?"* / *"Have you eaten?"*                          | After the helper verb "Did", always use base verb "have" (NOT "had").                                                              |
+| **13** | அவன் இப்போதான் வந்தான்               | *"He did not came today."*                               | *"He didn't come today."*                                              | "Did" + Past tense (*came*) is a double past tense error. Use *did not come*.                                                      |
+| **14** | நான் 5 வருஷமா வேலை பாக்குறேன்        | *"I am working here since 5 years."*                     | *"I have been working here for 5 years."*                              | Ongoing actions take Present Perfect Continuous (*have been*). Use "for" for duration, "since" for a starting year (*since 2019*). |
+| **15** | அவன் என் கூட வேலை பாக்குறான்         | *"He is my colleague / co-brother."*                     | *"He is my colleague / coworker."*                                     | "Co-brother" does not exist in English.                                                                                            |
+| **16** | என்னால முடியல                        | *"I cannot be able to do this."*                         | *"I won't be able to do this."* / *"I cannot do this."*                | "Can" and "be able to" mean the same thing. Don't combine them.                                                                    |
+| **17** | எனக்கு பசிக்குது                     | *"Food is needed for me."*                               | *"I'm hungry."* / *"Let's grab a bite."*                               | Translate the human feeling, not the object.                                                                                       |
+| **18** | லைட் போடு / ஆஃப் பண்ணு               | *"Open the light."* / *"Close the fan."*                 | *"Turn on the light."* / *"Switch off the fan."*                       | In Tamil we say "moodu/thira". In English, devices are turned *on* or *off*.                                                       |
+| **19** | போன் கட் பண்ணிட்டான்                 | *"He cut the call."*                                     | *"He hung up."* / *"The call got disconnected."*                       | Don't say "cut the call". Say "he hung up" or "we got cut off".                                                                    |
+| **20** | எனக்கு மெசேஜ் பண்ணு                  | *"Ping me in WhatsApp."*                                 | *"Ping me on WhatsApp / Slack."*                                       | Digital platforms take the preposition**on** (*on Slack, on Teams, on mobile*), not *in*.                                          |
+| **21** | ஒரு நிமிஷம் நில்லுங்க                | *"Wait na, doing only."*                                 | *"Just a moment, I'm working on it."*                                  | Avoid adding "na" or using incomplete verbs.                                                                                       |
+| **22** | எனக்கு இது புரியல                    | *"It is going above my head."*                           | *"I'm having a hard time following this."*                             | Sounds too informal in client meetings. Use polished phrasing.                                                                     |
+| **23** | அவங்க நல்லா பண்றாங்க                 | *"They are doing good."*                                 | *"They are doing well."*                                               | "Good" is an adjective; "well" is an adverb describing the verb *doing*.                                                           |
+| **24** | என் தம்பி / அண்ணன்                   | *"He is my real brother / cousin brother."*              | *"He is my brother / my cousin."*                                      | In English, "cousin" never takes "brother" or "sister". Just say "my cousin".                                                      |
+| **25** | அவங்க என்ன கேட்டாங்கன்னா...          | *"What they asked means..."*                             | *"What they asked was..."* / *"Their question was..."*                 | Literal translation of Tamil *enna-na* (என்னன்னா). Avoid saying "means".                                                           |
+| **26** | நாங்க நாலு பேரு இருக்கோம்            | *"We are four members."*                                 | *"There are four of us."*                                              | Don't say "four members". Say "four of us" or "a team of four".                                                                    |
+| **27** | இத நான் பாத்துக்குறேன்               | *"I will take care."*                                    | *"I'll take care of it."* / *"I'll handle this."*                      | "Take care" without "of it" means wishing someone good health!                                                                     |
+| **28** | அவனுக்கு வயசாயிடுச்சு                | *"He is expired."*                                       | *"He passed away."*                                                    | "Expired" is for milk, passports, and credit cards. For humans, say "passed away".                                                 |
+| **29** | உங்க நல்ல பேரு என்ன?                 | *"What is your good name?"*                              | *"May I know your name?"* / *"What's your name?"*                      | Literal translation of *Shubha naam* / *Nalla peyar*. In English, names are just names.                                            |
+| **30** | எனக்கு தலை வலிக்குது                 | *"My head is paining."*                                  | *"I have a headache."*                                                 | Body parts don't usually take continuous "-ing" pain. Say *"I have a headache / stomach ache"*.                                    |
+| **31** | நான் சொல்றத கேளு                     | *"Hear what I'm saying."*                                | *"Listen to what I'm saying."*                                         | "Hear" is passive sensory perception; "Listen" is paying active conscious attention.                                               |
+| **32** | அவன் வர மாட்டேன்னு சொல்லிட்டான்      | *"He told that he will not come."*                       | *"He said that he wouldn't come."*                                     | When reporting past speech, "will" shifts to "would".                                                                              |
+| **33** | இன்னும் வரல                          | *"He did not come as yet."*                              | *"He hasn't arrived yet."*                                             | Use present perfect with *yet* (*hasn't arrived yet*).                                                                             |
+| **34** | நான் லேப்டாப் சார்ஜ்ல போட்டேன்       | *"I kept the laptop for charge."*                        | *"I plugged in my laptop."* / *"I put my laptop on charge."*           | Say "plugged in" or "charging".                                                                                                    |
+| **35** | அது அப்படி இல்ல                      | *"Not like that."*                                       | *"That's not quite what I meant."* / *"Actually, it works like this."* | "Not like that" sounds abrupt and confrontational to Western ears.                                                                 |
 
 ---
 
 # 3. Track 2: Accent Neutralization & Phonetics for Tamil Speakers
 
-You do **NOT** need an American or British accent. Global clients and remote teams look for **Clarity, Crisp Enunciation, and Correct Pronunciation**.
-
+You do **NOT**need an American or British accent. Global clients and remote teams look for**Clarity, Crisp Enunciation, and Correct Pronunciation**.
+## 3.1 The 6 Critical Sound Traps
 ### 3.1 The 6 Critical Sound Traps
 
 #### Sound 1: The "Is-" / "Es-" Vowel Prefix Trap
@@ -141,7 +142,7 @@ You do **NOT** need an American or British accent. Global clients and remote tea
 
 #### Sound 4: 'Th' (Soft & Hard) vs. 'T' and 'D'
 - ❌ *"Tink"* $\to$ ✅ **"Think"** (Put the tip of your tongue slightly between your teeth and blow air).
-- ❌ *"Dat"* $\to$ ✅ **"That"** / ❌ *"Dis"* $\to$ ✅ **"This"**
+- ❌ *"Dat"* $\to$ ✅ **"That"**/ ❌ *"Dis"* $\to$ ✅**"This"**
 - ❌ *"Tree"* (மரம்) vs. **"Three"** (மூன்று). Don't say *"We need tree days"* (means 3 wooden trees!). Say *"We need three days"*.
 
 #### Sound 5: 'S' vs. 'Sh'
@@ -150,7 +151,7 @@ You do **NOT** need an American or British accent. Global clients and remote tea
 
 #### Sound 6: The Flat Intonation / Machine-Gun Delivery
 - Tamil is a **syllable-timed** language (every syllable gets roughly equal time: *va-na-kkam*).
-- English is a **stress-timed** language (only stressed syllables take time; unstressed syllables shrink into the **Schwa** sound `/ə/`).
+- English is a **stress-timed**language (only stressed syllables take time; unstressed syllables shrink into the**Schwa** sound `/ə/`).
 - If you speak English with flat Tamil cadence, it sounds like an automated machine gun to international listeners. Slow down, stress the key nouns/verbs, and pause between idea chunks!
 
 ---
@@ -159,23 +160,23 @@ You do **NOT** need an American or British accent. Global clients and remote tea
 
 Mispronouncing technical words in interviews instantly signals junior level. Use this table:
 
-| Technical Term | ❌ Common Indian Pronunciation | ✅ Correct Global Pronunciation | Phonetic Breakdown |
-| :--- | :--- | :--- | :--- |
-| **SQL** | *"S-Q-L"* or *"Es-Kool"* | **"SEE-kwəl"** or **"S-Q-L"** | `SEE-kwul` |
-| **Tuple** | *"Too-ple"* | **"TUH-pəl"** or **"TYOO-pəl"** | Rhymes with *couple* |
-| **Cache** | *"Cash-ay"* / *"Catch"* | **"CASH"** | Exactly like paper cash `$$$` |
-| **Kubernetes** | *"Koo-ber-net-ees"* | **"koo-ber-NET-eez"** | Stress on `NET` |
-| **Null** | *"Nall"* (நல்) | **"NUHL"** | Short cut vowel `U` |
-| **Boolean** | *"Boo-lee-an"* | **"BOO-lee-ən"** | Stress on `BOO` |
-| **Regex** | *"Reh-jex"* | **"REJ-ex"** | Short `e` like *red* |
-| **Asynchronous** | *"A-sink-ro-nous"* | **"ay-SINK-rə-nəs"** | Stress on `SINK` |
-| **Hierarchy** | *"High-rar-key"* | **"HY-er-ar-kee"** | `HY` like *high* |
-| **Archive** | *"Ar-cheev"* | **"AR-kyve"** | Rhymes with *alive* |
-| **Schema** | *"She-ma"* | **"SKEE-mə"** | Hard `K` sound |
-| **Queue** | *"Q-way"* | **"KYOO"** | Sounds like the letter `Q` |
-| **Epoch** | *"E-pock"* | **"EH-puck"** | Short `eh` |
-| **Sudo** | *"Soo-dough"* | **"SOO-doo"** | *Sue-do* (Superuser Do) |
-| **Gauge** | *"Gorg"* / *"Gawj"* | **"GAYJ"** | Rhymes with *page* |
+| Technical Term   | ❌ Common Indian Pronunciation | ✅ Correct Global Pronunciation | Phonetic Breakdown            |
+| :--------------- | :---------------------------- | :----------------------------- | :---------------------------- |
+| **SQL**| *"S-Q-L"* or *"Es-Kool"*      |**"SEE-kwəl"**or**"S-Q-L"**    | `SEE-kwul`                    |
+| **Tuple**| *"Too-ple"*                   |**"TUH-pəl"**or**"TYOO-pəl"**  | Rhymes with *couple*          |
+| **Cache**| *"Cash-ay"* / *"Catch"*       |**"CASH"**                     | Exactly like paper cash `$$$` |
+| **Kubernetes**| *"Koo-ber-net-ees"*           |**"koo-ber-NET-eez"**          | Stress on `NET`               |
+| **Null**| *"Nall"* (நல்)                |**"NUHL"**                     | Short cut vowel `U`           |
+| **Boolean**| *"Boo-lee-an"*                |**"BOO-lee-ən"**               | Stress on `BOO`               |
+| **Regex**| *"Reh-jex"*                   |**"REJ-ex"**                   | Short `e` like *red*          |
+| **Asynchronous**| *"A-sink-ro-nous"*            |**"ay-SINK-rə-nəs"**           | Stress on `SINK`              |
+| **Hierarchy**| *"High-rar-key"*              |**"HY-er-ar-kee"**             | `HY` like *high*              |
+| **Archive**| *"Ar-cheev"*                  |**"AR-kyve"**                  | Rhymes with *alive*           |
+| **Schema**| *"She-ma"*                    |**"SKEE-mə"**                  | Hard `K` sound                |
+| **Queue**| *"Q-way"*                     |**"KYOO"**                     | Sounds like the letter `Q`    |
+| **Epoch**| *"E-pock"*                    |**"EH-puck"**                  | Short `eh`                    |
+| **Sudo**| *"Soo-dough"*                 |**"SOO-doo"**                  | *Sue-do* (Superuser Do)       |
+| **Gauge**| *"Gorg"* / *"Gawj"*           |**"GAYJ"**                     | Rhymes with *page*            |
 
 ---
 
@@ -199,7 +200,7 @@ A silent pause makes you sound thoughtful, authoritative, and senior. Fillers ma
 # 4. Track 3: Practical Grammar for Daily Life & Engineering
 
 You don't need 12 tenses. **Master these 4 tenses and you can handle 95% of all daily and technical conversations.**
-
+## 4.1 The 4 Tenses You Actually Need in Real Life
 ### 4.1 The 4 Tenses You Actually Need in Real Life
 
 ```
@@ -224,7 +225,7 @@ You don't need 12 tenses. **Master these 4 tenses and you can handle 95% of all 
 - If you mention **WHEN**: Use **Simple Past**.
   - *"I merged the PR **yesterday**."* (Correct)
   - ❌ *"I have merged the PR yesterday."* (Grammatically wrong!)
-- If you **DON'T** mention the time, but the result matters now: Use **Present Perfect**.
+- If you **DON'T**mention the time, but the result matters now: Use**Present Perfect**.
   - *"I **have merged** the PR, so the build is now green."* (Correct)
 
 ---
@@ -237,12 +238,12 @@ Direct commands sound aggressive to international colleagues:
 
 Use **Modal Verbs** to soften your language:
 
-| Tone Level | What You Say | Context / Impact |
-| :--- | :--- | :--- |
-| **Super Polite** | *"Could you please share the API documentation when you have a moment?"* | Asking clients or senior managers |
-| **Collaborative** | *"Would it be possible to refactor this query for better indexing?"* | Code reviews with peers |
-| **Tentative Suggestion** | *"We might want to consider using Redis caching here."* | Architecture discussions |
-| **Obligation / Recommendation** | *"We should probably run the load test before deploying to staging."* | Risk prevention |
+| Tone Level                      | What You Say                                                             | Context / Impact                  |
+| :------------------------------ | :----------------------------------------------------------------------- | :-------------------------------- |
+| **Super Polite**                | *"Could you please share the API documentation when you have a moment?"* | Asking clients or senior managers |
+| **Collaborative**               | *"Would it be possible to refactor this query for better indexing?"*     | Code reviews with peers           |
+| **Tentative Suggestion**        | *"We might want to consider using Redis caching here."*                  | Architecture discussions          |
+| **Obligation / Recommendation** | *"We should probably run the load test before deploying to staging."*    | Risk prevention                   |
 
 ---
 
@@ -268,7 +269,7 @@ In IT post-mortems and client updates, using active voice can sound accusatory:
 
 When claiming credit or taking ownership, use **Active Voice**:
 - ❌ *"The latency was reduced by 40%."* (Sounds vague).
-- ✅ **Active Voice (Ownership)**: *"**I optimized** the Hibernate queries, which **reduced** latency by 40%."*
+- ✅ **Active Voice (Ownership)**: *"**I optimized**the Hibernate queries, which**reduced** latency by 40%."*
 
 ---
 
@@ -302,23 +303,23 @@ International workplaces run on business idioms. Here are the 30 most essential 
 
 # 6. Track 5: The Master IT & Software Engineering Jargon Dictionary
 
-| Term | Category | What It Means | Professional Usage Script |
-| :--- | :--- | :--- | :--- |
-| **Tech Debt** | Code Quality | Shortcuts taken in code that will cost extra time later | *"If we skip writing unit tests now, we're taking on significant tech debt."* |
-| **Spike** | Agile / Scrum | A time-boxed research task to investigate feasibility | *"Let's create a 2-day spike to evaluate whether Kafka or RabbitMQ fits our throughput."* |
-| **POC vs MVP** | Product | Proof of Concept (feasibility test) vs Min Viable Product (usable product) | *"The POC proved WebFlux is faster; now let's build the MVP for customer beta testing."* |
-| **SLA / SLO / SLI**| Reliability | Agreement (SLA), Objective (SLO), and Indicator (SLI) | *"Our SLI shows 99.95% uptime, well within our customer SLA commitment."* |
-| **Degraded State** | Incidents | System is partially working, not totally down | *"The payments service is in a degraded state; orders are queuing in Kafka."* |
-| **Canary Release** | Deployment | Rolling out to a tiny % of users (5%) to test bugs | *"We deployed a canary release to 5% of traffic and monitored error rates for 30 minutes."* |
-| **Feature Flag** | Architecture | Toggle features on/off dynamically in prod | *"We wrapped the new checkout flow behind a feature flag so we can toggle it instantly."* |
-| **Bottleneck** | Performance | The slowest point choking the whole system | *"The database connection pool is our primary bottleneck under peak load."* |
-| **Circuit Breaker**| Resilience | Automatically stops calling a failing microservice | *"The circuit breaker tripped to OPEN, preventing cascading failures across the gateway."* |
-| **Backpressure** | Reactive | Consumer telling Producer to slow down message rate | *"Reactive Streams apply backpressure so fast publishers don't exhaust subscriber memory."* |
+| Term                | Category      | What It Means                                                              | Professional Usage Script                                                                   |
+| :------------------ | :------------ | :------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| **Tech Debt**       | Code Quality  | Shortcuts taken in code that will cost extra time later                    | *"If we skip writing unit tests now, we're taking on significant tech debt."*               |
+| **Spike**           | Agile / Scrum | A time-boxed research task to investigate feasibility                      | *"Let's create a 2-day spike to evaluate whether Kafka or RabbitMQ fits our throughput."*   |
+| **POC vs MVP**      | Product       | Proof of Concept (feasibility test) vs Min Viable Product (usable product) | *"The POC proved WebFlux is faster; now let's build the MVP for customer beta testing."*    |
+| **SLA / SLO / SLI** | Reliability   | Agreement (SLA), Objective (SLO), and Indicator (SLI)                      | *"Our SLI shows 99.95% uptime, well within our customer SLA commitment."*                   |
+| **Degraded State**  | Incidents     | System is partially working, not totally down                              | *"The payments service is in a degraded state; orders are queuing in Kafka."*               |
+| **Canary Release**  | Deployment    | Rolling out to a tiny % of users (5%) to test bugs                         | *"We deployed a canary release to 5% of traffic and monitored error rates for 30 minutes."* |
+| **Feature Flag**    | Architecture  | Toggle features on/off dynamically in prod                                 | *"We wrapped the new checkout flow behind a feature flag so we can toggle it instantly."*   |
+| **Bottleneck**      | Performance   | The slowest point choking the whole system                                 | *"The database connection pool is our primary bottleneck under peak load."*                 |
+| **Circuit Breaker** | Resilience    | Automatically stops calling a failing microservice                         | *"The circuit breaker tripped to OPEN, preventing cascading failures across the gateway."*  |
+| **Backpressure**    | Reactive      | Consumer telling Producer to slow down message rate                        | *"Reactive Streams apply backpressure so fast publishers don't exhaust subscriber memory."* |
 
 ---
 
 # 7. Track 6: Presentation Skills, Sprint Demos & Public Speaking
-
+## 7.1 The 3-Act Sprint Demo Blueprint
 ### 7.1 The 3-Act Sprint Demo Blueprint
 
 Never start a sprint demo by showing raw Java code or Git commits. Business stakeholders and Product Managers care about **User Value**.
@@ -364,7 +365,7 @@ When a Principal Architect or Tech Lead challenges your design:
 ---
 
 # 8. Professional Written Communication: Slack, Email & Code Reviews
-
+## Code Review Comment Masterclass:
 ### Code Review Comment Masterclass:
 - ❌ *"Wrong logic here. Change it."*
 - ✅ *"Nice catch on handling the null pointer! Just a quick question: if the network drops mid-stream, could this lead to an unclosed connection? Would you consider wrapping this inside a `try-with-resources` block?"*

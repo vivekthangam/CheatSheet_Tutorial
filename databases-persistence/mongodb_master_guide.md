@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [📦 Jackson Guide](jackson_master_guide.md) | [🔐 Cryptography Guide](java_spring_cryptography_master_guide.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [📦 Jackson Guide](jackson_master_guide.md) | [🔐 Cryptography Guide](java_spring_cryptography_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------- | ----------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------- |
 
 # 🍃 MongoDB Polyglot Architecture & Developer Master Guide (Java & Node.js)
 
@@ -59,7 +60,7 @@ Before writing code in Java or Node.js, engineers must understand MongoDB's dist
 ## 1. The Real-World Mental Model (The Flexible Manilla Folder)
 
 - **SQL Database**: A rigid spreadsheet where every row must have the exact same columns. If you add "Twitter Handle" for one person, you must allocate an empty cell for all 10,000,000 customers.
-- **MongoDB**: A filing cabinet containing **Manilla Folders (Documents)** inside **Drawers (Collections)**:
+- **MongoDB**: A filing cabinet containing **Manilla Folders (Documents)**inside**Drawers (Collections)**:
   - Alice's folder contains her contact card and two nested business cards (**Embedded Documents**).
   - Bob's folder contains his contact card and a medical history note.
   - No database migration or `ALTER TABLE` is required to store different attributes!
@@ -83,20 +84,20 @@ Before writing code in Java or Node.js, engineers must understand MongoDB's dist
 
 ## 2. The 5 Core Building Blocks
 
-| Term | Relational (SQL) Equivalent | Definition |
-| :--- | :--- | :--- |
-| **`Database`** | Database / Schema | Physical container grouping related collections. |
-| **`Collection`** | Table | Group of documents; has dynamic schema with optional JSON Schema validation. |
-| **`Document`** | Row / Record | Single BSON data record; maximum 16MB. |
-| **`Field`** | Column | Key-value pair within a document. |
-| **`_id`** | Primary Key | Mandatory unique identifier (default `ObjectId`). |
+| Term             | Relational (SQL) Equivalent | Definition                                                                   |
+| :--------------- | :-------------------------- | :--------------------------------------------------------------------------- |
+| **`Database`**   | Database / Schema           | Physical container grouping related collections.                             |
+| **`Collection`** | Table                       | Group of documents; has dynamic schema with optional JSON Schema validation. |
+| **`Document`**   | Row / Record                | Single BSON data record; maximum 16MB.                                       |
+| **`Field`**      | Column                      | Key-value pair within a document.                                            |
+| **`_id`**        | Primary Key                 | Mandatory unique identifier (default `ObjectId`).                            |
 
 ---
 
 ## 3. Beginner Code Walkthrough: Clean CRUD in Java & Node.js
 
 ### 3.1 Java Spring Data MongoDB (`MongoTemplate`)
-```java
+```java`
 package com.example.mongo.service;
 
 import com.example.mongo.model.Customer;
@@ -135,7 +136,7 @@ public class CustomerMongoService {
 ```
 
 ### 3.2 Node.js with Mongoose
-```javascript
+```javascript`
 // models/Customer.js
 const mongoose = require('mongoose');
 
@@ -152,7 +153,7 @@ const customerSchema = new mongoose.Schema({
 module.exports = mongoose.model('Customer', customerSchema);
 ```
 
-```javascript
+```javascript`
 // services/customerService.js
 const Customer = require('../models/Customer');
 
@@ -180,7 +181,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
 
 ### Q1: What is the 16MB document limit and how do you work around it?
 - **ELI5 Answer:** *"An envelope can only hold 50 sheets of paper. If you need to mail an entire dictionary, you split it into separate envelopes or put it in a parcel box."*
-- **Technical Answer:** *"MongoDB caps single documents at 16MB to prevent uncompressed documents from consuming excessive WiredTiger cache and choking network bandwidth. If storing files or unbounded arrays (e.g. millions of sensor logs), use **GridFS** (which chunks files into 255KB chunks across `fs.files` and `fs.chunks`) or the **Bucket Pattern**."*
+- **Technical Answer:** *"MongoDB caps single documents at 16MB to prevent uncompressed documents from consuming excessive WiredTiger cache and choking network bandwidth. If storing files or unbounded arrays (e.g. millions of sensor logs), use **GridFS**(which chunks files into 255KB chunks across `fs.files` and `fs.chunks`) or the**Bucket Pattern**."*
 
 ### Q2: What is the difference between Embedding and Referencing?
 - **ELI5 Answer:** *"Embedding is taping a receipt directly inside your journal. Referencing is writing down the receipt's tracking number so you can find it in another binder."*
@@ -196,7 +197,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
 
 ### Q5: What is the ESR rule for compound index creation?
 - **ELI5 Answer:** *"Equal first, Sorted second, Ranged last (E-S-R)."*
-- **Technical Answer:** *"The ESR rule dictates optimal index key ordering: (1) **Equality** tests first (`status: "ACTIVE"`), (2) **Sort** fields second (`orderDate: -1`), and (3) **Range** filters last (`amount: {$gt: 100}`). Violating ESR causes expensive in-memory sort steps."*
+- **Technical Answer:** *"The ESR rule dictates optimal index key ordering: (1) **Equality**tests first (`status: "ACTIVE"`), (2)**Sort**fields second (`orderDate: -1`), and (3)**Range** filters last (`amount: {$gt: 100}`). Violating ESR causes expensive in-memory sort steps."*
 
 ### Q6: What does `.lean()` do in Mongoose?
 - **ELI5 Answer:** *"Ordering takeaway food in plain paper bags instead of bringing out the fine restaurant porcelain dishes."*
@@ -224,18 +225,18 @@ module.exports = { createCustomer, findByEmail, updateTier };
 
 ## Master MongoDB Polyglot Decision Matrix
 
-| Architectural Pattern | Primary Mechanism | Java Spring Implementation | Node.js Implementation | Ideal Production Use Case | Anti-Pattern For |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Embedded Document** | Denormalized Tree | `@Field` nested POJO/Record | Nested Schema object | 1-to-Few items accessed together | Unbounded arrays ($>10,000$ items) |
-| **Referenced Document**| Normalization via ID | `@DBRef` / Manual ID join | `populate()` / Manual ID | 1-to-Millions, independent lifecycles | High-frequency inner loop reads |
-| **Compound Index (ESR)**| B-Tree Composite Index | `@CompoundIndex` | `schema.index({ a: 1, b: 1 })` | High-frequency filtered & sorted queries | Unindexed sorting on large collections |
-| **Aggregation Pipeline**| Multi-stage data stream | `mongoTemplate.aggregate()` | `Model.aggregate()` | Real-time analytics, faceted search | Point lookups by primary key (use find) |
-| **Reactive Mongo** | Project Reactor Streams | `ReactiveMongoRepository` | Async Iterators / Cursors | Non-blocking streaming feeds | Traditional blocking Servlet APIs |
-| **Mongoose Middleware** | Hook interception | Lifecycle Events (AOP) | `schema.pre('save')` / `post()` | Password hashing, audit trails | Bypassed direct bulk updates |
-| **Multi-Doc Transaction**| WiredTiger Snapshot + 2PC| `@Transactional` | `session.withTransaction()` | Multi-collection banking transfers | High-throughput batch streaming writes |
-| **Change Streams** | Replication Oplog tail | `MessageListenerContainer` | `collection.watch()` | Real-time cache invalidation, webhooks | Polling batch jobs |
-| **Sharding (Hashed)** | MD5 Hash Partitioning | Transparent Driver Routing | Transparent Driver Routing | Uniform write distribution (scale-out)| Range scans across IDs (scatter-gather) |
-| **Bucket Pattern** | Grouping array packets | Custom aggregation groups | Custom aggregation groups | High-frequency IoT / Time-Series metrics| Rapid ad-hoc queries on single metrics |
+| Architectural Pattern     | Primary Mechanism         | Java Spring Implementation  | Node.js Implementation          | Ideal Production Use Case                | Anti-Pattern For                        |
+| :------------------------ | :------------------------ | :-------------------------- | :------------------------------ | :--------------------------------------- | :-------------------------------------- |
+| **Embedded Document**     | Denormalized Tree         | `@Field` nested POJO/Record | Nested Schema object            | 1-to-Few items accessed together         | Unbounded arrays ($>10,000$ items)      |
+| **Referenced Document**   | Normalization via ID      | `@DBRef` / Manual ID join   | `populate()` / Manual ID        | 1-to-Millions, independent lifecycles    | High-frequency inner loop reads         |
+| **Compound Index (ESR)**  | B-Tree Composite Index    | `@CompoundIndex`            | `schema.index({ a: 1, b: 1 })`  | High-frequency filtered & sorted queries | Unindexed sorting on large collections  |
+| **Aggregation Pipeline**  | Multi-stage data stream   | `mongoTemplate.aggregate()` | `Model.aggregate()`             | Real-time analytics, faceted search      | Point lookups by primary key (use find) |
+| **Reactive Mongo**        | Project Reactor Streams   | `ReactiveMongoRepository`   | Async Iterators / Cursors       | Non-blocking streaming feeds             | Traditional blocking Servlet APIs       |
+| **Mongoose Middleware**   | Hook interception         | Lifecycle Events (AOP)      | `schema.pre('save')` / `post()` | Password hashing, audit trails           | Bypassed direct bulk updates            |
+| **Multi-Doc Transaction** | WiredTiger Snapshot + 2PC | `@Transactional`            | `session.withTransaction()`     | Multi-collection banking transfers       | High-throughput batch streaming writes  |
+| **Change Streams**        | Replication Oplog tail    | `MessageListenerContainer`  | `collection.watch()`            | Real-time cache invalidation, webhooks   | Polling batch jobs                      |
+| **Sharding (Hashed)**     | MD5 Hash Partitioning     | Transparent Driver Routing  | Transparent Driver Routing      | Uniform write distribution (scale-out)   | Range scans across IDs (scatter-gather) |
+| **Bucket Pattern**        | Grouping array packets    | Custom aggregation groups   | Custom aggregation groups       | High-frequency IoT / Time-Series metrics | Rapid ad-hoc queries on single metrics  |
 
 ---
 
@@ -250,7 +251,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
    - Instead of inserting 1 document per second (86,400 documents/day), pre-allocate 1 document per hour with an array of 60 readings, reducing index size by 98%!
 
 3. **Polyglot Code Blueprint**:
-   ```javascript
+   ```javascript`
    // Time-Series Bucket Pattern Schema
    {
      "_id": ObjectId("65e01..."),
@@ -275,8 +276,8 @@ module.exports = { createCustomer, findByEmail, updateTier };
      3. **R**ange: Range filters last (`amount: { $gte: 100 }`).
    - Violating ESR forces MongoDB to perform in-memory sort (**`SORT_KEY_GENERATOR`**), crashing if sort memory exceeds 32MB!
 
-2. **Partial & TTL Indexes**:
-   ```javascript
+1. **Partial & TTL Indexes**:
+   ```javascript`
    // Partial Index: Only indexes active accounts (saves 90% RAM)
    db.users.createIndex(
      { email: 1 },
@@ -298,7 +299,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
    - A declarative data processing framework inspired by Unix pipes: documents pass through an ordered pipeline of transformation stages (`$match`, `$unwind`, `$group`, `$project`, `$sort`, `$limit`).
 
 2. **Production Pipeline Blueprint with `allowDiskUse`**:
-   ```javascript
+   ```javascript`
    db.orders.aggregate([
      { $match: { status: "COMPLETED", orderDate: { $gte: ISODate("2026-01-01") } } },
      { $unwind: "$items" },
@@ -329,7 +330,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
 
 1. **Architectural Overview**:
    - `MongoTemplate` provides rich, type-safe execution of queries, updates, and aggregation pipelines:
-   ```java
+   ```java`
    @Service
    public class CustomerAnalyticsService {
        private final MongoTemplate mongoTemplate;
@@ -357,7 +358,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
 
 1. **Architectural Overview**:
    - Leverages non-blocking Netty sockets to stream documents directly into Project Reactor `Flux<T>`:
-   ```java
+   ```java`
    @Repository
    public interface OrderReactiveRepository extends ReactiveCrudRepository<OrderDocument, String> {
        @Tailable // Continuous stream from capped collection!
@@ -373,7 +374,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
 
 1. **Architectural Overview**:
    - The official `mongodb` npm driver provides low-overhead, cursor-based streaming:
-   ```javascript
+   ```javascript`
    const { MongoClient } = require('mongodb');
 
    const client = new MongoClient(process.env.MONGO_URI, {
@@ -400,7 +401,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
 
 1. **Architectural Overview**:
    - Mongoose wraps raw MongoDB documents with object modeling, schema validation, virtual fields, and pre/post lifecycle middleware:
-   ```javascript
+   ```javascript`
    const mongoose = require('mongoose');
    const bcrypt = require('bcrypt');
 
@@ -430,7 +431,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
 ## 2.8 Multi-Document ACID Transactions (Polyglot Blueprints)
 
 1. **Java Spring `@Transactional` Blueprint**:
-   ```java
+   ```java`
    @Service
    public class BankingService {
        private final MongoTemplate mongoTemplate;
@@ -450,8 +451,8 @@ module.exports = { createCustomer, findByEmail, updateTier };
    }
    ```
 
-2. **Node.js Mongoose Transaction Blueprint**:
-   ```javascript
+1. **Node.js Mongoose Transaction Blueprint**:
+   ```javascript`
    async function transferMoneyNode(fromId, toId, amount) {
      const session = await mongoose.startSession();
      session.startTransaction({ readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
@@ -503,7 +504,7 @@ WiredTiger does not use standard operating system page caches; it maintains its 
 
 ### Sizing Formula:
 $$\text{WT Cache Size} = \max\left(500\text{MB}, 0.5 \times (\text{Total RAM} - 1\text{GB})\right)$$
-*Example:* On a 64 GB RAM production server:
+* Example:* On a 64 GB RAM production server:
 $$\text{WT Cache Size} = 0.5 \times (64 - 1) = 31.5\text{ GB}$$
 
 ### Eviction Triggers:
@@ -517,7 +518,7 @@ $$\text{WT Cache Size} = 0.5 \times (64 - 1) = 31.5\text{ GB}$$
 ## 4.1 Connection Pool Sizing & Sockets
 
 Both the Java driver and Node.js driver maintain connection pools:
-```yaml
+```yaml`
 # Java application.yml
 spring:
   data:
@@ -525,7 +526,7 @@ spring:
       uri: mongodb://user:pass@mongo1:27017,mongo2:27017/prod?replicaSet=rs0&maxPoolSize=50&minPoolSize=10&maxIdleTimeMS=300000
 ```
 
-```javascript
+```javascript`
 // Node.js Mongoose connection options
 mongoose.connect(process.env.MONGO_URI, {
   maxPoolSize: 50,       // Max concurrent sockets
@@ -564,7 +565,7 @@ mongoose.connect(process.env.MONGO_URI, {
 ---
 
 # TRACK 6: CRACK-THE-INTERVIEW QUESTION BANK (SENIOR & STAFF+ LEVEL)
-
+## 1. How does MongoDB prevent dirty reads during replica set failovers?
 ### 1. How does MongoDB prevent dirty reads during replica set failovers?
 Using Read Concern `majority`. A read with `majority` guarantees that the returned data has been written to a majority of replica set members and recorded in their Oplog, ensuring that even if the current Primary crashes and is replaced, the data will never be rolled back.
 
@@ -572,7 +573,7 @@ Using Read Concern `majority`. A read with `majority` guarantees that the return
 A chunk becomes a "Jumbo Chunk" when its size exceeds `maxChunkSize` (default 64MB) and it cannot be split because all documents in the chunk share the exact same shard key value. To resolve: refine the shard key by adding a high-cardinality suffix (e.g., `{ tenantId: 1, _id: 1 }`).
 
 ### 3. How does Mongoose change-tracking work under the hood?
-Mongoose documents maintain an internal `$__delta()` state tracking which paths were modified via getters and setters. When `.save()` is called, Mongoose constructs a minimal `$set` and `$unset` update document rather than replacing the entire document.
+Mongoose documents maintain an internal `$_\_delta()` state tracking which paths were modified via getters and setters. When `.save()` is called, Mongoose constructs a minimal `$set` and `$unset` update document rather than replacing the entire document.
 
 ### 4. What is the ESR (Equality, Sort, Range) rule and what happens if index order violates it?
 The ESR rule dictates the optimal order of fields in a compound index:
@@ -611,13 +612,16 @@ WiredTiger targets retaining $<20\%$ dirty data in RAM. If an application execut
 
 ## ⚖️ MongoDB Polyglot Master Cheat Sheet
 
-| Operation | MongoDB Shell | Java Spring Data MongoDB | Node.js (Mongoose) |
-| :--- | :--- | :--- | :--- |
-| **Find One** | `db.c.findOne({ email: "a@b.com" })` | `mongoTemplate.findOne(query, C.class)` | `Model.findOne({ email }).lean()` |
-| **Atomic Inc** | `db.c.updateOne({}, { $inc: { v: 1 } })`| `update.inc("v", 1)` | `Model.updateOne({}, { $inc: { v: 1 } })` |
-| **Aggregation**| `db.c.aggregate([...])` | `mongoTemplate.aggregate(agg, C.class)` | `Model.aggregate([...])` |
-| **Transaction**| `session.withTransaction(...)` | `@Transactional` with `MongoTransactionManager` | `session.withTransaction(async () => ...)` |
-| **Realtime** | `db.c.watch([...])` | `ReactiveMongoTemplate.tail(...)` | `Model.watch([...])` |
+| Operation       | MongoDB Shell                            | Java Spring Data MongoDB                        | Node.js (Mongoose)                         |
+| :-------------- | :--------------------------------------- | :---------------------------------------------- | :----------------------------------------- |
+| **Find One**    | `db.c.findOne({ email: "a@b.com" })`     | `mongoTemplate.findOne(query, C.class)`         | `Model.findOne({ email }).lean()`          |
+| **Atomic Inc**  | `db.c.updateOne({}, { $inc: { v: 1 } })` | `update.inc("v", 1)`                            | `Model.updateOne({}, { $inc: { v: 1 } })`  |
+| **Aggregation** | `db.c.aggregate([...])`                  | `mongoTemplate.aggregate(agg, C.class)`         | `Model.aggregate([...])`                   |
+| **Transaction** | `session.withTransaction(...)`           | `@Transactional` with `MongoTransactionManager` | `session.withTransaction(async () => ...)` |
+| **Realtime**    | `db.c.watch([...])`                      | `ReactiveMongoTemplate.tail(...)`               | `Model.watch([...])`                       |
 
+| --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [📦 Jackson Guide](jackson_master_guide.md) | [🔐 Cryptography Guide](java_spring_cryptography_master_guide.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [📦 Jackson Guide](jackson_master_guide.md) | [🔐 Cryptography Guide](java_spring_cryptography_master_guide.md) |
+| --- | --- | --- | --- | --- |

@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🎭 Spring AOP Guide](spring_aop_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [🛡️ Spring Security Guide](spring_security.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🎭 Spring AOP Guide](spring_aop_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [🛡️ Spring Security Guide](spring_security.md) |
+| ---------------------------- | ----------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
 
 # 🍃 Spring Enterprise Ecosystem: 100+ Production Interview Scenarios Master Guide
 
@@ -36,10 +37,10 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Structur
 ---
 
 # Category 1: Spring Core IoC, Bean Lifecycle & Circular Dependencies
-
+## Q1: How does Spring resolve Circular Dependencies between singleton beans, and why does constructor injection break this mechanism?
 ### Q1: How does Spring resolve Circular Dependencies between singleton beans, and why does constructor injection break this mechanism?
 - **Scenario Context:** Service A injects Service B, and Service B injects Service A. Under field injection (`@Autowired`), Spring starts up cleanly. However, when the team migrates to constructor injection following clean code standards, the application crashes on boot with `BeanCurrentlyInCreationException`.
-- **What the Interviewer Evaluates:** Deep understanding of the `DefaultSingletonBeanRegistry` **3-Level Cache architecture** (`singletonObjects`, `earlySingletonObjects`, `singletonFactories`), the difference between object instantiation and dependency population, and why constructor injection cannot leverage the ObjectFactory cache.
+- **What the Interviewer Evaluates:**Deep understanding of the `DefaultSingletonBeanRegistry`**3-Level Cache architecture** (`singletonObjects`, `earlySingletonObjects`, `singletonFactories`), the difference between object instantiation and dependency population, and why constructor injection cannot leverage the ObjectFactory cache.
 - **Standout Technical Answer:**
   - Spring resolves circular dependencies for singletons using a **3-level cache** in `DefaultSingletonBeanRegistry`:
     1. `singletonObjects` (1st Level): Fully initialized beans (ready for use).
@@ -58,7 +59,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Structur
   3. Annotate payment handler with `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)` to process post-order payment bonus logic cleanly without cyclic bean wiring.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.order.service;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -95,7 +96,7 @@ public class PaymentLoyaltyService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:14:02.102Z INFO [main] c.e.o.s.OrderService : [OrderService] Order 1088 persisted to DB.
 2026-09-13T10:14:02.115Z INFO [main] c.e.o.s.PaymentLoyaltyService : [PaymentLoyaltyService] Awarding loyalty points for order: 1088
 Application boot completed in 1.42 seconds (0 circular reference warnings).
@@ -126,7 +127,7 @@ Application boot completed in 1.42 seconds (0 circular reference warnings).
   3. Verify that the proxy is fully assembled and transactions commit cleanly upon application boot.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.lifecycle;
 
 import jakarta.annotation.PostConstruct;
@@ -172,7 +173,7 @@ public class LifecycleAuditBean implements InitializingBean, BeanNameAware {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:15:00.010Z INFO [main] c.e.l.LifecycleAuditBean : [Lifecycle] 1. BeanNameAware: Injected bean name = lifecycleAuditBean
 2026-09-13T10:15:00.015Z INFO [main] c.e.l.LifecycleAuditBean : [Lifecycle] 2. @PostConstruct: Properties wired. Target is raw instance, NOT yet proxied!
 2026-09-13T10:15:00.018Z INFO [main] c.e.l.LifecycleAuditBean : [Lifecycle] 3. InitializingBean.afterPropertiesSet(): Verification complete.
@@ -184,7 +185,7 @@ public class LifecycleAuditBean implements InitializingBean, BeanNameAware {
 ---
 
 # Category 2: Spring AOP, Proxies, CGLIB & Interceptor Precedence
-
+## Q3: Why does `@Transactional` or `@Cacheable` fail silently when method `A()` calls method `B()` within the same class?
 ### Q3: Why does `@Transactional` or `@Cacheable` fail silently when method `A()` calls method `B()` within the same class?
 - **Scenario Context:** In `UserService`, `registerUser()` is unannotated and calls `sendWelcomeBonus()` which is annotated with `@Transactional(propagation = Propagation.REQUIRES_NEW)`. In production, an exception thrown during bonus allocation fails to roll back the bonus transaction.
 - **What the Interviewer Evaluates:** Understanding of Spring AOP proxy interception mechanics, caller target reference dispatch (`this`), and the difference between compile-time AspectJ weaving vs runtime proxy delegation.
@@ -204,7 +205,7 @@ public class LifecycleAuditBean implements InitializingBean, BeanNameAware {
   3. Verify via execution logs that the proxy interceptor chain is triggered and `REQUIRES_NEW` creates a child transaction.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.account.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -234,7 +235,7 @@ public class UserService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:16:11.450Z INFO [http-nio-8080-exec-1] c.e.a.s.UserService : [UserService] registerUser() invoked on thread: http-nio-8080-exec-1
 2026-09-13T10:16:11.455Z DEBUG [http-nio-8080-exec-1] o.s.orm.jpa.JpaTransactionManager : Creating new transaction with name [com.enterprise.account.service.UserService.sendWelcomeBonus]: PROPAGATION_REQUIRES_NEW
 2026-09-13T10:16:11.456Z INFO [http-nio-8080-exec-1] c.e.a.s.UserService : [UserService] sendWelcomeBonus() executing inside active REQUIRES_NEW transaction.
@@ -251,7 +252,7 @@ public class UserService {
   - By default, advice execution order is undefined unless explicit `@Order(n)` annotations are applied. Lower values of `@Order` have higher precedence (they wrap outer layers).
   - The `TransactionInterceptor` inspects the execution outcome: if the method completes normally or returns a value (even `null`), the transaction is **committed**. A rollback is triggered *only* if an unhandled `Throwable` propagates through the interceptor.
   - If a logging aspect with higher precedence (outer layer) catches the exception and swallows it without re-throwing, the `TransactionInterceptor` (inner layer) never observes the exception, causing silent data corruption and invalid commits.
-  - **Rule of Advice Engineering:** An `@Around` advice must **always re-throw unhandled business and runtime exceptions** unless it is explicitly designed as a fallback handler, and its `@Order` must be strictly coordinated relative to `Ordered.LOWEST_PRECEDENCE`.
+  - **Rule of Advice Engineering:**An `@Around` advice must**always re-throw unhandled business and runtime exceptions** unless it is explicitly designed as a fallback handler, and its `@Order` must be strictly coordinated relative to `Ordered.LOWEST_PRECEDENCE`.
 - **Follow-Up Trap:** *"If Aspect A has `@Order(1)` and Aspect B has `@Order(2)`, in what order do their `@Before` and `@After` advices execute?"*
   - *Winning Answer:* "Aspect A executes its `@Before` first, then Aspect B executes its `@Before`. When returning, Aspect B executes its `@After` first, and Aspect A executes its `@After` last (LIFO stack unwinding)."
 
@@ -263,7 +264,7 @@ public class UserService {
   3. Trigger an exception in service layer and verify transaction rollback in JPA engine.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.aop;
 
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -300,7 +301,7 @@ public class ResilientLoggingAspect {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:18:00.120Z ERROR [http-nio-8080-exec-2] c.e.a.ResilientLoggingAspect : [AUDIT-ALERT] Exception in PaymentService.chargeCard(..): Insufficient balance
 2026-09-13T10:18:00.122Z DEBUG [http-nio-8080-exec-2] o.s.orm.jpa.JpaTransactionManager : Initiating transaction rollback due to runtime exception
 2026-09-13T10:18:00.125Z INFO  [http-nio-8080-exec-2] c.e.a.ResilientLoggingAspect : [AUDIT-METRIC] PaymentService.chargeCard(..) completed in 14 ms
@@ -309,10 +310,10 @@ public class ResilientLoggingAspect {
 ---
 
 # Category 3: Spring Batch: Chunk Processing, Checkpoints & Partitioning
-
+## Q5: How does Spring Batch handle Chunk-Oriented Processing, and what happens when an exception occurs inside the `ItemWriter` versus the `ItemProcessor`?
 ### Q5: How does Spring Batch handle Chunk-Oriented Processing, and what happens when an exception occurs inside the `ItemWriter` versus the `ItemProcessor`?
 - **Scenario Context:** A nightly batch job processes a 10-million row billing feed with a chunk size of 1,000. Row 950 causes a foreign key violation in the `ItemWriter`. The entire chunk rolls back, but instead of failing the job, you need to skip the bad record and commit the remaining 999 records.
-- **What the Interviewer Evaluates:** Chunk transaction boundary demarcation, retry/skip policies, `JobRepository` checkpointing, and the performance cost of the **Scan & Retry** recovery algorithm.
+- **What the Interviewer Evaluates:**Chunk transaction boundary demarcation, retry/skip policies, `JobRepository` checkpointing, and the performance cost of the**Scan & Retry** recovery algorithm.
 - **Standout Technical Answer:**
   - In chunk-oriented processing:
     1. The `ItemReader` reads items one by one until reaching `chunk-size` (e.g., 1,000).
@@ -334,7 +335,7 @@ public class ResilientLoggingAspect {
   3. Register `ItemSkipListener` to write malformed records directly into dead-letter audit store.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.batch.config;
 
 import org.springframework.batch.core.ItemSkipListener;
@@ -381,7 +382,7 @@ public class BillingBatchConfig {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T02:00:10.120Z INFO  [batch-exec-1] o.s.b.c.l.s.TaskletStep : Chunk failed during write. Switching to item-by-item recovery scan...
 [BATCH-QUARANTINE] Item 950 failed DB write: Duplicate key value violates unique constraint 'idx_invoice_acct'
 2026-09-13T02:00:10.250Z INFO  [batch-exec-1] o.s.b.c.l.s.TaskletStep : Recovered: 999 items committed successfully, 1 item skipped.
@@ -411,7 +412,7 @@ public class BillingBatchConfig {
   3. Ensure each partition writes its own metadata row, avoiding relational lock contention.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.batch.partition;
 
 import org.springframework.batch.core.Step;
@@ -457,7 +458,7 @@ public class PartitionedBatchConfig {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T03:00:00.005Z INFO [main] o.s.b.c.l.s.SimpleJobOperator : Starting partitioned managerStep with gridSize=4
 2026-09-13T03:00:00.040Z INFO [batch-partition-1] o.s.b.c.s.SimpleStepExecution : workerStep:partition_0 range [1 - 250000]
 2026-09-13T03:00:00.041Z INFO [batch-partition-2] o.s.b.c.s.SimpleStepExecution : workerStep:partition_1 range [250001 - 500000]
@@ -469,7 +470,7 @@ public class PartitionedBatchConfig {
 ---
 
 # Category 4: Apache Camel 4: EIPs, Streaming & Idempotent Repositories
-
+## Q7: How do you prevent Out-Of-Memory (OOM) errors when using the Splitter EIP on a 2GB XML/CSV file in Apache Camel 4?
 ### Q7: How do you prevent Out-Of-Memory (OOM) errors when using the Splitter EIP on a 2GB XML/CSV file in Apache Camel 4?
 - **Scenario Context:** Camel polls an incoming SFTP folder for partner banking files. When an 800MB CSV file arrives, the Camel route crashes the JVM pod with `java.lang.OutOfMemoryError: Java heap space`.
 - **What the Interviewer Evaluates:** Camel `Exchange` memory allocation, DOM parsing vs STAX/tokenized streaming, and the `.streaming()` directive on the Splitter EIP.
@@ -490,7 +491,7 @@ public class PartitionedBatchConfig {
   3. Route sub-batches into Kafka topic with bounded thread queue backpressure.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.camel.route;
 
 import org.apache.camel.builder.RouteBuilder;
@@ -522,7 +523,7 @@ public class TokenizedStreamRoute extends RouteBuilder {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T04:10:00.100Z INFO [CamelFileConsumer] streaming-ingest-route : [CAMEL-STREAM] Ingesting file: transactions_20260913_2GB.csv
 2026-09-13T04:10:00.350Z INFO [sub-batch-processor] sub-batch-processor : [CAMEL-BATCH] Dispatched 500 records to Kafka settlement-records topic.
 2026-09-13T04:10:00.580Z INFO [sub-batch-processor] sub-batch-processor : [CAMEL-BATCH] Dispatched 500 records to Kafka settlement-records topic.
@@ -551,7 +552,7 @@ JVM RSS Memory stable at 384MB throughout 2.1GB file ingestion.
   3. Register exception policy evicting key on downstream transaction rollback.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.camel.idempotency;
 
 import org.apache.camel.builder.RouteBuilder;
@@ -594,7 +595,7 @@ public class SettlementIdempotentRoute extends RouteBuilder {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T04:20:00.110Z INFO [kafka-consumer-1] idempotent-settlement-consumer : Processing PaymentRef: TXN-884920
 2026-09-13T04:20:00.130Z INFO [direct:creditMerchantLedger] direct:creditMerchantLedger : [LEDGER-CREDIT] Successfully credited merchant for PaymentRef: TXN-884920
 2026-09-13T04:20:01.200Z WARN [kafka-consumer-1] idempotent-settlement-consumer : Duplicate message detected for PaymentRef: TXN-884920. Dropping safely.
@@ -603,7 +604,7 @@ public class SettlementIdempotentRoute extends RouteBuilder {
 ---
 
 # Category 5: Spring Data JPA & Hibernate 6: N+1, Locks & Dirty Checking
-
+## Q9: What causes the Cartesian Product Problem when solving the N+1 problem with `JOIN FETCH` across multiple `@OneToMany` collections?
 ### Q9: What causes the Cartesian Product Problem when solving the N+1 problem with `JOIN FETCH` across multiple `@OneToMany` collections?
 - **Scenario Context:** An `Author` has `@OneToMany List<Book>` and `@OneToMany List<Article>`. An engineer writes `SELECT a FROM Author a JOIN FETCH a.books JOIN FETCH a.articles`. The query executes, but returns duplicated entities and triggers a `MultipleBagFetchException`.
 - **What the Interviewer Evaluates:** Relational cross-product explosion, Hibernate's in-memory deduplication, `Bag` semantics (`java.util.List` without index), and optimal fetching strategies.
@@ -611,7 +612,7 @@ public class SettlementIdempotentRoute extends RouteBuilder {
   - If an Author has 10 Books and 10 Articles, joining both collections in a single SQL query produces a Cartesian product of $10 \times 10 = 100$ relational rows per author.
   - If an author has 1,000 books and 1,000 articles, the database transfers **1,000,000 rows** over the network socket for a single author!
   - In Hibernate, a `List` without an `@OrderColumn` is a **Bag** (which allows duplicates). Hibernate cannot distinguish between legitimate duplicate elements and artificial row duplicates created by the Cartesian join, throwing `MultipleBagFetchException` to protect against data corruption.
-  - **The Solution:** Fetch only **one** collection via `JOIN FETCH` and fetch the secondary collection via **`@BatchSize(size = 50)`** or `default_batch_fetch_size: 50`. Hibernate then executes:
+  - **The Solution:**Fetch only**one**collection via `JOIN FETCH` and fetch the secondary collection via**`@BatchSize(size = 50)`** or `default_batch_fetch_size: 50`. Hibernate then executes:
     - Query 1: Fetches Authors joined with Books.
     - Query 2: Executes `SELECT * FROM articles WHERE author_id IN (?, ?, ... 50 IDs)`, solving the N+1 problem without Cartesian explosion.
 - **Follow-Up Trap:** *"Can you resolve `MultipleBagFetchException` simply by changing `List` to `Set`?"*
@@ -625,7 +626,7 @@ public class SettlementIdempotentRoute extends RouteBuilder {
   3. Execute single `JOIN FETCH` on primary collection and let Hibernate batch-fetch the secondary collection with a single `IN` clause.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.jpa.entity;
 
 import jakarta.persistence.*;
@@ -668,7 +669,7 @@ public interface AuthorRepository extends JpaRepository<Author, Long> {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 -- Query 1: Join fetch primary collection only
 SELECT a.id, a.name, b.id, b.title 
 FROM authors a 
@@ -703,7 +704,7 @@ WHERE ar.author_id IN (1);
   3. Ensure no dirty writes are lost.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.jpa.repository;
 
 import jakarta.persistence.Entity;
@@ -756,7 +757,7 @@ class AccountBatchService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Hibernate: update accounts set balance=-50.0 where id=1
 Hibernate: UPDATE accounts SET status='SUSPENDED' WHERE balance < 0
 Hibernate: select a.id, a.balance, a.status from accounts a where a.id=1
@@ -766,7 +767,7 @@ Hibernate: select a.id, a.balance, a.status from accounts a where a.id=1
 ---
 
 # Category 6: Spring Security 6: FilterChains, Async Context & Zero-Trust
-
+## Q11: Why does a standard `@Async` service method fail to access `SecurityContextHolder.getContext().getAuthentication()`?
 ### Q11: Why does a standard `@Async` service method fail to access `SecurityContextHolder.getContext().getAuthentication()`?
 - **Scenario Context:** In an authenticated REST endpoint, a controller calls `@Async OrderReportService.generateReport()`. Inside the async method, `SecurityContextHolder.getContext().getAuthentication()` returns `null`, causing `NullPointerException` or unauthorized failures.
 - **What the Interviewer Evaluates:** Understanding of `ThreadLocal` boundary limitations, `SecurityContextHolderStrategy`, and thread pool propagation patterns.
@@ -775,7 +776,7 @@ Hibernate: select a.id, a.balance, a.status from accounts a where a.id=1
   - When calling a method annotated with `@Async`, Spring executes the task on a different thread managed by an `ExecutorService` (e.g. `ThreadPoolTaskExecutor`).
   - Because the async task runs on a new thread, it does not inherit the parent thread's `ThreadLocal` variables, resulting in `SecurityContextHolder.getContext()` returning an empty/null authentication.
   - Setting `MODE_INHERITABLETHREADLOCAL` is dangerous in pooled environments because worker threads are recycled and never destroyed, leading to stale security credentials leaking across unrelated requests.
-  - **The Production Fix:** Wrap the task executor in a **`DelegatingSecurityContextAsyncTaskExecutor`**, which copies the security context snapshot when the task is submitted and clears it when execution finishes.
+  - **The Production Fix:**Wrap the task executor in a**`DelegatingSecurityContextAsyncTaskExecutor`**, which copies the security context snapshot when the task is submitted and clears it when execution finishes.
 - **Follow-Up Trap:** *"What happens if you use Java 21 Virtual Threads with `@Async` and Spring Security?"*
   - *Winning Answer:* "Virtual threads each receive their own `ThreadLocal` context. If you spawn an unmanaged virtual thread via `Thread.ofVirtual().start()`, the security context will still be null unless explicitly wrapped with `DelegatingSecurityContextExecutorService` or using Java 21 `ScopedValue`."
 
@@ -787,7 +788,7 @@ Hibernate: select a.id, a.balance, a.status from accounts a where a.id=1
   3. Execute `@Async` method and log authenticated username from worker thread.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.security.config;
 
 import org.springframework.context.annotation.Bean;
@@ -833,7 +834,7 @@ class AsyncAuditService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:25:01.010Z INFO [http-nio-8080-exec-4] c.e.s.c.ReportController : Request received by user: staff_engineer_alice
 2026-09-13T10:25:01.025Z INFO [SecAsync-1] c.e.s.c.AsyncAuditService : [ASYNC-SEC] Worker Thread: SecAsync-1 | Authenticated User: staff_engineer_alice
 Context successfully propagated across thread boundaries without memory leaks.
@@ -860,7 +861,7 @@ Context successfully propagated across thread boundaries without memory leaks.
   3. Secure controller endpoint with `@PreAuthorize("hasRole('PAYMENT_ADMIN')")`.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.security.jwt;
 
 import org.springframework.context.annotation.Bean;
@@ -922,7 +923,7 @@ class PaymentController {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Incoming Request: POST /api/payments/refund
 Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJyb2xlcyI6WyJQQVlNRU5UX0FETUlOIl19...
 2026-09-13T10:30:00.120Z DEBUG [http-nio-8080-exec-1] o.s.s.w.FilterChainProxy : Securing POST /api/payments/refund
@@ -933,7 +934,7 @@ Response: HTTP 200 OK | "Refund successfully processed under zero-trust authoriz
 ---
 
 # Category 7: Spring Cloud: Gateway, Feign, Resilience4j & Tracing
-
+## Q13: How do you prevent Cascading Latency Collapse across an OpenFeign microservice call graph?
 ### Q13: How do you prevent Cascading Latency Collapse across an OpenFeign microservice call graph?
 - **Scenario Context:** Service A calls Service B, which calls Service C. Service C's database experiences a CPU spike, causing response latency to degrade from 50ms to 8 seconds. Within 2 minutes, Service A, Service B, and the API Gateway run out of HTTP worker threads and crash completely.
 - **What the Interviewer Evaluates:** Thread pool starvation, HTTP socket timeouts, Bulkhead isolation, and circuit breaker trip conditions.
@@ -956,7 +957,7 @@ Response: HTTP 200 OK | "Refund successfully processed under zero-trust authoriz
   3. Define fallback returning cached token or queued state when circuit trips open.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.cloud.feign;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
@@ -993,7 +994,7 @@ public class ResilientPaymentService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:35:00.010Z WARN [http-nio-8080-exec-5] io.github.resilience4j.circuitbreaker : CircuitBreaker 'paymentService' recorded a slow call: 2150ms
 2026-09-13T10:35:01.000Z WARN [http-nio-8080-exec-6] io.github.resilience4j.circuitbreaker : CircuitBreaker 'paymentService' changed state from CLOSED to OPEN
 [FALLBACK-ACTIVE] Downstream payment service down: CircuitBreaker 'paymentService' is OPEN
@@ -1023,7 +1024,7 @@ Return payload: "UNKNOWN_PENDING_RECONCILIATION" (Response time: 1ms)
   3. Verify logs correlate seamlessly across HTTP request, Feign client, and Kafka listener.
 
 - **Sample Code:**
-```yaml
+```yaml`
 # application.yml
 management:
   tracing:
@@ -1036,7 +1037,7 @@ logging:
     level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
 ```
 
-```java
+```java`
 package com.enterprise.tracing;
 
 import io.micrometer.tracing.Tracer;
@@ -1066,7 +1067,7 @@ public class OrderDispatchService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:40:00.100Z  INFO [order-service,4bf92f3577b34da6a3ce929d0e0e4736,00f067aa0ba902b7] c.e.t.OrderDispatchService : Dispatching order: ORD-9901
 2026-09-13T10:40:00.125Z  INFO [fulfillment-service,4bf92f3577b34da6a3ce929d0e0e4736,5c7a102b3491ef2a] c.e.f.FulfillmentConsumer : Received Kafka message for order: ORD-9901
 Log correlation confirmed: Identical traceId [4bf92f3577b34da6a3ce929d0e0e4736] across services!
@@ -1075,7 +1076,7 @@ Log correlation confirmed: Identical traceId [4bf92f3577b34da6a3ce929d0e0e4736] 
 ---
 
 # Category 8: Spring Data Redis: Lettuce Pipeline, Distributed Locks & Cache Stampede
-
+## Q15: How do you design a high-concurrency distributed lock in Redis that guarantees safety against JVM GC pauses?
 ### Q15: How do you design a high-concurrency distributed lock in Redis that guarantees safety against JVM GC pauses?
 - **Scenario Context:** Two pods running `InventoryService` try to acquire a distributed lock for `productId_99`. Pod 1 acquires the lock with a 5-second lease time. Suddenly, Pod 1 encounters a 7-second Stop-The-World (STW) Garbage Collection pause.
 - **What the Interviewer Evaluates:** Lock lease expiration during STW pauses, split-brain race conditions, Redisson Watchdog mechanics, and fencing tokens.
@@ -1099,7 +1100,7 @@ Log correlation confirmed: Identical traceId [4bf92f3577b34da6a3ce929d0e0e4736] 
   3. Safely release lock inside `finally` block with `isHeldByCurrentThread()` verification.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.redis.lock;
 
 import org.redisson.api.RLock;
@@ -1145,7 +1146,7 @@ public class ResilientInventoryLockService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:45:00.010Z INFO [http-nio-8080-exec-1] c.e.r.l.ResilientInventoryLockService : [LOCK-ACQUIRED] Critical section entered by thread: http-nio-8080-exec-1
 2026-09-13T10:45:10.012Z DEBUG [redisson-timer-1] org.redisson.RedissonLock : Renewed lock lease for [lock:inventory:item_99] (Watchdog heartbeat)
 2026-09-13T10:45:12.000Z INFO [http-nio-8080-exec-1] c.e.r.l.ResilientInventoryLockService : [LOCK-RELEASED] Lock cleanly released.
@@ -1176,7 +1177,7 @@ public class ResilientInventoryLockService {
   3. Verify metrics confirm 99.9% cache hit rate during simulated midnight key roll.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.redis.cache;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -1231,7 +1232,7 @@ public class ResilientCacheService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T00:00:00.001Z INFO [exec-1] c.e.r.c.ResilientCacheService : Cache miss for hot key: product:sku_4910. Lock acquired.
 2026-09-13T00:00:00.002Z INFO [exec-2] c.e.r.c.ResilientCacheService : Cache miss for hot key: product:sku_4910. Lock busy; backing off 50ms.
 2026-09-13T00:00:00.045Z INFO [exec-1] c.e.r.c.ResilientCacheService : Loaded from DB. Saved to Redis with Jitter TTL: 86642s (24h + 242s).
@@ -1242,7 +1243,7 @@ DB query count for 1000 concurrent threads = 1.
 ---
 
 # Category 9: Spring Kafka: Idempotent Consumer, EOS & Rebalance Storms
-
+## Q17: What triggers a Kafka Consumer Group Rebalance Storm in Spring Kafka, and how do you prevent it?
 ### Q17: What triggers a Kafka Consumer Group Rebalance Storm in Spring Kafka, and how do you prevent it?
 - **Scenario Context:** A `@KafkaListener` consumer processes batches of images. Under a traffic surge, Kafka repeatedly revokes and reassigns partitions across the consumer group, causing processing to freeze completely and lag to explode into the millions.
 - **What the Interviewer Evaluates:** `max.poll.interval.ms`, heartbeat threads vs poll loops, poison pill processing delays, and consumer cooperative rebalancing.
@@ -1266,7 +1267,7 @@ DB query count for 1000 concurrent threads = 1.
   3. Set `partition.assignment.strategy` to `CooperativeStickyAssignor` in consumer properties.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.kafka.config;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -1312,7 +1313,7 @@ public class ResilientKafkaConfig {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:50:00.100Z INFO [org.apache.kafka.clients.consumer.internals.ConsumerCoordinator] : [Consumer clientId=sub-1] Requesting cooperative rebalance
 2026-09-13T10:50:00.145Z INFO [org.apache.kafka.clients.consumer.internals.ConsumerCoordinator] : Assigned partitions: [orders-0, orders-1]. Zero downtime observed on orders-0.
 Partition processing uninterrupted during node scaling.
@@ -1322,7 +1323,7 @@ Partition processing uninterrupted during node scaling.
 
 ### Q18: How do you implement Exactly-Once Processing (EOS) Semantics across Kafka and Relational Databases?
 - **Scenario Context:** An enterprise order processor consumes an order payment event from Kafka, updates the account balance in PostgreSQL, and publishes an `OrderFulfilled` event to Kafka. If the database commit succeeds but the network crashes before the Kafka offset commit, the message is reprocessed, charging the user twice.
-- **What the Interviewer Evaluates:** Kafka Transactions, 2-Phase Commit (2PC) fallacies, ChainedTransactionManager deprecation, and the **Transactional Outbox Pattern**.
+- **What the Interviewer Evaluates:**Kafka Transactions, 2-Phase Commit (2PC) fallacies, ChainedTransactionManager deprecation, and the**Transactional Outbox Pattern**.
 - **Standout Technical Answer:**
   - True distributed transactions (2PC / XA) between Kafka and relational databases are notoriously brittle, slow, and unsupported by modern cloud architectures.
   - Spring's `ChainedTransactionManager` is deprecated because it does not guarantee atomicity: if the second commit fails, the first cannot be rolled back.
@@ -1342,7 +1343,7 @@ Partition processing uninterrupted during node scaling.
   3. Ensure zero dual-write race condition between DB and Kafka.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.kafka.outbox;
 
 import jakarta.persistence.*;
@@ -1397,7 +1398,7 @@ public class OrderFulfillmentService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:55:00.010Z DEBUG [main] o.s.orm.jpa.JpaTransactionManager : Initiating transaction commit
 Hibernate: insert into orders (id, status) values (101, 'PAID')
 Hibernate: insert into outbox_events (aggregate_id, aggregate_type, payload, created_at) values ('101', 'ORDER', '...', '2026-09-13T10:55:00Z')
@@ -1407,7 +1408,7 @@ Hibernate: insert into outbox_events (aggregate_id, aggregate_type, payload, cre
 ---
 
 # Category 10: Spring WebFlux, Project Reactor & EventLoop Sizing
-
+## Q19: What happens if a developer invokes a blocking JDBC query or `Thread.sleep()` inside a Spring WebFlux reactive pipeline?
 ### Q19: What happens if a developer invokes a blocking JDBC query or `Thread.sleep()` inside a Spring WebFlux reactive pipeline?
 - **Scenario Context:** An engineer migrates a REST API to Spring WebFlux for "higher performance". Inside a `Mono.map()`, they execute `userRepository.findById(id)` using traditional Spring Data JPA. Under load testing with 500 concurrent users, the entire server freezes and stops accepting all incoming connections.
 - **What the Interviewer Evaluates:** Netty EventLoop thread architecture, non-blocking I/O laws, Project Reactor schedulers, and BlockHound diagnostics.
@@ -1431,7 +1432,7 @@ Hibernate: insert into outbox_events (aggregate_id, aggregate_type, payload, cre
   3. Verify that CPU usage stays evenly distributed and throughput scales linearly.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.webflux.controller;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -1466,7 +1467,7 @@ interface LegacyBlockingService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T11:00:00.010Z DEBUG [reactor-http-nio-2] c.e.w.c.ReactiveUserController : Request entered Netty EventLoop thread: reactor-http-nio-2
 2026-09-13T11:00:00.012Z DEBUG [boundedElastic-1] c.e.w.c.LegacyBlockingService : Executing blocking call on worker thread: boundedElastic-1
 2026-09-13T11:00:00.055Z DEBUG [reactor-http-nio-2] c.e.w.c.ReactiveUserController : Emitting HTTP response from EventLoop thread. Netty thread never blocked!
@@ -1475,7 +1476,7 @@ interface LegacyBlockingService {
 ---
 
 # Category 11 & 12: HikariCP Sizing, Leaks & Testcontainers Cache Bloat
-
+## Q20: How do you mathematically size a HikariCP connection pool, and why is a pool of 100 connections slower than a pool of 10?
 ### Q20: How do you mathematically size a HikariCP connection pool, and why is a pool of 100 connections slower than a pool of 10?
 - **Scenario Context:** Under load, a database experiences high latency. A junior engineer increases `maximum-pool-size` from 20 to 150 in `application.yml`, expecting queries to speed up. Instead, database CPU hits 100% and transaction throughput drops by half.
 - **What the Interviewer Evaluates:** Disk I/O spindle physics, CPU context switching overhead, OS thread scheduling contention, and PostgreSQL/MySQL server connection architectures.
@@ -1502,7 +1503,7 @@ interface LegacyBlockingService {
   3. Ensure `connection-timeout: 3000` matches API gateway SLA.
 
 - **Sample Code:**
-```yaml
+```yaml`
 # application.yml
 spring:
   datasource:
@@ -1516,7 +1517,7 @@ spring:
       leak-detection-threshold: 2000    # Logs stack trace if connection held > 2000ms!
 ```
 
-```java
+```java`
 // Production Base Integration Test with Singleton Testcontainer
 package com.enterprise.testing;
 
@@ -1547,7 +1548,7 @@ public abstract class BaseIntegrationTest {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T11:05:00.120Z INFO [main] com.zaxxer.hikari.HikariDataSource : EnterprisePrimaryPool - Starting...
 2026-09-13T11:05:00.280Z INFO [main] com.zaxxer.hikari.HikariDataSource : EnterprisePrimaryPool - Start completed. Active=0, Idle=20, Total=20.
 2026-09-13T11:05:15.000Z WARN [HouseKeeper] com.zaxxer.hikari.pool.ProxyLeakTask : Connection leak detection triggered for Connection [PgConnection:1] held by thread: http-nio-8080-exec-9 for 2104ms!
@@ -1565,7 +1566,7 @@ public abstract class BaseIntegrationTest {
 ### Incident B: The Black Friday Netty EventLoop Freeze (WebFlux Synchronous RestTemplate Call)
 - **Root Cause Forensics:** During Black Friday traffic, a developer added a call to a legacy fraud detection service using synchronous `RestTemplate.getForObject()` inside a reactive WebFlux `Mono.map()`. Because Netty only allocates 8 EventLoop threads on an 8-core server, 8 concurrent fraud checks taking 1.5 seconds each completely paralyzed all 8 EventLoop threads. The entire gateway stopped accepting all incoming TCP sockets.
 - **Immediate Mitigation:** Replaced `RestTemplate` with non-blocking `WebClient` and offloaded legacy dependencies to `Schedulers.boundedElastic()`.
-- **Permanent Architectural Fix:** Integrated **BlockHound** into the CI pipeline to automatically fail test builds if blocking calls are detected on Reactor threads.
+- **Permanent Architectural Fix:**Integrated**BlockHound** into the CI pipeline to automatically fail test builds if blocking calls are detected on Reactor threads.
 
 ### Incident C: The 45-Minute CI Pipeline Hang (TestContext Cache Invalidation from `@MockBean` Sprawl)
 - **Root Cause Forensics:** A monorepo test suite ballooned from 3 minutes to 45 minutes. Forensics revealed that developers were using different combinations of `@MockBean` in each test class. Spring's `TestContextManager` considers different mock bean definitions as unique context configurations, destroying and rebooting the `ApplicationContext` over 120 times per CI run, causing Metaspace exhaustion.
@@ -1576,19 +1577,21 @@ public abstract class BaseIntegrationTest {
 
 ## ⚖️ Spring Enterprise Production Diagnostic Matrix
 
-| Symptom in Production | Low-Level Root Cause | Immediate Mitigation | Permanent Architectural Fix |
-| :--- | :--- | :--- | :--- |
-| **`OutOfMemoryError: Metaspace` in CI** | Multiple unique `@MockBean` setups preventing Spring TestContext caching. | Increase `-XX:MaxMetaspaceSize=1G` | Inherit tests from a shared `BaseIntegrationTest` |
-| **`SQLTransientConnectionException`** | Threads holding DB connections during external HTTP/REST calls. | Increase pool temporarily | Ban remote I/O inside `@Transactional` |
-| **Kafka Infinite Rebalance Storm** | Batch processing latency exceeding `max.poll.interval.ms`. | Increase `max.poll.interval.ms` | Reduce `max.poll.records` and use `CooperativeStickyAssignor` |
-| **WebFlux Socket Freeze / 100% CPU** | Blocking JDBC / synchronous call executing on Netty EventLoop thread. | Restart pods | Offload blocking calls to `Schedulers.boundedElastic()` |
-| **Redis Cache Avalanche at Midnight** | Large set of cache keys configured with identical fixed TTL. | Manually re-warm cache | Add random jitter to cache expiration: `TTL + random(0, 300)` |
-| **Silent `@Transactional` Rollback Bypass** | Internal self-invocation (`this.method()`) bypassing AOP proxy. | N/A | Self-inject proxy with `@Lazy` or decouple into separate service |
-| **Cartesian Join Explosion in JPA** | Multiple `JOIN FETCH` clauses across independent collection properties. | Add DB read timeout | Use `@BatchSize(50)` on secondary collections |
-| **OOM on Camel Large File Ingestion** | Splitter evaluating entire file into in-memory ArrayList. | Increase pod heap | Add `.streaming()` and `.tokenize("\n")` to Splitter |
-| **Stale Read After `@Modifying` Update** | Persistence context (L1 cache) out of sync with raw SQL DML. | Force manual EntityManager.clear() | Use `@Modifying(flushAutomatically = true, clearAutomatically = true)` |
-| **Lost SecurityContext in `@Async`** | Worker thread does not inherit parent thread's `ThreadLocal`. | Pass user ID explicitly | Wrap executor in `DelegatingSecurityContextAsyncTaskExecutor` |
+| Symptom in Production                       | Low-Level Root Cause                                                      | Immediate Mitigation               | Permanent Architectural Fix                                            |
+| :------------------------------------------ | :------------------------------------------------------------------------ | :--------------------------------- | :--------------------------------------------------------------------- |
+| **`OutOfMemoryError: Metaspace` in CI**     | Multiple unique `@MockBean` setups preventing Spring TestContext caching. | Increase `-XX:MaxMetaspaceSize=1G` | Inherit tests from a shared `BaseIntegrationTest`                      |
+| **`SQLTransientConnectionException`**       | Threads holding DB connections during external HTTP/REST calls.           | Increase pool temporarily          | Ban remote I/O inside `@Transactional`                                 |
+| **Kafka Infinite Rebalance Storm**          | Batch processing latency exceeding `max.poll.interval.ms`.                | Increase `max.poll.interval.ms`    | Reduce `max.poll.records` and use `CooperativeStickyAssignor`          |
+| **WebFlux Socket Freeze / 100% CPU**        | Blocking JDBC / synchronous call executing on Netty EventLoop thread.     | Restart pods                       | Offload blocking calls to `Schedulers.boundedElastic()`                |
+| **Redis Cache Avalanche at Midnight**       | Large set of cache keys configured with identical fixed TTL.              | Manually re-warm cache             | Add random jitter to cache expiration: `TTL + random(0, 300)`          |
+| **Silent `@Transactional` Rollback Bypass** | Internal self-invocation (`this.method()`) bypassing AOP proxy.           | N/A                                | Self-inject proxy with `@Lazy` or decouple into separate service       |
+| **Cartesian Join Explosion in JPA**         | Multiple `JOIN FETCH` clauses across independent collection properties.   | Add DB read timeout                | Use `@BatchSize(50)` on secondary collections                          |
+| **OOM on Camel Large File Ingestion**       | Splitter evaluating entire file into in-memory ArrayList.                 | Increase pod heap                  | Add `.streaming()` and `.tokenize("\n")` to Splitter                   |
+| **Stale Read After `@Modifying` Update**    | Persistence context (L1 cache) out of sync with raw SQL DML.              | Force manual EntityManager.clear() | Use `@Modifying(flushAutomatically = true, clearAutomatically = true)` |
+| **Lost SecurityContext in `@Async`**        | Worker thread does not inherit parent thread's `ThreadLocal`.             | Pass user ID explicitly            | Wrap executor in `DelegatingSecurityContextAsyncTaskExecutor`          |
 
 ---
 
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md)
+| ---------------------------- | ----------------------------------------------------- | ----------------------------------------------- |
+| --- | --- | --- |
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) |

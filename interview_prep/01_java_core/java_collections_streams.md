@@ -1,21 +1,22 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md) | [🛠️ Concurrency Guide](java_threads_concurrency.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md) | [🛠️ Concurrency Guide](java_threads_concurrency.md) |
+| ---------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
 
 # Java Collections & Streams Engine: Enterprise Architecture & Production Masterclass
 
-> **Document Identity:** [`interview_prep/01_java_core/java_collections_streams.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_collections_streams.md)  
-> **Topic Domain:** Java Collections Framework (JCF), HashMap Internal Bitwise Hashing & Red-Black Treeification (O(log n)), `ConcurrentHashMap` Bin-Head Synchronized Locks & `CounterCell` Striping, CopyOnWrite Copy-on-Write Invariants, Stream Pipeline Push/Pull Evaluation, Spliterator Chunking (`trySplit`), ForkJoinPool Parallel Stream Pitfalls, and Primitive Type Specialization (`IntStream`) (`J03`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, `java.util`, `java.util.concurrent`, `java.util.stream`  
-> **Architecture Level:** Principal / Staff+ Enterprise Core Java Architect & Performance Specialist  
-> **Target Depth:** 50 Progressive Technical Scenarios, 10 SEV-1 Collections/Streams Production Outages, Bitwise Math Assembly Internals, and Companion Production Code Walkthroughs  
+> **Document Identity:** [`interview_prep/01_java_core/java_collections_streams.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_collections_streams.md)
+> **Topic Domain:** Java Collections Framework (JCF), HashMap Internal Bitwise Hashing & Red-Black Treeification (O(log n)), `ConcurrentHashMap` Bin-Head Synchronized Locks & `CounterCell` Striping, CopyOnWrite Copy-on-Write Invariants, Stream Pipeline Push/Pull Evaluation, Spliterator Chunking (`trySplit`), ForkJoinPool Parallel Stream Pitfalls, and Primitive Type Specialization (`IntStream`) (`J03`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, `java.util`, `java.util.concurrent`, `java.util.stream`
+> **Architecture Level:** Principal / Staff+ Enterprise Core Java Architect & Performance Specialist
+> **Target Depth:** 50 Progressive Technical Scenarios, 10 SEV-1 Collections/Streams Production Outages, Bitwise Math Assembly Internals, and Companion Production Code Walkthroughs
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into bitwise spread hashing `(h ^ (h >>> 16)) & (table.length - 1)`, TreeNode red-black balance rotations, LongAdder CounterCell cache-line false sharing padding, and Stream Sink chaining assembly pipelines, here is the essential high-level context: what the Collections & Streams framework represents, why naive data structures fail under high throughput, and where memory-conscious collections anchor high-performance architectures.*
+* Before diving into bitwise spread hashing `(h ^ (h >>> 16)) & (table.length - 1)`, TreeNode red-black balance rotations, LongAdder CounterCell cache-line false sharing padding, and Stream Sink chaining assembly pipelines, here is the essential high-level context: what the Collections & Streams framework represents, why naive data structures fail under high throughput, and where memory-conscious collections anchor high-performance architectures.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: The **Java Collections Framework (JCF)** is Java's unified architecture for representing, managing, and manipulating groups of objects in memory. It provides standardized interfaces (`List`, `Set`, `Map`, `Queue`, `Deque`), battle-tested data structure implementations (`ArrayList`, `HashMap`, `ConcurrentHashMap`, `ArrayDeque`), and the **Stream API**—a declarative, functional pipeline engine that allows filtering, mapping, and aggregating collections without mutating underlying state.
+* **Plain-English Definition**: The **Java Collections Framework (JCF)**is Java's unified architecture for representing, managing, and manipulating groups of objects in memory. It provides standardized interfaces (`List`, `Set`, `Map`, `Queue`, `Deque`), battle-tested data structure implementations (`ArrayList`, `HashMap`, `ConcurrentHashMap`, `ArrayDeque`), and the**Stream API**—a declarative, functional pipeline engine that allows filtering, mapping, and aggregating collections without mutating underlying state.
 * **Everyday Analogy**: Imagine a massive, state-of-the-art Amazon automated fulfillment logistics center:
   - **Raw Arrays (`Object[]`)**: A rigid wooden shelf with exactly 10 slots. If an 11th package arrives, the entire warehouse must stop work, construct a brand new 20-slot shelf, manually move all 10 packages one by one, and discard the old shelf (**Array Reallocation & Memory Copy Cost**).
   - **`HashMap` (The Robotic Shelving Grid)**: A grid of 100,000 barcode-indexed bins. When a package arrives, the robot computes its barcode hash, instantly calculates which bin it belongs to in 10 nanoseconds, and drops it in (**Amortized $O(1)$ Time Complexity**).
@@ -48,13 +49,13 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Collection Archetype | Primary Implementation | Time Complexity (Read / Write) | Concurrency Thread Safety | Best Enterprise Use Case |
-| :--- | :--- | :--- | :--- | :--- |
-| **Dynamic Array List** | `ArrayList` | $O(1)$ index lookup / $O(1)$ amortized append | 🔴 Not Thread-Safe | Standard in-memory data transfer objects, read-heavy lists |
-| **Lock-Free Fast Read List** | `CopyOnWriteArrayList` | $O(1)$ read / $O(n)$ copy-on-write | 🟢 Thread-Safe (Snapshot iterators) | Event listener registries, rarely modified config lists |
-| **High-Scale Hash Map** | `ConcurrentHashMap` | $O(1)$ lookup / $O(1)$ insert | 🟢 Thread-Safe (Lock-striped bin heads) | High-throughput shared caches, multi-threaded session state |
-| **LRU Cache Map** | `LinkedHashMap` | $O(1)$ lookup / $O(1)$ eviction | 🔴 Not Thread-Safe | In-memory Least-Recently-Used (LRU) bounded caches |
-| **Double-Ended Queue** | `ArrayDeque` | $O(1)$ push / $O(1)$ pop | 🔴 Not Thread-Safe | Stacks and queues (faster and lower memory than `LinkedList`) |
+| Collection Archetype         | Primary Implementation | Time Complexity (Read / Write)                | Concurrency Thread Safety               | Best Enterprise Use Case                                      |
+| :--------------------------- | :--------------------- | :-------------------------------------------- | :-------------------------------------- | :------------------------------------------------------------ |
+| **Dynamic Array List**       | `ArrayList`            | $O(1)$ index lookup / $O(1)$ amortized append | 🔴 Not Thread-Safe                      | Standard in-memory data transfer objects, read-heavy lists    |
+| **Lock-Free Fast Read List** | `CopyOnWriteArrayList` | $O(1)$ read / $O(n)$ copy-on-write            | 🟢 Thread-Safe (Snapshot iterators)     | Event listener registries, rarely modified config lists       |
+| **High-Scale Hash Map**      | `ConcurrentHashMap`    | $O(1)$ lookup / $O(1)$ insert                 | 🟢 Thread-Safe (Lock-striped bin heads) | High-throughput shared caches, multi-threaded session state   |
+| **LRU Cache Map**            | `LinkedHashMap`        | $O(1)$ lookup / $O(1)$ eviction               | 🔴 Not Thread-Safe                      | In-memory Least-Recently-Used (LRU) bounded caches            |
+| **Double-Ended Queue**       | `ArrayDeque`           | $O(1)$ push / $O(1)$ pop                      | 🔴 Not Thread-Safe                      | Stacks and queues (faster and lower memory than `LinkedList`) |
 
 ---
 
@@ -62,7 +63,7 @@
 
 ![Java Collections Framework & Streams 4-Tier Taxonomy Roadmap](../../assets/images/collections/collections_framework_roadmap.jpg)
 
-```mermaid
+```mermaid`
 graph TD
     subgraph Layer4 ["Layer 4: Modern Declarative Pipelines (java.util.stream)"]
         StreamAPI["Stream&lt;T&gt; / IntStream / LongStream / DoubleStream"]
@@ -102,7 +103,7 @@ graph TD
     Layer2 --> Layer1
     Layer1 --> Layer0
 ```
-
+### Visual Architecture & Deep Mechanics of Collections & Streams Taxonomy
 #### Visual Architecture & Deep Mechanics of Collections & Streams Taxonomy
 
 ##### 1. Visual Architecture & Node Anatomy
@@ -132,7 +133,7 @@ graph TD
 <details>
 <summary>Text Representation (ASCII Taxonomy Blueprint)</summary>
 
-```text
+```text`
 +-------------------------------------------------------------------------------+
 | Layer 4: Modern Declarative Pipelines (java.util.stream)                      |
 | - Stream<T>, IntStream, LongStream, DoubleStream, Spliterator, Collectors     |
@@ -163,9 +164,12 @@ graph TD
 
 ## 🛠️ Real-World Production Project & Code Cheatsheet: High-Throughput In-Memory Analytics & Tiered LRU Engine
 
-> **Attached Domain Project:** `High-Throughput In-Memory Analytics & Tiered LRU Engine` (`com.cheatsheet.collections`)  
-> **Target Tooling:** Java 21 / 25 LTS | HotSpot JIT | Parallel Streams | ConcurrentHashMap | Primitive Pipelines  
-> **Companion Code Mirror:** [`code/01_java_core/java_collections_streams/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/01_java_core/java_collections_streams/)  
+| --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | --- |
+> **Attached Domain Project:** `High-Throughput In-Memory Analytics & Tiered LRU Engine` (`com.cheatsheet.collections`)
+| > **Target Tooling:** Java 21 / 25 LTS | HotSpot JIT | Parallel Streams | ConcurrentHashMap | Primitive Pipelines |
+| -------------------------------------- | ----------- | ---------------- | ----------------- | ------------------- |
+> **Companion Code Mirror:** [`code/01_java_core/java_collections_streams/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/01_java_core/java_collections_streams/)
 > **Key Technologies Demonstrated:** Thread-Safe O(1) Concurrent LRU Cache (`LinkedHashMap` with `ReentrantReadWriteLock`), Lock-Free Atomic Map Reductions (`ConcurrentHashMap.computeIfAbsent` & `merge`), Custom Chunking Batch Spliterator (`FixedBatchSpliterator`), Zero-Allocation Primitive Streams (`DoubleStream` & `LongStream`), Parallel Stream Isolation via Dedicated `ForkJoinPool`.
 
 ---
@@ -174,7 +178,7 @@ graph TD
 
 The following production-grade implementation provides an enterprise-ready tiered in-memory caching engine paired with high-performance stream aggregations:
 
-```java
+```java`
 package com.cheatsheet.collections.engine;
 
 import java.util.*;
@@ -316,13 +320,13 @@ public class TieredAnalyticsEngine<K, V> implements AutoCloseable {
 
 ### 2. Positive vs Negative Execution Paths (Failure Boundaries)
 
-| Phase | Positive Path (Staff-Grade Standard) | Negative Path (Chaos & Failure Invariants) | Detection & Automated Recovery Mechanism |
-| :--- | :--- | :--- | :--- |
-| **Map Lookups** | Uniform hash distribution; bucket collisions resolved in $O(\log n)$ Red-Black tree bins. | Malicious or broken `hashCode()` collapses 100,000 entries into single bucket; $O(n)$ hash DOS. | HotSpot treeifies bins at 8 entries; declare class `Comparable<K>` to enable red-black tree binning. |
-| **LRU Cache Concurrency** | Access-order `LinkedHashMap` guarded with Write Lock updates doubly-linked order safely. | Plain `LinkedHashMap` read in multi-threaded loop causes infinite pointer cycle and 100% CPU lockup. | Multi-threading mutation on doubly-linked ribbon requires exclusive lock or `ConcurrentLinkedHashMap`. |
-| **Stream Computations** | Primitive stream (`LongStream.rangeClosed`) executes in continuous registers without heap churn. | Boxed `Stream<Long>` allocates 10,000,000 `Long` objects; Young-Gen GC triggers 800ms STW pauses. | Use `JOL` (Java Object Layout) and memory profilers; replace boxed streams with primitive streams. |
-| **Parallel Processing** | Custom isolated `ForkJoinPool` executes CPU-intensive partitions without blocking other subsystems. | `parallelStream()` executes blocking HTTP/DB calls inside `ForkJoinPool.commonPool()`; cluster halts. | JVM-wide commonPool starvation; isolate stream execution inside dedicated `customPool.submit(() -> ...)`. |
-| **List Removals** | `Iterator.remove()` or `collection.removeIf()` removes elements safely during iteration. | `for (Item x : list) { list.remove(x); }` triggers runtime `ConcurrentModificationException`. | ModCount fail-fast invariants; enforce declarative `removeIf(predicate)` for thread-safe mutation. |
+| Phase                     | Positive Path (Staff-Grade Standard)                                                                | Negative Path (Chaos & Failure Invariants)                                                            | Detection & Automated Recovery Mechanism                                                                  |
+| :------------------------ | :-------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
+| **Map Lookups**           | Uniform hash distribution; bucket collisions resolved in $O(\log n)$ Red-Black tree bins.           | Malicious or broken `hashCode()` collapses 100,000 entries into single bucket; $O(n)$ hash DOS.       | HotSpot treeifies bins at 8 entries; declare class `Comparable<K>` to enable red-black tree binning.      |
+| **LRU Cache Concurrency** | Access-order `LinkedHashMap` guarded with Write Lock updates doubly-linked order safely.            | Plain `LinkedHashMap` read in multi-threaded loop causes infinite pointer cycle and 100% CPU lockup.  | Multi-threading mutation on doubly-linked ribbon requires exclusive lock or `ConcurrentLinkedHashMap`.    |
+| **Stream Computations**   | Primitive stream (`LongStream.rangeClosed`) executes in continuous registers without heap churn.    | Boxed `Stream<Long>` allocates 10,000,000 `Long` objects; Young-Gen GC triggers 800ms STW pauses.     | Use `JOL` (Java Object Layout) and memory profilers; replace boxed streams with primitive streams.        |
+| **Parallel Processing**   | Custom isolated `ForkJoinPool` executes CPU-intensive partitions without blocking other subsystems. | `parallelStream()` executes blocking HTTP/DB calls inside `ForkJoinPool.commonPool()`; cluster halts. | JVM-wide commonPool starvation; isolate stream execution inside dedicated `customPool.submit(() -> ...)`. |
+| **List Removals**         | `Iterator.remove()` or `collection.removeIf()` removes elements safely during iteration.            | `for (Item x : list) { list.remove(x); }` triggers runtime `ConcurrentModificationException`.         | ModCount fail-fast invariants; enforce declarative `removeIf(predicate)` for thread-safe mutation.        |
 
 ---
 
@@ -332,7 +336,7 @@ public class TieredAnalyticsEngine<K, V> implements AutoCloseable {
 * **Outage Incident**: A high-frequency authentication gateway suffered 100% CPU utilization on all 32 cores, causing container health check timeouts and cascading Kubernetes pod restarts.
 * **Root Cause**: The service used a shared `LinkedHashMap` with `accessOrder = true` as an in-memory session cache without proper write synchronization. Concurrent `get()` calls mutated the internal doubly-linked list pointers simultaneously, forming a cyclic pointer loop (`node.after = node.before`). The next lookup entered an infinite `while (node != null)` loop.
 
-```java
+```java`
 // ❌ BUG: Access-order LinkedHashMap get() mutates internal ribbon links without locks!
 private final Map<String, Session> sessionCache = new LinkedHashMap<>(1000, 0.75f, true);
 
@@ -357,7 +361,7 @@ public Session getSession(String id) {
 * **Outage Incident**: An invoice generation service stalled completely. Health check endpoints timed out and SLA breaches exceeded 99%.
 * **Root Cause**: A report generator processed 5,000 invoices using `invoices.parallelStream().map(this::fetchExternalTaxData)`. Because `fetchExternalTaxData` made blocking HTTP requests with a 2-second latency, all worker threads in the JVM's static `ForkJoinPool.commonPool()` became blocked, starving every other parallel stream in the service.
 
-```java
+```java`
 // ❌ BUG: Blocking I/O inside parallelStream consumes shared global commonPool
 public List<TaxResult> calculateTaxes(List<Invoice> invoices) {
     return invoices.parallelStream() // Hijacks JVM common pool!
@@ -385,7 +389,7 @@ public List<TaxResult> calculateTaxes(List<Invoice> invoices) {
 * **Outage Incident**: An inventory decrement service oversold items by 12,000 units during flash sales despite using a `ConcurrentHashMap`.
 * **Root Cause**: The developer checked if the key existed and then put the updated value in two separate statements. While each individual method on `ConcurrentHashMap` is thread-safe, the compound operation (`get` followed by `put`) was not atomic.
 
-```java
+```java`
 // ❌ BUG: Check-then-act is NOT atomic; race condition occurs between threads
 if (stockMap.containsKey(sku)) {
     int current = stockMap.get(sku);
@@ -409,7 +413,7 @@ stockMap.compute(sku, (k, currentStock) -> {
 #### Sec 1: Hash Collision Denial-of-Service (HashDoS)
 * **Vulnerability Vector**: An attacker crafts thousands of HTTP request parameters or JSON keys with identical `hashCode()` values (e.g. string collision generators). In pre-Java 8 or classes that do not implement `Comparable`, lookups in `HashMap` degrade from $O(1)$ to $O(n)$, causing 100% CPU exhaustion with minimal bandwidth.
 
-```java
+```java`
 // 🛡️ MITIGATION: Always implement Comparable on custom keys to enable Red-Black Treeification
 public final class SecureApiKey implements Comparable<SecureApiKey> {
     private final String key;
@@ -440,7 +444,7 @@ public final class SecureApiKey implements Comparable<SecureApiKey> {
 #### Sec 2: Internal Mutable State Exposure via Unmodifiable Wrappers
 * **Vulnerability Vector**: A domain service returns an internal list wrapped in `Collections.unmodifiableList(internalList)`. While caller cannot mutate via the returned wrapper, if the service modifies the underlying list concurrently, callers iterating through the wrapper suffer from `ConcurrentModificationException` or read corrupted data.
 
-```java
+```java`
 // 🚨 VULNERABILITY: Wrapper view reflects underlying mutations; thread-unsafe!
 public List<UserPermission> getPermissions() {
     return Collections.unmodifiableList(this.internalPermissions);
@@ -459,7 +463,7 @@ public List<UserPermission> getPermissionsSecure() {
 #### Arch 1: Boxed Streams for Massive Numeric Aggregations
 * **Anti-Pattern**: Using `Stream<Long>` to sum 20,000,000 transactions. Creates 20,000,000 wrapper objects on the heap, thrashing CPU caches and triggering frequent garbage collections.
 
-```java
+```java`
 // ⚠️ ANTI-PATTERN: Boxed Long stream allocates gigabytes of heap wrapper objects
 long total = Stream.iterate(0L, i -> i + 1)
         .limit(20_000_000)
@@ -473,7 +477,7 @@ long total = java.util.stream.LongStream.rangeClosed(1, 20_000_000)
 #### Arch 2: Using LinkedList Instead of ArrayList or ArrayDeque
 * **Anti-Pattern**: Using `LinkedList` because "insertions in the middle are $O(1)$". In reality, locating the middle element requires $O(n)$ pointer hopping across scattered heap memory, incurring cache misses on every node traversal.
 
-```java
+```java`
 // ⚠️ ANTI-PATTERN: LinkedList node allocations fragment heap and destroy cache locality
 List<Trade> queue = new LinkedList<>();
 
@@ -512,7 +516,7 @@ You are designing a high-throughput financial calculation engine where 50,000,00
      - `ArrayList<Double>`: `50M * 4 bytes (pointers) + 50M * 24 bytes (Double objects) + ArrayList overhead ≈ 1.4 GB` (a **350% memory bloat**).
    - **Cache Invalidation**: The `Double` objects are scattered throughout the heap across different memory pages. Accessing each element requires dereferencing an address pointer, causing a pipeline stall and a CPU cache miss on almost every element!
 
-```java
+```java`
 public class PrimitiveVsBoxedBenchmark {
     public static double sumPrimitive(double[] data) {
         double sum = 0.0;
@@ -557,28 +561,28 @@ Explain why Java splits iteration into two distinct interfaces: `java.lang.Itera
    - If `Collection` implemented `Iterator` directly, multiple threads (or even nested loops on the same thread) could not iterate over the same collection independently without corrupting each other's cursor position!
 2. **Bytecode Compilation of Enhanced For-Loop**:
    The compiler transforms:
-   ```java
+   ```java`
    for (String s : list) { process(s); }
    ```
    Into:
-   ```java
+   ```java`
    Iterator<String> it = list.iterator();
    while (it.hasNext()) {
        String s = it.next();
        process(s);
    }
    ```
-3. **The `ConcurrentModificationException` Mechanism**:
+1. **The `ConcurrentModificationException` Mechanism**:
    - Every structural modification to `ArrayList` (`add()`, `remove()`, `clear()`) increments a protected field: `modCount++`.
    - When an iterator is created, it captures the current modification count: `expectedModCount = modCount`.
    - On every call to `it.next()`, it executes `checkForComodification()`:
-     ```java
+     ```java`
      if (modCount != expectedModCount)
          throw new ConcurrentModificationException();
      ```
    - Calling `list.remove(s)` increments `list.modCount`, but leaves the iterator's `expectedModCount` unchanged. On the very next iteration, `it.next()` detects the mismatch and throws immediately (fail-fast) to prevent undefined behavior and silent index corruption.
 
-```java
+```java`
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -636,23 +640,23 @@ Detail the internal memory management of `ArrayList` during growth:
    In modern JDKs, calling `new ArrayList<>()` does not allocate an array of 10 elements. It assigns `elementData` to a shared empty singleton `DEFAULTCAPACITY_EMPTY_ELEMENTDATA`. Memory is allocated only upon the first call to `add()`, at which point it expands to `DEFAULT_CAPACITY = 10`. This saves millions of empty array allocations in Spring/Hibernate applications.
 2. **Growth Formula (1.5x Scaling)**:
    When `size + 1 > elementData.length`, HotSpot computes:
-   ```java
+   ```java`
    int newCapacity = oldCapacity + (oldCapacity >> 1); // Bitwise shift = 1.5x
    ```
    If `oldCapacity = 10`, `10 + (10 >> 1) = 15`. A 1.5x growth factor provides a balance between reducing re-allocation frequency and avoiding excess memory waste (unlike 2.0x in standard textbook vectors).
-3. **Array Copy Mechanics**:
+1. **Array Copy Mechanics**:
    Memory reallocation calls `Arrays.copyOf(elementData, newCapacity)`, which delegates to native `System.arraycopy()`. In the C++ HotSpot runtime (`jvm.cpp`), this maps directly to native C `memmove` or SIMD vectorized assembly instructions (`vmovdqu` on AVX-512), copying gigabytes per second directly across CPU caches.
-4. **Amortized $O(1)$ Complexity**:
+2. **Amortized $O(1)$ Complexity**:
    Inserting $N$ items requires copying elements $N/2 + N/4 + N/8 ... < N$ total times. Thus, $N$ insertions take $O(N)$ cumulative time, meaning each insertion has an **amortized cost of $O(1)$**, despite individual resizing operations taking $O(N)$.
-5. **Maximum Capacity Limit**:
+3. **Maximum Capacity Limit**:
    The maximum size is `Integer.MAX_VALUE - 8 = 2,147,483,639`. The 8 bytes are reserved for the HotSpot array header.
 
-```java
+```java`
 public class ArrayListPreAllocation {
     public static void main(String[] args) {
         // Anti-pattern: adding 1,000,000 items causes 30 array resize & copy cycles
         List<Integer> slowList = new ArrayList<>();
-        
+
         // Best Practice: Pre-size explicitly to avoid all resizing and memory reallocation
         List<Integer> fastList = new ArrayList<>(1_000_000);
     }
@@ -721,25 +725,25 @@ Why does `HashMap` require power-of-two table sizing?
 
 ##### 3. Standout Technical Answer
 1. **Hash Spreading Function**:
-   ```java
+   ```java`
    static final int hash(Object key) {
        int h;
        return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);
    }
    ```
    In 32-bit integers, table sizing uses the lowest bits (e.g., table size 16 uses lowest 4 bits: `0b1111`). If keys have identical lower bits but vary in higher bits, standard hashing causes massive collisions. XORing the high 16 bits (`h >>> 16`) into the low 16 bits spreads the entropy across all bits, preventing bucket clumping.
-2. **Power-of-Two Indexing**:
+1. **Power-of-Two Indexing**:
    If table size $N$ is a power of 2 ($2^k$), then:
    `hash % N == hash & (N - 1)`.
    Bitwise AND executes in **1 CPU clock cycle**, whereas integer modulo (`idiv` instruction) takes **20–40 CPU clock cycles**.
-3. **Treeification & The Poisson Distribution**:
+2. **Treeification & The Poisson Distribution**:
    - Under standard random hash distributions, the probability of a bucket having 8 collisions is less than $1 \times 10^{-7}$ (governed by Poisson distribution).
    - If a bucket reaches 8 nodes (`TREEIFY_THRESHOLD = 8`), it indicates either a terrible hash function or a malicious Hash-DoS attack.
    - If the total table capacity is $\ge 64$ (`MIN_TREEIFY_CAPACITY`), the bucket is converted from a linked list to a balanced **Red-Black Tree** (`TreeNode`), reducing worst-case search complexity from $O(N)$ to $O(\log N)$.
    - If total capacity is $< 64$, it resizes the table instead of treeifying to disperse the collisions.
    - If deletions shrink tree nodes to 6 (`UNTREEIFY_THRESHOLD = 6`), it untreeifies back to a singly-linked list to avoid Red-Black tree maintenance overhead.
 
-```java
+```java`
 import java.lang.reflect.Field;
 import java.util.HashMap;
 
@@ -837,7 +841,7 @@ You need a high-performance in-memory Least Recently Used (LRU) cache with a max
 - The **head** of the list always points to the eldest (least recently used) entry.
 - Overriding `removeEldestEntry(Map.Entry eldest)` allows evicting the head node whenever capacity is exceeded.
 
-```java
+```java`
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -882,7 +886,7 @@ Compare `HashMap` and `TreeMap`. Explain the five formal invariants of a **Red-B
 
 ##### 3. Standout Technical Answer
 1. **The 5 Red-Black Tree Invariants**:
-   - Every node is either **Red** or **Black**.
+   - Every node is either **Red**or**Black**.
    - The root is always **Black**.
    - Every leaf (NIL sentinel node) is **Black**.
    - If a node is **Red**, both of its children must be **Black** (no two consecutive red nodes on any path).
@@ -890,15 +894,15 @@ Compare `HashMap` and `TreeMap`. Explain the five formal invariants of a **Red-B
    These invariants guarantee that the longest path from root to leaf is no more than twice the shortest path, guaranteeing $O(\log N)$ search, insertion, and deletion.
 2. **Comparison Matrix**:
 
-| Feature | `HashMap` | `TreeMap` |
-|---|---|---|
-| **Underlying Data Structure** | Array of Buckets (List + Red-Black Tree) | Single Self-Balancing Red-Black Tree |
-| **Ordering** | None (Unordered) | Strict Ascending Key Order |
-| **Search / Insertion Time** | Amortized $O(1)$ | Guaranteed $O(\log N)$ |
-| **Null Keys** | Allows 1 `null` key | **Disallows `null` keys** (throws `NullPointerException` on comparison) |
-| **Range Queries (`subMap`)** | $O(N)$ full table scan | **$O(\log N)$ slice view** |
+| Feature                       | `HashMap`                                | `TreeMap`                                                               |
+| ----------------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
+| **Underlying Data Structure** | Array of Buckets (List + Red-Black Tree) | Single Self-Balancing Red-Black Tree                                    |
+| **Ordering**                  | None (Unordered)                         | Strict Ascending Key Order                                              |
+| **Search / Insertion Time**   | Amortized $O(1)$                         | Guaranteed $O(\log N)$                                                  |
+| **Null Keys**| Allows 1 `null` key                      |**Disallows `null` keys** (throws `NullPointerException` on comparison) |
+| **Range Queries (`subMap`)**| $O(N)$ full table scan                   |**$O(\log N)$ slice view**                                              |
 
-```java
+```java`
 import java.util.NavigableMap;
 import java.util.TreeMap;
 
@@ -944,12 +948,13 @@ You are designing a high-throughput state transition matrix for an order lifecyc
    - **Zero hash code calculation, zero hash collisions, zero linked lists or trees, zero memory re-allocation**. Direct array index lookup in 1 CPU cycle!
 3. **`EnumSet` Bit-Vector Architecture**:
    - If the enum contains $\le 64$ values, `EnumSet.noneOf()` returns a `RegularEnumSet` backed by a **single 64-bit primitive `long elements`**!
-   - `add(key)`: Compiles to a single bitwise OR: `elements |= (1L << key.ordinal())`.
+| - `add(key)`: Compiles to a single bitwise OR: `elements` | = (1L << key.ordinal())`.` |
+| --------------------------------------------------------- | -------------------------- |
    - `contains(key)`: Compiles to `(elements & (1L << key.ordinal())) != 0`.
    - Set operations (`union`, `intersection`) compile to single-cycle hardware CPU bitwise instructions (`AND`, `OR`).
    - If the enum has $> 64$ elements, it seamlessly falls back to `JumboEnumSet` backed by a `long[]` array.
 
-```java
+```java`
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Set;
@@ -1004,7 +1009,7 @@ A team creates an in-memory metadata cache using `WeakHashMap<UserSession, Sessi
 3. **The `String` / Integer Cache Disaster**:
    If keys are `String` literals or created via `String.intern()`, or boxed `Integer` values between -128 and 127, they are held permanently in JVM metaspace or internal JVM pools. They are **never** garbage collected, causing `WeakHashMap` to act as an unbounded, permanent memory leak.
 
-```java
+```java`
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -1055,13 +1060,13 @@ Compare `ArrayDeque` and `PriorityQueue`. Explain:
    - `ArrayDeque` uses an array `Object[] elements` whose capacity is always a power of 2.
    - It maintains two pointers: `int head` and `int tail`.
    - Prepending an element:
-     ```java
+     ```java`
      head = (head - 1) & (elements.length - 1);
      elements[head] = e;
      ```
      Because capacity is power-of-two, `(head - 1) & mask` automatically wraps negative indices to the end of the array without branching!
    - Prohibits `null` because methods like `poll()` use `null` as a special return value signaling the deque is empty.
-2. **`PriorityQueue` Binary Heap Mechanics**:
+1. **`PriorityQueue` Binary Heap Mechanics**:
    - Represented as an unbounded array implementing a **Binary Min-Heap**.
    - For any node at index $i$:
      - Left Child: `2i + 1`
@@ -1069,10 +1074,10 @@ Compare `ArrayDeque` and `PriorityQueue`. Explain:
      - Parent: `(i - 1) >>> 1`
    - `offer(e)`: Inserts element at the end of the array and executes `siftUp()`, bubbling the element up by comparing with its parent in $O(\log N)$ time.
    - `poll()`: Extracts root (`elements[0]`), moves the last array element to the root, and executes `siftDown()` in $O(\log N)$ time.
-3. **The Iteration Fallacy**:
+2. **The Iteration Fallacy**:
    `PriorityQueue.iterator()` traverses the underlying flat array sequentially. Because a binary heap only guarantees that a parent is smaller than its children (partial order), iterating over the queue prints elements in arbitrary heap-tree order, **NOT in sorted priority order**! To retrieve items in sorted order, you must call `poll()` sequentially.
 
-```java
+```java`
 import java.util.PriorityQueue;
 
 public class PriorityQueueIterationTrap {
@@ -1122,13 +1127,13 @@ Why does serialization frameworks (like Jackson, Kryo) and deep-cloning engines 
    - Uses a single flat array: `Object[] table` where keys and values are interleaved:
      `table[i] = key`, `table[i+1] = value`.
    - Hashes using the native system identity:
-     ```java
+     ```java`
      int hash = System.identityHashCode(key);
      int index = (hash << 1) & (table.length - 1);
      ```
    - Resolves collisions via simple **Linear Probing**: if slot `index` is occupied by a different object reference, it increments index by 2 (`(index + 2) & mask`) and checks the next slot, maximizing CPU cache line spatial locality.
 
-```java
+```java`
 import java.util.IdentityHashMap;
 import java.util.Map;
 
@@ -1175,9 +1180,10 @@ You are tasked with maintaining the presence of 100,000,000 unique user IDs (ran
    - Word Index: `wordIndex = K >> 6` (equivalent to $K / 64$, determined by highest bits).
    - Bit Mask: `mask = 1L << K` (equivalent to $K \pmod{64}$, using lowest 6 bits).
    - The operation is a direct single CPU instruction:
-     `words[wordIndex] |= mask;`
+| `words[wordIndex]` | = mask;`` |
+| ------------------ | --------- |
 
-```java
+```java`
 import java.util.BitSet;
 
 public class HighDensityUserRegistry {
@@ -1195,16 +1201,20 @@ public class HighDensityUserRegistry {
 }
 ```
 
+| --- | --- |
+| --- | --- |
+| --- | --- |
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "Is `java.util.BitSet` thread-safe? How should concurrent updates to separate bits within the same `BitSet` be handled?"
-- **Winning Answer**: "`java.util.BitSet` is **not thread-safe**. If Thread 1 updates bit 2 and Thread 2 updates bit 5 simultaneously, both threads modify `words[0]` via `words[0] |= mask`. Because non-atomic 64-bit writes are subject to race conditions, one thread's update will overwrite the other. For concurrent bit-level operations, use an `AtomicLongArray` or lock-free bitsets (like `ConcurrentBitSet` in Agrona)."
+| - **Winning Answer**: "`java.util.BitSet` is **not thread-safe**. If Thread 1 updates bit 2 and Thread 2 updates bit 5 simultaneously, both threads modify `words[0]` via `words[0]` | = mask`. Because non-atomic 64-bit writes are subject to race conditions, one thread's update will overwrite the other. For concurrent bit-level operations, use an `AtomicLongArray` or lock-free bitsets (like `ConcurrentBitSet` in Agrona)."` |
+| --- | --- |
 
 ---
 
 #### Q14: `Collections.unmodifiableList` vs `List.of`: Immutability vs Read-Only Views
 
 ##### 1. Exact Scenario & Question
-Compare `Collections.unmodifiableList(originalList)` (Java 2) and `List.of(elements)` (Java 9+). Explain why `unmodifiableList` is merely a **Read-Only View** that remains vulnerable to external mutation, while `List.of` provides **True Immutability**. Detail memory footprints, serialization differences, and null handling.
+Compare `Collections.unmodifiableList(originalList)` (Java 2) and `List.of(elements)` (Java 9+). Explain why `unmodifiableList` is merely a **Read-Only View**that remains vulnerable to external mutation, while `List.of` provides**True Immutability**. Detail memory footprints, serialization differences, and null handling.
 
 ##### 2. What the Interviewer Evaluates
 - **View Pattern vs Immutable Copy**: Unmodifiable wrappers reflecting changes to the underlying backing collection.
@@ -1213,15 +1223,15 @@ Compare `Collections.unmodifiableList(originalList)` (Java 2) and `List.of(eleme
 
 ##### 3. Standout Technical Answer
 
-| Dimension | `Collections.unmodifiableList(list)` | `List.of(...)` (Java 9+) |
-|---|---|---|
-| **Underlying Nature** | **Read-Only Wrapper View**. Retains reference to underlying collection. | **Truly Immutable Collection**. Completely independent data structure. |
-| **Mutation Vulnerability** | **VULNERABLE**. If the underlying list is modified, the unmodifiable view changes! | **IMMUNE**. Zero external reference can mutate its contents. |
-| **Memory Footprint** | Allocates wrapper object (`UnmodifiableList`) pointing to original list. | Optimized specialized compact classes (`List0`, `List12`, `ListN`). Zero extra indirection. |
-| **Null Elements** | Allows `null` if backing list contains `null`. | **Strictly rejects `null`** (throws `NullPointerException`). |
-| **Thread Safety** | Thread-unsafe if underlying collection is mutated by another thread. | **Inherently Thread-Safe** (safe publication guaranteed by `final` fields). |
+| Dimension                  | `Collections.unmodifiableList(list)`                                               | `List.of(...)` (Java 9+)                                                                    |
+| -------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Underlying Nature**|**Read-Only Wrapper View**. Retains reference to underlying collection.            | **Truly Immutable Collection**. Completely independent data structure.                      |
+| **Mutation Vulnerability**|**VULNERABLE**. If the underlying list is modified, the unmodifiable view changes! | **IMMUNE**. Zero external reference can mutate its contents.                                |
+| **Memory Footprint**       | Allocates wrapper object (`UnmodifiableList`) pointing to original list.           | Optimized specialized compact classes (`List0`, `List12`, `ListN`). Zero extra indirection. |
+| **Null Elements**| Allows `null` if backing list contains `null`.                                     |**Strictly rejects `null`** (throws `NullPointerException`).                                |
+| **Thread Safety**| Thread-unsafe if underlying collection is mutated by another thread.               |**Inherently Thread-Safe** (safe publication guaranteed by `final` fields).                 |
 
-```java
+```java`
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -1234,7 +1244,7 @@ public class ImmutabilityComparisonDemo {
         // Anti-Pattern: Flawed immutability
         List<String> view = Collections.unmodifiableList(mutableBackingList);
         System.out.println("View size before: " + view.size()); // 1
-        
+
         // Mutating original list breaches immutability of the view!
         mutableBackingList.add("Compromised");
         System.out.println("View size after: " + view.size());  // 2! State was mutated!
@@ -1257,7 +1267,7 @@ public class ImmutabilityComparisonDemo {
 
 ##### 1. Exact Scenario & Question
 A developer writes a domain entity:
-```java
+```java`
 public class OrderKey {
     private String orderId;
     private long timestamp;
@@ -1275,7 +1285,7 @@ Explain the mathematical and runtime consequences of placing this class into a `
 ##### 3. Standout Technical Answer
 1. **The Hash Invariant Violation**:
    The fundamental contract of `equals()` and `hashCode()` states:
-   *If two objects are equal according to `equals()`, their `hashCode()` values must be identical.*
+   * If two objects are equal according to `equals()`, their `hashCode()` values must be identical.*
    In `OrderKey`:
    - Two keys `k1` and `k2` can have `orderId = "100"`, so `k1.equals(k2) == true`.
    - But if `timestamp` differs, `k1.hashCode() != k2.hashCode()`.
@@ -1289,7 +1299,7 @@ Explain the mathematical and runtime consequences of placing this class into a `
    - Calling `map.remove(key)` also fails!
    - The entry can never be retrieved or removed, causing a permanent heap memory leak.
 
-```java
+```java`
 import java.util.Objects;
 
 // BULLETPROOF IMMUTABLE HASH KEY
@@ -1341,13 +1351,13 @@ Explain how each handles concurrent mutations, whether they can reflect subseque
 
 ##### 3. Standout Technical Answer
 
-| Iterator Type | Implementations | Mutation Handling | Reflects Subsequent Writes? | Memory / GC Overhead |
-|---|---|---|---|---|
-| **Fail-Fast** | `ArrayList`, `HashSet`, `HashMap`, `ArrayDeque` | Throws `ConcurrentModificationException` immediately via `modCount`. | No. Halts traversal immediately. | Zero extra allocation. |
-| **Weakly-Consistent** | `ConcurrentHashMap`, `ConcurrentSkipListMap`, `ConcurrentLinkedQueue` | **Never throws** `ConcurrentModificationException`. Safe under concurrent updates. | **Maybe**. Reflects mutations made after iterator creation if traversing subsequent nodes. | Low. Traverses live nodes without copying. |
-| **Snapshot** | `CopyOnWriteArrayList`, `CopyOnWriteArraySet` | **Never throws**. Traverses an immutable snapshot array captured at creation time. | **No**. Completely blind to any writes that occur after iterator instantiation. | **High on writes**. Every write allocates a brand new backing array! |
+| Iterator Type         | Implementations                                                       | Mutation Handling                                                                  | Reflects Subsequent Writes?                                                                | Memory / GC Overhead                                                 |
+| --------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| **Fail-Fast**         | `ArrayList`, `HashSet`, `HashMap`, `ArrayDeque`                       | Throws `ConcurrentModificationException` immediately via `modCount`.               | No. Halts traversal immediately.                                                           | Zero extra allocation.                                               |
+| **Weakly-Consistent**| `ConcurrentHashMap`, `ConcurrentSkipListMap`, `ConcurrentLinkedQueue` |**Never throws**`ConcurrentModificationException`. Safe under concurrent updates.  | **Maybe**. Reflects mutations made after iterator creation if traversing subsequent nodes. | Low. Traverses live nodes without copying.                           |
+| **Snapshot**| `CopyOnWriteArrayList`, `CopyOnWriteArraySet`                         |**Never throws**. Traverses an immutable snapshot array captured at creation time. | **No**. Completely blind to any writes that occur after iterator instantiation.            | **High on writes**. Every write allocates a brand new backing array! |
 
-```java
+```java`
 import java.util.Iterator;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -1442,7 +1452,7 @@ ConcurrentHashMap Internal Structure:
 
 ##### 1. Exact Scenario & Question
 A payment service caches user account limits:
-```java
+```java`
 Map<String, Limit> cache = new ConcurrentHashMap<>();
 public Limit getLimit(String user) {
     return cache.computeIfAbsent(user, u -> remoteService.fetch(u));
@@ -1465,14 +1475,14 @@ During a high-concurrency surge, the service locks up. Thread dumps reveal deadl
    - **Trigger 2 (Circular Transitive Deadlock)**: Thread 1 runs `computeIfAbsent("KeyA")` which needs a lock held by Thread 2. Thread 2 runs `computeIfAbsent("KeyB")` which needs a lock held by Thread 1. Both threads freeze.
    - **Trigger 3 (Carrier Thread Starvation on Loom)**: Performing slow remote HTTP calls inside `computeIfAbsent` holds the bucket lock for seconds, stalling all other threads that hash to that bin.
 3. **The Check-Then-Act Anti-Pattern**:
-   ```java
+   ```java`
    // BROKEN: Race condition!
    if (!map.containsKey(key)) {
        map.put(key, expensiveInit()); // Two threads can evaluate true simultaneously
    }
    ```
 
-```java
+```java`
 import java.util.concurrent.ConcurrentHashMap;
 
 public class SafeConcurrentCachePattern {
@@ -1527,7 +1537,7 @@ An API Gateway stores 50 security firewall IP rules. Rules are updated once a da
    - `1,000 writes/sec * 200 KB = 200 MB/second` of dead arrays dumped into Young Generation!
    - The JVM triggers continuous Young GCs, burning CPU and causing severe tail-latency spikes.
 
-```java
+```java`
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public class HighSpeedSecurityFirewall {
@@ -1635,7 +1645,7 @@ How do these characteristics allow the JIT compiler to eliminate sorting and siz
    - `SORTED`: Elements are already sorted according to `getComparator()`. Calling `.sorted()` is a no-op.
    - `CONCURRENT`: Backed by a thread-safe source without locking.
 
-```java
+```java`
 import java.util.Spliterator;
 import java.util.function.Consumer;
 
@@ -1708,7 +1718,7 @@ A developer optimizes a batch invoice generator using `invoices.parallelStream()
 2. **Isolation Architecture**:
    To execute parallel computations without contaminating the common pool, submit the parallel stream execution inside a custom, isolated `ForkJoinPool`:
 
-```java
+```java`
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ForkJoinPool;
@@ -1756,7 +1766,7 @@ Explain how short-circuiting terminal operations (`findFirst()`, `findAny()`, `a
    - **`findFirst()`**: Constrained by **Encounter Order**. In a parallel stream across 16 threads, if Thread 15 finds a match on element 999, it CANNOT return it! It must coordinate with Threads 0 through 14. If Thread 1 finds a match on element 10, element 10 must be returned because it appeared earlier in the original collection. This requires complex inter-thread synchronization and barrier stalls.
    - **`findAny()`**: Unconstrained by encounter order. Whichever parallel worker thread finds a match first returns immediately, cancelling all sibling worker threads via atomic cancellation flags. This yields dramatically lower latency.
 
-```java
+```java`
 import java.util.List;
 
 public class ShortCircuitingOptimization {
@@ -1780,7 +1790,7 @@ public class ShortCircuitingOptimization {
 
 ##### 1. Exact Scenario & Question
 Calculate the memory and throughput difference between:
-```java
+```java`
 Stream.iterate(1L, i -> i + 1).limit(10_000_000).reduce(0L, Long::sum);
 // vs
 LongStream.rangeClosed(1, 10_000_000).sum();
@@ -1806,7 +1816,7 @@ Explain how `LongStream` avoids 10,000,000 `java.lang.Long` object allocations o
 3. **`summaryStatistics()`**:
    Computes count, min, max, sum, and average in a single $O(N)$ pass over primitive data without boxing.
 
-```java
+```java`
 import java.util.LongSummaryStatistics;
 import java.util.stream.LongStream;
 
@@ -1833,7 +1843,7 @@ public class HighSpeedPrimitiveAnalytics {
 
 ##### 1. Exact Scenario & Question
 You are processing a stream of 1,000,000 financial transactions:
-```java
+```java`
 record Transaction(String currency, String country, double amount) {}
 ```
 Write a single, optimal, multi-level Stream collection pipeline that:
@@ -1849,7 +1859,7 @@ Explain the mechanics of downstream collectors and how to avoid `Double` boxing 
 
 ##### 3. Standout Technical Answer
 
-```java
+```java`
 import java.util.DoubleSummaryStatistics;
 import java.util.List;
 import java.util.Map;
@@ -1873,7 +1883,7 @@ public class MultiLevelTransactionAggregator {
 }
 ```
 
-*Code Walkthrough:*
+* Code Walkthrough:*
 - Line 11: Primary classification function extracts currency string.
 - Line 13: Downstream predicate partitions entries into boolean map (`true` = high value, `false` = standard).
 - Line 16: Terminal downstream accumulator calculates count, sum, min, average, and max simultaneously without creating intermediate `List<Transaction>` instances!
@@ -1914,7 +1924,7 @@ A `Collector<T, A, R>` is defined by:
    - `CONCURRENT`: The accumulator can be modified concurrently by multiple threads on a single shared container without synchronization (requires thread-safe accumulator).
    - `UNORDERED`: The collection outcome is independent of stream encounter order.
 
-```java
+```java`
 import java.util.StringJoiner;
 import java.util.stream.Collector;
 import java.util.stream.Stream;
@@ -1960,7 +1970,7 @@ Compare `Stream.iterate()` and `Stream.generate()`. Demonstrate how to generate 
    - `Stream.generate(supplier)`: Produces an infinite unordered stream by repeatedly invoking a `Supplier<T>`. Elements are independent.
 2. **Fibonacci Sequence via `Stream.iterate`**:
 
-```java
+```java`
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -1989,7 +1999,7 @@ public class InfiniteFibonacciStream {
 
 ##### 1. Exact Scenario & Question
 You are processing a directory containing 10,000 compressed log files, where each file contains thousands of lines. An engineer writes:
-```java
+```java`
 files.stream()
      .flatMap(file -> Files.lines(file.toPath()))
      .filter(line -> line.contains("ERROR"))
@@ -2008,7 +2018,7 @@ During execution, the application crashes with `java.io.IOException: Too many op
 2. **Correct Architecture**:
    Wrap each child stream inside a safe mapper or use a flat mapping construct that guarantees closure via `onClose()`:
 
-```java
+```java`
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -2040,7 +2050,7 @@ public class ResourceSafeStreamFlatMap {
 
 ##### 1. Exact Scenario & Question
 You benchmark two implementations of a simple integer sum over 1,000 elements:
-```java
+```java`
 // Method A: Plain For-Loop
 int sum = 0;
 for (int i = 0; i < array.length; i++) { sum += array[i]; }
@@ -2064,7 +2074,7 @@ Method A runs 4x faster and allocates zero objects, while Method B incurs pipeli
    - **Use Plain For-Loops**: In low-latency trading loops, tight mathematical arrays, internal data structures, or code executed in microsecond-critical paths.
    - **Use Streams**: In business domain logic, ETL workflows, multi-stage groupings, or where parallelization (`.parallel()`) provides massive throughput scaling.
 
-```java
+```java`
 public class LoopVsStreamGuide {
     // CRITICAL PATH (100,000 times/sec): Plain for-loop wins hands-down
     public static int sumHotPath(int[] numbers) {
@@ -2089,7 +2099,7 @@ public class LoopVsStreamGuide {
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "Does using a lambda inside a stream allocate a new object on every single stream invocation?"
-- **Winning Answer**: "If the lambda is **stateless** (does not capture any variables from the enclosing scope), HotSpot compiles it via `invokedynamic` (JEP 186) into a singleton instance that is cached and reused forever; zero allocations occur. However, if the lambda **captures** a local variable from the outer method (`capturing lambda`), a new instance of the functional interface must be allocated on the heap every time the method is called!"
+- **Winning Answer**: "If the lambda is **stateless**(does not capture any variables from the enclosing scope), HotSpot compiles it via `invokedynamic` (JEP 186) into a singleton instance that is cached and reused forever; zero allocations occur. However, if the lambda**captures** a local variable from the outer method (`capturing lambda`), a new instance of the functional interface must be allocated on the heap every time the method is called!"
 
 ---
 
@@ -2119,12 +2129,12 @@ Explain how **Java 21's Sequenced Collections** (JEP 431) unifies this hierarchy
    - removeFirst(), removeLast()
    - reversed(): SequencedCollection<E>
    ```
-3. **The `.reversed()` View Mechanics**:
-   Calling `collection.reversed()` does **not** copy the collection. It returns a lightweight reverse-ordered **View** in $O(1)$ time:
+1. **The `.reversed()` View Mechanics**:
+   Calling `collection.reversed()` does **not**copy the collection. It returns a lightweight reverse-ordered**View** in $O(1)$ time:
    - Calling `reversed().getFirst()` delegates to the underlying collection's `getLast()`.
    - Modifying the reversed view mutates the underlying collection directly.
 
-```java
+```java`
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.SequencedCollection;
@@ -2180,7 +2190,7 @@ Why does calling `.unordered()` on a parallel stream derived from an `ArrayList`
    - For `.distinct()`, the parallel engine switches to a concurrent lock-free buffer: worker threads push elements into a shared `ConcurrentHashMap` set concurrently! Whichever thread encounters the element first records it.
    - For `.limit(N)`, worker threads simply take any $N$ elements as soon as they complete, eliminating inter-thread ordering barriers.
 
-```java
+```java`
 import java.util.List;
 
 public class UnorderedParallelAcceleration {
@@ -2220,7 +2230,7 @@ You need an in-memory key-value cache that holds 500GB of data on a server with 
    - **OS Virtual Memory Paging**: The Linux kernel manages paging data in and out of physical RAM via the OS page cache automatically.
    - **Crash Resilience**: If the JVM process crashes, the memory-mapped file remains intact on disk, allowing near-instantaneous application restarts without database re-hydration.
 
-```java
+```java`
 // Conceptual layout of Off-Heap Hash Table Entry
 public class OffHeapEntryAccessor {
     private final long baseAddress;
@@ -2243,7 +2253,7 @@ public class OffHeapEntryAccessor {
 
 ##### 1. Exact Scenario & Question
 In a parallel stream processing 10,000 tasks:
-```java
+```java`
 data.parallelStream().map(this::process).toList();
 ```
 Task 50 throws a `RuntimeException`. What happens to the remaining 9,950 tasks currently running across other threads? Explain how exceptions propagate across `ForkJoinTask` boundaries, why tasks already running continue executing, and how to cleanly cancel in-flight parallel work.
@@ -2264,7 +2274,7 @@ Task 50 throws a `RuntimeException`. What happens to the remaining 9,950 tasks c
 3. **The Production Fix (Result Wrapping)**:
    Never allow exceptions to escape raw functional stream stages. Wrap execution inside a `Result<T>` or `Either<L, R>` type:
 
-```java
+```java`
 import java.util.List;
 
 public class ResilientParallelStreamProcessor {
@@ -2328,7 +2338,7 @@ Explain the exact locking granularity of each generation and why legacy classes 
    - Lock-free CAS for empty buckets; `synchronized` on the head node of individual buckets.
    - Concurrency scales dynamically with table capacity ($N$ buckets = up to $N$ simultaneous lock points).
 
-```java
+```java`
 // Evolution of Concurrent Read:
 // Gen 1 (Hashtable):           Thread blocks ALL other threads (even readers)
 // Gen 2 (SynchronizedMap):     Thread blocks ALL other threads
@@ -2368,7 +2378,7 @@ Implement a custom Gatherer that transforms a stream into sliding windows of siz
    - `Combiner`: Merges two states during parallel evaluation.
    - `Finisher`: Flushes remaining elements when upstream terminates.
 
-```java
+```java`
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -2424,7 +2434,7 @@ You are implementing an in-memory geo-spatial indexing service that stores milli
    - Lock-free CAS insertions and deletions run in expected $O(\log N)$ time.
    - `subSet(from, to)` returns a **live, weakly-consistent, thread-safe view**. Threads can iterate through the range without locking the map and without allocating snapshot arrays!
 
-```java
+```java`
 import java.time.Instant;
 import java.util.NavigableSet;
 import java.util.concurrent.ConcurrentSkipListSet;
@@ -2472,7 +2482,7 @@ Under heavy multi-core contention, why do `CounterCell` instances in `Concurrent
 ##### 3. Standout Technical Answer
 1. **The Role of `CounterCell`**:
    To calculate size, `ConcurrentHashMap` uses an array of `CounterCell` objects:
-   ```java
+   ```java`
    @jdk.internal.vm.annotation.Contended
    static final class CounterCell {
        volatile long value;
@@ -2480,12 +2490,12 @@ Under heavy multi-core contention, why do `CounterCell` instances in `Concurrent
    }
    ```
    When a thread finishes `put()`, it increments a cell in `CounterCell[]` via CAS.
-2. **The False Sharing Disaster**:
+1. **The False Sharing Disaster**:
    A `CounterCell` contains a single 8-byte `long value`. Without padding, multiple `CounterCell` objects would sit adjacent to each other on the heap inside the **same 64-byte CPU cache line**.
    - Core 1 updates `cell[0]`.
    - Core 2 updates `cell[1]`.
    - Even though each core updates a completely different logical counter, their writes trigger hardware cache invalidations across the interconnect bus, causing severe CPU stalls.
-3. **The `@Contended` Fix**:
+2. **The `@Contended` Fix**:
    HotSpot's `@Contended` annotation instructs the JVM to pad 128 bytes of empty space around each `CounterCell` instance. This ensures every cell resides on its own dedicated cache line, allowing 128 CPU cores to increment counters simultaneously with **zero false sharing**.
 
 ##### 4. Follow-Up Trap Question & Winning Answer
@@ -2537,7 +2547,7 @@ Remaining 998,976 nodes remain un-split on Thread 0!
 
 ##### 1. Exact Scenario & Question
 Analyze the Java bytecode generated for:
-```java
+```java`
 // Pipeline 1:
 list.stream().map(x -> x * 2).reduce(0, Integer::sum);
 // vs Pipeline 2:
@@ -2554,7 +2564,7 @@ Explain the role of `invokevirtual java/lang/Integer.intValue()I` and `invokesta
 1. **Bytecode Analysis of Pipeline 1 (Boxed)**:
    In Pipeline 1, `map(Function<Integer, Integer>)` operates on object references:
    - When calculating `x * 2`, the JVM must unbox `x`:
-     ```bytecode
+     ```bytecode`
      invokevirtual #4 // Method java/lang/Integer.intValue:()I
      iconst_2
      imul             // Multiplies raw integers on operand stack
@@ -2563,7 +2573,7 @@ Explain the role of `invokevirtual java/lang/Integer.intValue()I` and `invokesta
    - Each mapped element generates a new `Integer` object via `Integer.valueOf()`!
    - In `reduce(0, Integer::sum)`, the accumulator and each element are unboxed via `intValue()`, summed via `iadd`, and re-boxed via `Integer.valueOf()`.
    - For 1,000,000 items, this generates **2,000,000 temporary `Integer` allocations**!
-2. **Bytecode Analysis of Pipeline 2 (`mapToInt`)**:
+1. **Bytecode Analysis of Pipeline 2 (`mapToInt`)**:
    - `mapToInt(ToIntFunction)` transitions the pipeline from `ReferencePipeline` to `IntPipeline`.
    - It unboxes the input element once: `intValue()`.
    - All subsequent intermediate and terminal operations (`filter`, `sum`) execute strictly using primitive bytecodes (`iload`, `iadd`, `ireturn`) directly on the thread's execution stack frame.
@@ -2596,7 +2606,7 @@ Compare `java.util.concurrent.ArrayBlockingQueue` with a customized Ring Buffer 
    - **Cache-Line Padding**: Every sequence counter is padded with 56 bytes of dummy data (7 `long` fields) before and after, guaranteeing isolation on a dedicated 64-byte cache line.
    - **Bitmask Indexing**: Capacity is always $2^N$. Calculating the array index is a single CPU clock cycle bitwise AND: `sequence & (capacity - 1)`.
 
-```java
+```java`
 // High-Speed Circular Array Indexing
 public class PowerOfTwoRingBuffer<T> {
     private final Object[] buffer;
@@ -2625,7 +2635,7 @@ public class PowerOfTwoRingBuffer<T> {
 
 ##### 1. Exact Scenario & Question
 You are converting an unbounded legacy database `ResultSet` or custom paginated iterator into a Java Stream using:
-```java
+```java`
 StreamSupport.stream(Spliterators.spliteratorUnknownSize(iterator, characteristics), false);
 ```
 Explain the internal mechanics of `spliteratorUnknownSize`, how it buffers elements in powers of two during `trySplit()`, and what happens if you run `.parallel()` on this stream.
@@ -2647,7 +2657,7 @@ Explain the internal mechanics of `spliteratorUnknownSize`, how it buffers eleme
    - Parallel worker threads must wait for the single coordinating thread to pull elements from the database iterator and populate the batch array before they receive work.
    - If the database `ResultSet` is slow, all parallel worker threads stall waiting for the driver, completely negating the benefits of `.parallel()`.
 
-```java
+```java`
 import java.util.Iterator;
 import java.util.Spliterator;
 import java.util.Spliterators;
@@ -2677,7 +2687,7 @@ public class IteratorToStreamBridge {
 
 ##### 1. Exact Scenario & Question
 A real-time metrics aggregator consumes an endless stream of WebSocket telemetry events:
-```java
+```java`
 eventSource.stream()
            .collect(Collectors.groupingBy(Event::userId));
 ```
@@ -2696,7 +2706,7 @@ Explain why this code triggers an inevitable `OutOfMemoryError`, why stream pipe
 2. **The Architectural Fix**:
    Do not use terminal collectors on infinite streams! Instead, process events individually via `forEach()`, pushing them into a **bounded, self-evicting concurrent cache** (like Caffeine or a bounded `ConcurrentHashMap`):
 
-```java
+```java`
 import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
@@ -2722,7 +2732,7 @@ public class BoundedStreamingAggregator {
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "Can Reactive Streams (like Project Reactor or RxJava) handle infinite streams better than Java 8 Streams?"
-- **Winning Answer**: "Yes! Standard Java 8 Streams are **pull-based** and lack reactive **Backpressure**. Reactive Streams (Reactive Streams specification / Flow API in Java 9) allow consumers to signal demand (`request(n)`), allowing consumers to process infinite data streams in bounded windowed batches (`buffer(Duration)`, `window(count)`) without memory exhaustion."
+- **Winning Answer**: "Yes! Standard Java 8 Streams are **pull-based**and lack reactive**Backpressure**. Reactive Streams (Reactive Streams specification / Flow API in Java 9) allow consumers to signal demand (`request(n)`), allowing consumers to process infinite data streams in bounded windowed batches (`buffer(Duration)`, `window(count)`) without memory exhaustion."
 
 ---
 
@@ -2749,11 +2759,11 @@ Compare the memory footprint and CPU cache performance of `java.util.HashMap<Lon
 2. **The Architecture of `LongLongHashMap` (Open Addressing)**:
    - Uses two flat primitive arrays: `long[] keys` and `long[] values`.
    - Total memory: `8 bytes (key) + 8 bytes (value) = 16 bytes per entry`.
-   - Total memory for 10M entries: **160 Megabytes** (an **81% reduction in RAM**!).
+   - Total memory for 10M entries: **160 Megabytes**(an**81% reduction in RAM**!).
    - **Open Addressing**: When a collision occurs, it does not allocate a linked list node; it simply probes the next consecutive slot in the flat array (`index + 1`).
    - The CPU hardware prefetcher loads consecutive keys into L1 cache in a single memory cycle, executing lookups at the physical speed of RAM bus memory.
 
-```java
+```java`
 // Conceptual layout of Open-Addressing Primitive Map
 public class FlatPrimitiveLongMap {
     private final long[] keys;
@@ -2787,7 +2797,7 @@ public class FlatPrimitiveLongMap {
 #### Q44: `Stream.reduce()` vs `Stream.collect()` Mechanics
 
 ##### 1. Exact Scenario & Question
-Why does the Java Javadoc state: *"Summing numbers is an appropriate use of `reduce()`, but accumulating elements into an `ArrayList` using `reduce()` is an anti-pattern that produces catastrophic $O(N^2)$ performance"*? Explain the difference between **Functional Reduction** (immutable accumulation) and **Mutable Reduction** (`collect()`).
+Why does the Java Javadoc state: *"Summing numbers is an appropriate use of `reduce()`, but accumulating elements into an `ArrayList` using `reduce()` is an anti-pattern that produces catastrophic $O(N^2)$ performance"*? Explain the difference between **Functional Reduction**(immutable accumulation) and**Mutable Reduction** (`collect()`).
 
 ##### 2. What the Interviewer Evaluates
 - **Functional Purity vs Pragmatic Mutability**: Why functional immutable accumulation requires copying arrays on every step.
@@ -2798,7 +2808,7 @@ Why does the Java Javadoc state: *"Summing numbers is an appropriate use of `red
 1. **Functional Reduction (`reduce`)**:
    `reduce()` is designed for **immutable reduction**: taking two immutable values and combining them into a new immutable value (`(acc, item) -> acc + item`).
    - If you use `reduce()` to accumulate into a list:
-     ```java
+     ```java`
      // CATASTROPHIC ANTI-PATTERN: O(N^2) complexity!
      stream.reduce(new ArrayList<>(), (list, item) -> {
          List<String> newList = new ArrayList<>(list); // Clones entire list!
@@ -2808,7 +2818,7 @@ Why does the Java Javadoc state: *"Summing numbers is an appropriate use of `red
      ```
    - For $N$ elements, cloning the list at each step copies $1 + 2 + 3 + ... + N = \frac{N(N+1)}{2}$ elements.
    - For 100,000 elements, this executes **5 billion object copies**, freezing the application!
-2. **Mutable Reduction (`collect`)**:
+1. **Mutable Reduction (`collect`)**:
    `collect()` is designed for **mutable container accumulation**:
    - It maintains a single mutable container (`ArrayList`).
    - It updates the existing container in-place: `list.add(item)` in amortized $O(1)$ time.
@@ -2825,7 +2835,7 @@ Why does the Java Javadoc state: *"Summing numbers is an appropriate use of `red
 
 ##### 1. Exact Scenario & Question
 Consider a microservice running on a 4-core CPU where `ForkJoinPool.commonPool()` has 3 worker threads. A parallel stream processes 10 customer records. Inside the stream mapping function, each task submits another nested parallel stream to process the customer's orders:
-```java
+```java`
 customers.parallelStream().map(c -> {
     return c.getOrders().parallelStream().filter(...).count();
 }).toList();
@@ -2883,7 +2893,7 @@ You are profiling a Spring Boot microservice processing 100MB CSV files using `F
 2. **The Optimization Strategy**:
    Avoid converting lines to `String` objects if the goal is parsing tokens! Use direct `ByteBuffer` channel scanning or memory-mapped files (`FileChannel.map()`), parsing ASCII bytes directly into primitive variables without allocating a single `String` object.
 
-```java
+```java`
 import java.io.RandomAccessFile;
 import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
@@ -2892,11 +2902,11 @@ public class ZeroAllocationCsvScanner {
     public static long countLinesWithoutAllocations(String filePath) throws Exception {
         try (RandomAccessFile file = new RandomAccessFile(filePath, "r");
              FileChannel channel = file.getChannel()) {
-            
+
             // Map file directly into off-heap memory
             MappedByteBuffer buffer = channel.map(FileChannel.MapMode.READ_ONLY, 0, channel.size());
             long lineCount = 0;
-            
+
             // Zero String objects allocated! Scans raw bytes directly
             while (buffer.hasRemaining()) {
                 if (buffer.get() == '\n') {
@@ -2919,7 +2929,7 @@ public class ZeroAllocationCsvScanner {
 
 ##### 1. Exact Scenario & Question
 Compare `Map.merge()`, `Map.compute()`, and `Map.computeIfPresent()`. Given a frequency counter:
-```java
+```java`
 // Option 1:
 map.merge(word, 1, Integer::sum);
 // Option 2:
@@ -2943,12 +2953,12 @@ Explain the internal differences in handling `null` values, how both methods exe
      - Caller must explicitly check `if (existingValue == null)`.
 2. **The Atomic Removal Feature**:
    Both methods feature a powerful built-in atomic semantic:
-   *If the remapping function returns `null`, the entry is atomically deleted from the map.*
+   * If the remapping function returns `null`, the entry is atomically deleted from the map.*
    This allows atomically updating counters and pruning expired keys in a single pass without separate `remove()` calls.
 3. **Atomic Concurrency Guarantee**:
    In `ConcurrentHashMap`, both `merge()` and `compute()` execute under the bucket head-node lock. The computation, insertion, update, or deletion is guaranteed **100% atomic**.
 
-```java
+```java`
 import java.util.concurrent.ConcurrentHashMap;
 
 public class AtomicFrequencyCounter {
@@ -2976,7 +2986,7 @@ public class AtomicFrequencyCounter {
 
 ##### 1. Exact Scenario & Question
 You sort a parallel stream using a custom comparator:
-```java
+```java`
 items.parallelStream().sorted(comparator).toList();
 ```
 Under what conditions does parallel stream sorting produce non-deterministic results? Explain the underlying sorting algorithm used by streams (Timsort vs Dual-Pivot Quicksort), how `Arrays.parallelSort()` divides data across the `ForkJoinPool`, and the definition of a **Stable Sort**.
@@ -3013,7 +3023,7 @@ Under what conditions does parallel stream sorting produce non-deterministic res
 
 ##### 1. Exact Scenario & Question
 An engineer debugs a broken stream pipeline by adding `.peek(System.out::println)`:
-```java
+```java`
 long count = stream.filter(x -> x > 10).peek(System.out::println).count();
 ```
 In Java 9+, the code runs, prints **nothing** to the console, and returns the count accurately. Explain why `peek()` was skipped completely (Stream Optimization: Count Elision in JEP 348), explain why using `peek()` for side-effects is an anti-pattern, and demonstrate how to profile stream execution using Java Flight Recorder (JFR).
@@ -3033,12 +3043,12 @@ In Java 9+, the code runs, prints **nothing** to the console, and returns the co
    The Javadoc explicitly warns: `peek()` exists **solely to support debugging**. Using `peek()` to modify external variables or trigger business side-effects is deeply flawed because the stream engine reserves the right to reorder, fuse, or skip `peek()` operations based on JIT optimization rules.
 3. **Production Profiling with JFR**:
    Capture execution via Java Flight Recorder:
-   ```bash
+   ```bash`
    java -XX:StartFlightRecording=duration=60s,filename=stream_profile.jfr -jar app.jar
    ```
    Open in JDK Mission Control (JMC) and inspect the **Memory $\to$ Allocations** tab to observe garbage generated by stream lambdas and collectors.
 
-```java
+```java`
 public class StreamDebugBestPractice {
     public static void debugSafely() {
         // To force peek() execution during testing, collect to list or use forEach:
@@ -3083,7 +3093,7 @@ Caffeine and modern high-concurrency caches achieve 10x higher throughput than s
    - W-TinyLFU maintains a tiny probabilistic frequency sketch (Count-Min Sketch, 4 bits per key) requiring only 8 bits per cache entry.
    - When the cache is full and a new item arrives, it compares the frequency of the incoming candidate with the victim at the end of the LRU queue. If the candidate is accessed more frequently, the victim is evicted; otherwise, the candidate is rejected!
 
-```java
+```java`
 import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.DelayQueue;
@@ -3092,7 +3102,7 @@ import java.util.concurrent.TimeUnit;
 
 public class HighScaleExpiringCache<K, V> {
     private record CacheEntry<V>(V value, long expirationNanos) {}
-    
+
     private static class ExpiringKey<K> implements Delayed {
         final K key;
         final long expireNanos;
@@ -3147,16 +3157,16 @@ public class HighScaleExpiringCache<K, V> {
 
 ## Section 2: Comprehensive Pros, Cons & Architectural Trade-Off Matrix
 
-| Collection / Pipeline | Time Complexity (Read / Write) | Space Overhead | Primary Strength | Critical Production Hazard |
-|---|---|---|---|---|
-| **`ArrayList`** | Read: $O(1)$<br>Append: Amortized $O(1)$ | Low (flat array, 1.5x scaling) | Maximum CPU cache locality; fast AVX block copying. | Resizing cost; $O(N)$ mid-list insertions for massive lists. |
-| **`LinkedList`** | Read: $O(N)$<br>Insert: $O(1)$ (at cursor) | **Extreme** (24 bytes per node) | Fast removal *if* already holding a node pointer. | **Pointer chasing cache misses**; destroys parallel stream splitting. |
-| **`HashMap`** | Read: $O(1)$<br>Write: $O(1)$ | Medium (table array + nodes) | Fast associative lookup; treeification mitigates DoS. | Unsynchronized concurrent writes cause silent data corruption. |
-| **`ConcurrentHashMap`** | Read: Lock-Free $O(1)$<br>Write: Bucket Lock $O(1)$ | Medium-High (`CounterCell`, `TreeBin`) | Linear multi-core write scaling; 100% lock-free reads. | Blocking I/O in `computeIfAbsent()` triggers deadlocks. |
-| **`ConcurrentSkipListMap`** | Read: $O(\log N)$<br>Write: $O(\log N)$ | High (multi-level forward pointers) | **Lock-free concurrent range scans** (`subMap`). | High GC allocation churn on updates; $O(N)$ `size()`. |
-| **`CopyOnWriteArrayList`** | Read: $O(1)$<br>Write: $O(N)$ | Extreme on writes (array cloning) | 100% lock-free reads; immutable snapshot iterators. | Catastrophic GC pause storms under high-frequency writes. |
-| **Sequential Stream** | Functional Pipeline | Low-Medium (pipeline stage objects) | Declarative readability; fused single-loop execution. | Overkill for microsecond-critical integer arrays. |
-| **Parallel Stream** | Multi-Core ForkJoin | High (work-stealing deques, buffers) | Near-linear speedup on CPU-bound heavy calculations. | **`commonPool` starvation** when executing blocking I/O calls. |
+| Collection / Pipeline       | Time Complexity (Read / Write)                      | Space Overhead                         | Primary Strength                                       | Critical Production Hazard                                            |
+| --------------------------- | --------------------------------------------------- | -------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------- |
+| **`ArrayList`**             | Read: $O(1)$<br>Append: Amortized $O(1)$            | Low (flat array, 1.5x scaling)         | Maximum CPU cache locality; fast AVX block copying.    | Resizing cost; $O(N)$ mid-list insertions for massive lists.          |
+| **`LinkedList`**| Read: $O(N)$<br>Insert: $O(1)$ (at cursor)          |**Extreme**(24 bytes per node)         | Fast removal *if* already holding a node pointer.      | **Pointer chasing cache misses**; destroys parallel stream splitting. |
+| **`HashMap`**               | Read: $O(1)$<br>Write: $O(1)$                       | Medium (table array + nodes)           | Fast associative lookup; treeification mitigates DoS.  | Unsynchronized concurrent writes cause silent data corruption.        |
+| **`ConcurrentHashMap`**     | Read: Lock-Free $O(1)$<br>Write: Bucket Lock $O(1)$ | Medium-High (`CounterCell`, `TreeBin`) | Linear multi-core write scaling; 100% lock-free reads. | Blocking I/O in `computeIfAbsent()` triggers deadlocks.               |
+| **`ConcurrentSkipListMap`**| Read: $O(\log N)$<br>Write: $O(\log N)$             | High (multi-level forward pointers)    |**Lock-free concurrent range scans** (`subMap`).       | High GC allocation churn on updates; $O(N)$ `size()`.                 |
+| **`CopyOnWriteArrayList`**  | Read: $O(1)$<br>Write: $O(N)$                       | Extreme on writes (array cloning)      | 100% lock-free reads; immutable snapshot iterators.    | Catastrophic GC pause storms under high-frequency writes.             |
+| **Sequential Stream**       | Functional Pipeline                                 | Low-Medium (pipeline stage objects)    | Declarative readability; fused single-loop execution.  | Overkill for microsecond-critical integer arrays.                     |
+| **Parallel Stream**| Multi-Core ForkJoin                                 | High (work-stealing deques, buffers)   | Near-linear speedup on CPU-bound heavy calculations.   |**`commonPool` starvation** when executing blocking I/O calls.        |
 
 ---
 
@@ -3164,7 +3174,7 @@ public class HighScaleExpiringCache<K, V> {
 
 ### Anti-Pattern 1: Mutating Collections During Enhanced For-Loop
 - ❌ **The Mistake**:
-  ```java
+  ```java`
   for (Order o : orderList) {
       if (o.isCancelled()) {
           orderList.remove(o); // Throws ConcurrentModificationException!
@@ -3173,7 +3183,7 @@ public class HighScaleExpiringCache<K, V> {
   ```
 - 💥 **Why It Fails**: Enhanced for-loops desugar to an `Iterator`. Calling `orderList.remove()` mutates the list's `modCount`, but leaves the iterator's `expectedModCount` stale. The very next iteration detects the mismatch and throws `ConcurrentModificationException`.
 - ✅ **The Fix**:
-  ```java
+  ```java`
   orderList.removeIf(Order::isCancelled); // Single-pass O(N) vectorized shift
   ```
 - 🧠 **Lesson**: Never modify a collection directly while iterating over it; use `removeIf()` or an explicit `Iterator.remove()`.
@@ -3182,19 +3192,19 @@ public class HighScaleExpiringCache<K, V> {
 
 ### Anti-Pattern 2: Mutable Keys in Hash-Based Collections
 - ❌ **The Mistake**:
-  ```java
+  ```java`
   Map<UserAccount, Balance> balances = new HashMap<>();
   UserAccount user = new UserAccount("Alice");
   balances.put(user, new Balance(500));
-  
+
   // Later in the business flow...
   user.setUsername("Alice_Updated"); // Hash code changes!
-  
+
   Balance b = balances.get(user); // Returns NULL! Entry is lost forever!
   ```
 - 💥 **Why It Fails**: Modifying a field that participates in `hashCode()` alters the object's hash value. When `get()` is called, `HashMap` calculates the new bucket index and searches the wrong bucket. The entry becomes permanently inaccessible, leaking heap memory.
 - ✅ **The Fix**:
-  ```java
+  ```java`
   // Enforce absolute immutability on all Hash Key classes
   public record UserAccount(String username) {} // Record components are final!
   ```
@@ -3204,7 +3214,7 @@ public class HighScaleExpiringCache<K, V> {
 
 ### Anti-Pattern 3: Parallel Stream Blocking I/O Pool Hijacking
 - ❌ **The Mistake**:
-  ```java
+  ```java`
   urls.parallelStream().forEach(url -> {
       byte[] data = httpClient.get(url); // Blocks for 2 seconds!
       save(data);
@@ -3212,7 +3222,7 @@ public class HighScaleExpiringCache<K, V> {
   ```
 - 💥 **Why It Fails**: Parallel streams default to `ForkJoinPool.commonPool()`, which has only `availableProcessors - 1` worker threads. Blocking on remote HTTP calls halts all worker threads, paralyzing every other parallel stream and `CompletableFuture` workflow across the entire JVM.
 - ✅ **The Fix**:
-  ```java
+  ```java`
   // Use Virtual Threads (Java 21+) or dedicated thread pools for I/O
   try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
       urls.forEach(url -> executor.submit(() -> httpClient.get(url)));
@@ -3224,7 +3234,7 @@ public class HighScaleExpiringCache<K, V> {
 
 ### Anti-Pattern 4: Accumulating Elements via `Stream.reduce()`
 - ❌ **The Mistake**:
-  ```java
+  ```java`
   List<String> result = stream.reduce(
       new ArrayList<>(),
       (list, item) -> {
@@ -3237,7 +3247,7 @@ public class HighScaleExpiringCache<K, V> {
   ```
 - 💥 **Why It Fails**: Cloning the accumulation list at every step results in $O(N^2)$ time complexity and generates millions of short-lived arrays on the heap.
 - ✅ **The Fix**:
-  ```java
+  ```java`
   List<String> result = stream.collect(Collectors.toList()); // O(N) mutable reduction
   // Or in Java 16+:
   List<String> result = stream.toList(); // Zero-copy unmodifiable list

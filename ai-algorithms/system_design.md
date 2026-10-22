@@ -1,12 +1,13 @@
-[🏠 Back to Home](../README.md) | [🗺️ 100 Scenarios Problem-to-Pattern Blueprint](system_design_problem_to_pattern_blueprint_master_guide.md) | [🎯 Interview Prep Guide](../topics/interview_prep.md) | [📖 Tech Glossary](../topics/glossary.md)
+| [🏠 Back to Home](../README.md) | [🗺️ 100 Scenarios Problem-to-Pattern Blueprint](system_design_problem_to_pattern_blueprint_master_guide.md) | [🎯 Interview Prep Guide](../topics/interview_prep.md) | [📖 Tech Glossary](../topics/glossary.md) |
+| --- | --- | --- | --- |
 
 # 🏛️ Design Patterns & Distributed System Design: The Architect's Complete Masterclass
 
 > **Target Audience:** Developers, Tech Leads, and Aspiring Architects who want to transition from writing basic procedural code to designing fault-tolerant, scalable low-level and high-level enterprise software systems.
-> **Documentation Standard:** Every pattern follows the complete architectural specification: **Also Known As**, **Intent**, **Real-World Analogy & Plain Words**, **Programmatic Example in Java**, **When to Use / Where to Use**, **Real-World Applications (JDK & Spring)**, **Benefits & Trade-offs**, and **Related Patterns**.
+> **Documentation Standard:**Every pattern follows the complete architectural specification:**Also Known As**, **Intent**, **Real-World Analogy & Plain Words**, **Programmatic Example in Java**, **When to Use / Where to Use**, **Real-World Applications (JDK & Spring)**, **Benefits & Trade-offs**, and **Related Patterns**.
 
 > [!TIP]
-> **Flagship Companion Guide:** Looking for 100 concrete, end-to-end production scenarios bridging ambiguous business problem statements to LLD (GoF) patterns, HLD distributed concepts, runtime sequence mechanics, pros & cons, and edge case traps? Explore the **[System Design Problem-to-Pattern Blueprint Master Guide (100 Scenarios)](system_design_problem_to_pattern_blueprint_master_guide.md)**.
+> **Flagship Companion Guide:**Looking for 100 concrete, end-to-end production scenarios bridging ambiguous business problem statements to LLD (GoF) patterns, HLD distributed concepts, runtime sequence mechanics, pros & cons, and edge case traps? Explore the**[System Design Problem-to-Pattern Blueprint Master Guide (100 Scenarios)](system_design_problem_to_pattern_blueprint_master_guide.md)**.
 
 ---
 
@@ -80,7 +81,7 @@ Imagine you own a tiny neighborhood burger joint that suddenly becomes world-fam
    - If Chef #4 drops their spatula or takes a break, the other 19 chefs keep cooking without interruption!
 3. **The Load Balancer (The Front Door Host / Maitre D'):**
    - If 1,000 hungry customers arrive at once, they will all rush toward Cashier #1 while Cashiers 2–10 stand empty.
-   - The Load Balancer stands at the entrance, greeting each incoming customer and steering them evenly across the counters (**Round Robin** or **Least Busy**), preventing bottlenecks.
+   - The Load Balancer stands at the entrance, greeting each incoming customer and steering them evenly across the counters (**Round Robin**or**Least Busy**), preventing bottlenecks.
 4. **Caching (The Heated Warmer Rack):**
    - A customer orders french fries. Do you peel a raw potato, chop it, and deep fry it from scratch every time (a slow database disk read taking 200ms)?
    - No! You fry 50 batches ahead of time and keep them in a heated warmer bin within arm's reach (Redis in-memory RAM cache). When the customer asks, you hand them fries in **1 millisecond**!
@@ -93,13 +94,13 @@ Imagine you own a tiny neighborhood burger joint that suddenly becomes world-fam
 
 ## 2. The 5 Core Building Blocks
 
-| Term | What It Means | Real-World Analogy |
-| :--- | :--- | :--- |
-| **Horizontal vs Vertical Scaling** | Vertical adds more CPU/RAM to 1 machine. Horizontal adds more machines to a cluster behind a load balancer. | Buying a bigger moving truck vs hiring a fleet of 10 standard delivery vans. |
-| **Load Balancer (L4 vs L7)** | Reverse proxy that distributes incoming traffic across backend service instances. L4 routes at TCP port level; L7 routes by HTTP URL path / headers. | L4 is a parking attendant directing cars to open parking lanes. L7 is a receptionist reading the recipient name on an envelope before routing. |
-| **In-Memory Cache (Redis)** | Ultra-fast RAM storage ($\mathcal{O}(1)$ sub-millisecond) storing frequently read data to protect the relational database from being crushed. | Keeping your car keys in a dish on the hallway table instead of searching the attic storage bins every morning. |
+| Term                                | What It Means                                                                                                                                                   | Real-World Analogy                                                                                                                             |
+| :---------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Horizontal vs Vertical Scaling**  | Vertical adds more CPU/RAM to 1 machine. Horizontal adds more machines to a cluster behind a load balancer.                                                     | Buying a bigger moving truck vs hiring a fleet of 10 standard delivery vans.                                                                   |
+| **Load Balancer (L4 vs L7)**        | Reverse proxy that distributes incoming traffic across backend service instances. L4 routes at TCP port level; L7 routes by HTTP URL path / headers.            | L4 is a parking attendant directing cars to open parking lanes. L7 is a receptionist reading the recipient name on an envelope before routing. |
+| **In-Memory Cache (Redis)**         | Ultra-fast RAM storage ($\mathcal{O}(1)$ sub-millisecond) storing frequently read data to protect the relational database from being crushed.                   | Keeping your car keys in a dish on the hallway table instead of searching the attic storage bins every morning.                                |
 | **Database Replication & Sharding** | Replication creates read-only copies of the database to handle heavy read traffic. Sharding splits large tables across multiple database machines by shard key. | Replication is printing 10,000 copies of a morning newspaper. Sharding is splitting a giant dictionary into Volume 1 (A-M) and Volume 2 (N-Z). |
-| **Content Delivery Network (CDN)** | A globally distributed network of edge cache servers (Cloudflare, Akamai, AWS CloudFront) caching images, videos, and static assets physically close to users. | Putting neighborhood vending machines on every street corner so people don't have to walk to the central bottling factory for a soda. |
+| **Content Delivery Network (CDN)**  | A globally distributed network of edge cache servers (Cloudflare, Akamai, AWS CloudFront) caching images, videos, and static assets physically close to users.  | Putting neighborhood vending machines on every street corner so people don't have to walk to the central bottling factory for a soda.          |
 
 ---
 
@@ -113,22 +114,22 @@ Imagine you own a tiny neighborhood burger joint that suddenly becomes world-fam
 
 The distributed systems architecture blueprint illustrates an end-to-end, high-throughput cloud topology designed to process millions of concurrent requests with sub-50ms p99 latency, zero single points of failure (SPOFs), and strict data durability. Every box, arrow, protocol, and storage tier in the blueprint represents an isolated architectural responsibility:
 
-| Component / Layer | Primary Architectural Role | Implementation Subsystem & Wire Protocols | High-Concurrency & Failure Characteristics |
-| :--- | :--- | :--- | :--- |
-| **1. Global Users** | Distributed client ingress originating requests worldwide. | Mobile clients, Web SPAs, IoT devices; HTTPS, HTTP/2, HTTP/3 (QUIC over UDP), WebSockets. | High variance in geographic network latency, packet loss, and jitter. Traffic requires regional edge termination to minimize round-trip times (RTT). |
-| **2. Anycast DNS / CDN** | Global traffic routing, DDoS absorption, and edge static caching. | BGP Anycast routing, Cloudflare / AWS CloudFront / Fastly; TLS 1.3 session resumption, Brotli compression, RFC 7234 HTTP caching. | Intercepts $70\%\text{--}90\%$ of static asset requests at edge Points of Presence (PoPs). Absorbs multi-terabit volumetric L3/L4 DDoS attacks before traffic enters private networks. |
-| **3. Layer 4 Load Balancer** | High-throughput, network-level transport packet distribution. | Linux IPVS (IP Virtual Server), Google Maglev, AWS Network Load Balancer (NLB); 5-tuple TCP/UDP hash (`src_ip`, `src_port`, `dst_ip`, `dst_port`, `proto`). | Operates in kernel space using Direct Server Return (DSR) or eBPF bypass; handles millions of packets per second (Mpps) without inspecting application payloads or decrypting TLS. |
-| **4. Layer 7 Envoy API Gateway** | Application-aware reverse proxy, protocol translation, and security enforcement. | Envoy Proxy, Kong, Nginx; HTTP/1.1, HTTP/2, gRPC over HTTP/2, TLS termination, OAuth2/OIDC, JWT verification, Redis-backed rate limiting. | Performs path-based (`/api/v1/payments`) and header-based routing, circuit breaking, distributed tracing propagation (`traceparent` header via W3C TraceContext), and dynamic endpoint discovery via xDS APIs. |
-| **5. Stateless Microservices** | Domain-driven business logic execution in containerized runtimes. | Kubernetes Pods / AWS ECS tasks; Spring Boot 3, FastAPI, Go, Rust; inter-service gRPC / REST over mTLS (SPIFFE/SPIRE). | Autoscale horizontally via Horizontal Pod Autoscaler (HPA) based on CPU/memory/P99 latency metrics. Contains no local state; delegates state persistence entirely to caches and databases. Includes `Auth Service` (JWT issuance, validation), `Payment Service` (transaction processing), and `Notification Service` (asynchronous email/SMS dispatch). |
-| **6. Distributed Cache (Redis)** | Ultra-low latency in-memory data store for hot keys and sessions. | Redis Cluster with 16,384 virtual hash slots, master-replica asynchronous replication, Redis Sentinel, sub-millisecond RAM access. | Employs the **Cache-Aside** (Lazy Loading) pattern for read-heavy workloads ($100\text{k}+\text{ ops/sec}$ per shard); implements probabilistic early expiration (XFetch) or distributed mutex locks (`SETNX`) to prevent cache stampedes (thundering herds). |
-| **7. Distributed Message Broker** | High-durability asynchronous event streaming and service decoupling. | Apache Kafka, Apache Pulsar; partitioned append-only commit logs, zero-copy `sendfile(2)` disk reads, consumer groups, offset commits. | Decouples synchronous request-response cycles. Downstream workers (e.g., `Notification Service`) consume partitioned topics (`Topic 1`, `Topic 2`, `Topic 3`) at their own throughput pace with guaranteed at-least-once or exactly-once semantics. |
-| **8. Database Tier** | Persistent, polyglot storage layer optimized for specific access patterns. | Sharded Relational DBs (PostgreSQL/MySQL with Vitess/Citus), Read Replicas (binary log streaming), NoSQL Document Stores (MongoDB, DynamoDB). | Provides transactional ACID guarantees for critical financial ledgers via primary-replica topologies, scale-out read capacity across replicas, and horizontal partition-key scaling for semi-structured document payloads. |
+| Component / Layer                 | Primary Architectural Role                                                       | Implementation Subsystem & Wire Protocols                                                                                                                   | High-Concurrency & Failure Characteristics                                                                                                                                                                                                                                                                                                               |
+| :-------------------------------- | :------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Global Users**               | Distributed client ingress originating requests worldwide.                       | Mobile clients, Web SPAs, IoT devices; HTTPS, HTTP/2, HTTP/3 (QUIC over UDP), WebSockets.                                                                   | High variance in geographic network latency, packet loss, and jitter. Traffic requires regional edge termination to minimize round-trip times (RTT).                                                                                                                                                                                                     |
+| **2. Anycast DNS / CDN**          | Global traffic routing, DDoS absorption, and edge static caching.                | BGP Anycast routing, Cloudflare / AWS CloudFront / Fastly; TLS 1.3 session resumption, Brotli compression, RFC 7234 HTTP caching.                           | Intercepts $70\%\text{--}90\%$ of static asset requests at edge Points of Presence (PoPs). Absorbs multi-terabit volumetric L3/L4 DDoS attacks before traffic enters private networks.                                                                                                                                                                   |
+| **3. Layer 4 Load Balancer**      | High-throughput, network-level transport packet distribution.                    | Linux IPVS (IP Virtual Server), Google Maglev, AWS Network Load Balancer (NLB); 5-tuple TCP/UDP hash (`src_ip`, `src_port`, `dst_ip`, `dst_port`, `proto`). | Operates in kernel space using Direct Server Return (DSR) or eBPF bypass; handles millions of packets per second (Mpps) without inspecting application payloads or decrypting TLS.                                                                                                                                                                       |
+| **4. Layer 7 Envoy API Gateway**  | Application-aware reverse proxy, protocol translation, and security enforcement. | Envoy Proxy, Kong, Nginx; HTTP/1.1, HTTP/2, gRPC over HTTP/2, TLS termination, OAuth2/OIDC, JWT verification, Redis-backed rate limiting.                   | Performs path-based (`/api/v1/payments`) and header-based routing, circuit breaking, distributed tracing propagation (`traceparent` header via W3C TraceContext), and dynamic endpoint discovery via xDS APIs.                                                                                                                                           |
+| **5. Stateless Microservices**    | Domain-driven business logic execution in containerized runtimes.                | Kubernetes Pods / AWS ECS tasks; Spring Boot 3, FastAPI, Go, Rust; inter-service gRPC / REST over mTLS (SPIFFE/SPIRE).                                      | Autoscale horizontally via Horizontal Pod Autoscaler (HPA) based on CPU/memory/P99 latency metrics. Contains no local state; delegates state persistence entirely to caches and databases. Includes `Auth Service` (JWT issuance, validation), `Payment Service` (transaction processing), and `Notification Service` (asynchronous email/SMS dispatch). |
+| **6. Distributed Cache (Redis)**  | Ultra-low latency in-memory data store for hot keys and sessions.                | Redis Cluster with 16,384 virtual hash slots, master-replica asynchronous replication, Redis Sentinel, sub-millisecond RAM access.                          | Employs the**Cache-Aside** (Lazy Loading) pattern for read-heavy workloads ($100\text{k}+\text{ ops/sec}$ per shard); implements probabilistic early expiration (XFetch) or distributed mutex locks (`SETNX`) to prevent cache stampedes (thundering herds).                                                                                             |
+| **7. Distributed Message Broker** | High-durability asynchronous event streaming and service decoupling.             | Apache Kafka, Apache Pulsar; partitioned append-only commit logs, zero-copy `sendfile(2)` disk reads, consumer groups, offset commits.                      | Decouples synchronous request-response cycles. Downstream workers (e.g., `Notification Service`) consume partitioned topics (`Topic 1`, `Topic 2`, `Topic 3`) at their own throughput pace with guaranteed at-least-once or exactly-once semantics.                                                                                                      |
+| **8. Database Tier**              | Persistent, polyglot storage layer optimized for specific access patterns.       | Sharded Relational DBs (PostgreSQL/MySQL with Vitess/Citus), Read Replicas (binary log streaming), NoSQL Document Stores (MongoDB, DynamoDB).               | Provides transactional ACID guarantees for critical financial ledgers via primary-replica topologies, scale-out read capacity across replicas, and horizontal partition-key scaling for semi-structured document payloads.                                                                                                                               |
 
 ---
 
 ### Clean Implementation: Cache-Aside Pattern (Spring Boot 3 + Redis)
 
-```java
+```java`
 package com.example.systemdesign.service;
 
 import org.springframework.data.redis.core.RedisTemplate;
@@ -190,7 +191,7 @@ record ProductDTO(Long id, String name, Double price) {}
    - **Fix:** Use a Distributed Mutex Lock (via Redis `SETNX`) so only 1 thread queries the database and warms the cache while other threads wait briefly, OR implement Probabilistic Early Expiration (XFetch algorithm).
 2. **Cascading Failure Across Synchronous Microservices:**
    - **What happens:** Service A synchronously calls Service B; Service B calls Service C. Service C experiences a slow database lock and takes 10 seconds per response. Threads in Service B pile up and block; Service A runs out of HTTP worker threads; the API Gateway runs out of sockets. A slowdown in a tiny leaf service cascades and collapses the entire company!
-   - **Fix:** Implement **Circuit Breakers** (Resilience4j) with fast-failing timeouts, and decouple downstream services using asynchronous message queues.
+   - **Fix:**Implement**Circuit Breakers** (Resilience4j) with fast-failing timeouts, and decouple downstream services using asynchronous message queues.
 3. **The Split-Brain Syndrome in Clustered Databases:**
    - **What happens:** A temporary network cable disconnect occurs between Data Center East and Data Center West. Nodes in West cannot communicate with East. Both sides believe the other side is dead; both elect their own Primary node and begin accepting new customer writes. When the network reconnects, both nodes have conflicting data that cannot be automatically merged!
    - **Fix:** Enforce an odd number of consensus voting nodes (Quorum: $N/2 + 1$) via Raft or Paxos (e.g. ZooKeeper, etcd).
@@ -299,7 +300,7 @@ record ProductDTO(Long id, String name, Double price) {}
 # TRACK 2: ADVANCED SYSTEM DESIGN & ENTERPRISE ARCHITECT MASTERCLASS
 
 # 🧠 Phase 0: The Senior Architect Mental Model & Trade-Offs
-
+## The Three-Tier Architecture Pyramid
 ### The Three-Tier Architecture Pyramid
 Software architecture is not a collection of isolated tricks; it is a unified stack:
 
@@ -329,7 +330,7 @@ Every system decision trades one property for another:
    - *Throughput*: Number of operations completed per second ($100,000\text{ RPS}$).
 2. **Consistency vs. Availability (CAP / PACELC)**:
    - Under network partitions ($P$), do you return stale data fast (**Available**) or block/fail until synchronized (**Consistent**)?
-   - Under normal operation ($E$), do you trade **Latency ($L$)** for **Consistency ($C$)**?
+   - Under normal operation ($E$), do you trade **Latency ($L$)**for**Consistency ($C$)**?
 3. **Compute vs. Memory (Time vs. Space)**:
    - Compute dynamically on CPU demand, or pre-compute and store in memory (Redis caches, materialized views).
 4. **Coupling vs. Operational Complexity**:
@@ -339,70 +340,70 @@ Every system decision trades one property for another:
 
 # ⚙️ Phase 1: DSA Engines in Distributed Systems
 
-| Data Structure | Distributed System Engine | Architectural Function |
-| :--- | :--- | :--- |
-| **Consistent Hash Ring** | DynamoDB, Redis Cluster, Cassandra | Partitions keys with minimal $O(K/N)$ data movement on node changes |
-| **B+ Tree** | PostgreSQL, MySQL InnoDB, SQLite | High fan-out disk block indexing for fast range scans |
-| **LSM-Tree (MemTable + SST)**| Cassandra, RocksDB, Bigtable | Converts random disk writes into sequential disk appends |
-| **Bloom Filter** | Google Bigtable, Apache Cassandra, Crawlers | Probabilistic $O(1)$ set check; eliminates disk lookups for missing keys |
-| **Trie (Prefix Tree)** | Google Search Autocomplete, Routing Tables | $O(L)$ prefix matching independent of total dataset size |
-| **Ring Buffer (Disruptor)** | LMAX Exchange, Linux Kernel Network Drivers | Lock-free, zero-allocation inter-thread message pipeline |
-| **Quadtree / H3 Grid** | Uber, Yelp, Google Maps, Delivery Apps | 2D/3D hierarchical spatial indexing for fast proximity queries |
+| Data Structure                | Distributed System Engine                   | Architectural Function                                                   |
+| :---------------------------- | :------------------------------------------ | :----------------------------------------------------------------------- |
+| **Consistent Hash Ring**      | DynamoDB, Redis Cluster, Cassandra          | Partitions keys with minimal $O(K/N)$ data movement on node changes      |
+| **B+ Tree**                   | PostgreSQL, MySQL InnoDB, SQLite            | High fan-out disk block indexing for fast range scans                    |
+| **LSM-Tree (MemTable + SST)** | Cassandra, RocksDB, Bigtable                | Converts random disk writes into sequential disk appends                 |
+| **Bloom Filter**              | Google Bigtable, Apache Cassandra, Crawlers | Probabilistic $O(1)$ set check; eliminates disk lookups for missing keys |
+| **Trie (Prefix Tree)**        | Google Search Autocomplete, Routing Tables  | $O(L)$ prefix matching independent of total dataset size                 |
+| **Ring Buffer (Disruptor)**   | LMAX Exchange, Linux Kernel Network Drivers | Lock-free, zero-allocation inter-thread message pipeline                 |
+| **Quadtree / H3 Grid**        | Uber, Yelp, Google Maps, Delivery Apps      | 2D/3D hierarchical spatial indexing for fast proximity queries           |
 
 ---
 
 # 📐 Phase 2: SOLID Principles & Clean Architecture
 
 ![SOLID Architecture & Clean Design Principles Roadmap](../assets/images/solid/solid_architecture_roadmap.jpg)
-
+## Architectural Blueprint Component Breakdown: The 8-Layer Enterprise Architecture Roadmap
 #### Architectural Blueprint Component Breakdown: The 8-Layer Enterprise Architecture Roadmap
 
 The SOLID Architecture Roadmap delineates an 8-layer hierarchy bridging low-level hardware runtime execution to high-level enterprise architectural governance. Each layer enforces rigorous boundaries to prevent technical debt, cascading outages, and code rot:
 
-| Layer | Architectural Dimension | Core Subsystems & Technical Primitives | Engineering Impact & Runtime Invariants |
-| :--- | :--- | :--- | :--- |
-| **Layer 1: Runtime & Language Foundations** | Machine-level execution substrates and dispatch mechanisms. | Dynamic dispatch via Virtual Method Tables (`vtable`) and Interface Tables (`itable`); Java 17/21 Sealed Classes (`permits` clause); Inversion of Control (IoC) containers (Spring Bean lifecycle, Guice). | Dictates how the JVM or compiler resolves polymorphic calls ($O(1)$ vtable pointer indirection). Sealed hierarchies guarantee exhaustive compile-time pattern matching with zero default-branch bugs. |
-| **Layer 2: SOLID Invariant Engines** | Object-oriented design pillars governing coupling and extensibility. | • **SRP**: Single Responsibility Principle (1 class = 1 business actor reason to change).<br>• **OCP**: Open/Closed Principle (polymorphic extension without mutating tested binaries).<br>• **LSP**: Liskov Substitution Principle (subtypes preserve behavioral invariants; no strengthened preconditions).<br>• **ISP**: Interface Segregation Principle (fine-grained client-specific role interfaces).<br>• **DIP**: Dependency Inversion Principle (high-level policy depends on abstract interfaces, never concrete drivers). | Prevents monolith rot. Enforces loose coupling and high cohesion across business domains. Guarantees that substituting an infrastructure driver (e.g., swapping PostgreSQL for DynamoDB) never breaks core business logic. |
-| **Layer 3: Pragmatic Principles** | Cognitive load minimization and engineering frugality. | DRY (Don't Repeat Yourself) vs WET ("Write Everything Twice") / AHA ("Avoid Hasty Abstractions"); KISS (Keep It Simple, Stupid); YAGNI (You Aren't Gonna Need It). | Balances premature abstraction against technical duplication. Enforces that code duplication is far cheaper than the wrong abstraction until business domain boundaries stabilize. |
-| **Layer 4: Behavioral Principles** | Inter-object communication protocols and encapsulation. | Law of Demeter ("Principle of Least Knowledge" - only talk to immediate friends: $O.m()$ calls); Tell, Don't Ask (encapsulate data and behavior together); Command-Query Separation (CQS / CQRS). | Eliminates train-wreck method chaining (`a.getB().getC().doAction()`). Prevents state leakage by mandating that methods either mutate state (Command) or return state (Query), never both. |
-| **Layer 5: Structural Principles** | Component aggregation and system boundary resilience. | Composition Over Inheritance (HAS-A over IS-A); Separation of Concerns (SoC across Presentation, Application, Domain, Infrastructure); Postel's Law / Robustness Principle (*"Be conservative in what you send, liberal in what you accept"*). | Avoids brittle fragile-base-class inheritance trees. Decouples transport serialization from domain entities. Shields internal microservices from corrupt or evolving upstream API payloads. |
-| **Layer 6: Anti-Patterns & Smells** | Pathological code structures triggering architectural collapse. | **God Class** (monster classes exceeding 3,000 LOC with dozens of responsibilities); **Cascading Switch** (sprawling conditional ladders checking type enums); **Fat Repositories** (mixing relational persistence with business calculations). | Identifies refactoring targets. God classes create merge lockouts and compilation bottlenecks; cascading switches violate OCP by requiring modifications across multiple files whenever a new variant is introduced. |
-| **Layer 7: War-Room Diagnostics & Forensics** | Mission-critical post-mortems caused by principle violations. | **Knight Capital (\$440M loss in 45 min)**: Dead code flag reuse due to broken OCP/DIP.<br>**Boeing 737 Max MCAS**: Single angle-of-attack sensor coupling violating redundancy & Demeter.<br>**Billing Cascade Outage**: Lack of circuit breaking and SRP coupling ledger updates with email dispatch. | Serves as high-consequence evidence of architectural failure. Proves that SOLID violations do not simply produce ugly code—they trigger catastrophic balance sheet and safety collapses. |
-| **Layer 8: Decision Matrix & Heuristics** | Mathematical code quality metrics and refactoring rules. | Afferent Coupling ($C_a$) vs Efferent Coupling ($C_e$); Instability Metric $I = C_e / (C_a + C_e)$; Lack of Cohesion in Methods (LCOM4 graph analysis); Refactoring Heuristics (Extract Class, Replace Conditional with Polymorphism). | Provides quantitative gating for CI/CD pipelines. LCOM4 scores $>1$ indicate disconnected responsibilities that must be split into dedicated micro-components. |
+| Layer                                         | Architectural Dimension                                              | Core Subsystems & Technical Primitives                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Engineering Impact & Runtime Invariants                                                                                                                                                                                    |
+| :-------------------------------------------- | :------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Layer 1: Runtime & Language Foundations**   | Machine-level execution substrates and dispatch mechanisms.          | Dynamic dispatch via Virtual Method Tables (`vtable`) and Interface Tables (`itable`); Java 17/21 Sealed Classes (`permits` clause); Inversion of Control (IoC) containers (Spring Bean lifecycle, Guice).                                                                                                                                                                                                                                                                                                                      | Dictates how the JVM or compiler resolves polymorphic calls ($O(1)$ vtable pointer indirection). Sealed hierarchies guarantee exhaustive compile-time pattern matching with zero default-branch bugs.                      |
+| **Layer 2: SOLID Invariant Engines**          | Object-oriented design pillars governing coupling and extensibility. | •**SRP**: Single Responsibility Principle (1 class = 1 business actor reason to change).<br>•**OCP**: Open/Closed Principle (polymorphic extension without mutating tested binaries).<br>•**LSP**: Liskov Substitution Principle (subtypes preserve behavioral invariants; no strengthened preconditions).<br>•**ISP**: Interface Segregation Principle (fine-grained client-specific role interfaces).<br>•**DIP**: Dependency Inversion Principle (high-level policy depends on abstract interfaces, never concrete drivers). | Prevents monolith rot. Enforces loose coupling and high cohesion across business domains. Guarantees that substituting an infrastructure driver (e.g., swapping PostgreSQL for DynamoDB) never breaks core business logic. |
+| **Layer 3: Pragmatic Principles**             | Cognitive load minimization and engineering frugality.               | DRY (Don't Repeat Yourself) vs WET ("Write Everything Twice") / AHA ("Avoid Hasty Abstractions"); KISS (Keep It Simple, Stupid); YAGNI (You Aren't Gonna Need It).                                                                                                                                                                                                                                                                                                                                                              | Balances premature abstraction against technical duplication. Enforces that code duplication is far cheaper than the wrong abstraction until business domain boundaries stabilize.                                         |
+| **Layer 4: Behavioral Principles**            | Inter-object communication protocols and encapsulation.              | Law of Demeter ("Principle of Least Knowledge" - only talk to immediate friends: $O.m()$ calls); Tell, Don't Ask (encapsulate data and behavior together); Command-Query Separation (CQS / CQRS).                                                                                                                                                                                                                                                                                                                               | Eliminates train-wreck method chaining (`a.getB().getC().doAction()`). Prevents state leakage by mandating that methods either mutate state (Command) or return state (Query), never both.                                 |
+| **Layer 5: Structural Principles**            | Component aggregation and system boundary resilience.                | Composition Over Inheritance (HAS-A over IS-A); Separation of Concerns (SoC across Presentation, Application, Domain, Infrastructure); Postel's Law / Robustness Principle (*"Be conservative in what you send, liberal in what you accept"*).                                                                                                                                                                                                                                                                                  | Avoids brittle fragile-base-class inheritance trees. Decouples transport serialization from domain entities. Shields internal microservices from corrupt or evolving upstream API payloads.                                |
+| **Layer 6: Anti-Patterns & Smells**| Pathological code structures triggering architectural collapse.      |**God Class**(monster classes exceeding 3,000 LOC with dozens of responsibilities);**Cascading Switch**(sprawling conditional ladders checking type enums);**Fat Repositories** (mixing relational persistence with business calculations).                                                                                                                                                                                                                                                                                     | Identifies refactoring targets. God classes create merge lockouts and compilation bottlenecks; cascading switches violate OCP by requiring modifications across multiple files whenever a new variant is introduced.       |
+| **Layer 7: War-Room Diagnostics & Forensics**| Mission-critical post-mortems caused by principle violations.        |**Knight Capital (\$440M loss in 45 min)**: Dead code flag reuse due to broken OCP/DIP.<br>**Boeing 737 Max MCAS**: Single angle-of-attack sensor coupling violating redundancy & Demeter.<br>**Billing Cascade Outage**: Lack of circuit breaking and SRP coupling ledger updates with email dispatch.                                                                                                                                                                                                                         | Serves as high-consequence evidence of architectural failure. Proves that SOLID violations do not simply produce ugly code—they trigger catastrophic balance sheet and safety collapses.                                   |
+| **Layer 8: Decision Matrix & Heuristics**     | Mathematical code quality metrics and refactoring rules.             | Afferent Coupling ($C\_a$) vs Efferent Coupling ($C\_e$); Instability Metric $I = C\_e / (C\_a + C\_e)$; Lack of Cohesion in Methods (LCOM4 graph analysis); Refactoring Heuristics (Extract Class, Replace Conditional with Polymorphism).                                                                                                                                                                                                                                                                                     | Provides quantitative gating for CI/CD pipelines. LCOM4 scores $>1$ indicate disconnected responsibilities that must be split into dedicated micro-components.                                                             |
 
 ---
 
 # 🏗️ Phase 3: Gang of Four (GoF) Design Patterns Master Handbook
 
 ![GoF 23 Software Design Patterns Mindmap Architecture](../assets/images/design_patterns/gof_patterns_mindmap.jpg)
-
+## Architectural Blueprint Component Breakdown: The 23 GoF Design Patterns Topology
 #### Architectural Blueprint Component Breakdown: The 23 GoF Design Patterns Topology
 
 The Gang of Four (GoF) architectural mindmap classifies all 23 classic design patterns into 3 foundational structural domains based on their primary operational intent within memory, object lifecycle, and inter-process communication:
 
-| Pattern Family | Operational Domain & Architectural Intent | Included Design Patterns | Distributed Architecture Equivalents |
-| :--- | :--- | :--- | :--- |
-| **1. Creational Patterns** | Controls object instantiation, memory allocation, lifecycle governance, and constructor parameter complexity. | **Singleton**, **Factory Method**, **Abstract Factory**, **Builder**, **Prototype**. | Object Pooling, Service Locators, Cloud Resource Provisioners, Terraform Providers, JVM ClassLoader singletons. |
-| **2. Structural Patterns** | Composes classes and objects into flexible, decoupled hierarchies; translates incompatible interfaces; wraps dynamic behavior. | **Adapter**, **Bridge**, **Composite**, **Decorator**, **Facade**, **Flyweight**, **Proxy**. | API Gateways, Service Mesh Sidecars (Envoy), gRPC/REST Translators, Distributed File System Trees, Virtual Proxies. |
-| **3. Behavioral Patterns** | Manages algorithms, control flows, message dispatching, state machines, and event-driven decoupling between components. | **Chain of Responsibility**, **Command**, **Interpreter**, **Iterator**, **Mediator**, **Memento**, **Observer**, **State**, **Strategy**, **Template Method**, **Visitor**. | Message Brokers (Kafka Pub/Sub), Distributed Sagas (Compensating Commands), HTTP Middleware Pipelines, TCP State Machines, Raft Log Compaction. |
+| Pattern Family             | Operational Domain & Architectural Intent                                                                                      | Included Design Patterns                                                                                                                                                     | Distributed Architecture Equivalents                                                                                                            |
+| :------------------------- | :----------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Creational Patterns**| Controls object instantiation, memory allocation, lifecycle governance, and constructor parameter complexity.                  |**Singleton**, **Factory Method**, **Abstract Factory**, **Builder**, **Prototype**.                                                                                         | Object Pooling, Service Locators, Cloud Resource Provisioners, Terraform Providers, JVM ClassLoader singletons.                                 |
+| **2. Structural Patterns**| Composes classes and objects into flexible, decoupled hierarchies; translates incompatible interfaces; wraps dynamic behavior. |**Adapter**, **Bridge**, **Composite**, **Decorator**, **Facade**, **Flyweight**, **Proxy**.                                                                                 | API Gateways, Service Mesh Sidecars (Envoy), gRPC/REST Translators, Distributed File System Trees, Virtual Proxies.                             |
+| **3. Behavioral Patterns**| Manages algorithms, control flows, message dispatching, state machines, and event-driven decoupling between components.        |**Chain of Responsibility**, **Command**, **Interpreter**, **Iterator**, **Mediator**, **Memento**, **Observer**, **State**, **Strategy**, **Template Method**, **Visitor**. | Message Brokers (Kafka Pub/Sub), Distributed Sagas (Compensating Commands), HTTP Middleware Pipelines, TCP State Machines, Raft Log Compaction. |
 
 ---
 
 ## 1. Creational Patterns (Object Instantiation)
 
 ![Creational Design Patterns Architecture](../assets/images/design_patterns/creational_patterns_architecture.jpg)
-
+### Architectural Blueprint Component Breakdown: Creational Patterns Architecture
 #### Architectural Blueprint Component Breakdown: Creational Patterns Architecture
 
 The creational patterns blueprint illustrates the 5 distinct mechanisms software engineers use to decouple consumer code from direct object construction (`new ConcreteClass()`), guaranteeing thread-safety, immutability, and polymorphism:
 
-| Architectural Pillar | Core Depicted Components | Construction & Memory Mechanics | Production Use Case & Concurrency Safeguard |
-| :--- | :--- | :--- | :--- |
-| **1. Singleton** | `SingletonClass`, `static Instance`, `getInstance()`, Single Access Control, Single Shared Instance, Instance Lock. | Restricts class instantiation to exactly one object in JVM heap memory. Uses double-checked locking with a `volatile` memory barrier to prevent instruction reordering, or relies on Java `enum` classloader guarantees. | Database connection pools (HikariCP), logging engines, central hardware telemetry monitors. Guarantees global coordination without socket exhaustion. |
-| **2. Factory Method** | `CreatorClass`, `factoryMethod()`, `ProductAFactory`, `ProductBFactory`, Dynamic Binding, `ConcreteProductA`, `ConcreteProductB`. | Defines a virtual constructor contract. Relies on polymorphic dynamic dispatch (`invokevirtual` bytecode) to instantiate concrete subclasses at runtime without tightly coupling the caller to concrete types. | Multi-cloud storage drivers (S3, GCS, Azure Blob). The application invokes `StorageFactory.getStorage()` and receives the appropriate cloud client transparently. |
+| Architectural Pillar    | Core Depicted Components                                                                                                                                                                   | Construction & Memory Mechanics                                                                                                                                                                                                               | Production Use Case & Concurrency Safeguard                                                                                                                               |
+| :---------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **1. Singleton**        | `SingletonClass`, `static Instance`, `getInstance()`, Single Access Control, Single Shared Instance, Instance Lock.                                                                        | Restricts class instantiation to exactly one object in JVM heap memory. Uses double-checked locking with a `volatile` memory barrier to prevent instruction reordering, or relies on Java `enum` classloader guarantees.                      | Database connection pools (HikariCP), logging engines, central hardware telemetry monitors. Guarantees global coordination without socket exhaustion.                     |
+| **2. Factory Method**   | `CreatorClass`, `factoryMethod()`, `ProductAFactory`, `ProductBFactory`, Dynamic Binding, `ConcreteProductA`, `ConcreteProductB`.                                                          | Defines a virtual constructor contract. Relies on polymorphic dynamic dispatch (`invokevirtual` bytecode) to instantiate concrete subclasses at runtime without tightly coupling the caller to concrete types.                                | Multi-cloud storage drivers (S3, GCS, Azure Blob). The application invokes `StorageFactory.getStorage()` and receives the appropriate cloud client transparently.         |
 | **3. Abstract Factory** | `AbstractFactory`, `CreateProductA()`, `CreateProductB()`, `Factory1 (Family X)`, `Factory2 (Family Y)`, Product Family Matched Sets (`ProductAX`, `ProductBX`, `ProductAY`, `ProductBY`). | Creates entire families of related or dependent objects without specifying their concrete classes. Guarantees structural consistency across product suites (e.g., ensuring a Dark Theme button is never paired with a Light Theme scrollbar). | Cross-platform UI widget toolkits (macOS vs Windows vs Linux), cross-database driver suites (PostgreSQL SQL parser + dialect emitter vs Oracle parser + dialect emitter). |
-| **4. Builder** | `Director`, `ProductBuilder`, fluent interface (`setPart1()`, `setPart2()`, `build()`), `ComplexProduct` (`Part A`, `Part B`, `Part C`). | Separates step-by-step construction from final object representation. Constructs immutable objects with dozens of optional attributes using method chaining, validating invariants before returning the frozen instance. | HTTP request specification builders (OkHttp, Apache HttpClient), SQL AST compilers (jOOQ), complex domain entities (Order with line items, tax, shipping addresses). |
-| **5. Prototype** | `PrototypeRegistry`, `PrototypeObject`, Deep Clone (recursive copy), `ClonedPrototype`, Clone Operation & State Preservation. | Bypasses expensive constructor calls and database re-fetching by cloning an existing pre-hydrated prototype object via shallow or deep byte-level memory copies. | Game character spawning, document template generation, complex machine learning pipeline feature configurations. |
+| **4. Builder**          | `Director`, `ProductBuilder`, fluent interface (`setPart1()`, `setPart2()`, `build()`), `ComplexProduct` (`Part A`, `Part B`, `Part C`).                                                   | Separates step-by-step construction from final object representation. Constructs immutable objects with dozens of optional attributes using method chaining, validating invariants before returning the frozen instance.                      | HTTP request specification builders (OkHttp, Apache HttpClient), SQL AST compilers (jOOQ), complex domain entities (Order with line items, tax, shipping addresses).      |
+| **5. Prototype**        | `PrototypeRegistry`, `PrototypeObject`, Deep Clone (recursive copy), `ClonedPrototype`, Clone Operation & State Preservation.                                                              | Bypasses expensive constructor calls and database re-fetching by cloning an existing pre-hydrated prototype object via shallow or deep byte-level memory copies.                                                                              | Game character spawning, document template generation, complex machine learning pipeline feature configurations.                                                          |
 
 ---
 
@@ -410,7 +411,8 @@ The creational patterns blueprint illustrates the 5 distinct mechanisms software
 
 ### 1.1 Singleton Pattern in Java: Implementing Global Access Points in Java Applications
 
-> **Tags:** Creational | Gang of Four | Instantiation | Lazy initialization | Resource management | Thread Safety
+| --- | --- | --- | --- | --- | --- |
+| > **Tags:** Creational | Gang of Four | Instantiation | Lazy initialization | Resource management | Thread Safety |
 
 #### Also known as
 Single Instance, Unique Coordinate Instance
@@ -424,7 +426,7 @@ Ensure a Java class has only one single instance across the entire JVM runtime l
   Imagine you are building a banking application, and your app needs to talk to a database. If every part of your code writes `new DatabaseConnectionPool()`, you might accidentally create 10,000 connection pools! Each pool opens 50 TCP sockets, which immediately crashes your database server and runs your JVM out of memory (`OutOfMemoryError`). You desperately need a guarantee that only **ONE** connection pool manager ever exists, shared by every thread in your app.
 
 * **Real-world example (Analogy)**:
-  Think of the **President of a Country** or a **Government Passport Office**. In a country, there can only be one active President at a time. When citizens or foreign diplomats need presidential decisions, they do not elect a brand-new President every second; they address the *single current President*. Similarly, a passport office guarantees that each citizen has only one valid passport coordinate.
+  Think of the **President of a Country**or a**Government Passport Office**. In a country, there can only be one active President at a time. When citizens or foreign diplomats need presidential decisions, they do not elect a brand-new President every second; they address the *single current President*. Similarly, a passport office guarantees that each citizen has only one valid passport coordinate.
 
 * **In plain words**:
   Guarantees that no matter how many times a piece of code asks for an object, it always gets the exact same single instance in memory.
@@ -447,7 +449,7 @@ Ensure a Java class has only one single instance across the entire JVM runtime l
   Enum singletons leverage JVM-level ClassLoader guarantees to provide lock-free thread safety, zero GC churn, absolute reflection defense, and immutable global state consistency.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor ClientA as Thread A (Login Service)
@@ -459,7 +461,7 @@ sequenceDiagram
     ClientA->>S: EnumIvoryTower.INSTANCE
     S->>Inst: Access existing Heap coordinate (Address: 0x7F8B)
     Inst-->>ClientA: Return 0x7F8B
-    
+
     Note over ClientB, S: Thread B asks for the instance later
     ClientB->>S: EnumIvoryTower.INSTANCE
     S-->>ClientB: Return exact same coordinate (0x7F8B)
@@ -467,9 +469,9 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Singleton Pattern in Java
-*Joshua Bloch, Author of Effective Java (3rd Edition, Item 3): "A single-element enum type is the best way to implement a singleton." It provides 100% thread safety, reflection defense, and serialization guarantees out-of-the-box.*
+* Joshua Bloch, Author of Effective Java (3rd Edition, Item 3): "A single-element enum type is the best way to implement a singleton." It provides 100% thread safety, reflection defense, and serialization guarantees out-of-the-box.*
 
-```java
+```java`
 package com.architect.patterns.creational.singleton;
 
 import java.util.Map;
@@ -521,7 +523,7 @@ public class SingletonApp {
 ```
 
 ##### Console Output
-```text
+```text`
 instance1 Reference: INSTANCE (HashCode: 1221555852)
 instance2 Reference: INSTANCE (HashCode: 1221555852)
 Are both instances physically identical? true
@@ -565,9 +567,10 @@ Metric Count retrieved via instance2: 1
 
 ---
 
+| --- | --- | --- | --- | --- | --- |
 ### 1.2 Factory Method Pattern in Java: Deferring Object Instantiation to Subclasses
 
-> **Tags:** Creational | Gang of Four | Instantiation | Polymorphism | Decoupling | Extensibility
+| > **Tags:** Creational | Gang of Four | Instantiation | Polymorphism | Decoupling | Extensibility |
 
 #### Also known as
 Virtual Constructor, Factory
@@ -582,7 +585,7 @@ Define an interface or abstract class for creating an object, but let subclasses
   Because `new Truck()` is scattered everywhere, you now have to rewrite and re-test 100 classes, risking massive bugs. You broke the **Open/Closed Principle**.
 
 * **Real-world example (Analogy)**:
-  Think of a **Vehicle Manufacturing Plant**. The master logistics headquarters knows *how to dispatch and track deliveries*, but it doesn't hardcode how each vehicle is physically manufactured. The **Land Division** builds and provides **Trucks**, while the **Maritime Division** builds and provides **Cargo Ships**.
+  Think of a **Vehicle Manufacturing Plant**. The master logistics headquarters knows *how to dispatch and track deliveries*, but it doesn't hardcode how each vehicle is physically manufactured. The **Land Division**builds and provides**Trucks**, while the **Maritime Division**builds and provides**Cargo Ships**.
 
 * **In plain words**:
   Instead of calling `new ConcreteClass()` directly in client code, you call a creation method (`createTransport()`), allowing child classes to swap the created object dynamically without changing the client logic.
@@ -604,7 +607,7 @@ Define an interface or abstract class for creating an object, but let subclasses
   Decouples the *invocation of creation* from the *definition of creation*. New concrete products can be introduced via new creator subclasses with zero bytecode modifications or re-compilation to existing client services (pure Open/Closed Principle).
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client as Client App
@@ -622,7 +625,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Factory Method Pattern in Java
-```java
+```java`
 package com.architect.patterns.creational.factorymethod;
 
 // Step 1: Define the common Product Interface
@@ -690,7 +693,7 @@ public class FactoryMethodApp {
 ```
 
 ##### Console Output
-```text
+```text`
 [AUDIT LOG] Preparing transport route for shipment: CRG-101
 Result: Delivering cargo [CRG-101] overland via freight truck.
 [AUDIT LOG] Preparing transport route for shipment: CRG-202
@@ -732,9 +735,10 @@ Result: Delivering cargo [CRG-202] overseas via container cargo ship.
 
 ---
 
+| --- | --- | --- | --- | --- |
 ### 1.3 Abstract Factory Pattern in Java: Creating Families of Related Objects
 
-> **Tags:** Creational | Gang of Four | Factory of Factories | Product Families | Encapsulation
+| > **Tags:** Creational | Gang of Four | Factory of Factories | Product Families | Encapsulation |
 
 #### Also known as
 Kit, Family Factory
@@ -745,12 +749,12 @@ Provide an interface for creating families of related or dependent objects witho
 #### Detailed Explanation of Abstract Factory Pattern with Real-World Examples
 
 * **The Core Problem (What goes wrong without this pattern?)**:
-  Imagine building a cross-platform desktop UI application that supports both **Dark Mode** and **Light Mode**. A window has Buttons, Checkboxes, and Scrollbars.
+  Imagine building a cross-platform desktop UI application that supports both **Dark Mode**and**Light Mode**. A window has Buttons, Checkboxes, and Scrollbars.
   If your code allows a developer to accidentally write `new DarkButton()` next to `new LightCheckbox()`, the application UI looks like a broken Frankenstein disaster with clashing styles!
   You need a way to ensure that all UI widgets always belong to the **same matching family** without hardcoding concrete classes in your UI layout code.
 
 * **Real-world example (Analogy)**:
-  Think of **Furniture Styles** (Victorian, Modern Minimalist, Scandinavian). A furniture factory doesn't just sell random chairs; it sells matching **Furniture Suites** (Chair + Sofa + Coffee Table). If you choose "Victorian", the Victorian Factory guarantees you receive a Victorian Chair and a Victorian Sofa with matching wood carvings. You never accidentally get a plastic modern neon chair with an antique Victorian sofa.
+  Think of **Furniture Styles**(Victorian, Modern Minimalist, Scandinavian). A furniture factory doesn't just sell random chairs; it sells matching**Furniture Suites** (Chair + Sofa + Coffee Table). If you choose "Victorian", the Victorian Factory guarantees you receive a Victorian Chair and a Victorian Sofa with matching wood carvings. You never accidentally get a plastic modern neon chair with an antique Victorian sofa.
 
 * **In plain words**:
   A "Factory of Factories" that groups individual factories together to produce whole families of matching products.
@@ -772,7 +776,7 @@ Provide an interface for creating families of related or dependent objects witho
   Enforces 100% atomic family consistency at compile-time and runtime. Individual product implementations cannot cross family boundaries, preventing architectural contamination.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client as UI Application
@@ -797,7 +801,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Abstract Factory Pattern in Java
-```java
+```java`
 package com.architect.patterns.creational.abstractfactory;
 
 // Step 1: Abstract Product Family 1 (Buttons)
@@ -874,7 +878,7 @@ public class GUIApplication {
 ```
 
 ##### Console Output
-```text
+```text`
 === 1. Bootstrapping Dark Theme UI ===
 Rendering Dark Modern Button [Background: #121212, Text: #FFF]
 Toggling Dark Checkbox [State: Checked, Accent: #BB86FC]
@@ -917,11 +921,12 @@ Toggling Light Checkbox [State: Checked, Accent: #0066CC]
 * *Design Patterns: Elements of Reusable Object-Oriented Software* (Gang of Four)
 * *Java Design Patterns: A Hands-On Experience with Real-World Examples*
 
+| --- | --- | --- | --- | --- | --- |
 ---
 
 ### 1.4 Builder Pattern in Java: Constructing Complex Immutable Objects
 
-> **Tags:** Creational | Gang of Four | Immutability | Fluent Interface | Method Chaining | Validation
+| > **Tags:** Creational | Gang of Four | Immutability | Fluent Interface | Method Chaining | Validation |
 
 #### Also known as
 Fluent Builder, Step-by-Step Construction
@@ -934,11 +939,11 @@ Separate the construction of a complex object from its representation so that th
 * **The Core Problem (What goes wrong without this pattern?)**:
   Imagine a class with 10 fields: URL, HTTP Method, Headers, Body, Timeout, Retries, Proxy, SSL, Cookies, and CachePolicy.
   Without Builder, you write a **"Telescoping Constructor"**:
-  ```java
+  ```java`
   // What does true mean? What does null mean? If you swap 5000 and 3, your code silently breaks!
   new RestRequest("https://api.com", "POST", null, body, 5000, 3, null, true, null, false);
   ```
-  If you use JavaBeans (getters/setters), your object is **mutable** and thread-unsafe (a thread could modify the URL in the middle of a request!). Builder gives you **readable code + strict immutability**.
+  If you use JavaBeans (getters/setters), your object is **mutable**and thread-unsafe (a thread could modify the URL in the middle of a request!). Builder gives you**readable code + strict immutability**.
 
 * **Real-world example (Analogy)**:
   Think of **Subway Sandwich or Custom Gaming PC Assembly**. You don't just buy a pre-made mystery box. The builder guides you step-by-step: *"Choose bread, choose protein, choose cheese, add toasted option"*. Once finished, the completed sandwich is wrapped and immutable.
@@ -964,7 +969,7 @@ Separate the construction of a complex object from its representation so that th
   Separates the mutable gathering phase from the immutable runtime execution phase, guaranteeing that invalid or partially constructed objects can never exist in memory.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client
@@ -982,7 +987,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Builder Pattern in Java
-```java
+```java`
 package com.architect.patterns.creational.builder;
 
 import java.util.*;
@@ -1072,7 +1077,7 @@ public final class RestRequest {
 ```
 
 ##### Console Output
-```text
+```text`
 Constructed Request: RestRequest [Method=POST, URL=https://api.payments.com/v1/charge, Headers={Authorization=Bearer eyJhbGciOi..., Content-Type=application/json}, Timeout=3000ms]
 ```
 
@@ -1106,11 +1111,12 @@ Constructed Request: RestRequest [Method=POST, URL=https://api.payments.com/v1/c
 * *Design Patterns: Elements of Reusable Object-Oriented Software* (Gang of Four)
 * *Effective Java* (Joshua Bloch, Item 2: "Consider a builder when faced with many constructor parameters")
 
+| --- | --- | --- | --- | --- | --- |
 ---
 
 ### 1.5 Prototype Pattern in Java: Instantiating Objects via Cloning
 
-> **Tags:** Creational | Gang of Four | Cloning | Deep Copy | Memory Optimization | Performance
+| > **Tags:** Creational | Gang of Four | Cloning | Deep Copy | Memory Optimization | Performance |
 
 #### Also known as
 Cloneable, Prototypical Instance
@@ -1126,7 +1132,7 @@ Specify the kinds of objects to create using a prototypical instance, and create
   With Prototype, you create the master object ONCE (taking 5 seconds), and clone it 500 times in memory (taking **5 milliseconds**).
 
 * **Real-world example (Analogy)**:
-  Think of **Cell Mitosis (Biological Cloning)** or **Blueprint Photocopying**. An architect doesn't redraw a 500-page skyscraper blueprint by hand 20 times for 20 contractors. They make one master blueprint and run it through a high-speed photocopier.
+  Think of **Cell Mitosis (Biological Cloning)**or**Blueprint Photocopying**. An architect doesn't redraw a 500-page skyscraper blueprint by hand 20 times for 20 contractors. They make one master blueprint and run it through a high-speed photocopier.
 
 * **In plain words**:
   Create new objects by cloning a pre-existing master instance rather than repeating slow construction steps.
@@ -1146,10 +1152,10 @@ Specify the kinds of objects to create using a prototypical instance, and create
   4. **Collection & Reference Duplication**: For every primitive field, values are copied by value. For every reference/collection (e.g. `List<String> installedModules`), a brand new collection object is allocated on the heap: `this.installedModules = new ArrayList<>(source.installedModules)`.
   5. **Isolation & Customization**: The new independent instance is returned. The caller can safely mutate the clone (e.g. `setServerName("worker-01")`) without affecting the master prototype or other parallel clones.
 * **Why the Architecture Holds**:
-  Transforms expensive $O(N \cdot \text{Cost}_{\text{I/O}})$ construction operations into ultra-fast in-memory heap-to-heap memory allocation operations ($O(K \cdot \text{DeepCopy})$) with complete memory isolation.
+  Transforms expensive $O(N \cdot \text{Cost}\_{\text{I/O}})$ construction operations into ultra-fast in-memory heap-to-heap memory allocation operations ($O(K \cdot \text{DeepCopy})$) with complete memory isolation.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client
@@ -1165,7 +1171,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Prototype Pattern in Java
-```java
+```java`
 package com.architect.patterns.creational.prototype;
 
 import java.util.*;
@@ -1232,7 +1238,7 @@ public class ServerConfiguration implements Prototype<ServerConfiguration> {
 ```
 
 ##### Console Output
-```text
+```text`
 Master Prototype: ServerConfig [Name=base-web-template, Cores=8, RAM=32GB, Groups=[sg-http, sg-ssh]]
 Cloned Node 1:    ServerConfig [Name=prod-web-node-01, Cores=8, RAM=32GB, Groups=[sg-http, sg-ssh, sg-ssl-cert]]
 Cloned Node 2:    ServerConfig [Name=prod-web-node-02, Cores=8, RAM=32GB, Groups=[sg-http, sg-ssh]]
@@ -1265,7 +1271,7 @@ Cloned Node 2:    ServerConfig [Name=prod-web-node-02, Cores=8, RAM=32GB, Groups
 #### References and Credits
 * *Design Patterns: Elements of Reusable Object-Oriented Software* (Gang of Four)
 * *Effective Java* (Joshua Bloch, Item 13: "Override clone judiciously")
-
+### Architectural Blueprint Component Breakdown: Structural Patterns Architecture
 ---
 
 ## 2. Structural Patterns (Composition & Relationships)
@@ -1276,21 +1282,22 @@ Cloned Node 2:    ServerConfig [Name=prod-web-node-02, Cores=8, RAM=32GB, Groups
 
 The structural patterns technical blueprint details how classes and objects are assembled into larger, loosely coupled subsystems while preserving interface flexibility, encapsulation, and memory efficiency across 7 architectural topologies:
 
-| Architectural Pattern | Depicted Visual Topology & Core Components | Structural Composition & Memory Mechanics | Production System Analogy & Distributed Counterpart |
-| :--- | :--- | :--- | :--- |
-| **1. Adapter** | `Client`, `Incompatible Interface`, `Adapter`, `transformation` logic, `Target Interface`, `Adaptee`. | Object adapter uses composition (`Adapter HAS-A Adaptee`). Catches invocations on the target interface, converts input data formats (e.g., JSON to SOAP XML), delegates execution to the adaptee, and maps return values back. | Legacy system migration, database driver shims (JDBC-ODBC bridge), payment gateway SDK wrappers converting disparate vendor APIs into a standardized internal payment interface. |
-| **2. Bridge** | `Abstraction`, `Window`, `Concrete Subclass`, `bridge` reference, `Implementation`, `WindowImp`, `Concrete Class`. | Separates an abstraction hierarchy from its implementation hierarchy via a composition bridge pointer. Avoids Cartesian explosion of subclasses ($M \times N$ classes collapses to $M + N$ classes). | Cross-platform rendering engines (separating Shape abstraction from Direct3D vs OpenGL implementations); Cloud resource allocators (separating Compute Abstraction from AWS EC2 vs GCP Compute Engine drivers). |
-| **3. Composite** | `Component`, `Leaf`, `Composite`, recursive composition arrows (`Composite` contains `Component` list). | Uses recursive composition where container nodes (`Composite`) and terminal nodes (`Leaf`) implement the exact same `Component` interface. Clients execute operations over nested trees without branching logic. | File system directory hierarchies (`File` vs `Directory`), UI component DOM trees (HTML `div` containing nested elements), financial portfolio asset rollups (individual stocks vs index funds). |
-| **4. Decorator** | `Component`, `Core Object`, dynamic wrapper stack: `Decorator 1`, `Decorator 2`, `Decorator 3`, added behavior arrows. | Encloses a core object inside successive wrapper objects sharing the same interface. Each decorator adds behavior before/after delegating to the wrapped component, enabling dynamic runtime feature stacking without class inheritance explosion. | Java I/O Stream pipeline (`new BufferedReader(new InputStreamReader(new FileInputStream(file)))`), Spring Web security filter chains, HTTP client request interceptors adding gzip compression, authentication headers, and distributed tracing. |
-| **5. Facade** | `Clients`, `Facade` entrypoint, entangled mesh of `Subsystem Classes`. | Introduces a single, simplified high-level entrypoint that coordinates interactions across dozens of complex, fine-grained subsystem classes. Decouples external clients from internal subsystem refactoring and dependencies. | E-commerce one-click checkout orchestrator (single `placeOrder()` call internally coordinating Fraud Detection, Inventory Reservation, Payment Gateway, Tax Calculation, and Warehouse Dispatch). |
-| **6. Flyweight** | `Flyweight Factory`, `Intrinsic State` (shared cache), `Clients`, `Extrinsic State` (external context), `Concrete Flyweight` matrix. | Strips variable context (**Extrinsic State**) out of objects, storing only shared, immutable data (**Intrinsic State**) inside a centralized factory pool. Clients pass extrinsic state as method parameters, shrinking heap memory consumption by $95\%+$. | Word processor document renderers (sharing font glyph bitmasks across millions of characters), real-time game particle systems (sharing 3D mesh geometry while position/velocity vectors vary), database connection metadata string pooling (`String.intern()`). |
-| **7. Proxy** | `Client`, `Proxy` interceptor, `Adds checks`, `Cache`, `Real Subject`. | Acts as an intermediary surrogate standing in front of the real subject. Intercepts method invocations to enforce security access control (Protection Proxy), load resources lazily on first access (Virtual Proxy), cache expensive query returns (Caching Proxy), or short-circuit failures (Circuit Breaker Proxy). | Spring `@Transactional` / `@Cacheable` CGLIB dynamic proxies, RPC client stubs (gRPC client interceptors), Hibernate lazy-loading bytecode proxies preventing eager entity hydration until getter invocation. |
+| Architectural Pattern | Depicted Visual Topology & Core Components                                                                                           | Structural Composition & Memory Mechanics                                                                                                                                                                                                                                                                              | Production System Analogy & Distributed Counterpart                                                                                                                                                                                                              |
+| :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Adapter**        | `Client`, `Incompatible Interface`, `Adapter`, `transformation` logic, `Target Interface`, `Adaptee`.                                | Object adapter uses composition (`Adapter HAS-A Adaptee`). Catches invocations on the target interface, converts input data formats (e.g., JSON to SOAP XML), delegates execution to the adaptee, and maps return values back.                                                                                         | Legacy system migration, database driver shims (JDBC-ODBC bridge), payment gateway SDK wrappers converting disparate vendor APIs into a standardized internal payment interface.                                                                                 |
+| **2. Bridge**         | `Abstraction`, `Window`, `Concrete Subclass`, `bridge` reference, `Implementation`, `WindowImp`, `Concrete Class`.                   | Separates an abstraction hierarchy from its implementation hierarchy via a composition bridge pointer. Avoids Cartesian explosion of subclasses ($M \times N$ classes collapses to $M + N$ classes).                                                                                                                   | Cross-platform rendering engines (separating Shape abstraction from Direct3D vs OpenGL implementations); Cloud resource allocators (separating Compute Abstraction from AWS EC2 vs GCP Compute Engine drivers).                                                  |
+| **3. Composite**      | `Component`, `Leaf`, `Composite`, recursive composition arrows (`Composite` contains `Component` list).                              | Uses recursive composition where container nodes (`Composite`) and terminal nodes (`Leaf`) implement the exact same `Component` interface. Clients execute operations over nested trees without branching logic.                                                                                                       | File system directory hierarchies (`File` vs `Directory`), UI component DOM trees (HTML `div` containing nested elements), financial portfolio asset rollups (individual stocks vs index funds).                                                                 |
+| **4. Decorator**      | `Component`, `Core Object`, dynamic wrapper stack: `Decorator 1`, `Decorator 2`, `Decorator 3`, added behavior arrows.               | Encloses a core object inside successive wrapper objects sharing the same interface. Each decorator adds behavior before/after delegating to the wrapped component, enabling dynamic runtime feature stacking without class inheritance explosion.                                                                     | Java I/O Stream pipeline (`new BufferedReader(new InputStreamReader(new FileInputStream(file)))`), Spring Web security filter chains, HTTP client request interceptors adding gzip compression, authentication headers, and distributed tracing.                 |
+| **5. Facade**         | `Clients`, `Facade` entrypoint, entangled mesh of `Subsystem Classes`.                                                               | Introduces a single, simplified high-level entrypoint that coordinates interactions across dozens of complex, fine-grained subsystem classes. Decouples external clients from internal subsystem refactoring and dependencies.                                                                                         | E-commerce one-click checkout orchestrator (single `placeOrder()` call internally coordinating Fraud Detection, Inventory Reservation, Payment Gateway, Tax Calculation, and Warehouse Dispatch).                                                                |
+| **6. Flyweight**      | `Flyweight Factory`, `Intrinsic State` (shared cache), `Clients`, `Extrinsic State` (external context), `Concrete Flyweight` matrix. | Strips variable context (**Extrinsic State**) out of objects, storing only shared, immutable data (**Intrinsic State**) inside a centralized factory pool. Clients pass extrinsic state as method parameters, shrinking heap memory consumption by $95\%+$.                                                            | Word processor document renderers (sharing font glyph bitmasks across millions of characters), real-time game particle systems (sharing 3D mesh geometry while position/velocity vectors vary), database connection metadata string pooling (`String.intern()`). |
+| **7. Proxy**          | `Client`, `Proxy` interceptor, `Adds checks`, `Cache`, `Real Subject`.                                                               | Acts as an intermediary surrogate standing in front of the real subject. Intercepts method invocations to enforce security access control (Protection Proxy), load resources lazily on first access (Virtual Proxy), cache expensive query returns (Caching Proxy), or short-circuit failures (Circuit Breaker Proxy). | Spring `@Transactional` / `@Cacheable` CGLIB dynamic proxies, RPC client stubs (gRPC client interceptors), Hibernate lazy-loading bytecode proxies preventing eager entity hydration until getter invocation.                                                    |
 
+| --- | --- | --- | --- | --- | --- |
 ---
 
 ### 2.1 Adapter Pattern in Java: Seamlessly Integrating Incompatible Interfaces
 
-> **Tags:** Structural | Gang of Four | Wrapper | Compatibility | Legacy Migration | Integration
+| > **Tags:** Structural | Gang of Four | Wrapper | Compatibility | Legacy Migration | Integration |
 
 #### Also known as
 Wrapper, Translator
@@ -1329,7 +1336,7 @@ Convert the interface of an existing class into another interface that clients e
   Establishes an Anti-Corruption Layer (ACL). The client code depends strictly on its own clean domain interface, completely isolated from vendor protocol churn or legacy quirks.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client as Modern Microservice
@@ -1345,7 +1352,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Adapter Pattern in Java
-```java
+```java`
 package com.architect.patterns.structural.adapter;
 
 // Step 1: The Modern Interface expected by new microservices
@@ -1403,7 +1410,7 @@ public class LegacyBankPaymentAdapter implements PaymentGateway {
 ```
 
 ##### Console Output
-```text
+```text`
 === Initiating Modern Payment Dispatch ===
 [LEGACY SYSTEM] Processing raw XML payload:
 <TransferRequest>
@@ -1447,11 +1454,12 @@ Payment Result Received: Success=true, TxId=TX-984210
 * *Refactoring to Patterns* (Joshua Kerievsky)
 * *Head First Design Patterns*
 
+| --- | --- | --- | --- | --- | --- |
 ---
 
 ### 2.2 Decorator Pattern in Java: Dynamically Extending Object Functionality
 
-> **Tags:** Structural | Gang of Four | Dynamic Composition | Wrapper | Open-Closed Principle | Extensibility
+| > **Tags:** Structural | Gang of Four | Dynamic Composition | Wrapper | Open-Closed Principle | Extensibility |
 
 #### Also known as
 Wrapper Extension, Smart Wrapper
@@ -1492,7 +1500,7 @@ Attach additional responsibilities to an object dynamically at runtime without m
   Adheres strictly to the Single Responsibility Principle. Each decorator focuses on one isolated concern (e.g., Compression, Logging, Encryption, Caching) while runtime composition dynamically orchestrates the pipeline.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client
@@ -1512,7 +1520,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Decorator Pattern in Java
-```java
+```java`
 package com.architect.patterns.structural.decorator;
 
 import java.util.Base64;
@@ -1605,7 +1613,7 @@ public class DecoratorApp {
 ```
 
 ##### Console Output
-```text
+```text`
 === 1. Writing via Stacked Decorator Pipeline ===
 [AUDIT LOG] Writing 34 chars of data to stream.
 [ENCRYPT] Encoded payload to: Q29uZmlkZW50aWFsLUZpbmFuY2lhbC1SZXBvcnQtMjAyNg==
@@ -1641,6 +1649,7 @@ Decoded Content: Confidential-Financial-Report-2026
 * **Composite**: Decorator can be viewed as a Composite with only one child component.
 * **Strategy**: Changes the guts of an object; Decorator changes the outer skin.
 
+| --- | --- | --- | --- | --- | --- |
 #### References and Credits
 * *Design Patterns: Elements of Reusable Object-Oriented Software* (Gang of Four)
 * *Head First Design Patterns*
@@ -1649,7 +1658,7 @@ Decoded Content: Confidential-Financial-Report-2026
 
 ### 2.3 Facade Pattern in Java: Providing Simplified Interfaces to Complex Subsystems
 
-> **Tags:** Structural | Gang of Four | Unified Interface | Encapsulation | Simplicity | Subsystem Gateway
+| > **Tags:** Structural | Gang of Four | Unified Interface | Encapsulation | Simplicity | Subsystem Gateway |
 
 #### Also known as
 Unified Gateway, Simple Interface
@@ -1697,7 +1706,7 @@ Provide a unified, simplified, high-level interface to a complex set of interfac
   Enforces the Principle of Least Knowledge (Law of Demeter). Clients talk only to the Facade, reducing the coupling surface area of the entire subsystem down to a single cohesive interface.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client as Mobile Client App
@@ -1718,7 +1727,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Facade Pattern in Java
-```java
+```java`
 package com.architect.patterns.structural.facade;
 
 // Complex Subsystem 1: Inventory
@@ -1761,7 +1770,7 @@ public class ECommerceOrderFacade {
 
     public String placeOrder(String sku, String customerId, double amount) {
         System.out.println("=== [FACADE] Orchestrating End-to-End Order Checkout ===");
-        
+
         // 1. Check stock
         inventory.checkAndReserveStock(sku);
 
@@ -1788,7 +1797,7 @@ public class ECommerceOrderFacade {
 ```
 
 ##### Console Output
-```text
+```text`
 === [FACADE] Orchestrating End-to-End Order Checkout ===
 [INVENTORY] Reserved 1 unit of IPHONE-16-PRO in warehouse.
 [PAYMENT] Successfully charged $1199.0 to customer CUST-ALICE
@@ -1823,6 +1832,7 @@ Client Response: ORDER-PLACED-SUCCESSFULLY [TxId=TX-PAY-88219, Tracking=TRK-FEDE
 * **Mediator**: Centralizes communication between colleague components; Facade abstracts subsystem communication one-way.
 * **Singleton**: Facade is frequently implemented as a Singleton.
 
+| --- | --- | --- | --- | --- | --- | --- |
 #### References and Credits
 * *Design Patterns: Elements of Reusable Object-Oriented Software* (Gang of Four)
 * *Head First Design Patterns*
@@ -1831,7 +1841,7 @@ Client Response: ORDER-PLACED-SUCCESSFULLY [TxId=TX-PAY-88219, Tracking=TRK-FEDE
 
 ### 2.4 Proxy Pattern in Java: Controlling Access to Objects via Intermediaries
 
-> **Tags:** Structural | Gang of Four | Interception | Access Control | Lazy Loading | Caching | Security
+| > **Tags:** Structural | Gang of Four | Interception | Access Control | Lazy Loading | Caching | Security |
 
 #### Also known as
 Surrogate, Interceptor, Stand-in
@@ -1871,7 +1881,7 @@ Provide a surrogate or placeholder for another object to control access to it (e
   Provides transparent structural interception. The client remains completely oblivious that a proxy is standing in between, while the target object is protected from redundant calls and unauthorized access.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client
@@ -1891,7 +1901,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Proxy Pattern in Java
-```java
+```java`
 package com.architect.patterns.structural.proxy;
 
 import java.util.Map;
@@ -1948,7 +1958,7 @@ public class CachedVideoServiceProxy implements VideoService {
 ```
 
 ##### Console Output
-```text
+```text`
 === 1st Request (Cache Miss) ===
 [PROXY CACHE MISS] Querying upstream real service...
 [REMOTE SERVER] Downloading 4K video stream for 'java-concurrency-masterclass' from YouTube servers (Latency: 1500ms)...
@@ -1986,6 +1996,7 @@ Received: VIDEO_DATA_STREAM_4K[java-concurrency-masterclass]
 * **Decorator**: Decorator adds new responsibilities; Proxy controls access to the object.
 * **Facade**: Facade wraps an entire subsystem; Proxy wraps a single subject.
 
+| --- | --- | --- | --- | --- |
 #### References and Credits
 * *Design Patterns: Elements of Reusable Object-Oriented Software* (Gang of Four)
 * *Effective Java* (Joshua Bloch)
@@ -1994,7 +2005,7 @@ Received: VIDEO_DATA_STREAM_4K[java-concurrency-masterclass]
 
 ### 2.5 Composite Pattern in Java: Treating Individual Objects and Compositions Uniformly
 
-> **Tags:** Structural | Gang of Four | Tree Hierarchy | Recursive Composition | Uniform Interface
+| > **Tags:** Structural | Gang of Four | Tree Hierarchy | Recursive Composition | Uniform Interface |
 
 #### Also known as
 Tree Structure, Recursive Object Graph
@@ -2005,7 +2016,7 @@ Compose objects into tree structures to represent part-whole hierarchies. Compos
 #### Detailed Explanation of Composite Pattern with Real-World Examples
 
 * **The Core Problem (What goes wrong without this pattern?)**:
-  Imagine building a File Explorer. You have **Files** (e.g. `hosts` = 1200 bytes) and **Directories** (e.g. `etc/`, `root/`). A directory contains both files and other sub-directories!
+  Imagine building a File Explorer. You have **Files**(e.g. `hosts` = 1200 bytes) and**Directories** (e.g. `etc/`, `root/`). A directory contains both files and other sub-directories!
   If client code has to check `if (node instanceof File) { getSize(); } else if (node instanceof Directory) { loopChildrenAndSum(); }`, your codebase is littered with messy `instanceof` checks and recursive loops everywhere.
   **Composite** lets you call `.getSizeInBytes()` on *either* a single file or a massive nested folder tree identically!
 
@@ -2035,7 +2046,7 @@ Compose objects into tree structures to represent part-whole hierarchies. Compos
   Eliminates client-side tree traversal boilerplate by embedding recursive polymorphism directly into the nodes themselves. The client treats the root composite node identically to a single leaf.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client
@@ -2055,7 +2066,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Composite Pattern in Java
-```java
+```java`
 package com.architect.patterns.structural.composite;
 
 import java.util.*;
@@ -2133,7 +2144,7 @@ public class DirectoryComposite implements FileSystemNode {
 ```
 
 ##### Console Output
-```text
+```text`
 === Printing File System Tree ===
 📁 Directory: root (Total: 5150 bytes)
    📁 Directory: etc (Total: 1650 bytes)
@@ -2169,6 +2180,7 @@ Total Storage Size of entire tree: 5150 bytes
 * **Visitor**: Used to execute an operation over an entire Composite tree.
 * **Iterator**: Used to traverse Composite trees.
 
+| --- | --- | --- | --- | --- | --- |
 #### References and Credits
 * *Design Patterns: Elements of Reusable Object-Oriented Software* (Gang of Four)
 * *Head First Design Patterns*
@@ -2177,7 +2189,7 @@ Total Storage Size of entire tree: 5150 bytes
 
 ### 2.6 Flyweight Pattern in Java: Minimizing Memory Overhead via High-Density Object Sharing
 
-> **Tags:** Structural | Gang of Four | Memory Optimization | Intrinsic vs Extrinsic | Caching | Performance
+| > **Tags:** Structural | Gang of Four | Memory Optimization | Intrinsic vs Extrinsic | Caching | Performance |
 
 #### Also known as
 Cache Share, Token Sharing
@@ -2192,7 +2204,7 @@ Fit more objects into the available amount of RAM by sharing common parts of sta
   Each tree has high-resolution 3D polygon meshes, textures, and physics data consuming 20KB.
   $1,000,000 \times 20\text{KB} = \mathbf{20\text{ Gigabytes of RAM}}$! Your game crashes with `OutOfMemoryError`.
   Notice that all 1 million trees share the exact same 3D mesh model (`OakTree`, `PineTree`). Only their `(x, y)` coordinates are unique!
-  **Flyweight** stores the heavy 3D mesh ONCE in memory, and reuses it across 1 million lightweight `(x, y)` coordinate points (consuming only **15 MB**).
+  **Flyweight**stores the heavy 3D mesh ONCE in memory, and reuses it across 1 million lightweight `(x, y)` coordinate points (consuming only**15 MB**).
 
 * **Real-world example (Analogy)**:
   Think of a **Typewriter or Printing Press Letter Stamp**. When printing a 500-page book with 50,000 occurrences of the letter **"e"**, the printing press does not carve 50,000 individual metal stamp blocks. It uses **one single metal stamp block for 'e'** (intrinsic state) and presses it onto 50,000 different page coordinates (extrinsic state).
@@ -2217,10 +2229,10 @@ Fit more objects into the available amount of RAM by sharing common parts of sta
   4. **Lightweight Context Instantiation**: The client allocates a small `Tree` instance on the heap holding only primitive coordinates and a 64-bit reference pointer (8 bytes compressed OOPs) to the shared `TreeType`.
   5. **Contextual Invariant Dispatch**: During rendering, `tree.draw()` calls `sharedTreeType.render(this.x, this.y, this.height)`, passing the extrinsic context on the CPU thread stack rather than storing it in heap fields.
 * **Why the Architecture Holds**:
-  Replaces $O(N \times \text{Size}_{\text{Heavy}})$ memory footprint with $O(K \times \text{Size}_{\text{Heavy}} + N \times \text{Size}_{\text{Light}})$ where $K \ll N$ ($K = \text{number of distinct types}$).
+  Replaces $O(N \times \text{Size}\_{\text{Heavy}})$ memory footprint with $O(K \times \text{Size}\_{\text{Heavy}} + N \times \text{Size}\_{\text{Light}})$ where $K \ll N$ ($K = \text{number of distinct types}$).
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Engine as Game Engine
@@ -2241,7 +2253,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Flyweight Pattern in Java
-```java
+```java`
 package com.architect.patterns.structural.flyweight;
 
 import java.util.*;
@@ -2305,7 +2317,7 @@ public class Tree {
 ```
 
 ##### Console Output
-```text
+```text`
 === Initializing Massive High-Density Forest ===
 [FACTORY] Loading heavy 3D mesh into RAM for: Oak_DarkGreen
 [FACTORY] Loading heavy 3D mesh into RAM for: Pine_ForestGreen
@@ -2319,7 +2331,7 @@ Rendering [Pine (ForestGreen)] at (50,80) with height=22
 #### When to Use the Flyweight Pattern in Java
 * **When to Use**:
   - When an application needs to spawn millions of objects that threaten to exceed JVM RAM limits.
-  - When object data can be cleanly divided into **intrinsic** (shared, immutable) and **extrinsic** (contextual coordinates, timestamps).
+  - When object data can be cleanly divided into **intrinsic**(shared, immutable) and**extrinsic** (contextual coordinates, timestamps).
   - High-performance game engines, word processor character layout engines, particle systems.
 * **When NOT to Use**:
   - When your app only creates a few hundred or thousand objects—standard object creation is much simpler.
@@ -2335,6 +2347,7 @@ Rendering [Pine (ForestGreen)] at (50,80) with height=22
 * **Trade-offs**:
   - Trades memory savings for minor CPU overhead passing extrinsic context into method calls.
 
+| --- | --- | --- | --- | --- | --- |
 #### Related Java Design Patterns
 * **Composite**: Flyweight is often combined with Composite to implement shared leaf nodes.
 * **State & Strategy**: State and Strategy objects are often implemented as Flyweights.
@@ -2348,7 +2361,7 @@ Rendering [Pine (ForestGreen)] at (50,80) with height=22
 
 ### 2.7 Bridge Pattern in Java: Decoupling Abstractions from Implementations
 
-> **Tags:** Structural | Gang of Four | Decoupling | Abstraction vs Implementation | Cross-Platform | Composition
+| > **Tags:** Structural | Gang of Four | Decoupling | Abstraction vs Implementation | Cross-Platform | Composition |
 
 #### Also known as
 Handle/Body, Decoupled Abstraction
@@ -2364,7 +2377,7 @@ Decouple an abstraction from its implementation so that the two can vary indepen
   You support 3 Devices: `SonyTV`, `BoseSoundbar`, and `LGProjector`.
   If you use inheritance, you must create: `BasicRemoteSonyTV`, `BasicRemoteBoseSoundbar`, `BasicRemoteLGProjector`, `AdvancedRemoteSonyTV`, `AdvancedRemoteBoseSoundbar`, `AdvancedRemoteLGProjector`... that is **$2 \times 3 = 6$ classes**!
   If you add 5 more remotes and 10 more devices, you need **50 classes**!
-  **Bridge** connects the Remote Abstraction to a `Device` interface via composition, reducing the class count to just **$2 + 3 = 5$ classes**.
+  **Bridge**connects the Remote Abstraction to a `Device` interface via composition, reducing the class count to just**$2 + 3 = 5$ classes**.
 
 * **Real-world example (Analogy)**:
   Think of a **Light Switch and Light Bulbs**. A wall switch (Abstraction) does not need to know whether it is wired to an Incandescent Bulb, an LED Bulb, or a Smart RGB Philips Hue Bulb (Implementor). The standard electrical wire connects them (The Bridge), letting you replace the bulb without tearing down the wall switch.
@@ -2392,7 +2405,7 @@ Decouple an abstraction from its implementation so that the two can vary indepen
   Applies the design principle: *"Favor object composition over class inheritance"*. It replaces $M \times N$ classes with $M + N$ classes.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client
@@ -2410,7 +2423,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Bridge Pattern in Java
-```java
+```java`
 package com.architect.patterns.structural.bridge;
 
 // Step 1: Implementor Interface (The underlying device platform contract)
@@ -2490,7 +2503,7 @@ public class AdvancedRemoteControl extends RemoteControl {
 ```
 
 ##### Console Output
-```text
+```text`
 === 1. Operating Sony TV via Advanced Remote ===
 [SONY TV] Power: ON
 [SONY TV] Volume set to: 25
@@ -2526,7 +2539,7 @@ public class AdvancedRemoteControl extends RemoteControl {
 * **Abstract Factory**: Can create and configure specific Bridges.
 * **Adapter**: Adapter is typically used with an existing app to make incompatible interfaces work together; Bridge is usually designed up-front.
 * **State & Strategy**: Share similar structural composition, but solve different architectural intents.
-
+### Architectural Blueprint Component Breakdown: Behavioral Patterns Architecture
 #### References and Credits
 * *Design Patterns: Elements of Reusable Object-Oriented Software* (Gang of Four)
 * *Head First Design Patterns*
@@ -2541,25 +2554,26 @@ public class AdvancedRemoteControl extends RemoteControl {
 
 The behavioral patterns technical blueprint details how algorithms, control flows, state machines, and inter-object communication topologies are coordinated across 11 architectural patterns:
 
-| Architectural Pattern | Depicted Visual Topology & Core Components | Algorithmic Delegation & State Mechanics | Production System Analogy & Distributed Counterpart |
-| :--- | :--- | :--- | :--- |
-| **1. Chain of Responsibility** | `Request`, sequential nodes (`Handler 1`, `Handler 2`, `Handler N`), diamond decision gateways. | Passes requests along a dynamic linked chain of handler nodes. Each handler inspects the request and either processes and terminates it, or delegates to the successor link via `next.handle(request)`. | HTTP web filter pipelines (Spring Security `SecurityFilterChain`, Express/FastAPI middleware), API gateway validation (Auth -> RateLimit -> WAF -> Sanitize). |
-| **2. Command** | `Invoker`, `Command`, `Receiver`, `UNDO/REDO STACK` (`UpdateUser`, `UpdatePost`, `DeletePost`, `DeleteList`). | Encapsulates a request as a standalone object containing the receiver reference, method signature, and parameters. Enables queuing, thread pool scheduling, and backward execution via `undo()` / `compensate()`. | Distributed Saga orchestrators (reversing partial transactions on failure), text editor operation history, CQRS command handlers, job scheduler queues (Celery, Quartz). |
-| **3. Interpreter** | `AbstractExpression` (`expression()`), `Terminal` expressions, `Nonterminal` expressions, recursive evaluation tree. | Represents grammar rules as class hierarchies. Constructs an Abstract Syntax Tree (AST) where terminal nodes evaluate literal values and nonterminal nodes recursively evaluate child expressions. | Dynamic risk and pricing rule engines (e.g., evaluating `cart_total > 100 AND user_tier == 'VIP'`), SQL AST compilers, regex parsing engines, template parsers (Jinja, Thymeleaf). |
-| **4. Iterator** | `Collection`, `Iterator`, sequential traversal pipeline `[1] -> [2] -> [3]`. | Decouples traversal state (cursor position, bounds checking) from the underlying data structure's storage layout. Allows concurrent, independent traversals over the same aggregate collection. | Java `Iterator<T>` / `Spliterator<T>`, database cursor pagination streaming millions of records with $O(1)$ memory consumption, Linux kernel circular buffer iteration. |
-| **5. Mediator** | Central `Mediator` hub, decoupled peripheral nodes (`Colleague A`, `Colleague B`, `Colleague C`). | Replaces chaotic many-to-many $O(N^2)$ direct inter-component couplings with a clean $O(N)$ hub-and-spoke star topology. Colleagues only know the mediator; the mediator coordinates all complex interactions. | Air Traffic Control (ATC) coordination towers, WebSockets multi-room chat servers, UI form dialog controllers, Kubernetes master node controllers orchestrating pod schedules. |
-| **6. Memento** | `Originator`, `Memento` snapshot object, `Caretaker`, `Caretaker State` history stack. | Captures and externalizes an object's internal state into an opaque snapshot without violating encapsulation (private fields remain hidden). The caretaker stores snapshots and restores originator state on demand. | Database transaction savepoints (`ROLLBACK TO SAVEPOINT`), IDE undo/redo buffers, Git commit snapshots (tree objects and blobs), game engine state checkpoints. |
-| **7. Observer (Pub/Sub)** | `Subject + Publisher`, `Event Stream`, decoupled listeners (`Subscribers A`, `Subscriber B`, `Observers C`). | Implements a one-to-many publish-subscribe dependency. When subject state mutates, all registered observers are notified asynchronously without the publisher knowing subscriber concrete identities. | Event-driven microservices (Kafka/RabbitMQ pub/sub), reactive programming (RxJava, Project Reactor, Node.js EventEmitter), stock market real-time price broadcast tickers. |
-| **8. State** | Finite State Machine graph: transitions between `[Idle]` $\to$ `[Loading]` $\to$ `[Active]` $\to$ `[Error]`. | Encapsulates state-dependent behavior into discrete polymorphic state objects. When an object's internal state transitions, its behavior changes dynamically, eliminating fragile switch/if-else ladders. | TCP connection lifecycle state engines (`LISTEN`, `SYN_SENT`, `ESTABLISHED`, `FIN_WAIT`), e-commerce order lifecycle (`CREATED` -> `PAID` -> `SHIPPED` -> `DELIVERED`), media player states. |
-| **9. Strategy** | `Context`, `Algorithm` interface, interchangeable strategies: `Strategy A (Bubble Sort)`, `Strategy B (Quick Sort)`, `Strategy C (Merge Sort)`. | Encapsulates a family of algorithms behind a common interface and makes them swappable at runtime. The context delegates execution to the currently injected strategy object or lambda. | Payment calculation algorithms (CreditCard vs PayPal vs Crypto), route navigation engines (Fastest vs Toll-Free vs Scenic), dynamic cloud autoscaler provisioning policies. |
-| **10. Template Method** | `Abstract Class` with invariant `templateMethod()`, abstract hooks `+ step()`, overridden by `ConcreteMethod` classes. | Defines the rigid structural skeleton of an algorithm in a base class while deferring individual variable steps to subclasses. Guarantees workflow execution order (Inversion of Control - "Hollywood Principle"). | ETL processing pipelines (Extract -> Validate -> Transform -> Load), JUnit test case lifecycles (`@BeforeEach` -> `@Test` -> `@AfterEach`), Spring `JdbcTemplate` query execution. |
-| **11. Visitor** | Heterogeneous tree nodes, `Visitor` class hierarchy, `visits`, `operations()`, double-dispatch call flow. | Uses double dispatch (`element.accept(visitor)` $\to$ `visitor.visit(this)`) to execute new operations over complex object hierarchies without modifying the classes of the elements being visited. | Compiler static analysis tools (linting, type checking, code formatting), document exporters (converting AST into HTML, PDF, Markdown), billing audit processors over heterogeneous assets. |
+| --- | --- | --- | --- | --- | --- |
+| Architectural Pattern          | Depicted Visual Topology & Core Components                                                                                                      | Algorithmic Delegation & State Mechanics                                                                                                                                                                             | Production System Analogy & Distributed Counterpart                                                                                                                                          |
+| :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Chain of Responsibility** | `Request`, sequential nodes (`Handler 1`, `Handler 2`, `Handler N`), diamond decision gateways.                                                 | Passes requests along a dynamic linked chain of handler nodes. Each handler inspects the request and either processes and terminates it, or delegates to the successor link via `next.handle(request)`.              | HTTP web filter pipelines (Spring Security `SecurityFilterChain`, Express/FastAPI middleware), API gateway validation (Auth -> RateLimit -> WAF -> Sanitize).                                |
+| **2. Command**                 | `Invoker`, `Command`, `Receiver`, `UNDO/REDO STACK` (`UpdateUser`, `UpdatePost`, `DeletePost`, `DeleteList`).                                   | Encapsulates a request as a standalone object containing the receiver reference, method signature, and parameters. Enables queuing, thread pool scheduling, and backward execution via `undo()` / `compensate()`.    | Distributed Saga orchestrators (reversing partial transactions on failure), text editor operation history, CQRS command handlers, job scheduler queues (Celery, Quartz).                     |
+| **3. Interpreter**             | `AbstractExpression` (`expression()`), `Terminal` expressions, `Nonterminal` expressions, recursive evaluation tree.                            | Represents grammar rules as class hierarchies. Constructs an Abstract Syntax Tree (AST) where terminal nodes evaluate literal values and nonterminal nodes recursively evaluate child expressions.                   | Dynamic risk and pricing rule engines (e.g., evaluating `cart_total > 100 AND user_tier == 'VIP'`), SQL AST compilers, regex parsing engines, template parsers (Jinja, Thymeleaf).           |
+| **4. Iterator**                | `Collection`, `Iterator`, sequential traversal pipeline `[1] -> [2] -> [3]`.                                                                    | Decouples traversal state (cursor position, bounds checking) from the underlying data structure's storage layout. Allows concurrent, independent traversals over the same aggregate collection.                      | Java `Iterator<T>` / `Spliterator<T>`, database cursor pagination streaming millions of records with $O(1)$ memory consumption, Linux kernel circular buffer iteration.                      |
+| **5. Mediator**                | Central `Mediator` hub, decoupled peripheral nodes (`Colleague A`, `Colleague B`, `Colleague C`).                                               | Replaces chaotic many-to-many $O(N^2)$ direct inter-component couplings with a clean $O(N)$ hub-and-spoke star topology. Colleagues only know the mediator; the mediator coordinates all complex interactions.       | Air Traffic Control (ATC) coordination towers, WebSockets multi-room chat servers, UI form dialog controllers, Kubernetes master node controllers orchestrating pod schedules.               |
+| **6. Memento**                 | `Originator`, `Memento` snapshot object, `Caretaker`, `Caretaker State` history stack.                                                          | Captures and externalizes an object's internal state into an opaque snapshot without violating encapsulation (private fields remain hidden). The caretaker stores snapshots and restores originator state on demand. | Database transaction savepoints (`ROLLBACK TO SAVEPOINT`), IDE undo/redo buffers, Git commit snapshots (tree objects and blobs), game engine state checkpoints.                              |
+| **7. Observer (Pub/Sub)**      | `Subject + Publisher`, `Event Stream`, decoupled listeners (`Subscribers A`, `Subscriber B`, `Observers C`).                                    | Implements a one-to-many publish-subscribe dependency. When subject state mutates, all registered observers are notified asynchronously without the publisher knowing subscriber concrete identities.                | Event-driven microservices (Kafka/RabbitMQ pub/sub), reactive programming (RxJava, Project Reactor, Node.js EventEmitter), stock market real-time price broadcast tickers.                   |
+| **8. State**                   | Finite State Machine graph: transitions between `[Idle]` $\to$ `[Loading]` $\to$ `[Active]` $\to$ `[Error]`.                                    | Encapsulates state-dependent behavior into discrete polymorphic state objects. When an object's internal state transitions, its behavior changes dynamically, eliminating fragile switch/if-else ladders.            | TCP connection lifecycle state engines (`LISTEN`, `SYN_SENT`, `ESTABLISHED`, `FIN_WAIT`), e-commerce order lifecycle (`CREATED` -> `PAID` -> `SHIPPED` -> `DELIVERED`), media player states. |
+| **9. Strategy**                | `Context`, `Algorithm` interface, interchangeable strategies: `Strategy A (Bubble Sort)`, `Strategy B (Quick Sort)`, `Strategy C (Merge Sort)`. | Encapsulates a family of algorithms behind a common interface and makes them swappable at runtime. The context delegates execution to the currently injected strategy object or lambda.                              | Payment calculation algorithms (CreditCard vs PayPal vs Crypto), route navigation engines (Fastest vs Toll-Free vs Scenic), dynamic cloud autoscaler provisioning policies.                  |
+| **10. Template Method**        | `Abstract Class` with invariant `templateMethod()`, abstract hooks `+ step()`, overridden by `ConcreteMethod` classes.                          | Defines the rigid structural skeleton of an algorithm in a base class while deferring individual variable steps to subclasses. Guarantees workflow execution order (Inversion of Control - "Hollywood Principle").   | ETL processing pipelines (Extract -> Validate -> Transform -> Load), JUnit test case lifecycles (`@BeforeEach` -> `@Test` -> `@AfterEach`), Spring `JdbcTemplate` query execution.           |
+| **11. Visitor**                | Heterogeneous tree nodes, `Visitor` class hierarchy, `visits`, `operations()`, double-dispatch call flow.                                       | Uses double dispatch (`element.accept(visitor)` $\to$ `visitor.visit(this)`) to execute new operations over complex object hierarchies without modifying the classes of the elements being visited.                  | Compiler static analysis tools (linting, type checking, code formatting), document exporters (converting AST into HTML, PDF, Markdown), billing audit processors over heterogeneous assets.  |
 
 ---
 
 ### 3.1 Strategy Pattern in Java: Encapsulating Interchangeable Business Algorithms
 
-> **Tags:** Behavioral | Gang of Four | Interchangeable Algorithms | Functional Programming | Polymorphism | Policy
+| > **Tags:** Behavioral | Gang of Four | Interchangeable Algorithms | Functional Programming | Polymorphism | Policy |
 
 #### Also known as
 Policy, Interchangeable Algorithm
@@ -2589,7 +2603,7 @@ Define a family of algorithms, encapsulate each one, and make them interchangeab
   Decouples algorithm execution from algorithm selection. Enables zero-regression extensibility where new business rules are added by creating new classes without touching existing codebase paths.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client
@@ -2605,7 +2619,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Strategy Pattern in Java
-```java
+```java`
 package com.architect.patterns.behavioral.strategy;
 
 import java.math.BigDecimal;
@@ -2665,7 +2679,7 @@ public class CheckoutContext {
 ```
 
 ##### Console Output
-```text
+```text`
 === Standard Customer Checkout ===
 Final Price: $100.00
 
@@ -2694,6 +2708,7 @@ Final Price: $50.00
 * **Trade-offs**:
   - Clients must be aware of differences between strategies to select the right one.
 
+| --- | --- | --- | --- | --- | --- |
 #### Related Java Design Patterns
 * **Command**: Both parameterize an object with an action; Command encapsulates an entire request, while Strategy encapsulates an algorithm.
 * **State**: State can be considered an extension of Strategy where states can trigger transitions to other states.
@@ -2707,7 +2722,7 @@ Final Price: $50.00
 
 ### 3.2 Observer Pattern in Java: Establishing Reactive One-to-Many Event Broadcasts
 
-> **Tags:** Behavioral | Gang of Four | Publish-Subscribe | Event-Driven | Decoupling | Asynchronous Messaging
+| > **Tags:** Behavioral | Gang of Four | Publish-Subscribe | Event-Driven | Decoupling | Asynchronous Messaging |
 
 #### Also known as
 Publish-Subscribe, Producer-Consumer, Event-Listener
@@ -2737,7 +2752,7 @@ Define a one-to-many dependency between objects so that when one object changes 
   Decouples the event emitter from the number, type, and lifecycle of downstream consumers, upholding the Single Responsibility Principle.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Ticker as Market Ticker Source
@@ -2756,7 +2771,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Observer Pattern in Java
-```java
+```java`
 package com.architect.patterns.behavioral.observer;
 
 import java.util.List;
@@ -2815,7 +2830,7 @@ public class StockExchangePublisher {
 ```
 
 ##### Console Output
-```text
+```text`
 --- [EXCHANGE BROADCAST] NVDA = $108.5 ---
 [MOBILE PUSH] Alert: NVDA updated to $108.5
 [ALGO BOT] Triggering immediate BUY ORDER for NVDA at $108.5
@@ -2841,6 +2856,7 @@ public class StockExchangePublisher {
   - Observers are notified in random order.
   - Subscribers must unsubscribe to prevent memory leaks (*Lapsed Listener Problem*).
 
+| --- | --- | --- | --- | --- | --- |
 #### Related Java Design Patterns
 * **Mediator**: Mediator encapsulates communication between colleague objects; Observer establishes dynamic one-way subscriptions.
 * **Chain of Responsibility**: Passes a request sequentially through handlers; Observer broadcasts to all subscribers concurrently.
@@ -2853,7 +2869,7 @@ public class StockExchangePublisher {
 
 ### 3.3 Command Pattern in Java: Encapsulating Invocations for Undo/Redo and Queueing
 
-> **Tags:** Behavioral | Gang of Four | Encapsulation | Undo-Redo | Command Queue | Asynchronous Execution
+| > **Tags:** Behavioral | Gang of Four | Encapsulation | Undo-Redo | Command Queue | Asynchronous Execution |
 
 #### Also known as
 Action, Transaction, Undoable Task
@@ -2889,7 +2905,7 @@ Encapsulate a request as an object, thereby letting you parameterize clients wit
   Transforms ephemeral method calls into first-class heap objects that can be queued, delayed, logged to WAL (Write-Ahead Logging), or replayed deterministically.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor User
@@ -2908,7 +2924,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Command Pattern in Java
-```java
+```java`
 package com.architect.patterns.behavioral.command;
 
 import java.util.ArrayDeque;
@@ -3001,7 +3017,7 @@ public class EditorHistoryInvoker {
 ```
 
 ##### Console Output
-```text
+```text`
 === Typing Content ===
 Document: "Hello Architects!"
 
@@ -3030,6 +3046,7 @@ Document: "Hello Architects!"
 * **Trade-offs**:
   - Code may become complicated since you introduce a whole new layer of command classes between senders and receivers.
 
+| --- | --- | --- | --- | --- | --- |
 #### Related Java Design Patterns
 * **Composite**: Commands can be grouped into composite macro-commands.
 * **Memento**: Often used in tandem with Command to maintain undo snapshot states.
@@ -3043,7 +3060,7 @@ Document: "Hello Architects!"
 
 ### 3.4 Chain of Responsibility Pattern in Java: Decoupling Senders from Dynamic Handler Pipelines
 
-> **Tags:** Behavioral | Gang of Four | Pipeline | Filter Chain | Request Interception | Middleware
+| > **Tags:** Behavioral | Gang of Four | Pipeline | Filter Chain | Request Interception | Middleware |
 
 #### Also known as
 Pipeline, Handler Chain, Filter Chain
@@ -3074,7 +3091,7 @@ Avoid coupling the sender of a request to its receiver by giving more than one o
   Provides flexible, open-ended request filtration where each handler operates as an independent, single-responsibility filter that can be rearranged or substituted without modifying downstream handlers.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client
@@ -3092,7 +3109,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Chain of Responsibility Pattern in Java
-```java
+```java`
 package com.architect.patterns.behavioral.chainofresponsibility;
 
 public record HttpRequest(String uri, String token, String role, String payload) {}
@@ -3172,7 +3189,7 @@ public class ChainApp {
 ```
 
 ##### Console Output
-```text
+```text`
 === Valid Admin Request ===
 [AUTH FILTER] Token Verified.
 [AUTHZ FILTER] Admin Role Confirmed.
@@ -3196,6 +3213,7 @@ Processing Allowed: false
 * Spring Security `SecurityFilterChain`
 * Java Logging `java.util.logging.Logger#log()` handler hierarchy
 
+| --- | --- | --- | --- | --- |
 #### Benefits and Trade-offs of Chain of Responsibility Pattern
 * **Benefits**:
   - Control the order of request handling.
@@ -3216,7 +3234,7 @@ Processing Allowed: false
 
 ### 3.5 State Pattern in Java: Encapsulating Finite State Machine Transitions
 
-> **Tags:** Behavioral | Gang of Four | State Machine | Polymorphic Lifecycle | State Transitions
+| > **Tags:** Behavioral | Gang of Four | State Machine | Polymorphic Lifecycle | State Transitions |
 
 #### Also known as
 Object State Machine, Lifecycle State
@@ -3247,7 +3265,7 @@ Allow an object to alter its behavior when its internal state changes. The objec
   Transforms a procedural finite state machine into a self-contained polymorphic graph. Each state enforces its own transition invariants cleanly.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client
@@ -3270,7 +3288,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of State Pattern in Java
-```java
+```java`
 package com.architect.patterns.behavioral.state;
 
 // State Interface
@@ -3357,7 +3375,7 @@ public class OrderContext {
 ```
 
 ##### Console Output
-```text
+```text`
 === Attempting to Ship Unpaid Order ===
 [UNPAID STATE] Error: Cannot ship an unpaid order!
 
@@ -3377,6 +3395,7 @@ public class OrderContext {
 * TCP Connection Lifecycle (`CLOSED`, `LISTEN`, `SYN_SENT`, `ESTABLISHED`)
 * Thread lifecycle management in JVM runtime
 
+| --- | --- | --- | --- | --- | --- |
 #### Benefits and Trade-offs of State Pattern
 * **Benefits**:
   - *Single Responsibility Principle*: Organizes the code related to particular states into separate classes.
@@ -3397,7 +3416,7 @@ public class OrderContext {
 
 ### 3.6 Template Method Pattern in Java: Enforcing Invariant Algorithm Skeletons
 
-> **Tags:** Behavioral | Gang of Four | Algorithm Invariants | Hollywood Principle | Inheritance | Framework Core
+| > **Tags:** Behavioral | Gang of Four | Algorithm Invariants | Hollywood Principle | Inheritance | Framework Core |
 
 #### Also known as
 Algorithm Skeleton, Base Method Template
@@ -3430,7 +3449,7 @@ Define the skeleton of an algorithm in an operation, deferring some steps to sub
   Guarantees invariant algorithmic integrity and resource management safety at the base class level while granting child subclasses targeted extension points.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client
@@ -3449,7 +3468,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Template Method Pattern in Java
-```java
+```java`
 package com.architect.patterns.behavioral.templatemethod;
 
 // Base Abstract Class
@@ -3528,7 +3547,7 @@ class PdfDataMiner extends DataMinerETL {
 ```
 
 ##### Console Output
-```text
+```text`
 === Executing CSV Data Mining Pipeline ===
 [ETL BASE] Opening binary I/O stream from: /data/users.csv
 [CSV MINER] Parsing CSV records via OpenCSV...
@@ -3553,6 +3572,7 @@ class PdfDataMiner extends DataMinerETL {
 * Spring `JdbcTemplate` / `TransactionTemplate`
 * `jakarta.servlet.http.HttpServlet#service()` (dispatches to `doGet`, `doPost`)
 
+| --- | --- | --- | --- | --- |
 #### Benefits and Trade-offs of Template Method Pattern
 * **Benefits**:
   - Pulls duplicate algorithm orchestration up into the parent class ("Hollywood Principle: Don't call us, we'll call you").
@@ -3573,7 +3593,7 @@ class PdfDataMiner extends DataMinerETL {
 
 ### 3.7 Mediator Pattern in Java: Centralizing Multi-Colleague Communications
 
-> **Tags:** Behavioral | Gang of Four | Intermediary Hub | Decoupled Communication | Loose Coupling
+| > **Tags:** Behavioral | Gang of Four | Intermediary Hub | Decoupled Communication | Loose Coupling |
 
 #### Also known as
 Controller, Communication Hub, Intermediary
@@ -3603,7 +3623,7 @@ Define an object that encapsulates how a set of objects interact. Mediator promo
   Converts a chaotic $O(N^2)$ direct-reference network mesh into an easily maintainable $O(N)$ star topology.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Alice as User "Alice"
@@ -3618,7 +3638,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Mediator Pattern in Java
-```java
+```java`
 package com.architect.patterns.behavioral.mediator;
 
 import java.util.ArrayList;
@@ -3696,7 +3716,7 @@ public class ChatMember extends User {
 ```
 
 ##### Console Output
-```text
+```text`
 [Alice] Sends: "Production deployment is live!"
   -> [Bob's Screen] Incoming from Alice: Production deployment is live!
   -> [Charlie's Screen] Incoming from Alice: Production deployment is live!
@@ -3715,6 +3735,7 @@ public class ChatMember extends User {
 * Spring MVC `DispatcherServlet` (mediates incoming HTTP requests to controllers, view resolvers, interceptors)
 * Apache Kafka / RabbitMQ Brokers in distributed event architectures
 
+| --- | --- | --- | --- | --- | --- |
 #### Benefits and Trade-offs of Mediator Pattern
 * **Benefits**:
   - *Single Responsibility Principle*: Extracts communication channels among components into a single place.
@@ -3735,7 +3756,7 @@ public class ChatMember extends User {
 
 ### 3.8 Memento Pattern in Java: Externalizing and Restoring Object State Snapshots
 
-> **Tags:** Behavioral | Gang of Four | Snapshot | Undo-Redo | Encapsulation | State Checkpointing
+| > **Tags:** Behavioral | Gang of Four | Snapshot | Undo-Redo | Encapsulation | State Checkpointing |
 
 #### Also known as
 Snapshot, Token, Checkpoint
@@ -3765,7 +3786,7 @@ Without violating encapsulation, capture and externalize an object's internal st
   Maintains complete encapsulation boundary isolation: the Originator is the only entity that ever reads/writes snapshot state, while the Caretaker treats snapshots as completely opaque handles.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor User
@@ -3785,7 +3806,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Memento Pattern in Java
-```java
+```java`
 package com.architect.patterns.behavioral.memento;
 
 import java.util.ArrayDeque;
@@ -3853,7 +3874,7 @@ class HistoryManager {
 ```
 
 ##### Console Output
-```text
+```text`
 Current Document: "Design Patterns in Java."
 Current Document: "Design Patterns in Java. Additional Draft Section."
 Current Document: "Design Patterns in Java. Additional Draft Section. Accidental delete or invalid typo..."
@@ -3876,6 +3897,7 @@ Document: "Design Patterns in Java."
 * GUI graphics render checkpointing (`java.awt.Graphics2D#create()`)
 * Git commit tree snapshots
 
+| --- | --- | --- | --- | --- | --- |
 #### Benefits and Trade-offs of Memento Pattern
 * **Benefits**:
   - Produces snapshots of an object's state without violating its encapsulation.
@@ -3895,7 +3917,7 @@ Document: "Design Patterns in Java."
 
 ### 3.9 Iterator Pattern in Java: Traversing Complex Aggregate Collections Uniformly
 
-> **Tags:** Behavioral | Gang of Four | Cursor | Sequential Traversal | Collections | Encapsulation
+| > **Tags:** Behavioral | Gang of Four | Cursor | Sequential Traversal | Collections | Encapsulation |
 
 #### Also known as
 Cursor, Sequential Scanner
@@ -3925,7 +3947,7 @@ Provide a way to access the elements of an aggregate object sequentially without
   Decouples the complex internal storage algorithms from client traversal code, adhering to Single Responsibility and allowing plug-and-play iteration across arbitrary data structures.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client
@@ -3944,7 +3966,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Iterator Pattern in Java
-```java
+```java`
 package com.architect.patterns.behavioral.iterator;
 
 import java.util.Iterator;
@@ -4016,7 +4038,7 @@ public class SimpleRingBuffer<T> implements CustomIterable<T> {
 ```
 
 ##### Console Output
-```text
+```text`
 === Iterating Over Ring Buffer ===
 -> Log-1: Connection Established
 -> Log-2: Query Executed
@@ -4031,6 +4053,7 @@ public class SimpleRingBuffer<T> implements CustomIterable<T> {
 * `java.util.Iterator<E>` & `java.lang.Iterable<T>` (Enables Java `for (Item x : collection)` enhanced loops)
 * `java.sql.ResultSet` (Cursor-based iterator over database query rows)
 
+| --- | --- | --- | --- | --- | --- |
 #### Benefits and Trade-offs of Iterator Pattern
 * **Benefits**:
   - *Single Responsibility Principle*: Clean separation between collection storage algorithms and traversal algorithms.
@@ -4052,7 +4075,7 @@ public class SimpleRingBuffer<T> implements CustomIterable<T> {
 
 ### 3.10 Visitor Pattern in Java: Adding New Operations to Heterogeneous Object Graphs
 
-> **Tags:** Behavioral | Gang of Four | Dual Dispatch | Open-Closed Principle | Extensibility | AST Traversal
+| > **Tags:** Behavioral | Gang of Four | Dual Dispatch | Open-Closed Principle | Extensibility | AST Traversal |
 
 #### Also known as
 Dual Dispatcher, Poly-Visitor
@@ -4081,7 +4104,7 @@ Represent an operation to be performed on the elements of an object structure. V
   Overcomes single-dispatch constraints via the double-dispatch handshake, enabling new features/algorithms to be added purely by creating new `Visitor` implementations without touching stable domain entity classes.
 
 #### Sequence Diagram
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client
@@ -4096,7 +4119,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Visitor Pattern in Java
-```java
+```java`
 package com.architect.patterns.behavioral.visitor;
 
 import java.util.List;
@@ -4184,7 +4207,7 @@ public class FinancialAuditVisitor implements ReportExportVisitor {
 ```
 
 ##### Console Output
-```text
+```text`
 === 1. JSON Export Visitor ===
 {"type": "user", "name": "alice"}
 {"type": "order", "id": "ORD-901", "amt": 450.0}
@@ -4204,7 +4227,7 @@ Total Audited Revenue: $1700.0
 * `java.nio.file.FileVisitor` & `Files.walkFileTree()`
 * Abstract Syntax Tree (AST) analyzers (JavaParser, Checkstyle, SonarQube, javac compiler)
 * Spring `BeanDefinitionVisitor`
-
+## Architectural Blueprint Component Breakdown: High-Availability Cloud Topology
 #### Benefits and Trade-offs of Visitor Pattern
 * **Benefits**:
   - *Open/Closed Principle*: Introduces a new behavior that works on objects of different classes without mutating those classes.
@@ -4230,16 +4253,16 @@ Total Audited Revenue: $1700.0
 
 The high-level distributed systems blueprint models the industry-standard architecture powering multi-region hyperscale platforms (e.g., Netflix, Uber, Stripe). Below is the exhaustive systems engineering breakdown across all 8 architectural tiers:
 
-| Blueprint Tier | Depicted Components & Subsystems | Production Wire Protocols & Technologies | Concurrency, Data Path & Fault Isolation |
-| :--- | :--- | :--- | :--- |
-| **Tier 1: Global Ingress & CDN** | `GLOBAL USERS`, `ANYCAST DNS / CDN` (Global Traffic Management, Content Delivery). | BGP Anycast routing, Cloudflare / Fastly / AWS CloudFront edge PoPs; TLS 1.3 0-RTT session resumption, HTTP/3 (QUIC/UDP). | Terminates client TLS connections within 10ms of end users. Serves static media ($80\%+$ offload) directly from NVMe edge caches. Absorbs Layer 3/4 volumetric DDoS attacks. |
-| **Tier 2: Transport Load Balancing** | `LAYER 4 LOAD BALANCER` (Network Level Traffic Distribution). | Linux IPVS (IP Virtual Server), Google Maglev, AWS NLB; Direct Server Return (DSR), GRE encapsulation, 5-tuple consistent hashing. | Dispatches raw TCP/UDP packets across gateway nodes in kernel space. DSR ensures response traffic bypasses the load balancer directly to the Internet, eliminating ingress bandwidth bottlenecks. |
-| **Tier 3: Application API Gateway** | `LAYER 7 ENVOY API GATEWAY` (SSL Termination, Rate Limiting, Service Discovery, Security). | Envoy Proxy, Kong, Nginx; HTTP/2, gRPC, OAuth2/OIDC, JWT RS256 validation, Redis Token Bucket rate limiting, SPIFFE/SPIRE mTLS. | Performs path/header routing (`/auth/*` vs `/payment/*` vs `/notify/*`), TLS termination, dynamic endpoint discovery via xDS APIs, circuit breaking, and distributed tracing header injection. |
-| **Tier 4: Stateless Microservices** | `STATELESS MICROSERVICES CLUSTERS` (`AUTH SERVICE`, `PAYMENT SERVICE`, `NOTIFICATION SERVICE`). | Kubernetes Pods / AWS ECS; Spring Boot 3, FastAPI, Go; inter-service gRPC over mTLS; Horizontal Pod Autoscaler (HPA). | Purely stateless execution nodes. Horizontal scaling scales out replicas in response to CPU/memory/P99 latency spikes. Failures in one service do not impact others due to bulkhead isolation. |
-| **Tier 5: Distributed In-Memory Cache** | `DISTRIBUTED CACHE (REDIS CLUSTER)` (In-Memory Data, High Performance). | Redis Cluster with 16,384 virtual hash slots, Redis Sentinel, master-replica asynchronous replication, sub-millisecond RAM read/write. | Powers Cache-Aside lazy loading for hot session keys, user profiles, and product catalogs. Utilizes probabilistic early expiration (XFetch) to prevent thundering herd cache stampedes. |
-| **Tier 6: Distributed Event Broker** | `DISTRIBUTED MESSAGE BROKER (APACHE KAFKA EVENT STREAM)` (`Topic 1`, `Topic 2`, `Topic 3`). | Apache Kafka, Apache Pulsar; partitioned commit logs, zero-copy `sendfile(2)` disk reads, consumer groups, offset tracking. | Decouples synchronous transaction paths from asynchronous side effects (e.g., Payment success event published to `Topic 2` triggers `Notification Service` consumption without stalling user HTTP threads). |
-| **Tier 7: Relational Database Shards** | `SHARDED SQL DB` (Structured Data, Vertical Shards), `READ REPLICAS` (Scalable Reads, High Availability). | PostgreSQL / MySQL with Vitess or Citus; Raft/Paxos-replicated primaries; streaming binary log replication to read replicas; PgBouncer connection pooling. | Guarantees ACID transaction semantics for financial ledgers and core business entities. Write queries target sharded primaries; read queries are load-balanced across read replicas with read-your-own-writes session consistency. |
-| **Tier 8: NoSQL Document Storage** | `NOSQL DOCUMENT STORE` (MongoDB / DynamoDB, Flexible Schema, Horizontal Scaling). | AWS DynamoDB, MongoDB, Cassandra; partition key hashing, LSM-Tree / B-Tree on NVMe storage, multi-AZ quorum writes ($W+R > N$). | Horizontally partitions semi-structured or high-write volume documents (e.g., user device telemetry, audit trails, notification logs) with predictable single-digit millisecond latency at petabyte scale. |
+| Blueprint Tier                          | Depicted Components & Subsystems                                                                          | Production Wire Protocols & Technologies                                                                                                                   | Concurrency, Data Path & Fault Isolation                                                                                                                                                                                           |
+| :-------------------------------------- | :-------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tier 1: Global Ingress & CDN**        | `GLOBAL USERS`, `ANYCAST DNS / CDN` (Global Traffic Management, Content Delivery).                        | BGP Anycast routing, Cloudflare / Fastly / AWS CloudFront edge PoPs; TLS 1.3 0-RTT session resumption, HTTP/3 (QUIC/UDP).                                  | Terminates client TLS connections within 10ms of end users. Serves static media ($80\%+$ offload) directly from NVMe edge caches. Absorbs Layer 3/4 volumetric DDoS attacks.                                                       |
+| **Tier 2: Transport Load Balancing**    | `LAYER 4 LOAD BALANCER` (Network Level Traffic Distribution).                                             | Linux IPVS (IP Virtual Server), Google Maglev, AWS NLB; Direct Server Return (DSR), GRE encapsulation, 5-tuple consistent hashing.                         | Dispatches raw TCP/UDP packets across gateway nodes in kernel space. DSR ensures response traffic bypasses the load balancer directly to the Internet, eliminating ingress bandwidth bottlenecks.                                  |
+| **Tier 3: Application API Gateway**     | `LAYER 7 ENVOY API GATEWAY` (SSL Termination, Rate Limiting, Service Discovery, Security).                | Envoy Proxy, Kong, Nginx; HTTP/2, gRPC, OAuth2/OIDC, JWT RS256 validation, Redis Token Bucket rate limiting, SPIFFE/SPIRE mTLS.                            | Performs path/header routing (`/auth/*` vs `/payment/*` vs `/notify/*`), TLS termination, dynamic endpoint discovery via xDS APIs, circuit breaking, and distributed tracing header injection.                                     |
+| **Tier 4: Stateless Microservices**     | `STATELESS MICROSERVICES CLUSTERS` (`AUTH SERVICE`, `PAYMENT SERVICE`, `NOTIFICATION SERVICE`).           | Kubernetes Pods / AWS ECS; Spring Boot 3, FastAPI, Go; inter-service gRPC over mTLS; Horizontal Pod Autoscaler (HPA).                                      | Purely stateless execution nodes. Horizontal scaling scales out replicas in response to CPU/memory/P99 latency spikes. Failures in one service do not impact others due to bulkhead isolation.                                     |
+| **Tier 5: Distributed In-Memory Cache** | `DISTRIBUTED CACHE (REDIS CLUSTER)` (In-Memory Data, High Performance).                                   | Redis Cluster with 16,384 virtual hash slots, Redis Sentinel, master-replica asynchronous replication, sub-millisecond RAM read/write.                     | Powers Cache-Aside lazy loading for hot session keys, user profiles, and product catalogs. Utilizes probabilistic early expiration (XFetch) to prevent thundering herd cache stampedes.                                            |
+| **Tier 6: Distributed Event Broker**    | `DISTRIBUTED MESSAGE BROKER (APACHE KAFKA EVENT STREAM)` (`Topic 1`, `Topic 2`, `Topic 3`).               | Apache Kafka, Apache Pulsar; partitioned commit logs, zero-copy `sendfile(2)` disk reads, consumer groups, offset tracking.                                | Decouples synchronous transaction paths from asynchronous side effects (e.g., Payment success event published to `Topic 2` triggers `Notification Service` consumption without stalling user HTTP threads).                        |
+| **Tier 7: Relational Database Shards**  | `SHARDED SQL DB` (Structured Data, Vertical Shards), `READ REPLICAS` (Scalable Reads, High Availability). | PostgreSQL / MySQL with Vitess or Citus; Raft/Paxos-replicated primaries; streaming binary log replication to read replicas; PgBouncer connection pooling. | Guarantees ACID transaction semantics for financial ledgers and core business entities. Write queries target sharded primaries; read queries are load-balanced across read replicas with read-your-own-writes session consistency. |
+| **Tier 8: NoSQL Document Storage**      | `NOSQL DOCUMENT STORE` (MongoDB / DynamoDB, Flexible Schema, Horizontal Scaling).                         | AWS DynamoDB, MongoDB, Cassandra; partition key hashing, LSM-Tree / B-Tree on NVMe storage, multi-AZ quorum writes ($W+R > N$).                            | Horizontally partitions semi-structured or high-write volume documents (e.g., user device telemetry, audit trails, notification logs) with predictable single-digit millisecond latency at petabyte scale.                         |
 
 ---
 
@@ -4265,16 +4288,16 @@ The high-level distributed systems blueprint models the industry-standard archit
   - **Hash-Based Sharding**: Sharding by `hash(key) % num_nodes`. Solves hot spots, but resharding is expensive unless **Consistent Hashing** is used.
 
 ### 4. Message Queues vs Event Streams
-| Dimension | Point-to-Point Queue (RabbitMQ, SQS) | Distributed Event Log (Apache Kafka, Pulsar) |
-| :--- | :--- | :--- |
-| **Model** | Push-based; broker tracks message delivery | Pull-based; consumer maintains its own offset |
-| **Persistence** | Deleted upon consumer acknowledgement | Retained for configured retention period ($N$ days) |
-| **Replayability** | No | Yes (rewind consumer offset to timestamp) |
-| **Throughput** | $10\text{k} - 50\text{k}\text{ msg/sec}$ | $1\text{M}+\text{ msg/sec}$ per cluster |
-| **Ordering** | Ordering across queue not guaranteed under concurrency | Strict total order **per partition** |
+| Dimension         | Point-to-Point Queue (RabbitMQ, SQS)                   | Distributed Event Log (Apache Kafka, Pulsar)        |
+| :---------------- | :----------------------------------------------------- | :-------------------------------------------------- |
+| **Model**         | Push-based; broker tracks message delivery             | Pull-based; consumer maintains its own offset       |
+| **Persistence**   | Deleted upon consumer acknowledgement                  | Retained for configured retention period ($N$ days) |
+| **Replayability** | No                                                     | Yes (rewind consumer offset to timestamp)           |
+| **Throughput**    | $10\text{k} - 50\text{k}\text{ msg/sec}$               | $1\text{M}+\text{ msg/sec}$ per cluster             |
+| **Ordering**      | Ordering across queue not guaranteed under concurrency | Strict total order**per partition**                 |
 
 ### 5. Distributed Theorems: CAP & PACELC
-* **CAP Theorem**: In any asynchronous distributed network, under network partitions ($P$), you can guarantee at most **Consistency ($C$)** OR **Availability ($A$)**.
+* **CAP Theorem**: In any asynchronous distributed network, under network partitions ($P$), you can guarantee at most **Consistency ($C$)**OR**Availability ($A$)**.
 * **PACELC Theorem (The Full Picture)**:
   $$\text{If Partition } (P): \text{ Choose } A \lor C; \quad \textbf{Else } (E): \text{ Choose Latency } (L) \lor \text{ Consistency } (C)$$
   - *Example (PC/EC - Spanner, CockroachDB)*: Guarantees consistency under partitions and pays latency costs for consistency during normal operations.
@@ -4288,17 +4311,17 @@ The high-level distributed systems blueprint models the industry-standard archit
 
 The resilience blueprint illustrates the dual-engine protection layer deployed in high-concurrency distributed architectures to protect downstream databases and services from catastrophic collapse:
 
-| Panel & Component | Visual Representation & Flow | Algorithmic Under-the-Hood Mechanics | State Transitions & Failure Safeguards |
-| :--- | :--- | :--- | :--- |
-| **Left Panel: Circuit Breaker State Machine** | **State 1: CLOSED (Green Hexagon)** | Normal operation. Client requests pass directly through the circuit breaker proxy to the protected service. Errors are recorded in a sliding ring buffer (e.g., last 100 requests). | If error rate remains below failure threshold (e.g., $<50\%$), the circuit remains `CLOSED`. If consecutive failures exceed threshold (e.g., 4/5 failures), the state trips immediately to `OPEN`. |
-| **Left Panel: Circuit Breaker State Machine** | **State 2: OPEN (Red Hexagon)** | Failing / Tripping state. All incoming client requests are **FAST-FAILED** immediately without calling the downstream service. Returns an instant fallback response or HTTP 503 Service Unavailable. | A Recovery Timer clock (e.g., 5-second wait time) starts. During this trial period, zero traffic touches the recovering downstream service, preventing cascading thread pool exhaustion. |
-| **Left Panel: Circuit Breaker State Machine** | **State 3: HALF-OPEN (Yellow Hexagon)** | Testing trial recovery. Once the recovery timer elapses, the circuit transitions to `HALF-OPEN` and permits a strictly limited probe traffic sample (e.g., 5 probe requests) through to the service. | **Success Path**: If all probe requests succeed, the breaker resets to `CLOSED`, error counters reset to 0.<br>**Failure Path**: If even one probe fails, the breaker immediately trips back to `OPEN`, restarting the recovery timer. |
-| **Right Panel: Token Bucket Rate Limiter** | **Token Bucket Mechanics (Blue Bucket)** | A bucket with fixed capacity (e.g., 100 tokens max, currently holding 85 tokens) is continuously refilled with tokens at a steady rate $r$ tokens/second based on elapsed time delta: $\Delta t \times r$. | Prevents traffic spikes from overwhelming backends while permitting short, controlled burst traffic up to the bucket capacity limit. |
-| **Right Panel: Token Bucket Rate Limiter** | **Client Request Consumption** | Incoming requests (`Request 10`, `Request 11`) request 1 token each. If tokens $\ge 1$, 1 token is consumed ($85 \to 84$ tokens), and the request is approved to access the Database/Service. | If the bucket is empty (tokens $= 0$), incoming requests are rejected immediately (**Enon: Error**) with an HTTP 429 Too Many Requests response and a `Retry-After` header. |
-| **Right Panel: Distributed State Management** | **Redis + Atomic Lua Scripting** | Multi-node API gateways share bucket state (`tokens`, `last_updated`, `capacity`) in a centralized Redis cluster rather than keeping disconnected local in-memory counters. | Redis executes an atomic Lua script that performs token calculation and deduction in a single uninterrupted atomic operation, eliminating concurrency race conditions across gateway worker nodes. |
-| **Supplementary: Bulkhead Pattern** | Process / Thread Pool Partitioning | Isolates CPU threads or connection pools per microservice domain (e.g., dedicated 50-thread pool for Payment, 20-thread pool for Search). | Prevents slow queries in one misbehaving service from exhausting the entire application server's shared worker thread pool. |
-| **Supplementary: Dead Letter Queue (DLQ)** | Poison Pill & Failure Offloading | Messages that fail processing after $N$ exponential backoff retries are stripped from the main topic and written to a Dead Letter Queue topic. | Prevents poison pill messages from indefinitely blocking partition consumers; alerts SREs for manual inspection and offline replay. |
-| **Supplementary: Exponential Backoff with Jitter** | Decorrelated Retry Distribution | When downstream services fail, clients retry after exponentially increasing intervals with randomized full jitter: $t = \text{random}(0, \min(M, B \times 2^{\text{attempt}}))$. | Breaks lockstep retry storms (where 10,000 clients simultaneously retry at exact 1-second intervals), smoothing network retry traffic. |
+| Panel & Component                                  | Visual Representation & Flow             | Algorithmic Under-the-Hood Mechanics                                                                                                                                                                       | State Transitions & Failure Safeguards                                                                                                                                                                                                 |
+| :------------------------------------------------- | :--------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Left Panel: Circuit Breaker State Machine**|**State 1: CLOSED (Green Hexagon)**      | Normal operation. Client requests pass directly through the circuit breaker proxy to the protected service. Errors are recorded in a sliding ring buffer (e.g., last 100 requests).                        | If error rate remains below failure threshold (e.g., $<50\%$), the circuit remains `CLOSED`. If consecutive failures exceed threshold (e.g., 4/5 failures), the state trips immediately to `OPEN`.                                     |
+| **Left Panel: Circuit Breaker State Machine**|**State 2: OPEN (Red Hexagon)**          | Failing / Tripping state. All incoming client requests are**FAST-FAILED** immediately without calling the downstream service. Returns an instant fallback response or HTTP 503 Service Unavailable.        | A Recovery Timer clock (e.g., 5-second wait time) starts. During this trial period, zero traffic touches the recovering downstream service, preventing cascading thread pool exhaustion.                                               |
+| **Left Panel: Circuit Breaker State Machine**|**State 3: HALF-OPEN (Yellow Hexagon)**| Testing trial recovery. Once the recovery timer elapses, the circuit transitions to `HALF-OPEN` and permits a strictly limited probe traffic sample (e.g., 5 probe requests) through to the service.       |**Success Path**: If all probe requests succeed, the breaker resets to `CLOSED`, error counters reset to 0.<br>**Failure Path**: If even one probe fails, the breaker immediately trips back to `OPEN`, restarting the recovery timer. |
+| **Right Panel: Token Bucket Rate Limiter**|**Token Bucket Mechanics (Blue Bucket)** | A bucket with fixed capacity (e.g., 100 tokens max, currently holding 85 tokens) is continuously refilled with tokens at a steady rate $r$ tokens/second based on elapsed time delta: $\Delta t \times r$. | Prevents traffic spikes from overwhelming backends while permitting short, controlled burst traffic up to the bucket capacity limit.                                                                                                   |
+| **Right Panel: Token Bucket Rate Limiter**|**Client Request Consumption**           | Incoming requests (`Request 10`, `Request 11`) request 1 token each. If tokens $\ge 1$, 1 token is consumed ($85 \to 84$ tokens), and the request is approved to access the Database/Service.              | If the bucket is empty (tokens $= 0$), incoming requests are rejected immediately (**Enon: Error**) with an HTTP 429 Too Many Requests response and a `Retry-After` header.                                                            |
+| **Right Panel: Distributed State Management**|**Redis + Atomic Lua Scripting**         | Multi-node API gateways share bucket state (`tokens`, `last_updated`, `capacity`) in a centralized Redis cluster rather than keeping disconnected local in-memory counters.                                | Redis executes an atomic Lua script that performs token calculation and deduction in a single uninterrupted atomic operation, eliminating concurrency race conditions across gateway worker nodes.                                     |
+| **Supplementary: Bulkhead Pattern**                | Process / Thread Pool Partitioning       | Isolates CPU threads or connection pools per microservice domain (e.g., dedicated 50-thread pool for Payment, 20-thread pool for Search).                                                                  | Prevents slow queries in one misbehaving service from exhausting the entire application server's shared worker thread pool.                                                                                                            |
+| **Supplementary: Dead Letter Queue (DLQ)**         | Poison Pill & Failure Offloading         | Messages that fail processing after $N$ exponential backoff retries are stripped from the main topic and written to a Dead Letter Queue topic.                                                             | Prevents poison pill messages from indefinitely blocking partition consumers; alerts SREs for manual inspection and offline replay.                                                                                                    |
+| **Supplementary: Exponential Backoff with Jitter** | Decorrelated Retry Distribution          | When downstream services fail, clients retry after exponentially increasing intervals with randomized full jitter: $t = \text{random}(0, \min(M, B \times 2^{\text{attempt}}))$.                           | Breaks lockstep retry storms (where 10,000 clients simultaneously retry at exact 1-second intervals), smoothing network retry traffic.                                                                                                 |
 
 * **Circuit Breaker (Resilience4j / Envoy)**: Prevents cascading failures across microservices.
   - `CLOSED`: Normal operation; calls flow through.
@@ -4328,22 +4351,22 @@ The resilience blueprint illustrates the dual-engine protection layer deployed i
 * **Architectural Solution**: Use a distributed **Snowflake ID Generator** (or pre-allocated token range coordinator) to produce a 64-bit auto-incrementing integer, then encode it to Base62.
 
 
-| Step | Processing Stage | Input / Artifact | State Transformation & Mechanics |
-| :--- | :--- | :--- | :--- |
-| **1. Ingestion** | Long URL Received | `https://example.com/very/long/path` | Validated by API Gateway; sanitized and canonicalized. |
-| **2. Range Coordinator** | Distributed ID Allocation | Central ZooKeeper / Etcd token range | Leases monotonic 64-bit integer range blocks (e.g., $100000\text{--}200000$) to worker nodes. |
-| **3. Monotonic ID** | Unique Counter Generation | Local node counter | Produces unique collision-free 64-bit ID: `125307`. |
-| **4. Base62 Encoding** | Base Conversion | `125307` $\to$ Base62 alphabet `[a-zA-Z0-9]` | Encodes integer into compact short URL key: `"w7B"`. |
+| Step                     | Processing Stage          | Input / Artifact                             | State Transformation & Mechanics                                                              |
+| :----------------------- | :------------------------ | :------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| **1. Ingestion**         | Long URL Received         | `https://example.com/very/long/path`         | Validated by API Gateway; sanitized and canonicalized.                                        |
+| **2. Range Coordinator** | Distributed ID Allocation | Central ZooKeeper / Etcd token range         | Leases monotonic 64-bit integer range blocks (e.g., $100000\text{--}200000$) to worker nodes. |
+| **3. Monotonic ID**      | Unique Counter Generation | Local node counter                           | Produces unique collision-free 64-bit ID: `125307`.                                           |
+| **4. Base62 Encoding**   | Base Conversion           | `125307` $\to$ Base62 alphabet `[a-zA-Z0-9]` | Encodes integer into compact short URL key: `"w7B"`.                                          |
 
 ### 3. High-Level Data Flow
 
-| Pipeline Path | Origin $\to$ Destination | Processing Node / Datastore | Protocol & Execution Mechanics |
-| :--- | :--- | :--- | :--- |
-| **Edge Cache Check** | Client $\to$ Cloudflare CDN | Edge CDN PoP | Evaluates HTTP `Cache-Control`. If viral link is cached, returns HTTP 301/302 redirect directly from edge. |
-| **Gateway Dispatch** | CDN Cache Miss $\to$ API Gateway | Layer 7 Load Balancer | Terminates TLS, inspects HTTP route, routes traffic to URL Shortener Service pool. |
-| **Write Path** | URL Submission $\to$ Persistence | ID Service $\to$ DynamoDB & Redis | Worker consumes ID from local range, encodes Base62 key, and transactionally writes `(short_key, long_url)` to DynamoDB and populates Redis cache with TTL. |
-| **Read Path (Hit)** | Short Key Lookup $\to$ Redis Cache | In-Memory Redis Cluster | Sub-millisecond lookup on `short_key`. On cache hit, immediately returns HTTP 302 Temporary Redirect. |
-| **Read Path (Miss)** | Short Key Lookup $\to$ DynamoDB | Primary NoSQL Key-Value Store | On cache miss, queries DynamoDB partition key, populates Redis cache asynchronously, and returns HTTP 302. |
+| Pipeline Path        | Origin $\to$ Destination           | Processing Node / Datastore       | Protocol & Execution Mechanics                                                                                                                              |
+| :------------------- | :--------------------------------- | :-------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Edge Cache Check** | Client $\to$ Cloudflare CDN        | Edge CDN PoP                      | Evaluates HTTP `Cache-Control`. If viral link is cached, returns HTTP 301/302 redirect directly from edge.                                                  |
+| **Gateway Dispatch** | CDN Cache Miss $\to$ API Gateway   | Layer 7 Load Balancer             | Terminates TLS, inspects HTTP route, routes traffic to URL Shortener Service pool.                                                                          |
+| **Write Path**       | URL Submission $\to$ Persistence   | ID Service $\to$ DynamoDB & Redis | Worker consumes ID from local range, encodes Base62 key, and transactionally writes `(short_key, long_url)` to DynamoDB and populates Redis cache with TTL. |
+| **Read Path (Hit)**  | Short Key Lookup $\to$ Redis Cache | In-Memory Redis Cluster           | Sub-millisecond lookup on `short_key`. On cache hit, immediately returns HTTP 302 Temporary Redirect.                                                       |
+| **Read Path (Miss)** | Short Key Lookup $\to$ DynamoDB    | Primary NoSQL Key-Value Store     | On cache miss, queries DynamoDB partition key, populates Redis cache asynchronously, and returns HTTP 302.                                                  |
 
 ---
 
@@ -4358,13 +4381,13 @@ The resilience blueprint illustrates the dual-engine protection layer deployed i
 * **Stateful WebSocket Gateways**: Maintain persistent TCP/WebSocket connections for active users.
 * **Session Registry (Redis Cluster)**: Maps `user_id -> gateway_server_ip`.
 
-| Flow Step | Active Subsystem | Wire Protocol / Channel | Under-the-Hood Coordination Mechanics |
-| :--- | :--- | :--- | :--- |
-| **1. Inbound Ingestion** | Sender Device $\to$ WebSocket Gateway A | Persistent WebSocket (TCP / TLS) | Authenticates connection, validates recipient, and buffers inbound message payload. |
-| **2. Event Decoupling** | Gateway A $\to$ Kafka Message Topic | Apache Kafka Partitioned Topic | Appends message to partitioned Kafka log keyed by `conversation_id` for strict ordering and durability. |
-| **3. Stream Consumer** | Kafka Topic $\to$ Message Consumer Pool | Kafka Consumer Group | Pulls messages from partition, coordinates delivery receipts (`SENT` state), and queries session registry. |
-| **4. Session Discovery** | Message Consumer $\to$ Redis Session Registry | In-Memory Key-Value Lookup | Queries `user_id -> gateway_server_ip` mapping in Redis to find where the receiver's WebSocket connection is hosted. |
-| **5. Egress Push** | Gateway B $\to$ Receiver Device | Persistent WebSocket Push | Gateway B receives payload via inter-service RPC and pushes message frame to receiver's active WebSocket. |
+| Flow Step                | Active Subsystem                              | Wire Protocol / Channel          | Under-the-Hood Coordination Mechanics                                                                                |
+| :----------------------- | :-------------------------------------------- | :------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| **1. Inbound Ingestion** | Sender Device $\to$ WebSocket Gateway A       | Persistent WebSocket (TCP / TLS) | Authenticates connection, validates recipient, and buffers inbound message payload.                                  |
+| **2. Event Decoupling**  | Gateway A $\to$ Kafka Message Topic           | Apache Kafka Partitioned Topic   | Appends message to partitioned Kafka log keyed by `conversation_id` for strict ordering and durability.              |
+| **3. Stream Consumer**   | Kafka Topic $\to$ Message Consumer Pool       | Kafka Consumer Group             | Pulls messages from partition, coordinates delivery receipts (`SENT` state), and queries session registry.           |
+| **4. Session Discovery** | Message Consumer $\to$ Redis Session Registry | In-Memory Key-Value Lookup       | Queries `user_id -> gateway_server_ip` mapping in Redis to find where the receiver's WebSocket connection is hosted. |
+| **5. Egress Push**       | Gateway B $\to$ Receiver Device               | Persistent WebSocket Push        | Gateway B receives payload via inter-service RPC and pushes message frame to receiver's active WebSocket.            |
 
 ### 3. Group Chat Optimization (Fan-Out Strategy)
 * **Small Groups ($< 100$ users)**: Fan-out on write—copy the message to each member's inbox queue.
@@ -4376,21 +4399,21 @@ The resilience blueprint illustrates the dual-engine protection layer deployed i
 
 ### 1. Architectural Blueprint
 
-| Transcoding Stage | Subsystem / Infrastructure | Artifact / Data Format | Execution Details & Transformation |
-| :--- | :--- | :--- | :--- |
-| **1. Ingestion** | Video Creator $\to$ Upload Gateway | Multi-part Chunked HTTP PUT | Streamed to Amazon S3 Raw Bucket via pre-signed URLs with S3 Transfer Acceleration. |
-| **2. Chunking** | S3 Raw $\to$ Transcoding Workers | FFmpeg / AWS Elemental MediaConvert | Splits raw video into contiguous 2-to-10 second GOP (Group of Pictures) chunks. |
-| **3. Multi-Codec Encode** | Distributed Transcoding Cluster | H.264 (AVC), H.265 (HEVC), AV1 codecs | Encodes chunks across ladder of resolutions: 4K (2160p), 1080p, 720p, 480p, 360p. |
-| **4. Playlist Generation** | Packaging Engine | HLS (`.m3u8` master & variant playlists), DASH (`.mpd`) | Generates adaptive streaming manifests linking chunk segment URLs. |
-| **5. Processed Store** | Workers $\to$ Processed S3 Bucket | Standard Object Storage | Persists all chunk files and manifests with immutable content-addressed keys. |
-| **6. Edge Pre-Positioning**| S3 $\to$ Edge CDN Nodes (Open Connect) | Global PoPs / ISP Edge Appliances | Popular chunks pre-positioned inside ISP networks for zero-buffering playback. |
+| Transcoding Stage           | Subsystem / Infrastructure             | Artifact / Data Format                                  | Execution Details & Transformation                                                  |
+| :-------------------------- | :------------------------------------- | :------------------------------------------------------ | :---------------------------------------------------------------------------------- |
+| **1. Ingestion**            | Video Creator $\to$ Upload Gateway     | Multi-part Chunked HTTP PUT                             | Streamed to Amazon S3 Raw Bucket via pre-signed URLs with S3 Transfer Acceleration. |
+| **2. Chunking**             | S3 Raw $\to$ Transcoding Workers       | FFmpeg / AWS Elemental MediaConvert                     | Splits raw video into contiguous 2-to-10 second GOP (Group of Pictures) chunks.     |
+| **3. Multi-Codec Encode**   | Distributed Transcoding Cluster        | H.264 (AVC), H.265 (HEVC), AV1 codecs                   | Encodes chunks across ladder of resolutions: 4K (2160p), 1080p, 720p, 480p, 360p.   |
+| **4. Playlist Generation**  | Packaging Engine                       | HLS (`.m3u8` master & variant playlists), DASH (`.mpd`) | Generates adaptive streaming manifests linking chunk segment URLs.                  |
+| **5. Processed Store**      | Workers $\to$ Processed S3 Bucket      | Standard Object Storage                                 | Persists all chunk files and manifests with immutable content-addressed keys.       |
+| **6. Edge Pre-Positioning** | S3 $\to$ Edge CDN Nodes (Open Connect) | Global PoPs / ISP Edge Appliances                       | Popular chunks pre-positioned inside ISP networks for zero-buffering playback.      |
 
 ### 2. Adaptive Bitrate Streaming (ABR)
 * Videos are split into 2- to 10-second segments.
 * The client video player continuously measures bandwidth and requests the appropriate bitrate segment for the next chunk without playback interruption.
 
 ---
-
+### Architectural Blueprint Component Breakdown: Distributed Token Bucket Engine
 ## Deep Dive 4: Real-Time Geospatial Ride-Sharing (Uber / Lyft)
 
 ### 1. Spatial Partitioning: Quadtrees vs H3 Hexagonal Grid
@@ -4400,13 +4423,13 @@ The resilience blueprint illustrates the dual-engine protection layer deployed i
 
 ### 2. Location Tracking Pipeline
 
-| Pipeline Phase | Ingress / Worker Component | Subsystem & Technology | Throughput & Latency Guarantees |
-| :--- | :--- | :--- | :--- |
-| **1. Telemetry Ingress** | 1M Active Driver Devices | UDP / Persistent WebSocket | Emits GPS coordinates (`lat`, `lng`, `driver_id`, `heading`, `timestamp`) every 4 seconds ($250\text{k}\text{ events/sec}$). |
-| **2. Ingestion Service** | Location Ingestion Microservice Pool | Go / Netty High-Concurrency Gateway | Parses binary telemetry packets, validates timestamps, and dual-dispatches to real-time and historical paths. |
-| **3. Real-Time Index** | Fast In-Memory Ephemeral Store | Redis with Uber H3 Geospatial Index | Maps driver coordinates to 64-bit H3 hexagonal cell indices with a 10-second TTL for sub-5ms proximity ring searches. |
-| **4. Historical Stream** | Event Streaming Backbone | Apache Kafka Partitioned Topic | Buffers location update events partitioned by `driver_id` for durable downstream consumption. |
-| **5. Analytics & Audit** | Stream Processing Engine | Apache Flink $\to$ Apache Cassandra | Computes driver ETA, surge pricing heatmaps, and writes permanent trip route audit logs to Cassandra. |
+| Pipeline Phase           | Ingress / Worker Component           | Subsystem & Technology              | Throughput & Latency Guarantees                                                                                              |
+| :----------------------- | :----------------------------------- | :---------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| **1. Telemetry Ingress** | 1M Active Driver Devices             | UDP / Persistent WebSocket          | Emits GPS coordinates (`lat`, `lng`, `driver_id`, `heading`, `timestamp`) every 4 seconds ($250\text{k}\text{ events/sec}$). |
+| **2. Ingestion Service** | Location Ingestion Microservice Pool | Go / Netty High-Concurrency Gateway | Parses binary telemetry packets, validates timestamps, and dual-dispatches to real-time and historical paths.                |
+| **3. Real-Time Index**   | Fast In-Memory Ephemeral Store       | Redis with Uber H3 Geospatial Index | Maps driver coordinates to 64-bit H3 hexagonal cell indices with a 10-second TTL for sub-5ms proximity ring searches.        |
+| **4. Historical Stream** | Event Streaming Backbone             | Apache Kafka Partitioned Topic      | Buffers location update events partitioned by `driver_id` for durable downstream consumption.                                |
+| **5. Analytics & Audit** | Stream Processing Engine             | Apache Flink $\to$ Apache Cassandra | Computes driver ETA, surge pricing heatmaps, and writes permanent trip route audit logs to Cassandra.                        |
 
 ---
 
@@ -4418,16 +4441,16 @@ The resilience blueprint illustrates the dual-engine protection layer deployed i
 
 The right panel of the resilience architecture blueprint details the production distributed Token Bucket engine deployed across multi-instance API gateways:
 
-| Component / Phase | Visual Representation | Mathematical / Algorithmic Mechanics | Concurrency & Redis Execution Protocol |
-| :--- | :--- | :--- | :--- |
-| **Token Bucket Structure** | Blue bucket with fixed capacity limit (e.g., $100$ max tokens, holding $85$ tokens). | Capacity limit $B$. Tokens represent authorization units to execute 1 downstream operation. | Stored in Redis as a Hash: `key: { tokens: float, last_updated: int }`. Eliminates per-token timer threads by lazily calculating tokens upon request arrival. |
-| **Continuous Token Refill** | Tokens dropping into bucket from top. | Refill rate $r$ (tokens/sec). Refill formula: $\text{new\_tokens} = \min(B, \text{current\_tokens} + (t_{\text{now}} - t_{\text{last}}) \times r)$. | Time delta computed dynamically inside Redis using server time (`now`), preventing clock skew issues across distributed gateway application nodes. |
-| **Request Evaluation & Consumption** | `Request 10`, `Request 11` consuming 1 token ($85 \to 84$). | If $\text{available\_tokens} \ge \text{requested\_tokens}$: decrement $\text{tokens} = \text{tokens} - \text{requested}$ and allow request through to Database/Service. | Executed inside a single atomic Redis Lua script (`redis.call('HMSET', ...)`), ensuring linearizable ACID isolation across hundreds of parallel gateway instances. |
-| **Request Throttling (Fast-Fail)** | Red $\times$ marker: Rejected (**Enon: Error**). | If $\text{available\_tokens} < \text{requested\_tokens}$: bucket is exhausted. Request is throttled immediately. | Lua script returns `0`. The API Gateway immediately aborts request processing and returns HTTP 429 Too Many Requests with header `Retry-After: N`. |
-| **Distributed State Synchronization** | Shared Redis Cluster with multi-node gateways. | Centralizes rate limiting state across all horizontal gateway instances. | Eliminates state divergence where a malicious client round-robins requests across 10 instances to multiply their allowed rate by $10\times$. |
+| Component / Phase                     | Visual Representation                                                                | Mathematical / Algorithmic Mechanics                                                                                                                                    | Concurrency & Redis Execution Protocol                                                                                                                             |
+| :------------------------------------ | :----------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Token Bucket Structure**            | Blue bucket with fixed capacity limit (e.g., $100$ max tokens, holding $85$ tokens). | Capacity limit $B$. Tokens represent authorization units to execute 1 downstream operation.                                                                             | Stored in Redis as a Hash: `key: { tokens: float, last_updated: int }`. Eliminates per-token timer threads by lazily calculating tokens upon request arrival.      |
+| **Continuous Token Refill**           | Tokens dropping into bucket from top.                                                | Refill rate $r$ (tokens/sec). Refill formula: $\text{new\_tokens} = \min(B, \text{current\_tokens} + (t\_{\text{now}} - t\_{\text{last}}) \times r)$.                   | Time delta computed dynamically inside Redis using server time (`now`), preventing clock skew issues across distributed gateway application nodes.                 |
+| **Request Evaluation & Consumption**  | `Request 10`, `Request 11` consuming 1 token ($85 \to 84$).                          | If $\text{available\_tokens} \ge \text{requested\_tokens}$: decrement $\text{tokens} = \text{tokens} - \text{requested}$ and allow request through to Database/Service. | Executed inside a single atomic Redis Lua script (`redis.call('HMSET', ...)`), ensuring linearizable ACID isolation across hundreds of parallel gateway instances. |
+| **Request Throttling (Fast-Fail)**    | Red $\times$ marker: Rejected (**Enon: Error**).                                     | If $\text{available\_tokens} < \text{requested\_tokens}$: bucket is exhausted. Request is throttled immediately.                                                        | Lua script returns `0`. The API Gateway immediately aborts request processing and returns HTTP 429 Too Many Requests with header `Retry-After: N`.                 |
+| **Distributed State Synchronization** | Shared Redis Cluster with multi-node gateways.                                       | Centralizes rate limiting state across all horizontal gateway instances.                                                                                                | Eliminates state divergence where a malicious client round-robins requests across 10 instances to multiply their allowed rate by $10\times$.                       |
 
 ### 1. Atomic Redis Lua Script (Token Bucket Engine)
-```lua
+```lua`
 -- KEYS[1]: Rate limit key (e.g., "rate:user_12345")
 -- ARGV[1]: Max tokens capacity
 -- ARGV[2]: Refill rate per second
@@ -4466,7 +4489,7 @@ end
 ```
 
 ### 2. Spring Security Filter Implementation
-```java
+```java`
 package com.architect.ratelimiter;
 
 import jakarta.servlet.FilterChain;
@@ -4512,7 +4535,7 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
             Collections.singletonList(rateKey), 
             "20", "5", String.valueOf(now), "1"
         );
-
+## 1. 📦 E-Commerce, Logistics & Supply Chain Dictionary
         if (result != null && result == 1L) {
             filterChain.doFilter(request, response);
         } else {
@@ -4528,7 +4551,7 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
 
 # 📚 The Real-World Tech & Domain Knowledge Decoder (The Newbie's Glossary)
 
-> **Why this section exists:** In software engineering, code does not exist in a vacuum. To build high-scale distributed systems and choose the right design patterns, an engineer must understand **Domain Knowledge** (the business terms, real-world constraints, and industry jargon). Below is an exhaustive breakdown of every critical domain term used throughout this guide, explained in plain English with real-world analogies.
+> **Why this section exists:**In software engineering, code does not exist in a vacuum. To build high-scale distributed systems and choose the right design patterns, an engineer must understand**Domain Knowledge** (the business terms, real-world constraints, and industry jargon). Below is an exhaustive breakdown of every critical domain term used throughout this guide, explained in plain English with real-world analogies.
 
 ---
 
@@ -4538,7 +4561,7 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
   * **Plain English Definition**: The entire physical process of moving goods from factories and suppliers $\to$ warehouses $\to$ delivery trucks $\to$ customer doorsteps.
   * **The Engineering Problem**: If a delivery truck breaks down or a port is congested, how does the system re-calculate routes in real time without dropping delivery promises?
 * **Inventory & SKU (Stock Keeping Unit)**:
-  * **Plain English Definition**: **Inventory** is the actual physical items sitting on warehouse shelves. An **SKU** is a unique barcode/identifier for a specific product variant (e.g. `NIKE-AIR-RED-SIZE-10.5` is a different SKU from `NIKE-AIR-BLUE-SIZE-9`).
+  * **Plain English Definition**: **Inventory**is the actual physical items sitting on warehouse shelves. An**SKU** is a unique barcode/identifier for a specific product variant (e.g. `NIKE-AIR-RED-SIZE-10.5` is a different SKU from `NIKE-AIR-BLUE-SIZE-9`).
   * **The Engineering Problem**: When 10,000 customers try to purchase the same SKU at the same millisecond, how do you prevent overselling (selling items you don't have)?
 * **Flash Sale & Concurrency Race Conditions**:
   * **Plain English Definition**: An event where a highly desirable product (e.g. PlayStation 5 or concert ticket) is sold at a massive discount for a short time (e.g., 100 items available, 100,000 buyers clicking "Buy" at 12:00:00 PM).
@@ -4560,7 +4583,7 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
   * **Plain English Definition**: **PCI-DSS** is the strict global security standard for handling credit cards. Storing raw 16-digit card numbers (PAN) in a regular database is illegal and incurs multi-million dollar fines if hacked.
   * **How Tokenization Works**: When a user enters their card, a secure isolated vault swaps the real card number for a random dummy string called a **Token** (e.g., `tok_9f823a1`). The application database *only* ever sees and stores the harmless token.
 * **Double-Entry Accounting & Ledger Reconciliation**:
-  * **Plain English Definition**: The fundamental rule of financial mathematics: **Money cannot be created or destroyed out of thin air**. Every transaction must have at least one **Debit** and one equal **Credit**.
+  * **Plain English Definition**: The fundamental rule of financial mathematics: **Money cannot be created or destroyed out of thin air**. Every transaction must have at least one **Debit**and one equal**Credit**.
   * **Example**: If Alice transfers \$100 to Bob:
     - Alice's Account: Debit -\$100
     - Bob's Account: Credit +\$100
@@ -4569,7 +4592,7 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
 * **Chargebacks & Disputes**:
   * **Plain English Definition**: When a customer calls their bank (Visa/Mastercard) claiming fraud ("I didn't authorize this \$500 charge!"). The bank immediately pulls the money out of the merchant's account. The merchant enters a legal dispute state machine to submit evidence (tracking numbers, delivery signatures) to win the money back.
 * **KYC (Know Your Customer) & AML (Anti-Money Laundering)**:
-  * **Plain English Definition**: **KYC** is the legal identity verification process where users upload passports and selfies to prove who they are. **AML** is software algorithms that monitor transaction flows to detect criminals splitting large sums into small transfers ($<\$10,000$, called "Smurfing") to evade government detection.
+  * **Plain English Definition**: **KYC**is the legal identity verification process where users upload passports and selfies to prove who they are.**AML** is software algorithms that monitor transaction flows to detect criminals splitting large sums into small transfers ($<\$10,000$, called "Smurfing") to evade government detection.
 * **Order Book & Matching Engine (Bids vs Asks)**:
   * **Plain English Definition**: In a stock exchange (NYSE, Nasdaq) or crypto exchange:
     - **Bid**: A buyer saying *"I want to buy 1 Apple share for \$150"*.
@@ -4599,12 +4622,13 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
 * **Count-Min Sketch & HyperLogLog**:
   * **Plain English Definition**: **Probabilistic Data Structures**.
     - If you want to count 1 Billion unique visitors to a website, storing 1 Billion IP addresses in a HashSet takes 16 Gigabytes of RAM.
-    - **HyperLogLog** estimates the count with $99\%$ accuracy using only **1.5 Kilobytes** of memory using mathematical hash approximations.
+    - **HyperLogLog**estimates the count with $99\%$ accuracy using only**1.5 Kilobytes** of memory using mathematical hash approximations.
 
 ---
 
 ### 4. ☁️ Cloud Infrastructure, Microservices & SRE Dictionary
 
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
 * **Circuit Breaker Pattern (Closed, Open, Half-Open)**:
   * **Plain English Analogy**: The electrical circuit breaker box in your house. If a toaster creates an electrical short circuit, the breaker trips to prevent your house from catching fire.
   * **In Microservices**: If a downstream Credit Card Verification service goes down and takes 30 seconds to fail, your upstream Checkout pods will quickly exhaust all 200 HTTP worker threads waiting for timeouts, causing a cascading total crash of the entire website.
@@ -4633,10 +4657,10 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
 ---
 
 ### 5. 🏥 Healthcare & Medical Systems Dictionary
-
+## Part 1: E-Commerce & Retail (Scenarios 1–50)
 * **EHR (Electronic Health Record)**: The comprehensive digital medical chart of a patient containing allergies, laboratory blood panels, prescriptions, and physician clinical encounter notes.
 * **HL7 v2 vs FHIR (Fast Healthcare Interoperability Resources)**:
-  * **HL7 v2**: A legacy 1980s pipe-delimited text format (`PID|||12345||DOE^JOHN||19800101|M...`) still spoken by millions of hospital MRI machines and bedside monitors.
+| * **HL7 v2**: A legacy 1980s pipe-delimited text format (`PID` |     |     | 12345 |     | DOE^JOHN |     | 19800101 | M...`) still spoken by millions of hospital MRI machines and bedside monitors.` |
   * **FHIR**: Modern JSON-based RESTful API standard developed for cloud healthcare applications.
   * **The Adapter Pattern Bridge**: Hospital software uses the **Adapter Pattern** to convert legacy HL7 pipe messages into clean JSON FHIR resources.
 * **DICOM (Digital Imaging and Communications in Medicine)**: The universal binary file standard used for medical imaging (CT scans, X-rays, MRIs). A single 3D CT scan can be 2GB containing 500 cross-sectional image slices with embedded patient metadata.
@@ -4710,7 +4734,7 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
     * **How It Solves the Issue:** A `LegacyBankPaymentAdapter` implements the modern `PaymentGateway` interface and wraps the ancient SOAP client, translating Java domain objects into legacy XML payloads and vice-versa seamlessly.
 16. **Problem Statement:** In a distributed checkout flow, Order Service succeeds, Payment Service succeeds, but Warehouse Shipping fails. How to cleanly rollback the payment and cancel the order?
     * **Solution:** **Saga Pattern (Choreographed or Orchestrated Compensating Commands)**.
-    * **How It Solves the Issue:** Instead of blocking 2-Phase Commit (2PC) database locks across microservices, the Saga orchestrator detects the shipping failure and triggers backward **Compensating Transactions** (`RefundPaymentCommand`, `CancelOrderCommand`) in reverse order.
+    * **How It Solves the Issue:**Instead of blocking 2-Phase Commit (2PC) database locks across microservices, the Saga orchestrator detects the shipping failure and triggers backward**Compensating Transactions** (`RefundPaymentCommand`, `CancelOrderCommand`) in reverse order.
 17. **Problem Statement:** A customer with slow internet double-clicks the "Pay Now" button, firing two identical HTTP POST charge requests simultaneously.
     * **Solution:** **Idempotency Key + Distributed Redis Lock**.
     * **How It Solves the Issue:** The client generates a unique `Idempotency-Key: UUID` header. The backend acquires an atomic Redis lock on the UUID (`SET key val NX EX 30`). The second duplicate request sees the lock is active or retrieves the cached first response, preventing double-charging.
@@ -4740,79 +4764,79 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
     * **How It Solves the Issue:** Loyalty tiers are implemented as strategies injected into the customer billing context, cleanly isolating loyalty calculations from core checkout logic.
 
 #### Shipping, Fulfillment & Logistics (26–50)
-26. **Problem Statement:** Calculating shipping costs across 10 different global logistics carriers (FedEx, UPS, DHL, Royal Mail), each having distinct API protocols, rate cards, and parcel weight limits.
+1. **Problem Statement:** Calculating shipping costs across 10 different global logistics carriers (FedEx, UPS, DHL, Royal Mail), each having distinct API protocols, rate cards, and parcel weight limits.
     * **Solution:** **Factory Method Pattern + Strategy Pattern**.
     * **How It Solves the Issue:** The Factory Method instantiates the appropriate carrier provider class based on origin/destination postal codes, and the Strategy pattern executes the carrier's specific rate algorithm.
-27. **Problem Statement:** A package progresses through distinct logistical stages (`OrderPlaced -> InWarehouse -> OutForDelivery -> Delivered -> Returned`). Each stage allows only specific valid state transitions and actions.
+2. **Problem Statement:** A package progresses through distinct logistical stages (`OrderPlaced -> InWarehouse -> OutForDelivery -> Delivered -> Returned`). Each stage allows only specific valid state transitions and actions.
     * **Solution:** **State Pattern**.
     * **How It Solves the Issue:** Package behavior is delegated to state classes (`OutForDeliveryState`, `DeliveredState`). Attempting an invalid action (such as modifying delivery address on a package that is already `Delivered`) throws an `IllegalStateException` immediately.
-28. **Problem Statement:** Dispatching shipment tracking updates across multiple messaging channels (Email, SMS, WhatsApp, Mobile Push) across multiple notification types (Order Shipped, Out for Delivery, Delayed).
+3. **Problem Statement:** Dispatching shipment tracking updates across multiple messaging channels (Email, SMS, WhatsApp, Mobile Push) across multiple notification types (Order Shipped, Out for Delivery, Delayed).
     * **Solution:** **Bridge Pattern**.
     * **How It Solves the Issue:** Decouples the Notification Abstraction (`OrderUpdateNotification`, `DeliveryAlertNotification`) from the Delivery Implementation Platform (`TwilioSmsSender`, `SendGridEmailSender`, `FirebasePushSender`), allowing both hierarchies to expand independently.
-29. **Problem Statement:** A busy warehouse needs to print 10,000 thermal shipping barcode labels per hour. Print jobs must be queued, prioritized, retried on paper jams, and executed asynchronously.
+4. **Problem Statement:** A busy warehouse needs to print 10,000 thermal shipping barcode labels per hour. Print jobs must be queued, prioritized, retried on paper jams, and executed asynchronously.
     * **Solution:** **Command Pattern + Thread Pool Worker Queue**.
     * **How It Solves the Issue:** Each label print job is encapsulated as a `PrintBarcodeCommand`. Commands are placed into a thread-safe blocking priority queue and processed by dedicated thermal printer worker threads with retry capabilities.
-30. **Problem Statement:** A delivery van driver has 30 package drop-offs in a city. Calculating the shortest path and avoiding traffic congestion requires swapping between different heuristic algorithms based on real-time traffic data.
+5. **Problem Statement:** A delivery van driver has 30 package drop-offs in a city. Calculating the shortest path and avoiding traffic congestion requires swapping between different heuristic algorithms based on real-time traffic data.
     * **Solution:** **Strategy Pattern (Dijkstra vs A* vs Traveling Salesperson Genetic Algorithm)**.
     * **How It Solves the Issue:** Encapsulates path-finding heuristics into interchangeable strategy implementations, letting the GPS dispatch engine dynamically select the optimal algorithm for dense urban versus rural routes.
-31. **Problem Statement:** A warehouse item picking workflow always follows strict standard steps (Authenticate Picker -> Scan Bin -> Pick Item -> Scan Item Barcode -> Place in Tote -> Audit Check), but individual warehouse types (Automated Robotics vs Manual Human) implement individual steps differently.
+6. **Problem Statement:** A warehouse item picking workflow always follows strict standard steps (Authenticate Picker -> Scan Bin -> Pick Item -> Scan Item Barcode -> Place in Tote -> Audit Check), but individual warehouse types (Automated Robotics vs Manual Human) implement individual steps differently.
     * **Solution:** **Template Method Pattern**.
     * **How It Solves the Issue:** The abstract parent class defines the invariant skeleton workflow method `executePick()`, while specific robotic or human picker subclasses override the primitive step methods (`scanItem()`, `placeInTote()`).
-32. **Problem Statement:** Return Merchandise Authorization (RMA) approvals must pass through tiered inspection approvals (Automated AI photo review -> Tier 1 Support -> Warehouse Quality Inspection -> Finance Manager for high value items).
+7. **Problem Statement:** Return Merchandise Authorization (RMA) approvals must pass through tiered inspection approvals (Automated AI photo review -> Tier 1 Support -> Warehouse Quality Inspection -> Finance Manager for high value items).
     * **Solution:** **Chain of Responsibility Pattern**.
     * **How It Solves the Issue:** The return request passes along a chain of approval handlers. Low-value damaged items are approved automatically by the AI handler, while items over $1,000 are escalated down the chain to the Finance Manager handler.
-33. **Problem Statement:** A sudden viral social media post drives 500,000 users to a single product page, threatening to overwhelm the relational database read capacity.
+8. **Problem Statement:** A sudden viral social media post drives 500,000 users to a single product page, threatening to overwhelm the relational database read capacity.
     * **Solution:** **Cache-Aside Pattern (Redis Cluster) + CDN Edge Caching**.
     * **How It Solves the Issue:** Product page queries check Redis first. On cache hit ($99.8\%$ of requests), data is returned in $<1\text{ms}$ without touching PostgreSQL. Static media assets are cached at Cloudflare CDN edge nodes.
-34. **Problem Statement:** Constructing complex promotional equipment bundles (DSLR Camera + 50mm Lens + 64GB SD Card + Tripod + 2-Year Warranty) with optional component swaps and bundled discounts.
+9. **Problem Statement:** Constructing complex promotional equipment bundles (DSLR Camera + 50mm Lens + 64GB SD Card + Tripod + 2-Year Warranty) with optional component swaps and bundled discounts.
     * **Solution:** **Builder Pattern**.
     * **How It Solves the Issue:** `BundleBuilder` provides step-by-step methods (`.withCameraBody()`, `.withLens()`, `.withAccessories()`), validating physical compatibility and calculating discount percentages before producing the final bundled SKU.
-35. **Problem Statement:** High-resolution 3D product model rendering engines take 3 seconds to initialize OpenGL context and allocate GPU memory. Creating new renderer instances for each web request causes extreme latency.
+10. **Problem Statement:** High-resolution 3D product model rendering engines take 3 seconds to initialize OpenGL context and allocate GPU memory. Creating new renderer instances for each web request causes extreme latency.
     * **Solution:** **Object Pool Pattern**.
     * **How It Solves the Issue:** Pre-initializes a pool of reusable 3D renderer instances. Incoming rendering requests borrow an instance from the pool, render the WebGL frame, and return the instance back to the pool for reuse.
-36. **Problem Statement:** Third-party marketplace sellers must be restricted so they can only view and update their own product catalog listings and cannot view competing sellers' pricing or inventory.
+11. **Problem Statement:** Third-party marketplace sellers must be restricted so they can only view and update their own product catalog listings and cannot view competing sellers' pricing or inventory.
     * **Solution:** **Protection Proxy Pattern**.
     * **How It Solves the Issue:** A `VendorCatalogProtectionProxy` intercepts catalog queries, extracts the vendor's JWT security principal, and automatically appends `WHERE vendor_id = ?` filters before forwarding queries to the database.
-37. **Problem Statement:** An e-commerce navigation catalog contains a deeply nested hierarchy of categories (Electronics $\to$ Computers $\to$ Laptops $\to$ Gaming Laptops), where both individual products and category folders must display counts and total values uniformly.
+12. **Problem Statement:** An e-commerce navigation catalog contains a deeply nested hierarchy of categories (Electronics $\to$ Computers $\to$ Laptops $\to$ Gaming Laptops), where both individual products and category folders must display counts and total values uniformly.
     * **Solution:** **Composite Pattern**.
     * **How It Solves the Issue:** `CategoryComposite` and `ProductLeaf` both implement `CatalogComponent`. Calling `component.getProductCount()` recursively traverses sub-categories and items uniformly without type-casting.
-38. **Problem Statement:** Storing 5,000,000 product catalog records in JVM memory, where each product shares identical category metadata, manufacturer descriptions, and warranty terms, consuming 12GB of RAM.
+13. **Problem Statement:** Storing 5,000,000 product catalog records in JVM memory, where each product shares identical category metadata, manufacturer descriptions, and warranty terms, consuming 12GB of RAM.
     * **Solution:** **Flyweight Pattern**.
     * **How It Solves the Issue:** Extracts immutable shared metadata into shared `ProductMetadataFlyweight` instances. Each of the 5,000,000 product objects stores only unique SKU, price, and a shared reference to the flyweight, reducing memory consumption to $<800\text{MB}$.
-39. **Problem Statement:** Customer product reviews must be moderated for spam links, profanity, competitor name mentions, and toxic sentiment before being published to the website.
+14. **Problem Statement:** Customer product reviews must be moderated for spam links, profanity, competitor name mentions, and toxic sentiment before being published to the website.
     * **Solution:** **Chain of Responsibility Pattern**.
     * **How It Solves the Issue:** Reviews pass sequentially through `SpamLinkFilter`, `ProfanityFilter`, `CompetitorFilter`, and `SentimentFilter`. If any filter detects a violation, the review is flagged for manual review or rejected immediately.
-40. **Problem Statement:** When a popular product drops in price, 50,000 customers who saved the product to their wishlist must be notified in real time across mobile push, email, and web notifications.
+15. **Problem Statement:** When a popular product drops in price, 50,000 customers who saved the product to their wishlist must be notified in real time across mobile push, email, and web notifications.
     * **Solution:** **Observer Pattern + Kafka Event Log**.
     * **How It Solves the Issue:** The Price Update Service publishes a `PriceDroppedEvent` to Kafka. Dedicated notification consumer workers consume the event in parallel and dispatch push/email notifications to subscribers without slowing down the pricing engine.
-41. **Problem Statement:** Calculating monthly payouts for 10,000 third-party marketplace vendors follows a fixed sequence (Calculate Gross Sales -> Deduct Marketplace Commission -> Subtract Refunds -> Add Shipping Reimbursements -> Generate Tax Withholding -> Wire Funds), but individual country tax regulations require custom deductions.
+16. **Problem Statement:** Calculating monthly payouts for 10,000 third-party marketplace vendors follows a fixed sequence (Calculate Gross Sales -> Deduct Marketplace Commission -> Subtract Refunds -> Add Shipping Reimbursements -> Generate Tax Withholding -> Wire Funds), but individual country tax regulations require custom deductions.
     * **Solution:** **Template Method Pattern**.
     * **How It Solves the Issue:** The base class standardizes the monthly payout calculation lifecycle, while country-specific subclasses (`UsVendorPayout`, `EuVendorPayout`) implement regional tax withholding and currency exchange steps.
-42. **Problem Statement:** Exporting 1,000,000 historical order records to CSV without loading all 1,000,000 records into JVM memory at once (which causes `OutOfMemoryError`).
+17. **Problem Statement:** Exporting 1,000,000 historical order records to CSV without loading all 1,000,000 records into JVM memory at once (which causes `OutOfMemoryError`).
     * **Solution:** **Iterator Pattern (Cursor-based DB Stream)**.
     * **How It Solves the Issue:** Wraps a database cursor into a Java `Iterator<Order>`. The export process pulls batches of 500 records sequentially, streams them directly to the HTTP response output stream, and garbage collects processed records continuously.
-43. **Problem Statement:** Recommending cross-selling products ("Customers who bought this also bought...") using different algorithms (Collaborative Filtering vs Content-Based vs Sponsored Promoted Items).
+18. **Problem Statement:** Recommending cross-selling products ("Customers who bought this also bought...") using different algorithms (Collaborative Filtering vs Content-Based vs Sponsored Promoted Items).
     * **Solution:** **Strategy Pattern**.
     * **How It Solves the Issue:** Encapsulates recommendation algorithms into distinct strategies that can be A/B tested dynamically based on user session cookies and conversion telemetry.
-44. **Problem Statement:** Integrating modern checkout software with physical barcode scanners, scales, and receipt printers from 5 different hardware vendors that each expose proprietary C++ DLL drivers.
+19. **Problem Statement:** Integrating modern checkout software with physical barcode scanners, scales, and receipt printers from 5 different hardware vendors that each expose proprietary C++ DLL drivers.
     * **Solution:** **Adapter Pattern (JNI / JNA Wrapper)**.
     * **How It Solves the Issue:** Wraps each vendor's native C++ library inside a clean Java Adapter implementing `BarcodeScannerDevice` or `ScaleDevice`, isolating native memory management from application code.
-45. **Problem Statement:** During peak Black Friday traffic spikes ($10\times$ normal load), non-essential features (real-time recommendation carousels, user review submissions, animated badges) must be gracefully disabled to preserve database CPU for core checkout.
+20. **Problem Statement:** During peak Black Friday traffic spikes ($10\times$ normal load), non-essential features (real-time recommendation carousels, user review submissions, animated badges) must be gracefully disabled to preserve database CPU for core checkout.
     * **Solution:** **State Pattern (Normal State vs Degraded State)**.
     * **How It Solves the Issue:** When the system switches to `DegradedTrafficState`, non-essential service calls return cached fallback defaults instantly without hitting downstream databases.
-46. **Problem Statement:** Tracking every manual warehouse inventory count adjustment for legal financial auditing, with the ability to review who made the adjustment, why, and undo accidental inventory changes.
+21. **Problem Statement:** Tracking every manual warehouse inventory count adjustment for legal financial auditing, with the ability to review who made the adjustment, why, and undo accidental inventory changes.
     * **Solution:** **Command Pattern**.
     * **How It Solves the Issue:** Every inventory adjustment is created as an `AdjustInventoryCommand` storing the operator ID, timestamp, Delta amount, and reason. Executing `command.undo()` reverses the adjustment accurately.
-47. **Problem Statement:** A customer enters multiple gift cards, promo coupons, and loyalty reward points during checkout. Validation must ensure cards are active, have sufficient balance, are not expired, and prevent exceeding the order total.
+22. **Problem Statement:** A customer enters multiple gift cards, promo coupons, and loyalty reward points during checkout. Validation must ensure cards are active, have sufficient balance, are not expired, and prevent exceeding the order total.
     * **Solution:** **Chain of Responsibility Pattern**.
     * **How It Solves the Issue:** Each payment instrument is validated sequentially against fraud and balance services, deducting amounts from the highest-priority instrument first until the remaining order balance is zero.
-48. **Problem Statement:** Generating daily warehouse financial reconciliation reports across 20 worldwide logistics centers where basic report headers, ledger balance checks, and signature verifications are identical, but local accounting currencies differ.
+23. **Problem Statement:** Generating daily warehouse financial reconciliation reports across 20 worldwide logistics centers where basic report headers, ledger balance checks, and signature verifications are identical, but local accounting currencies differ.
     * **Solution:** **Template Method Pattern**.
     * **How It Solves the Issue:** Standardizes the common report generation framework while letting regional finance subclasses supply local currency formatting and tax ledger adjustments.
-49. **Problem Statement:** Smart IoT temperature and humidity sensors in a pharmaceutical warehouse must immediately trigger alarms and backup cooling generators if temperature exceeds 4°C.
+24. **Problem Statement:** Smart IoT temperature and humidity sensors in a pharmaceutical warehouse must immediately trigger alarms and backup cooling generators if temperature exceeds 4°C.
     * **Solution:** **Observer Pattern**.
     * **How It Solves the Issue:** IoT sensor streams publish telemetry to a central coordinator. Emergency cooling systems and safety officer mobile alerts subscribe to temperature anomaly events.
-50. **Problem Statement:** Calculating international import duties and customs tariffs based on HS Tariff codes, country of origin, destination trade agreements, and item value.
+25. **Problem Statement:** Calculating international import duties and customs tariffs based on HS Tariff codes, country of origin, destination trade agreements, and item value.
     * **Solution:** **Strategy Pattern**.
     * **How It Solves the Issue:** Encapsulates country-specific trade agreement tariff calculations into dedicated strategy classes (`UsEuTradeStrategy`, `AseanTradeStrategy`), keeping international compliance isolated from local shopping cart logic.
 
@@ -4821,156 +4845,156 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
 ### Part 2: Social Media & Real-Time Feeds (Scenarios 51–100)
 
 #### Feed, Ranking & Engagement (51–75)
-51. **Problem Statement:** Generating a personalized "Home Feed" for a user who follows 2,000 active accounts, requiring merging and ranking posts without running $O(N)$ massive database join queries on every mobile app open.
+1. **Problem Statement:** Generating a personalized "Home Feed" for a user who follows 2,000 active accounts, requiring merging and ranking posts without running $O(N)$ massive database join queries on every mobile app open.
     * **Solution:** **Hybrid Fan-Out Strategy (Push for normal users + Pull for celebrities) + Virtual Proxy Feed Stream**.
     * **How It Solves the Issue:** When normal users post, their post ID is pushed into followers' Redis feed lists (Fan-out on write). When celebrity accounts (with $>50,000$ followers) post, their posts are merged on-demand at read-time (Fan-out on read). The client UI streams post pages lazily using Virtual Proxies.
-52. **Problem Statement:** Supporting multiple feed sorting modes ("Top / Viral Posts", "Most Recent Chronological", "Friend Activity", "Nearby Local") without duplicating feed aggregation controllers.
+2. **Problem Statement:** Supporting multiple feed sorting modes ("Top / Viral Posts", "Most Recent Chronological", "Friend Activity", "Nearby Local") without duplicating feed aggregation controllers.
     * **Solution:** **Strategy Pattern**.
     * **How It Solves the Issue:** Implements `FeedRankingStrategy` with concrete classes (`EngagementDecayStrategy`, `ChronologicalStrategy`, `GeospatialProximityStrategy`). The feed engine delegates ranking to the selected strategy dynamically based on user UI tabs.
-53. **Problem Statement:** Raw database entity rows contain normalized foreign keys, UTC timestamps, and internal audit fields that must be transformed into localized, user-friendly ViewModels (e.g., displaying "5 minutes ago", localized emojis, and formatted metrics).
+3. **Problem Statement:** Raw database entity rows contain normalized foreign keys, UTC timestamps, and internal audit fields that must be transformed into localized, user-friendly ViewModels (e.g., displaying "5 minutes ago", localized emojis, and formatted metrics).
     * **Solution:** **Adapter Pattern / DTO Mapper**.
     * **How It Solves the Issue:** `PostViewModelAdapter` adapts raw JPA `PostEntity` objects into immutable `PostCardViewDTO` records tailored specifically for iOS, Android, or Web clients.
-54. **Problem Statement:** A social feed stream aggregates heterogeneous content items: User Posts, Sponsored Advertisements, Suggested Groups, and Live Video Cards into one unified scrolling list.
+4. **Problem Statement:** A social feed stream aggregates heterogeneous content items: User Posts, Sponsored Advertisements, Suggested Groups, and Live Video Cards into one unified scrolling list.
     * **Solution:** **Composite Pattern**.
     * **How It Solves the Issue:** All feed elements implement the `FeedItemComponent` interface (`render()`, `trackImpression()`, `getRankingScore()`). The feed renderer treats single user posts and composite multi-image ad carousels uniformly.
-55. **Problem Statement:** A celebrity with 80,000,000 followers publishes a post. Pushing this post into 80 million user feed queues creates a write storm that exhausts Redis memory and causes 10-minute message lag.
+5. **Problem Statement:** A celebrity with 80,000,000 followers publishes a post. Pushing this post into 80 million user feed queues creates a write storm that exhausts Redis memory and causes 10-minute message lag.
     * **Solution:** **Pull Model + Flyweight Pattern (Celebrity Fan-Out Optimization)**.
     * **How It Solves the Issue:** The post is written to only ONE central celebrity post table. When followers open their feeds, the feed generator queries the celebrity's shared post flyweight and merges it into their timelines on-the-fly.
-56. **Problem Statement:** Millions of users simultaneously hit the "Like" button on a viral post (e.g. World Cup goal). Directly issuing `UPDATE posts SET likes = likes + 1 WHERE id = ?` causes severe row-level database lock contention.
+6. **Problem Statement:** Millions of users simultaneously hit the "Like" button on a viral post (e.g. World Cup goal). Directly issuing `UPDATE posts SET likes = likes + 1 WHERE id = ?` causes severe row-level database lock contention.
     * **Solution:** **Redis Distributed In-Memory Sharded Counters (LongAdder) + Write-Behind Batching**.
     * **How It Solves the Issue:** Likes increment in-memory across 16 Redis hash keys (`post:101:likes:shard_1..16`). A background worker flushes the aggregated sum to PostgreSQL every 5 seconds, reducing database writes from 50,000/sec to 1/sec.
-57. **Problem Statement:** User-generated posts and comments must be checked against multiple moderation policies: Profanity filter $\to$ NSFW image classification $\to$ Spam link detection $\to$ Copyright audio check.
+7. **Problem Statement:** User-generated posts and comments must be checked against multiple moderation policies: Profanity filter $\to$ NSFW image classification $\to$ Spam link detection $\to$ Copyright audio check.
     * **Solution:** **Chain of Responsibility Pattern**.
     * **How It Solves the Issue:** Post payloads pass through a sequential handler chain. If the text contains toxic profanity, the `ProfanityHandler` rejects it immediately without running expensive downstream GPU image/audio AI models.
-58. **Problem Statement:** When an influencer goes live, broadcast push alerts must be delivered across Apple APNs, Google FCM, WebPush, and SMS based on each follower's device preferences.
+8. **Problem Statement:** When an influencer goes live, broadcast push alerts must be delivered across Apple APNs, Google FCM, WebPush, and SMS based on each follower's device preferences.
     * **Solution:** **Observer Pattern + Bridge Pattern**.
     * **How It Solves the Issue:** The Livestream Service fires a `LivestreamStartedEvent` (Observer). The Notification engine uses the Bridge pattern to decouple the notification type from specific OS push platform drivers (`ApnsDriver`, `FcmDriver`).
-59. **Problem Statement:** In a group chat with 500 members, if members send messages directly to all other 499 members, it requires $500 \times 499 \approx 250,000$ direct point-to-point connections.
+9. **Problem Statement:** In a group chat with 500 members, if members send messages directly to all other 499 members, it requires $500 \times 499 \approx 250,000$ direct point-to-point connections.
     * **Solution:** **Mediator Pattern (Central Chat Room Broker)**.
     * **How It Solves the Issue:** Users connect exclusively to the central `GroupChatMediator` over WebSockets. The mediator routes incoming messages to active member sessions and queues offline messages in Redis.
-60. **Problem Statement:** 24-hour ephemeral Stories (Instagram / Snapchat) must transition from `ActiveState` to `ArchivedState` to `ExpiredState` automatically without running full database cron scans every minute.
+10. **Problem Statement:** 24-hour ephemeral Stories (Instagram / Snapchat) must transition from `ActiveState` to `ArchivedState` to `ExpiredState` automatically without running full database cron scans every minute.
     * **Solution:** **State Pattern + Redis Key Expiration (TTL Events)**.
     * **How It Solves the Issue:** When created, the story is saved with a 24-hour TTL in Redis. When the Redis key expires, a Keyspace Notification event automatically transitions the story state to `ExpiredState`.
-61. **Problem Statement:** Supporting rich user reactions (Like, Love, Haha, Wow, Sad, Angry, Custom Emoji) where each reaction type triggers different animation physics, analytics tracking, and push notification formats.
+11. **Problem Statement:** Supporting rich user reactions (Like, Love, Haha, Wow, Sad, Angry, Custom Emoji) where each reaction type triggers different animation physics, analytics tracking, and push notification formats.
     * **Solution:** **Factory Method Pattern**.
     * **How It Solves the Issue:** `ReactionFactory.createReaction(reactionType)` produces specialized reaction handler objects (`LoveReactionHandler`, `AngryReactionHandler`) without hardcoding `switch` blocks throughout feed controllers.
-62. **Problem Statement:** A bot script attempts to follow or like 500 profiles per second, causing database spam and manipulating engagement metrics.
+12. **Problem Statement:** A bot script attempts to follow or like 500 profiles per second, causing database spam and manipulating engagement metrics.
     * **Solution:** **Protection Proxy Pattern + Sliding Window Rate Limiter**.
     * **How It Solves the Issue:** An API Gateway Protection Proxy intercepts requests to `/api/v1/follow`. It evaluates client rate tokens; if the client exceeds 30 requests/minute, it returns HTTP 429 Too Many Requests immediately.
-63. **Problem Statement:** A user writes a long draft post with images and tags, closes the app mid-way, and reopens it days later expecting their draft to be restored intact.
+13. **Problem Statement:** A user writes a long draft post with images and tags, closes the app mid-way, and reopens it days later expecting their draft to be restored intact.
     * **Solution:** **Memento Pattern**.
     * **How It Solves the Issue:** The post editor serializes its internal state (`PostDraftMemento`) to local device SQLite storage after every keystroke. On app restart, the editor loads the memento to restore cursor position and media attachments.
-64. **Problem Statement:** A social sharing module must allow sharing posts to external platforms (Twitter, WhatsApp, LinkedIn, Reddit) across different mobile operating systems (iOS, Android, Web).
+14. **Problem Statement:** A social sharing module must allow sharing posts to external platforms (Twitter, WhatsApp, LinkedIn, Reddit) across different mobile operating systems (iOS, Android, Web).
     * **Solution:** **Bridge Pattern**.
     * **How It Solves the Issue:** Decouples the Share Action Abstraction (`DirectShare`, `StoryShare`) from the OS Platform SDK Implementor (`IosShareSheet`, `AndroidIntentSender`).
-65. **Problem Statement:** Chat bots in platforms like Telegram or Discord must support user slash-commands (`/remindme 2h`, `/poll "Lunch?"`, `/kick @user`) with undo and permission validation.
+15. **Problem Statement:** Chat bots in platforms like Telegram or Discord must support user slash-commands (`/remindme 2h`, `/poll "Lunch?"`, `/kick @user`) with undo and permission validation.
     * **Solution:** **Command Pattern**.
     * **How It Solves the Issue:** Encapsulates each slash-command into an executable command class implementing `BotCommand` (`execute()`, `canExecute(user)`). Commands are parsed, validated against permissions, and executed cleanly.
-66. **Problem Statement:** A global social media app must support Dark Mode, Light Mode, and High-Contrast Accessibility Mode across all UI components (Cards, Dialogs, Navigation Bars, Badges).
+16. **Problem Statement:** A global social media app must support Dark Mode, Light Mode, and High-Contrast Accessibility Mode across all UI components (Cards, Dialogs, Navigation Bars, Badges).
     * **Solution:** **Abstract Factory Pattern**.
     * **How It Solves the Issue:** `DarkModeThemeFactory` produces dark-themed UI components, while `HighContrastThemeFactory` produces high-contrast components, ensuring consistent styling across the entire interface.
-67. **Problem Statement:** Tracking online/offline status (presence) for 50,000,000 active users in real time without writing every heartbeat ping to a disk database.
+17. **Problem Statement:** Tracking online/offline status (presence) for 50,000,000 active users in real time without writing every heartbeat ping to a disk database.
     * **Solution:** **Observer Pattern + In-Memory Redis Ephemeral Keys with TTL**.
     * **How It Solves the Issue:** User devices send a lightweight heartbeat every 30 seconds to Redis (`SET presence:user_123 ONLINE EX 60`). If no heartbeat is received within 60s, the key automatically disappears, and subscriber clients observing the user receive an `OfflineEvent`.
-68. **Problem Statement:** As a user types in the search bar, auto-completing search suggestions for usernames and hashtags with $<10\text{ms}$ latency.
+18. **Problem Statement:** As a user types in the search bar, auto-completing search suggestions for usernames and hashtags with $<10\text{ms}$ latency.
     * **Solution:** **Trie (Prefix Tree) Data Structure + Strategy Pattern**.
     * **How It Solves the Issue:** Stores popular usernames and trending hashtags in an in-memory Trie index. The auto-complete strategy traverses prefix nodes in $O(L)$ time (where $L$ is query length) instead of full-text database scans.
-69. **Problem Statement:** Enforcing privacy rules so that private account posts are strictly invisible to non-followers, while public account posts are open to everyone.
+19. **Problem Statement:** Enforcing privacy rules so that private account posts are strictly invisible to non-followers, while public account posts are open to everyone.
     * **Solution:** **Protection Proxy Pattern**.
     * **How It Solves the Issue:** `PostAccessProtectionProxy` checks the author's privacy flag and verifies if the requesting user exists in the author's `followers_list` before loading the post content.
-70. **Problem Statement:** Paginating through a feed of 100,000 posts seamlessly as the user scrolls infinitely, avoiding slow SQL `OFFSET 50000` performance degradation.
+20. **Problem Statement:** Paginating through a feed of 100,000 posts seamlessly as the user scrolls infinitely, avoiding slow SQL `OFFSET 50000` performance degradation.
     * **Solution:** **Iterator Pattern (Keyset Cursor Pagination)**.
     * **How It Solves the Issue:** Implements cursor-based iteration (`WHERE created_at < last_seen_timestamp ORDER BY created_at DESC LIMIT 20`), allowing $O(1)$ index seeks regardless of how deeply the user scrolls.
-71. **Problem Statement:** During a live stream with 1,000,000 viewers, viewers send 200,000 emoji reactions per second, threatening to overwhelm WebSocket server event loops.
+21. **Problem Statement:** During a live stream with 1,000,000 viewers, viewers send 200,000 emoji reactions per second, threatening to overwhelm WebSocket server event loops.
     * **Solution:** **LMAX Disruptor Ring Buffer Pattern**.
     * **How It Solves the Issue:** Ingests incoming reactions into a lock-free, pre-allocated in-memory circular ring buffer, aggregating identical emoji counts in 100ms micro-batches before broadcasting summary counts to viewers.
-72. **Problem Statement:** Video upload workflows must follow fixed processing steps (Upload validation -> Virus scanning -> Format detection -> Thumbnail generation -> Metadata extraction), where formats (MP4 vs WebM) differ in video codecs.
+22. **Problem Statement:** Video upload workflows must follow fixed processing steps (Upload validation -> Virus scanning -> Format detection -> Thumbnail generation -> Metadata extraction), where formats (MP4 vs WebM) differ in video codecs.
     * **Solution:** **Template Method Pattern**.
     * **How It Solves the Issue:** Standardizes the master video ingest pipeline in an abstract base class, while format-specific subclasses override codec extraction methods.
-73. **Problem Statement:** A "People You May Know" friend recommendation engine needs to switch between graph traversal algorithms (2nd-degree mutual friends BFS vs Location + School clustering vs PageRank).
+23. **Problem Statement:** A "People You May Know" friend recommendation engine needs to switch between graph traversal algorithms (2nd-degree mutual friends BFS vs Location + School clustering vs PageRank).
     * **Solution:** **Strategy Pattern**.
     * **How It Solves the Issue:** Encapsulates friend recommendation algorithms behind a `FriendRecommendationStrategy` interface, allowing data scientists to deploy and test graph algorithms independently.
-74. **Problem Statement:** When rendering a feed with 10,000 comments, creating 10,000 separate user badge icon objects in JVM heap memory causes memory bloat.
+24. **Problem Statement:** When rendering a feed with 10,000 comments, creating 10,000 separate user badge icon objects in JVM heap memory causes memory bloat.
     * **Solution:** **Flyweight Pattern**.
     * **How It Solves the Issue:** Shares a pool of immutable `UserBadgeFlyweight` objects (e.g. `VerifiedBadge`, `VipBadge`, `ModeratorBadge`) across all comments, storing only coordinate positions per comment.
-75. **Problem Statement:** Allowing users to "Undo Send" a direct message or comment within a 5-second grace period after clicking send.
+25. **Problem Statement:** Allowing users to "Undo Send" a direct message or comment within a 5-second grace period after clicking send.
     * **Solution:** **Command Pattern + Scheduled Delay Queue**.
     * **How It Solves the Issue:** The send action creates a `SendMessageCommand` and schedules its execution 5 seconds in the future. If the user clicks "Undo", `command.cancel()` cancels the scheduled job before the message is broadcast to the recipient.
 
 #### Real-Time Chat, Moderation & Collaboration (76–100)
-76. **Problem Statement:** Managing audio and video stream routing for a multi-speaker live voice room (Clubhouse / Discord Stage) with 50 active speakers and 5,000 passive listeners without exhausting client bandwidth with mesh connections.
+1. **Problem Statement:** Managing audio and video stream routing for a multi-speaker live voice room (Clubhouse / Discord Stage) with 50 active speakers and 5,000 passive listeners without exhausting client bandwidth with mesh connections.
     * **Solution:** **Mediator Pattern (SFU - Selective Forwarding Unit Architecture)**.
     * **How It Solves the Issue:** Individual speakers upload their WebRTC track exclusively to the central `MediaRouterMediator`. The mediator dynamically selects and forwards active speaker audio to listeners, eliminating the exponential bandwidth consumption of peer-to-peer audio mesh networks.
-77. **Problem Statement:** Direct messages between users must be end-to-end encrypted using Double Ratchet / Signal Protocol without the chat server having access to plaintext messages or private decryption keys.
+2. **Problem Statement:** Direct messages between users must be end-to-end encrypted using Double Ratchet / Signal Protocol without the chat server having access to plaintext messages or private decryption keys.
     * **Solution:** **Strategy Pattern (Client-Side Cryptographic Cipher Strategies)**.
     * **How It Solves the Issue:** Encapsulates client-side encryption algorithms behind an `E2EEncryptionStrategy` interface, supporting transparent key rotations and cryptographic upgrades without modifying chat transport protocols.
-78. **Problem Statement:** A user organizes saved post bookmarks into nested hierarchical collections (e.g. `Tech -> Java -> Concurrency -> ThreadPools`), where both collections and saved posts can be searched, shared, and counted.
+3. **Problem Statement:** A user organizes saved post bookmarks into nested hierarchical collections (e.g. `Tech -> Java -> Concurrency -> ThreadPools`), where both collections and saved posts can be searched, shared, and counted.
     * **Solution:** **Composite Pattern**.
     * **How It Solves the Issue:** `BookmarkFolderComposite` and `BookmarkItemLeaf` both implement `BookmarkNode`, allowing recursive searches, item counts, and exports to work identically across single items and nested folders.
-79. **Problem Statement:** An ad insertion engine selects sponsored ads for user feeds based on dynamic bidding, user demographics, browsing history, and real-time CTR prediction.
+4. **Problem Statement:** An ad insertion engine selects sponsored ads for user feeds based on dynamic bidding, user demographics, browsing history, and real-time CTR prediction.
     * **Solution:** **Strategy Pattern**.
     * **How It Solves the Issue:** Encapsulates ad ranking algorithms into interchangeable bidding strategies (`TargetedDemographicStrategy`, `RealTimeBiddingAuctionStrategy`), letting marketing teams tune algorithms without touching feed rendering code.
-80. **Problem Statement:** Filtering incoming messages in a user's inbox through user block lists, spam filters, keyword mutes, and privacy rules.
+5. **Problem Statement:** Filtering incoming messages in a user's inbox through user block lists, spam filters, keyword mutes, and privacy rules.
     * **Solution:** **Chain of Responsibility Pattern**.
     * **How It Solves the Issue:** Messages pass through `BlockListFilter -> KeywordMuteFilter -> SpamFilter`. If the sender is blocked, the message is dropped immediately without executing subsequent heavy spam scoring filters.
-81. **Problem Statement:** A celebrity with 5,000,000 followers sends a broadcast message to their fan channel; distributing the message must not block the chat server thread.
+6. **Problem Statement:** A celebrity with 5,000,000 followers sends a broadcast message to their fan channel; distributing the message must not block the chat server thread.
     * **Solution:** **Observer Pattern + Kafka Partitioned Topic Consumer Workers**.
     * **How It Solves the Issue:** The channel publishes the message to a partitioned Kafka topic. Parallel worker pools consume partitions and push message packets down active WebSocket gateways to online fans.
-82. **Problem Statement:** Tracking real-time message lifecycle states (`Sent -> DeliveredToDevice -> ReadByRecipient -> DeletedBySender`) with strict state transition validation.
+7. **Problem Statement:** Tracking real-time message lifecycle states (`Sent -> DeliveredToDevice -> ReadByRecipient -> DeletedBySender`) with strict state transition validation.
     * **Solution:** **State Pattern**.
     * **How It Solves the Issue:** Message objects delegate behavior to `SentState`, `DeliveredState`, and `ReadState`. Attempting an invalid transition (such as marking an unsent message as `Read`) is prevented by the state machine.
-83. **Problem Statement:** A real-time comment stream must detect and mask banned words or phishing URLs before broadcasting comments to other users.
+8. **Problem Statement:** A real-time comment stream must detect and mask banned words or phishing URLs before broadcasting comments to other users.
     * **Solution:** **Chain of Responsibility Pattern + Aho-Corasick Multi-Pattern Search**.
     * **How It Solves the Issue:** Comments pass through regex and dictionary filter nodes in linear time, replacing banned words with asterisks before forwarding to broadcast listeners.
-84. **Problem Statement:** Complying with GDPR "Right of Access" by exporting a complete immutable snapshot of a user's entire account activity (posts, comments, likes, profile updates) on a specific date.
+9. **Problem Statement:** Complying with GDPR "Right of Access" by exporting a complete immutable snapshot of a user's entire account activity (posts, comments, likes, profile updates) on a specific date.
     * **Solution:** **Memento Pattern (Event Sourcing Snapshot)**.
     * **How It Solves the Issue:** Reconstructs the user's historical state at any requested timestamp by replaying past event mementos up to that exact timestamp into a clean export record.
-85. **Problem Statement:** In a 1-on-1 chat, a user types rapidly (10 keystrokes/sec). Sending a "User is typing..." network packet on every keystroke floods the network.
+10. **Problem Statement:** In a 1-on-1 chat, a user types rapidly (10 keystrokes/sec). Sending a "User is typing..." network packet on every keystroke floods the network.
     * **Solution:** **Proxy Pattern (Throttling / Debouncing Proxy)**.
     * **How It Solves the Issue:** An input proxy intercepts typing events, debouncing them so that at most one "Typing" packet is dispatched every 3 seconds while the user is actively typing.
-86. **Problem Statement:** A live poll during an election debate receives 500,000 votes within 10 seconds. Writing each vote directly to a database causes lock contention.
+11. **Problem Statement:** A live poll during an election debate receives 500,000 votes within 10 seconds. Writing each vote directly to a database causes lock contention.
     * **Solution:** **In-Memory Atomic LongAdder Shards + Redis HyperLogLog for unique voting**.
     * **How It Solves the Issue:** HyperLogLog guarantees one vote per `user_id`. Votes increment in-memory distributed counters, which periodically flush totals to persistent storage.
-87. **Problem Statement:** When a user uploads a video, it must be transcoded into 1080p, 720p, 480p, audio extracted for closed-captioning, and master HLS playlists generated.
+12. **Problem Statement:** When a user uploads a video, it must be transcoded into 1080p, 720p, 480p, audio extracted for closed-captioning, and master HLS playlists generated.
     * **Solution:** **Template Method Pattern**.
     * **How It Solves the Issue:** Defines the fixed transcoding lifecycle pipeline, while concrete encoder subclasses handle format-specific video and audio encoding.
-88. **Problem Statement:** Real-time chat sentiment analysis during a live corporate earnings call must alert investor relations if negative sentiment spikes above 40%.
+13. **Problem Statement:** Real-time chat sentiment analysis during a live corporate earnings call must alert investor relations if negative sentiment spikes above 40%.
     * **Solution:** **Observer Pattern + Chain of Responsibility**.
     * **How It Solves the Issue:** Incoming messages pass through sentiment scoring filters; when the rolling average sentiment drops below threshold, an alert event fires to the Investor Relations dashboard.
-89. **Problem Statement:** Users can construct custom profile flair badges combining frame styles, glowing animations, level numbers, and achievement icons.
+14. **Problem Statement:** Users can construct custom profile flair badges combining frame styles, glowing animations, level numbers, and achievement icons.
     * **Solution:** **Builder Pattern**.
     * **How It Solves the Issue:** `ProfileBadgeBuilder` validates badge combinations and compiles an immutable composite badge configuration.
-90. **Problem Statement:** When a mobile phone reconnects after driving through a tunnel, it must replay and sync missed chat messages in strict sequence without gaps.
+15. **Problem Statement:** When a mobile phone reconnects after driving through a tunnel, it must replay and sync missed chat messages in strict sequence without gaps.
     * **Solution:** **Iterator Pattern (Sequenced Message Offset Log)**.
     * **How It Solves the Issue:** The client provides its last acknowledged sequence ID (`last_seq = 1042`). The server iterator streams messages from offset 1043 upwards sequentially.
-91. **Problem Statement:** Calculating top 10 trending hashtags across 100,000,000 tweets per hour in real time without storing every tweet in an expensive SQL group-by query.
+16. **Problem Statement:** Calculating top 10 trending hashtags across 100,000,000 tweets per hour in real time without storing every tweet in an expensive SQL group-by query.
     * **Solution:** **Count-Min Sketch + Heavy Hitters Top-K Algorithm (Strategy Pattern)**.
     * **How It Solves the Issue:** Uses probabilistic sub-linear memory hash sketches to track hashtag frequencies in streaming real-time memory with $>99.9\%$ accuracy.
-92. **Problem Statement:** An esports live streaming platform lets viewers switch seamlessly between 10 player point-of-view (POV) camera angles.
+17. **Problem Statement:** An esports live streaming platform lets viewers switch seamlessly between 10 player point-of-view (POV) camera angles.
     * **Solution:** **Strategy Pattern**.
     * **How It Solves the Issue:** Encapsulates video stream feed selectors behind a `StreamSourceStrategy` interface, switching video feeds instantly without re-initializing the video player container.
-93. **Problem Statement:** Matching user-uploaded audio tracks against a database of 50,000,000 copyrighted songs within 2 seconds.
+18. **Problem Statement:** Matching user-uploaded audio tracks against a database of 50,000,000 copyrighted songs within 2 seconds.
     * **Solution:** **Strategy Pattern (Acoustic Fingerprint Hash Comparison)**.
     * **How It Solves the Issue:** Extracts spectrogram acoustic fingerprints and executes similarity lookups across distributed vector search indices.
-94. **Problem Statement:** A chat server node undergoes maintenance. 50,000 active WebSocket client connections must be migrated to healthy server nodes without dropping active messages.
+19. **Problem Statement:** A chat server node undergoes maintenance. 50,000 active WebSocket client connections must be migrated to healthy server nodes without dropping active messages.
     * **Solution:** **Mediator Pattern + Distributed Session Registry (Redis Cluster)**.
     * **How It Solves the Issue:** The session registry decouples client IDs from physical server IPs. Clients reconnect to new nodes, update their session registry coordinates, and resume message delivery seamlessly.
-95. **Problem Statement:** Content violation reports pass through automated AI toxicity review, then community moderators, and escalate to legal compliance teams for severe threats.
+20. **Problem Statement:** Content violation reports pass through automated AI toxicity review, then community moderators, and escalate to legal compliance teams for severe threats.
     * **Solution:** **Chain of Responsibility Pattern**.
     * **How It Solves the Issue:** Handlers evaluate violation severity; minor reports are handled by automated rules, while severe threats escalate up the chain to emergency legal teams.
-96. **Problem Statement:** "View-Once" self-destructing photo messages must be erased from disk and RAM immediately after being opened by the recipient.
+21. **Problem Statement:** "View-Once" self-destructing photo messages must be erased from disk and RAM immediately after being opened by the recipient.
     * **Solution:** **State Pattern (UnopenedState -> ViewingState -> DestroyedState)**.
     * **How It Solves the Issue:** When the photo transitions to `ViewingState`, a timer starts; when the view closes, the state transitions to `DestroyedState`, zeroing out memory buffers and deleting the S3 object.
-97. **Problem Statement:** Customizing notification alerts with custom sound chimes, VIP vibration patterns, and LED pulse colors based on user preferences.
+22. **Problem Statement:** Customizing notification alerts with custom sound chimes, VIP vibration patterns, and LED pulse colors based on user preferences.
     * **Solution:** **Decorator Pattern**.
     * **How It Solves the Issue:** Wraps basic push notifications with `SoundNotificationDecorator` and `VibrationNotificationDecorator` dynamically at runtime.
-98. **Problem Statement:** Pre-caching feed articles on mobile devices while connected to WiFi so users can read content smoothly on the subway while offline.
+23. **Problem Statement:** Pre-caching feed articles on mobile devices while connected to WiFi so users can read content smoothly on the subway while offline.
     * **Solution:** **Proxy Pattern (Offline Cache Proxy)**.
     * **How It Solves the Issue:** The feed data service proxy checks local SQLite storage first; if offline, it serves cached articles transparently.
-99. **Problem Statement:** In a bidirectional social graph (Facebook Friends / LinkedIn Connections), accepting a connection request must update both users' friend lists atomically.
+24. **Problem Statement:** In a bidirectional social graph (Facebook Friends / LinkedIn Connections), accepting a connection request must update both users' friend lists atomically.
     * **Solution:** **Mediator Pattern**.
     * **How It Solves the Issue:** `RelationshipGraphMediator` coordinates the mutual bidirectional edge creation, cache invalidation, and notification events atomically.
-100. **Problem Statement:** Broadcasting urgent breaking news alerts (e.g. Amber Alert / Natural Disaster) to 100,000,000 mobile devices within 30 seconds.
+25. **Problem Statement:** Broadcasting urgent breaking news alerts (e.g. Amber Alert / Natural Disaster) to 100,000,000 mobile devices within 30 seconds.
      * **Solution:** **Observer Pattern + Distributed Geo-Fenced Push Fan-Out**.
      * **How It Solves the Issue:** The Emergency Alert Service publishes to regional geographic Kafka topics. Distributed push workers fan out notifications to cellular towers and APNs/FCM channels in parallel.
 
@@ -4979,156 +5003,156 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
 ### Part 3: Streaming, Media & Gaming (Scenarios 101–150)
 
 #### Video Processing, Playback & DRM (101–125)
-101. **Problem Statement:** A raw 4K video uploaded by a content creator must be transcoded into multiple bitrates and resolutions (4K, 1080p, 720p, 480p, 360p) and chunked into 6-second `.ts` segments.
+1. **Problem Statement:** A raw 4K video uploaded by a content creator must be transcoded into multiple bitrates and resolutions (4K, 1080p, 720p, 480p, 360p) and chunked into 6-second `.ts` segments.
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** The abstract `VideoTranscodePipeline` defines the invariant steps (Download Raw $\to$ Extract Metadata $\to$ Parallel Encode $\to$ Generate Playlist $\to$ Upload to CDN). Concrete encoder classes implement specific codec optimizations (H.264, HEVC, AV1).
-102. **Problem Statement:** A streaming web application must support various video playback protocols (Apple HLS, MPEG-DASH, Microsoft Smooth Streaming) across diverse smart TVs and browsers without polluting playback UI controllers with vendor-specific APIs.
+2. **Problem Statement:** A streaming web application must support various video playback protocols (Apple HLS, MPEG-DASH, Microsoft Smooth Streaming) across diverse smart TVs and browsers without polluting playback UI controllers with vendor-specific APIs.
      * **Solution:** **Adapter Pattern**.
      * **How It Solves the Issue:** Wraps vendor video players (`HlsJsPlayerAdapter`, `DashJsPlayerAdapter`) behind a unified `UniversalVideoPlayer` interface (`play()`, `seek(ts)`, `setQuality()`).
-103. **Problem Statement:** A media streaming service must apply dynamic overlays to video streams in real time (Channel Watermark Logo, Dynamic Closed-Caption Subtitles, Live Sports Scoreboard).
+3. **Problem Statement:** A media streaming service must apply dynamic overlays to video streams in real time (Channel Watermark Logo, Dynamic Closed-Caption Subtitles, Live Sports Scoreboard).
      * **Solution:** **Decorator Pattern**.
      * **How It Solves the Issue:** Wraps the base `VideoStream` inside `WatermarkDecorator(SubtitlesDecorator(ScoreboardDecorator(RawStream)))`. Each layer renders its visual overlay onto video frames before transmission.
-104. **Problem Statement:** Selecting the optimal ingestion data center when a creator uploads a live stream based on geographic latency, current datacenter server load, and network transit costs.
+4. **Problem Statement:** Selecting the optimal ingestion data center when a creator uploads a live stream based on geographic latency, current datacenter server load, and network transit costs.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates routing algorithms (`LowestLatencyStrategy`, `CostOptimizedStrategy`, `BGPGeoDnsStrategy`) behind an `IngestRoutingStrategy` interface.
-105. **Problem Statement:** FFmpeg transcoding worker processes consume high CPU and memory to initialize. Creating new FFmpeg native process instances for every video chunk causes severe latency spikes.
+5. **Problem Statement:** FFmpeg transcoding worker processes consume high CPU and memory to initialize. Creating new FFmpeg native process instances for every video chunk causes severe latency spikes.
      * **Solution:** **Object Pool Pattern**.
      * **How It Solves the Issue:** Maintains a pre-allocated pool of warm FFmpeg encoder workers. Chunk processing tasks check out a worker, execute encoding, and return the worker back to the pool.
-106. **Problem Statement:** A video streaming app's user experience differs significantly based on subscription tier: Free (with unskippable ads, 720p max), Premium (ad-free, 4K HDR, offline downloads), and Family (multi-stream simultaneous profiles).
+6. **Problem Statement:** A video streaming app's user experience differs significantly based on subscription tier: Free (with unskippable ads, 720p max), Premium (ad-free, 4K HDR, offline downloads), and Family (multi-stream simultaneous profiles).
      * **Solution:** **State Pattern**.
      * **How It Solves the Issue:** Encapsulates tier capabilities into state objects (`FreeTierState`, `PremiumTierState`). When a user upgrades their account, their user context state object transitions, immediately enabling 4K streaming and bypassing ad insertion filters.
-107. **Problem Statement:** Restricting 4K HDR streaming and Dolby Atmos audio tracks strictly to users who have an active "Ultra-HD" subscription and verified HDCP 2.2 compliant display hardware.
+7. **Problem Statement:** Restricting 4K HDR streaming and Dolby Atmos audio tracks strictly to users who have an active "Ultra-HD" subscription and verified HDCP 2.2 compliant display hardware.
      * **Solution:** **Protection Proxy Pattern**.
      * **How It Solves the Issue:** A `MediaStreamProtectionProxy` validates the user's subscription entitlement and device DRM certificates before streaming 4K manifests; if unverified, it falls back to 1080p SDR streams.
-108. **Problem Statement:** Constructing complex media subscription bundles (Base Plan + Sports Pass + Music Add-on + Cloud DVR Storage + Extra Concurrent Streams) with dynamic pricing and discount validation.
+8. **Problem Statement:** Constructing complex media subscription bundles (Base Plan + Sports Pass + Music Add-on + Cloud DVR Storage + Extra Concurrent Streams) with dynamic pricing and discount validation.
      * **Solution:** **Builder Pattern**.
      * **How It Solves the Issue:** `SubscriptionPackageBuilder` provides step-by-step methods (`.withSportsPackage()`, `.withCloudDvr(500GB)`), validating package prerequisites and computing bundle discounts before saving.
-109. **Problem Statement:** A cross-platform video app must handle in-app purchases across Apple StoreKit, Google Play Billing, Roku Pay, and Direct Web Credit Card payments without tight coupling.
+9. **Problem Statement:** A cross-platform video app must handle in-app purchases across Apple StoreKit, Google Play Billing, Roku Pay, and Direct Web Credit Card payments without tight coupling.
      * **Solution:** **Bridge Pattern**.
      * **How It Solves the Issue:** Decouples the Subscription Abstraction (`MonthlySubscription`, `AnnualPass`) from the Payment Platform Implementor (`AppleStoreKitProvider`, `GooglePlayProvider`, `StripeProvider`).
-110. **Problem Statement:** A streaming service gives users a 30-day Free Trial. The account must transition from `FreeTrialState` $\to$ `TrialExpiringState` (send reminder) $\to$ `PaidActiveState` (on charge) or `SuspendedState` (on card decline).
+10. **Problem Statement:** A streaming service gives users a 30-day Free Trial. The account must transition from `FreeTrialState` $\to$ `TrialExpiringState` (send reminder) $\to$ `PaidActiveState` (on charge) or `SuspendedState` (on card decline).
      * **Solution:** **State Pattern**.
      * **How It Solves the Issue:** Account behavior and allowed actions are governed by concrete state classes, preventing users with expired trials from accessing paywalled media.
-111. **Problem Statement:** Searching across a vast entertainment database (Movies, TV Shows, Actors, Directors, Production Studios) and traversing through results sequentially without exposing underlying database indices.
+11. **Problem Statement:** Searching across a vast entertainment database (Movies, TV Shows, Actors, Directors, Production Studios) and traversing through results sequentially without exposing underlying database indices.
      * **Solution:** **Iterator Pattern**.
      * **How It Solves the Issue:** Provides custom iterators (`TopCastIterator`, `RelatedTitlesIterator`) that lazily fetch batches of entity records as the user scrolls through search results.
-112. **Problem Statement:** A viewer watches 45 minutes of a 2-hour movie on their living room Apple TV, pauses it, and resumes watching from the exact second on their Android phone while commuting.
+12. **Problem Statement:** A viewer watches 45 minutes of a 2-hour movie on their living room Apple TV, pauses it, and resumes watching from the exact second on their Android phone while commuting.
      * **Solution:** **Memento Pattern (Playback State Checkpoint)**.
      * **How It Solves the Issue:** Periodically creates a `PlaybackMemento` (Timestamp: 00:45:12, AudioTrack: English-5.1, Subtitle: Spanish) and syncs it to Redis. The mobile app loads the memento to resume playback instantly.
-113. **Problem Statement:** When a blockbuster movie premieres, millions of subscribers who added it to their watchlist must receive release notifications within seconds.
+13. **Problem Statement:** When a blockbuster movie premieres, millions of subscribers who added it to their watchlist must receive release notifications within seconds.
      * **Solution:** **Observer Pattern + Distributed Pub/Sub**.
      * **How It Solves the Issue:** Premiere schedule worker publishes `MoviePremieredEvent` to Kafka. Dedicated push notification microservices consume the event and blast mobile notifications in parallel.
-114. **Problem Statement:** A streaming platform provides a "Kids Mode" where all UI components (Home Screen, Thumbnails, Search Bar, Dialogs, Player Controls) are rendered with large colorful buttons and strictly filtered G-rated content.
+14. **Problem Statement:** A streaming platform provides a "Kids Mode" where all UI components (Home Screen, Thumbnails, Search Bar, Dialogs, Player Controls) are rendered with large colorful buttons and strictly filtered G-rated content.
      * **Solution:** **Abstract Factory Pattern**.
      * **How It Solves the Issue:** `KidsUIFactory` produces child-friendly buttons, navigation bars, and sanitized media cards, guaranteeing that adult UI widgets and unrated content are never loaded into the session.
-115. **Problem Statement:** In a catalog with 500,000 movies, storing duplicate genre objects (Action, Sci-Fi, Drama) and age rating descriptors in memory consumes excessive RAM.
+15. **Problem Statement:** In a catalog with 500,000 movies, storing duplicate genre objects (Action, Sci-Fi, Drama) and age rating descriptors in memory consumes excessive RAM.
      * **Solution:** **Flyweight Pattern**.
      * **How It Solves the Issue:** Extracts genre metadata and age rating icons into shared, immutable flyweight objects. 500,000 movie records store only lightweight memory references to the shared genres.
-116. **Problem Statement:** An audio player allows users to stack dynamic equalizer DSP filters (Bass Boost + Vocal Clarity + Reverb + 3D Spatial Audio).
+16. **Problem Statement:** An audio player allows users to stack dynamic equalizer DSP filters (Bass Boost + Vocal Clarity + Reverb + 3D Spatial Audio).
      * **Solution:** **Decorator Pattern**.
      * **How It Solves the Issue:** Audio byte streams pass through `BassBoostDecorator(SpatialAudioDecorator(RawAudioStream))`, applying DSP audio transformation math dynamically.
-117. **Problem Statement:** Video players on mobile devices frequently encounter bandwidth drops (e.g. entering a tunnel). The player must switch video bitrates dynamically mid-stream from 4K $\to$ 720p $\to$ 360p without buffering or playback interruption.
+17. **Problem Statement:** Video players on mobile devices frequently encounter bandwidth drops (e.g. entering a tunnel). The player must switch video bitrates dynamically mid-stream from 4K $\to$ 720p $\to$ 360p without buffering or playback interruption.
      * **Solution:** **Strategy Pattern (Adaptive Bitrate Streaming - ABR)**.
      * **How It Solves the Issue:** The player measures download throughput of the last video segment and dynamically selects the bitrate algorithm strategy for the next 6-second segment.
-118. **Problem Statement:** When a viewer reaches the last 2 minutes of a TV series episode, the app must automatically pre-fetch the next episode's first 3 video chunks in the background.
+18. **Problem Statement:** When a viewer reaches the last 2 minutes of a TV series episode, the app must automatically pre-fetch the next episode's first 3 video chunks in the background.
      * **Solution:** **Observer Pattern**.
      * **How It Solves the Issue:** The video player fires `PlaybackProgressEvent`. The `BingeWatchingPrefetcher` listens for $90\%$ completion and triggers background downloading of Episode $N+1$.
-119. **Problem Statement:** Decrypting and playing Widevine / FairPlay DRM-protected streams requires validating device hardware security keys, token signatures, geo-fencing restrictions, and license expiration.
+19. **Problem Statement:** Decrypting and playing Widevine / FairPlay DRM-protected streams requires validating device hardware security keys, token signatures, geo-fencing restrictions, and license expiration.
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** DRM license acquisition requests pass through `GeoFenceValidator -> TokenSignatureValidator -> HDCPComplianceValidator -> KeyDecryptionHandler`.
-120. **Problem Statement:** A live esports broadcast requires an instant replay buffer that constantly holds the last 30 seconds of 60 FPS video frames without causing continuous garbage collection allocation.
+20. **Problem Statement:** A live esports broadcast requires an instant replay buffer that constantly holds the last 30 seconds of 60 FPS video frames without causing continuous garbage collection allocation.
      * **Solution:** **Circular Ring Buffer (Flyweight / Memory Pool)**.
      * **How It Solves the Issue:** Pre-allocates an in-memory array of 1,800 video frame buffers ($30\text{s} \times 60\text{ fps}$). New frames overwrite the oldest slot in $O(1)$ time with zero memory reallocation.
-121. **Problem Statement:** A video game character behaves differently based on player controls and environmental state (`IdleState`, `RunningState`, `JumpingInAirState`, `AttackingState`, `StunnedState`).
+21. **Problem Statement:** A video game character behaves differently based on player controls and environmental state (`IdleState`, `RunningState`, `JumpingInAirState`, `AttackingState`, `StunnedState`).
      * **Solution:** **State Pattern**.
      * **How It Solves the Issue:** Input actions (e.g. pressing the Attack button) invoke `state.handleInput()`. While in `JumpingInAirState`, pressing attack executes an Aerial Strike; while in `IdleState`, it executes a Ground Slash.
-122. **Problem Statement:** An RPG game allows players to upgrade magic spells with modifiers (Base Fireball + Extended Range + Double Explosion Radius + Chain Lightning Effect).
+22. **Problem Statement:** An RPG game allows players to upgrade magic spells with modifiers (Base Fireball + Extended Range + Double Explosion Radius + Chain Lightning Effect).
      * **Solution:** **Decorator Pattern**.
      * **How It Solves the Issue:** Wraps the base `Spell` object inside dynamic modifier decorators, calculating modified damage and explosion particle effects dynamically at runtime.
-123. **Problem Statement:** A game battle scene spawns 50,000 laser blast projectile particles. Creating 50,000 full game objects with duplicate textures and sound files crashes the graphics engine.
+23. **Problem Statement:** A game battle scene spawns 50,000 laser blast projectile particles. Creating 50,000 full game objects with duplicate textures and sound files crashes the graphics engine.
      * **Solution:** **Flyweight Pattern**.
      * **How It Solves the Issue:** The 3D laser mesh model, texture, and sound effect are stored in a single shared `LaserParticleFlyweight`. The 50,000 active particles in the scene store only lightweight `(x, y, z, velocity)` vectors.
-124. **Problem Statement:** Creating a "Save Game" checkpoint before a difficult boss fight, allowing the player to reload the exact world state, inventory items, and health points if they die.
+24. **Problem Statement:** Creating a "Save Game" checkpoint before a difficult boss fight, allowing the player to reload the exact world state, inventory items, and health points if they die.
      * **Solution:** **Memento Pattern**.
      * **How It Solves the Issue:** The `GameStateOriginator` serializes internal player and world data into an opaque `SaveGameMemento` file. On death, the game engine loads the memento to restore state.
-125. **Problem Statement:** In-game achievements (e.g. "Defeat 100 Dragons", "Reach Level 50", "Collect 1,000 Gold") must unlock automatically without hardcoding achievement checks into combat and inventory code.
+25. **Problem Statement:** In-game achievements (e.g. "Defeat 100 Dragons", "Reach Level 50", "Collect 1,000 Gold") must unlock automatically without hardcoding achievement checks into combat and inventory code.
      * **Solution:** **Observer Pattern**.
      * **How It Solves the Issue:** Combat and inventory engines fire domain events (`EnemyDefeatedEvent`, `GoldCollectedEvent`). The `AchievementManager` listens to events and increments quest counters independently.
 
 #### Gaming Mechanics, Multiplayer & Virtual Worlds (126–150)
-126. **Problem Statement:** An AI enemy NPC evaluates complex decision trees containing conditional branches (e.g. `If Health < 20% -> Seek Cover; Else -> Flank Player; If Ammo Empty -> Reload`).
+1. **Problem Statement:** An AI enemy NPC evaluates complex decision trees containing conditional branches (e.g. `If Health < 20% -> Seek Cover; Else -> Flank Player; If Ammo Empty -> Reload`).
      * **Solution:** **Composite Pattern (Behavior Tree Architecture)**.
      * **How It Solves the Issue:** Behavior nodes (`SequenceNode`, `SelectorNode`, `ActionLeaf`) are composed into recursive trees. Calling `node.tick()` evaluates composite behaviors uniformly across all AI enemies.
-127. **Problem Statement:** In a multiplayer game lobby, 10 players choose heroes, swap teams, toggle ready status, and send chat messages. Managing point-to-point communication between all 10 players causes race conditions.
+2. **Problem Statement:** In a multiplayer game lobby, 10 players choose heroes, swap teams, toggle ready status, and send chat messages. Managing point-to-point communication between all 10 players causes race conditions.
      * **Solution:** **Mediator Pattern**.
      * **How It Solves the Issue:** Players interact exclusively through the `GameLobbyMediator`. The mediator validates team balance, coordinates ready checks, and triggers game map loading when all players are ready.
-128. **Problem Statement:** A cross-platform game must support disparate input hardware devices (Keyboard & Mouse, Xbox Controller, PlayStation DualSense, Nintendo Switch Joy-Con, Touchscreen) with uniform in-game action mappings.
+3. **Problem Statement:** A cross-platform game must support disparate input hardware devices (Keyboard & Mouse, Xbox Controller, PlayStation DualSense, Nintendo Switch Joy-Con, Touchscreen) with uniform in-game action mappings.
      * **Solution:** **Adapter Pattern**.
      * **How It Solves the Issue:** Hardware-specific SDKs are wrapped in Adapters implementing a unified `PlayerInputDevice` interface (`getMovementVector()`, `isJumpPressed()`).
-129. **Problem Statement:** A turn-based strategy game (like Chess or Civilization) must support undoing and redoing unit movements and attack moves.
+4. **Problem Statement:** A turn-based strategy game (like Chess or Civilization) must support undoing and redoing unit movements and attack moves.
      * **Solution:** **Command Pattern**.
      * **How It Solves the Issue:** Every player move is encapsulated in a `MoveUnitCommand` storing previous coordinates. The game engine maintains undo and redo stacks.
-130. **Problem Statement:** A procedural roguelike game generates random dungeon levels containing rooms, corridors, traps, enemy spawn points, and treasure chests following strict architecture rules.
+5. **Problem Statement:** A procedural roguelike game generates random dungeon levels containing rooms, corridors, traps, enemy spawn points, and treasure chests following strict architecture rules.
      * **Solution:** **Builder Pattern**.
      * **How It Solves the Issue:** `DungeonBuilder` constructs rooms step-by-step (`.addRoom(5, 5).connectCorridor().spawnBoss()`), ensuring every generated dungeon is navigable and bug-free before rendering.
-131. **Problem Statement:** A high-tickrate ($128\text{ Hz}$) multiplayer FPS game server processes 50,000 incoming player movement and shooting packets per second with sub-millisecond latency.
+6. **Problem Statement:** A high-tickrate ($128\text{ Hz}$) multiplayer FPS game server processes 50,000 incoming player movement and shooting packets per second with sub-millisecond latency.
      * **Solution:** **LMAX Disruptor Lock-Free Ring Buffer**.
      * **How It Solves the Issue:** Network thread pools write player packets into a sequential lock-free ring buffer. The single-threaded physics engine processes events sequentially without lock contention.
-132. **Problem Statement:** In a 3D virtual world, audio volume and reverberation must attenuate realistically based on listener distance, environmental obstacles (walls vs open air), and ambient acoustics.
+7. **Problem Statement:** In a 3D virtual world, audio volume and reverberation must attenuate realistically based on listener distance, environmental obstacles (walls vs open air), and ambient acoustics.
      * **Solution:** **Strategy Pattern (Spatial Audio Attenuation Strategies)**.
      * **How It Solves the Issue:** Encapsulates spatial audio calculations behind an `AudioAttenuationStrategy` interface (`InverseDistanceClamped`, `LogarithmicFalloff`, `RaytracedOcclusion`).
-133. **Problem Statement:** When a boss monster is defeated, calculating loot drops requires rolling against complex probability tables with seasonal event multipliers and player magic-find stats.
+8. **Problem Statement:** When a boss monster is defeated, calculating loot drops requires rolling against complex probability tables with seasonal event multipliers and player magic-find stats.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates drop calculation algorithms into interchangeable strategy classes, making updating event drop rates trivial without modifying combat code.
-134. **Problem Statement:** An RPG inventory bag can hold individual items (Sword, Potion) as well as nested container items (Gem Pouch containing 5 gems, Quiver containing 30 arrows), and calculating total weight must work recursively.
+9. **Problem Statement:** An RPG inventory bag can hold individual items (Sword, Potion) as well as nested container items (Gem Pouch containing 5 gems, Quiver containing 30 arrows), and calculating total weight must work recursively.
      * **Solution:** **Composite Pattern**.
      * **How It Solves the Issue:** `ItemLeaf` and `ContainerComposite` both implement `InventoryItem`. Calling `item.getTotalWeight()` returns the correct weight recursively without type checking.
-135. **Problem Statement:** Multiplayer network UDP packets must be encrypted, compressed with Zstandard, and tagged with checksums before being broadcast over the internet.
+10. **Problem Statement:** Multiplayer network UDP packets must be encrypted, compressed with Zstandard, and tagged with checksums before being broadcast over the internet.
      * **Solution:** **Decorator Pattern (Packet Pipeline)**.
      * **How It Solves the Issue:** Wraps network packet writers with `EncryptionPacketDecorator(CompressionPacketDecorator(RawUdpSocket))`.
-136. **Problem Statement:** Protecting in-game memory values (player health, ammo, speed) from cheat engines and memory scanners modifying RAM variables.
+11. **Problem Statement:** Protecting in-game memory values (player health, ammo, speed) from cheat engines and memory scanners modifying RAM variables.
      * **Solution:** **Protection Proxy Pattern (Obfuscated Encrypted Memory Wrapper)**.
      * **How It Solves the Issue:** The `SecureHealthProxy` encrypts the player's health integer in memory with dynamic XOR keys every tick, preventing cheat engines from scanning for static integer values.
-137. **Problem Statement:** Replaying an entire 45-minute multiplayer match for esports spectators from a lightweight 2MB replay file without recording heavy raw video.
+12. **Problem Statement:** Replaying an entire 45-minute multiplayer match for esports spectators from a lightweight 2MB replay file without recording heavy raw video.
      * **Solution:** **Command Pattern + Iterator Pattern**.
      * **How It Solves the Issue:** Replay files contain the chronological stream of player input commands. The game engine iterates over commands tick-by-tick and replays deterministic physics.
-138. **Problem Statement:** A video game UI must support Sci-Fi futuristic styling on PlayStation 5, Medieval fantasy styling on PC, and Simplified flat styling on Mobile.
+13. **Problem Statement:** A video game UI must support Sci-Fi futuristic styling on PlayStation 5, Medieval fantasy styling on PC, and Simplified flat styling on Mobile.
      * **Solution:** **Abstract Factory Pattern**.
      * **How It Solves the Issue:** `ThemeUIFactory` produces matching HUD frames, health bars, inventory panels, and font typography for the selected visual theme.
-139. **Problem Statement:** Managing complex guild member hierarchies (Guild Master $\to$ Officers $\to$ Veterans $\to$ Recruits), where officers manage sub-squads and permissions cascade down the tree.
+14. **Problem Statement:** Managing complex guild member hierarchies (Guild Master $\to$ Officers $\to$ Veterans $\to$ Recruits), where officers manage sub-squads and permissions cascade down the tree.
      * **Solution:** **Composite Pattern**.
      * **How It Solves the Issue:** Guild squads and individual members implement `GuildMemberNode`, allowing broadcast messages and permission verifications to cascade down the tree uniformly.
-140. **Problem Statement:** Dynamic environmental weather changes (e.g. Rainstorm starting in Zone 4) must adjust player visibility, wet surface shaders, and thunder audio across all players in that zone.
+15. **Problem Statement:** Dynamic environmental weather changes (e.g. Rainstorm starting in Zone 4) must adjust player visibility, wet surface shaders, and thunder audio across all players in that zone.
      * **Solution:** **Observer Pattern**.
      * **How It Solves the Issue:** The Zone Weather Controller fires `WeatherChangedEvent`. Graphics, audio, and physics systems subscribe and adjust their environmental parameters in real time.
-141. **Problem Statement:** Tracking quest objectives (e.g. "Kill 10 Orcs and Collect 3 Herbs") across complex branching RPG storylines without coupling quest code to combat systems.
+16. **Problem Statement:** Tracking quest objectives (e.g. "Kill 10 Orcs and Collect 3 Herbs") across complex branching RPG storylines without coupling quest code to combat systems.
      * **Solution:** **Observer Pattern + State Pattern**.
      * **How It Solves the Issue:** Quests observe world events; when objectives are completed, the quest transitions from `InProgressState` $\to$ `ReadyToTurnInState`.
-142. **Problem Statement:** A racing game lets players toggle vehicle handling between "Casual Arcade Mode" (assisted steering, auto-drift) and "Realistic Simulation Mode" (tire friction, weight transfer physics).
+17. **Problem Statement:** A racing game lets players toggle vehicle handling between "Casual Arcade Mode" (assisted steering, auto-drift) and "Realistic Simulation Mode" (tire friction, weight transfer physics).
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates vehicle physics math into `ArcadePhysicsStrategy` and `SimulationPhysicsStrategy`, swappable in game settings.
-143. **Problem Statement:** In an open-world game, loading massive 4K textures from SSD as the player walks into a new city without causing frame drops or stuttering.
+18. **Problem Statement:** In an open-world game, loading massive 4K textures from SSD as the player walks into a new city without causing frame drops or stuttering.
      * **Solution:** **Proxy Pattern (Virtual Proxy / Asynchronous Texture Streamer)**.
      * **How It Solves the Issue:** The renderer displays a low-poly placeholder mesh while a background thread virtual proxy loads high-res textures into VRAM.
-144. **Problem Statement:** Enemy AI pathfinding needs to select between $A^*$ Search (precise navigation for bosses), Dijkstra (shortest path for squads), and NavMesh Steering (fast for 500 zombie swarms).
+19. **Problem Statement:** Enemy AI pathfinding needs to select between $A^*$ Search (precise navigation for bosses), Dijkstra (shortest path for squads), and NavMesh Steering (fast for 500 zombie swarms).
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates pathfinding algorithms behind an `AIPathfindingStrategy` interface, dynamically assigned based on enemy type.
-145. **Problem Statement:** An RPG interactive dialog system where player choices branch into different storylines, unlock side quests, and affect NPC reputation.
+20. **Problem Statement:** An RPG interactive dialog system where player choices branch into different storylines, unlock side quests, and affect NPC reputation.
      * **Solution:** **Composite Pattern + State Pattern**.
      * **How It Solves the Issue:** Dialog trees are composed of nested `DialogNode` objects; NPC emotional state alters dialog choices.
-146. **Problem Statement:** Maintaining a global real-time leaderboard for 10,000,000 players with sub-10ms score updates and rank lookups.
+21. **Problem Statement:** Maintaining a global real-time leaderboard for 10,000,000 players with sub-10ms score updates and rank lookups.
      * **Solution:** **Redis Sorted Sets (ZSET - SkipList + Hash Table)**.
      * **How It Solves the Issue:** Redis ZSET provides $O(\log N)$ score updates (`ZADD`) and rank retrieval (`ZREVRANK`), handling millions of concurrent score updates effortlessly.
-147. **Problem Statement:** When a game server encounters sudden CPU overload ($>95\%$ utilization), it must throttle non-essential simulation ticks (NPC idle animations, cosmetic physics) while preserving player combat precision.
+22. **Problem Statement:** When a game server encounters sudden CPU overload ($>95\%$ utilization), it must throttle non-essential simulation ticks (NPC idle animations, cosmetic physics) while preserving player combat precision.
      * **Solution:** **State Pattern (NormalTickState -> ThrottledTickState)**.
      * **How It Solves the Issue:** The tick coordinator transitions to throttled state, skipping secondary physics calculations until CPU load stabilizes.
-148. **Problem Statement:** Crafting custom weapons by combining weapon bases (Sword, Bow) with elemental affinities (Fire, Ice, Lightning) and rare gemstone sockets.
+23. **Problem Statement:** Crafting custom weapons by combining weapon bases (Sword, Bow) with elemental affinities (Fire, Ice, Lightning) and rare gemstone sockets.
      * **Solution:** **Factory Method Pattern + Decorator Pattern**.
      * **How It Solves the Issue:** Factory creates the base weapon, and decorators wrap it with elemental enchantments and socket modifiers.
-149. **Problem Statement:** A player character suffers multiple simultaneous combat status effects: Poisoned (loses 5 HP/sec), Frozen (slows speed 50%), and Cursed (takes 2x damage).
+24. **Problem Statement:** A player character suffers multiple simultaneous combat status effects: Poisoned (loses 5 HP/sec), Frozen (slows speed 50%), and Cursed (takes 2x damage).
      * **Solution:** **Decorator Pattern**.
      * **How It Solves the Issue:** Wraps the player character with `PoisonEffectDecorator(FrozenEffectDecorator(Player))`, stacking debuff calculations dynamically.
-150. **Problem Statement:** In a massive seamless open-world MMORPG, streaming world terrain chunks into memory as the player flies across the map without ever showing a loading screen.
+25. **Problem Statement:** In a massive seamless open-world MMORPG, streaming world terrain chunks into memory as the player flies across the map without ever showing a loading screen.
      * **Solution:** **Flyweight Pattern + Virtual Proxy Terrain Streamer**.
      * **How It Solves the Issue:** Unloads distant terrain chunks and loads nearby chunks into memory asynchronously, reusing shared terrain textures via Flyweights.
 
@@ -5137,156 +5161,156 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
 ### Part 4: Cloud Infrastructure & Microservices (Scenarios 151–200)
 
 #### Resilience, Gateways & Discovery (151–175)
-151. **Problem Statement:** A downstream recommendation microservice experiences a database outage, taking 30 seconds to time out per request. Upstream API Gateway worker threads become completely exhausted waiting for timeouts, crashing the entire e-commerce application (*Cascading Failure*).
+1. **Problem Statement:** A downstream recommendation microservice experiences a database outage, taking 30 seconds to time out per request. Upstream API Gateway worker threads become completely exhausted waiting for timeouts, crashing the entire e-commerce application (*Cascading Failure*).
      * **Solution:** **Circuit Breaker Pattern (Resilience4j / Netflix Hystrix Proxy Variant)**.
      * **How It Solves the Issue:** Intercepts calls via a proxy state machine (`CLOSED -> OPEN -> HALF-OPEN`). When error rates exceed $50\%$, the circuit trips to `OPEN`, failing fast immediately in $<1\text{ms}$ and returning a cached fallback response without sending doomed requests to the failing service.
-152. **Problem Statement:** Retrying failed network calls naively with fixed 1-second intervals creates a "Thundering Herd" that repeatedly overwhelms a recovering database server.
+2. **Problem Statement:** Retrying failed network calls naively with fixed 1-second intervals creates a "Thundering Herd" that repeatedly overwhelms a recovering database server.
      * **Solution:** **Strategy Pattern (Exponential Backoff with Full Jitter)**.
      * **How It Solves the Issue:** Encapsulates retry interval math behind a `RetryPolicyStrategy`. Exponential backoff doubles delays ($100\text{ms} \to 200\text{ms} \to 400\text{ms}$), while random jitter spreads concurrent client retries evenly across time slots.
-153. **Problem Statement:** An order creation database transaction commits successfully, but the subsequent asynchronous Kafka message publish fails due to a network glitch, causing dual-write data inconsistency.
+3. **Problem Statement:** An order creation database transaction commits successfully, but the subsequent asynchronous Kafka message publish fails due to a network glitch, causing dual-write data inconsistency.
      * **Solution:** **Transactional Outbox Pattern + Debezium Change Data Capture (CDC)**.
      * **How It Solves the Issue:** Writes the domain mutation AND an outbox event record into the same atomic relational database transaction. Debezium reads the database Write-Ahead Log (WAL) and streams events to Kafka with guaranteed at-least-once delivery.
-154. **Problem Statement:** A Service Discovery client (Eureka / Consul) spins up multiple in-memory service registries across threads, causing stale IP routing tables and inconsistent load balancing.
+4. **Problem Statement:** A Service Discovery client (Eureka / Consul) spins up multiple in-memory service registries across threads, causing stale IP routing tables and inconsistent load balancing.
      * **Solution:** **Singleton Pattern (Enum or Thread-Safe Instance)**.
      * **How It Solves the Issue:** Enforces a single authoritative `ServiceRegistry` instance in JVM heap memory. Background heartbeat threads update this single registry, and all HTTP clients read consistent instance health states.
-155. **Problem Statement:** A microservice cluster health monitor must aggregate health indicators from diverse sub-components (Database Connection Pool, Redis Cache, Kafka Producer, Disk Space, Downstream Payment API) into a single overall health status (`UP` / `DOWN`).
+5. **Problem Statement:** A microservice cluster health monitor must aggregate health indicators from diverse sub-components (Database Connection Pool, Redis Cache, Kafka Producer, Disk Space, Downstream Payment API) into a single overall health status (`UP` / `DOWN`).
      * **Solution:** **Composite Pattern (Spring Boot Actuator Health Aggregator)**.
      * **How It Solves the Issue:** Individual `HealthCheckLeaf` components and composite `SubsystemHealthGroup` components implement `HealthIndicator`. Calling `indicator.health()` recursively aggregates statuses into a unified hierarchical JSON tree.
-156. **Problem Statement:** A mobile app needs only 3 specific fields (`userName`, `avatarUrl`, `unreadCount`), but backend microservices expose 5 separate endpoints returning 50KB bloated JSON payloads, draining mobile battery and bandwidth.
+6. **Problem Statement:** A mobile app needs only 3 specific fields (`userName`, `avatarUrl`, `unreadCount`), but backend microservices expose 5 separate endpoints returning 50KB bloated JSON payloads, draining mobile battery and bandwidth.
      * **Solution:** **Facade Pattern (BFF - Backend for Frontend)**.
      * **How It Solves the Issue:** `MobileAppBffFacade` queries the 5 backend microservices in parallel, filters out unnecessary fields, and returns a single lightweight 2KB payload tailored specifically for mobile clients.
-157. **Problem Statement:** A modern browser client speaking JSON/HTTP/2 must communicate with internal microservices that communicate exclusively over high-performance binary gRPC (Protobuf).
+7. **Problem Statement:** A modern browser client speaking JSON/HTTP/2 must communicate with internal microservices that communicate exclusively over high-performance binary gRPC (Protobuf).
      * **Solution:** **Adapter Pattern (gRPC-JSON Transcoding Gateway / Envoy)**.
      * **How It Solves the Issue:** The API gateway acts as an Adapter, parsing incoming JSON REST payloads into binary Protobuf messages, routing gRPC requests to internal services, and translating responses back to JSON.
-158. **Problem Statement:** Routing incoming HTTP requests dynamically between Service v1.0 ($90\%$ traffic) and Canary Service v2.0 ($10\%$ traffic) based on HTTP headers, cookies, or user geo-location without restarting routing proxies.
+8. **Problem Statement:** Routing incoming HTTP requests dynamically between Service v1.0 ($90\%$ traffic) and Canary Service v2.0 ($10\%$ traffic) based on HTTP headers, cookies, or user geo-location without restarting routing proxies.
      * **Solution:** **Strategy Pattern (Dynamic Routing Engine)**.
      * **How It Solves the Issue:** Encapsulates routing rules behind an `UpstreamRoutingStrategy` interface (`CanaryHeaderStrategy`, `RandomWeightStrategy`), allowing real-time routing adjustments via configuration updates.
-159. **Problem Statement:** Tracking and correlating a single distributed user transaction across 20 distinct microservices for latency profiling and root-cause debugging.
+9. **Problem Statement:** Tracking and correlating a single distributed user transaction across 20 distinct microservices for latency profiling and root-cause debugging.
      * **Solution:** **Decorator / Interceptor Pattern (Distributed Tracing - W3C TraceContext / OpenTelemetry)**.
      * **How It Solves the Issue:** An HTTP Client Decorator intercepts outgoing network calls, injects a unique `X-Correlation-Id: UUID` and `traceparent` header into requests, and propagates context across asynchronous thread pools via `MDC`.
-160. **Problem Statement:** Preventing a malicious script from overwhelming an API Gateway with 10,000 requests/sec while allowing legitimate bursty traffic.
+10. **Problem Statement:** Preventing a malicious script from overwhelming an API Gateway with 10,000 requests/sec while allowing legitimate bursty traffic.
      * **Solution:** **Proxy Pattern (Redis Token Bucket / Leaky Bucket Rate Limiter Proxy)**.
      * **How It Solves the Issue:** The gateway proxy executes an atomic Redis Lua script before routing the request. If the client IP's bucket has available tokens, a token is decremented and the request passes; otherwise, HTTP 429 is returned.
-161. **Problem Statement:** Electing a single active master leader among 5 distributed nodes in a multi-datacenter cluster to coordinate scheduled cron jobs without split-brain anomalies.
+11. **Problem Statement:** Electing a single active master leader among 5 distributed nodes in a multi-datacenter cluster to coordinate scheduled cron jobs without split-brain anomalies.
      * **Solution:** **Consensus Mediator Pattern (Raft Protocol / etcd Lease)**.
      * **How It Solves the Issue:** Nodes communicate via the Raft consensus algorithm. A node must receive a majority quorum ($N/2 + 1 = 3$) of votes to become leader, guaranteeing exactly one leader even during network partitions.
-162. **Problem Statement:** Pushing runtime configuration property changes (e.g. toggling feature flags, database connection timeouts) across 1,000 running microservice pods without restarting containers.
+12. **Problem Statement:** Pushing runtime configuration property changes (e.g. toggling feature flags, database connection timeouts) across 1,000 running microservice pods without restarting containers.
      * **Solution:** **Observer Pattern (Consul Watch / Spring Cloud Bus / Kafka Config Broadcast)**.
      * **How It Solves the Issue:** Configuration servers publish a `RefreshEnvironmentEvent` to the messaging bus. All 1,000 pods subscribe as observers and refresh their `@ConfigurationProperties` beans dynamically.
-163. **Problem Statement:** Distributing user database records across 100 database shards so that adding or removing shards does not require re-hashing all keys (which causes $99\%$ cache invalidation).
+13. **Problem Statement:** Distributing user database records across 100 database shards so that adding or removing shards does not require re-hashing all keys (which causes $99\%$ cache invalidation).
      * **Solution:** **Strategy Pattern (Consistent Hashing Ring with Virtual Nodes)**.
      * **How It Solves the Issue:** Maps both database nodes and keys onto a $2^{32}-1$ integer ring. Adding a shard remaps only $K/N$ keys on average, preventing massive database rebalancing storms.
-164. **Problem Statement:** Cutting over live user traffic between Blue (current production) and Green (new release) environments with zero downtime and instant rollback capability.
+14. **Problem Statement:** Cutting over live user traffic between Blue (current production) and Green (new release) environments with zero downtime and instant rollback capability.
      * **Solution:** **Strategy Pattern at Reverse Proxy / Ingress Controller**.
      * **How It Solves the Issue:** The ingress router points its upstream strategy pointer from Blue target group to Green target group atomically upon successful health check validation.
-165. **Problem Statement:** Encrypting sensitive database columns (PII, SSN, Credit Cards) at rest where encryption keys must be rotated annually without decrypting and re-encrypting the entire multi-terabyte database.
+15. **Problem Statement:** Encrypting sensitive database columns (PII, SSN, Credit Cards) at rest where encryption keys must be rotated annually without decrypting and re-encrypting the entire multi-terabyte database.
      * **Solution:** **Decorator Pattern (Envelope Encryption with AWS KMS / HashiCorp Vault)**.
      * **How It Solves the Issue:** Data is encrypted with a unique Data Encryption Key (DEK). The DEK is encrypted with a Master Key (KEK) and stored alongside ciphertext. Rotating the master key requires re-encrypting only the lightweight DEK.
-166. **Problem Statement:** In a network with retries, duplicate payment requests arrive at the Payment Service concurrently. How to ensure payments are processed exactly once?
+16. **Problem Statement:** In a network with retries, duplicate payment requests arrive at the Payment Service concurrently. How to ensure payments are processed exactly once?
      * **Solution:** **Command Pattern + Idempotency Key Table**.
      * **How It Solves the Issue:** Encapsulates payment requests with a client-supplied `Idempotency-Key`. The service checks the database with `INSERT ... ON CONFLICT DO NOTHING`; if key exists, it returns the previously saved transaction response.
-167. **Problem Statement:** Synchronously calling 4 microservices (Fraud, Inventory, Loyalty, Email) within a user request loop creates tight coupling, slow response times, and failure cascades.
+17. **Problem Statement:** Synchronously calling 4 microservices (Fraud, Inventory, Loyalty, Email) within a user request loop creates tight coupling, slow response times, and failure cascades.
      * **Solution:** **Observer Pattern + Event-Driven Architecture (EDA)**.
      * **How It Solves the Issue:** The core service completes its primary task, writes to its local DB, and publishes a `DomainEvent` to Kafka. Subsystem consumers process events asynchronously in parallel.
-168. **Problem Statement:** In a multi-tenant SaaS application, preventing Tenant A from ever querying or mutating Tenant B's confidential database rows due to missing developer `WHERE tenant_id = ?` clauses.
+18. **Problem Statement:** In a multi-tenant SaaS application, preventing Tenant A from ever querying or mutating Tenant B's confidential database rows due to missing developer `WHERE tenant_id = ?` clauses.
      * **Solution:** **Protection Proxy Pattern (Hibernate Multi-Tenancy Filter Proxy)**.
      * **How It Solves the Issue:** A database session proxy intercepts every JPA query, extracts the authenticated tenant context from the security principal, and automatically enables an immutable SQL tenant filter before execution.
-169. **Problem Statement:** During peak CPU load ($>90\%$), an API Gateway must gracefully shed load by dropping background analytical logging while keeping core checkout endpoints alive.
+19. **Problem Statement:** During peak CPU load ($>90\%$), an API Gateway must gracefully shed load by dropping background analytical logging while keeping core checkout endpoints alive.
      * **Solution:** **State Pattern (Load Shedding State Machine)**.
      * **How It Solves the Issue:** When the system enters `HighLoadState`, the gateway rejects low-priority batch requests with HTTP 503 while allowing critical checkout commands to proceed unimpeded.
-170. **Problem Statement:** Routing incoming customer support tickets to the best available agent based on agent language skills, technical certification, and current workload.
+20. **Problem Statement:** Routing incoming customer support tickets to the best available agent based on agent language skills, technical certification, and current workload.
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** The ticket passes through `SkillMatchHandler -> LanguageMatchHandler -> WorkloadCapacityHandler`. The first handler with qualifying agent capacity assigns the ticket.
-171. **Problem Statement:** Acquiring a distributed mutex lock across multiple microservice pods where a pod might crash while holding the lock, causing a permanent system deadlock.
+21. **Problem Statement:** Acquiring a distributed mutex lock across multiple microservice pods where a pod might crash while holding the lock, causing a permanent system deadlock.
      * **Solution:** **Redis Distributed Lock (Redlock Algorithm with Auto-Expiring Lease TTL)**.
      * **How It Solves the Issue:** Locks are acquired using `SET lock_key pod_uuid NX PX 30000`. If the pod crashes, Redis automatically expires the lock after 30 seconds, allowing other pods to acquire it safely.
-172. **Problem Statement:** High-throughput logging pipelines (50,000 log lines/sec) must redact Personally Identifiable Information (Credit card numbers, passwords, emails) before sending logs to Elasticsearch.
+22. **Problem Statement:** High-throughput logging pipelines (50,000 log lines/sec) must redact Personally Identifiable Information (Credit card numbers, passwords, emails) before sending logs to Elasticsearch.
      * **Solution:** **Chain of Responsibility Pattern + Fast Regex Pipeline**.
      * **How It Solves the Issue:** Raw log events flow through chained redaction filters (`CreditCardRedactor -> PasswordFieldRedactor -> EmailRedactor`), transforming sensitive strings in-memory before serialization.
-173. **Problem Statement:** Serverless AWS Lambda / Google Cloud Functions suffer from 2-second "Cold Start" initialization latency when spinning up new JVM containers.
+23. **Problem Statement:** Serverless AWS Lambda / Google Cloud Functions suffer from 2-second "Cold Start" initialization latency when spinning up new JVM containers.
      * **Solution:** **Object Pool Pattern (Instance Pre-Warming)**.
      * **How It Solves the Issue:** A scheduled ping keeps a pool of warm execution environments ready in memory, avoiding classloading and JVM JIT compilation overhead during sudden traffic bursts.
-174. **Problem Statement:** An application must access data from both PostgreSQL (Relational transactions) and MongoDB (Document catalog) without leaking database-specific query syntax into domain services.
+24. **Problem Statement:** An application must access data from both PostgreSQL (Relational transactions) and MongoDB (Document catalog) without leaking database-specific query syntax into domain services.
      * **Solution:** **Repository Pattern (Facade / Adapter)**.
      * **How It Solves the Issue:** Domain business logic depends exclusively on clean repository interfaces (`UserRepository`, `ProductCatalogRepository`). Underneath, repository adapters handle SQL and MongoDB queries cleanly.
-175. **Problem Statement:** An unexpected thread leak in a slow PDF generation microservice endpoint consumes all Tomcat worker threads, rendering the entire service unresponsive for all other API endpoints.
+25. **Problem Statement:** An unexpected thread leak in a slow PDF generation microservice endpoint consumes all Tomcat worker threads, rendering the entire service unresponsive for all other API endpoints.
      * **Solution:** **Bulkhead Pattern (Isolated Thread Pools)**.
      * **How It Solves the Issue:** Allocates separate, isolated thread pools with bounded queues for each independent subsystem (`pdfThreadPool[10]`, `checkoutThreadPool[100]`). A crash in PDF generation never exhausts checkout capacity.
 
 #### Protocols, Storage & Cluster Management (176–200)
-176. **Problem Statement:** Rotating SSL/TLS certificates on Kubernetes ingress controllers without restarting pods or dropping active TLS connections.
+1. **Problem Statement:** Rotating SSL/TLS certificates on Kubernetes ingress controllers without restarting pods or dropping active TLS connections.
      * **Solution:** **Observer Pattern (Dynamic KeyManager / Secret Watcher)**.
      * **How It Solves the Issue:** The ingress controller observes changes to the Kubernetes `tls-secret`. When a certificate is renewed by Let's Encrypt, the TLS engine reloads certificate keystores in memory with zero connection drops.
-177. **Problem Statement:** A caching subsystem needs to switch between eviction algorithms (LRU - Least Recently Used for web pages, LFU - Least Frequently Used for video thumbnails, FIFO for sequential logs) based on workload profiles.
+2. **Problem Statement:** A caching subsystem needs to switch between eviction algorithms (LRU - Least Recently Used for web pages, LFU - Least Frequently Used for video thumbnails, FIFO for sequential logs) based on workload profiles.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Cache storage delegates eviction decisions to an `EvictionStrategy` interface, enabling runtime algorithm swaps without altering cache get/put methods.
-178. **Problem Statement:** Running Canary Deployments where $5\%$ of traffic goes to the new microservice version and $95\%$ to the stable version, automatically rolling back if error rates spike.
+3. **Problem Statement:** Running Canary Deployments where $5\%$ of traffic goes to the new microservice version and $95\%$ to the stable version, automatically rolling back if error rates spike.
      * **Solution:** **Strategy Pattern (Weighted Random Traffic Distribution)**.
      * **How It Solves the Issue:** The ingress router generates random floats $[0.0, 1.0)$; if $<0.05$, the request routes to the Canary cluster; otherwise, to the Stable cluster.
-179. **Problem Statement:** Processing messages from a Dead Letter Queue (DLQ) through automated diagnostic steps: Retry with backoff $\to$ Check schema validity $\to$ Attempt data repair $\to$ Alert on-call engineer.
+4. **Problem Statement:** Processing messages from a Dead Letter Queue (DLQ) through automated diagnostic steps: Retry with backoff $\to$ Check schema validity $\to$ Attempt data repair $\to$ Alert on-call engineer.
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** Poison messages traverse the DLQ recovery chain. Transient network failures are retried automatically, while corrupted payload errors are diverted to quarantine storage.
-180. **Problem Statement:** 50 concurrent web requests query the exact same expensive database calculation simultaneously (Cache Stampede / Dogpiling).
+5. **Problem Statement:** 50 concurrent web requests query the exact same expensive database calculation simultaneously (Cache Stampede / Dogpiling).
      * **Solution:** **Proxy Pattern (Singleflight Request Deduplication Proxy)**.
      * **How It Solves the Issue:** The deduplication proxy intercepts incoming queries for key $K$. The first request executes the expensive computation while the remaining 49 requests block and share the identical returned result.
-181. **Problem Statement:** High-performance database storage engines (Kafka, Cassandra, RocksDB) must record data mutations with maximum write throughput and crash recovery guarantees.
+6. **Problem Statement:** High-performance database storage engines (Kafka, Cassandra, RocksDB) must record data mutations with maximum write throughput and crash recovery guarantees.
      * **Solution:** **Command Pattern (Append-Only Write-Ahead Log - WAL)**.
      * **How It Solves the Issue:** Serializes every mutation command to a sequential disk file before applying changes to in-memory MemTables, achieving high sequential disk I/O speeds and full durability.
-182. **Problem Statement:** Scraping Prometheus metrics from 10,000 ephemeral short-lived batch jobs that terminate before the scraper can poll them.
+7. **Problem Statement:** Scraping Prometheus metrics from 10,000 ephemeral short-lived batch jobs that terminate before the scraper can poll them.
      * **Solution:** **Observer Pattern + Prometheus Pushgateway**.
      * **How It Solves the Issue:** Short-lived batch jobs push their metrics to the Pushgateway upon completion. The scraper then polls the Pushgateway steadily as an observer.
-183. **Problem Statement:** Multi-region active-active databases (US-East and EU-West) accept concurrent writes to the same user profile, causing conflicting values on replication.
+8. **Problem Statement:** Multi-region active-active databases (US-East and EU-West) accept concurrent writes to the same user profile, causing conflicting values on replication.
      * **Solution:** **Conflict-Free Replicated Data Types (CRDTs - LWW-Element-Set / PN-Counter)**.
      * **How It Solves the Issue:** Replicated data structures mathematically guarantee deterministic convergence across distributed nodes without requiring expensive distributed locking.
-184. **Problem Statement:** Kubernetes pod lifecycle monitoring must handle transitions between `Starting`, `HealthyReadiness`, `FailingLiveness`, and `Terminating` states cleanly.
+9. **Problem Statement:** Kubernetes pod lifecycle monitoring must handle transitions between `Starting`, `HealthyReadiness`, `FailingLiveness`, and `Terminating` states cleanly.
      * **Solution:** **State Pattern**.
      * **How It Solves the Issue:** The container runtime delegates probe evaluation to concrete state handlers, preventing traffic from routing to pods during warmup or shutdown phases.
-185. **Problem Statement:** A Kafka producer upgrades its schema by adding a new optional field. Existing legacy consumers must continue consuming messages without throwing deserialization exceptions.
+10. **Problem Statement:** A Kafka producer upgrades its schema by adding a new optional field. Existing legacy consumers must continue consuming messages without throwing deserialization exceptions.
      * **Solution:** **Adapter Pattern + Confluent Schema Registry (Avro / Protobuf Backward Compatibility)**.
      * **How It Solves the Issue:** The schema adapter reads the schema ID from the message header, retrieves the registered schema, and fills missing fields with default values before passing objects to consumers.
-186. **Problem Statement:** Routing a user's WebSocket connections consistently to the same server node hosting their in-memory session.
+11. **Problem Statement:** Routing a user's WebSocket connections consistently to the same server node hosting their in-memory session.
      * **Solution:** **Strategy Pattern (Sticky Session IP Hashing / Cookie Hash Router)**.
      * **How It Solves the Issue:** Computes a hash of the client IP or session cookie (`hash(client_ip) % num_nodes`) to ensure deterministically routed connections.
-187. **Problem Statement:** A background worker processing cluster must prioritize high-paying VIP customer jobs over free-tier bulk jobs while preventing free-tier starvation.
+12. **Problem Statement:** A background worker processing cluster must prioritize high-paying VIP customer jobs over free-tier bulk jobs while preventing free-tier starvation.
      * **Solution:** **Command Pattern + Weighted Fair Queuing (Priority Queue)**.
      * **How It Solves the Issue:** Tasks are wrapped in `JobCommand` objects and placed into a priority queue. Worker threads poll jobs using a 70:30 VIP-to-standard weighted ratio.
-188. **Problem Statement:** In a microservice choreography flow, managing multi-step business transactions with failure compensation without tight point-to-point coupling.
+13. **Problem Statement:** In a microservice choreography flow, managing multi-step business transactions with failure compensation without tight point-to-point coupling.
      * **Solution:** **Saga Orchestrator Pattern (Mediator + Command Pattern)**.
      * **How It Solves the Issue:** A centralized `SagaOrchestrator` sends execution commands to participant services and listens for reply events. On failure, it dispatches compensating undo commands in reverse order.
-189. **Problem Statement:** Inspecting incoming raw network packets, decoding payloads, scrubbing malicious SQL injection vectors, and verifying HMAC signatures in high-throughput network proxies.
+14. **Problem Statement:** Inspecting incoming raw network packets, decoding payloads, scrubbing malicious SQL injection vectors, and verifying HMAC signatures in high-throughput network proxies.
      * **Solution:** **Decorator Pattern (Pipeline Architecture)**.
      * **How It Solves the Issue:** Network streams flow through `HmacValidator(SqlSanitizer(RawPacketStream))`, transforming packets sequentially in memory.
-190. **Problem Statement:** An API endpoint is deprecated. All HTTP responses for that endpoint must automatically include standard `Sunset` and `Deprecation` HTTP response headers without modifying endpoint handler code.
+15. **Problem Statement:** An API endpoint is deprecated. All HTTP responses for that endpoint must automatically include standard `Sunset` and `Deprecation` HTTP response headers without modifying endpoint handler code.
      * **Solution:** **Decorator / Interceptor Pattern (Spring HandlerInterceptor)**.
      * **How It Solves the Issue:** A response interceptor checks the `@DeprecatedApi` annotation on controllers and automatically appends RFC 8594 `Deprecation: @1735689600` headers to responses.
-191. **Problem Statement:** Generating unique, 64-bit monotonically increasing IDs across 500 distributed database nodes without coordinating through a centralized database sequence generator.
+16. **Problem Statement:** Generating unique, 64-bit monotonically increasing IDs across 500 distributed database nodes without coordinating through a centralized database sequence generator.
      * **Solution:** **Twitter Snowflake ID Algorithm (Bitwise Composite ID)**.
      * **How It Solves the Issue:** Generates 64-bit integers composed of: 41 bits timestamp (millisecond precision) + 10 bits machine/datacenter ID + 12 bits sequence number ($4,096\text{ IDs/ms/node}$) with zero inter-node communication.
-192. **Problem Statement:** A web server thread pool must dynamically scale worker threads up during traffic surges and down during idle hours to conserve system RAM.
+17. **Problem Statement:** A web server thread pool must dynamically scale worker threads up during traffic surges and down during idle hours to conserve system RAM.
      * **Solution:** **Observer Pattern (ThreadPoolExecutor Metric Monitor)**.
      * **How It Solves the Issue:** A monitor thread observes queue capacity and CPU metrics, dynamically adjusting `corePoolSize` and `maxPoolSize` via thread pool setter methods.
-193. **Problem Statement:** Compressing microservice gRPC payloads (using Snappy or Gzip) dynamically only when the serialized Protobuf payload exceeds 1KB to avoid CPU compression overhead on tiny messages.
+18. **Problem Statement:** Compressing microservice gRPC payloads (using Snappy or Gzip) dynamically only when the serialized Protobuf payload exceeds 1KB to avoid CPU compression overhead on tiny messages.
      * **Solution:** **Decorator Pattern (Conditional Compression Interceptor)**.
      * **How It Solves the Issue:** Intercepts outgoing gRPC byte buffers; if `buffer.length > 1024`, it applies Snappy compression and sets the `grpc-encoding: snappy` header.
-194. **Problem Statement:** When a newly deployed microservice pod starts up, its local cache is cold, causing a sudden barrage of database queries that spikes database latency.
+19. **Problem Statement:** When a newly deployed microservice pod starts up, its local cache is cold, causing a sudden barrage of database queries that spikes database latency.
      * **Solution:** **Command Pattern (Cache Warm-Up Executor)**.
      * **How It Solves the Issue:** On application startup (`ApplicationReadyEvent`), a dedicated warmup command queries the top 500 most popular items from the read replica and pre-populates the local Caffeine cache before opening the Kubernetes readiness probe.
-195. **Problem Statement:** Routing database read queries to read replicas and write queries (`INSERT`/`UPDATE`) to the primary database master transparently without manual datasource selection in repository code.
+20. **Problem Statement:** Routing database read queries to read replicas and write queries (`INSERT`/`UPDATE`) to the primary database master transparently without manual datasource selection in repository code.
      * **Solution:** **Proxy Pattern (Spring AbstractRoutingDataSource / Dynamic DataSource Router)**.
      * **How It Solves the Issue:** A DataSource proxy inspects the transaction context: if `@Transactional(readOnly = true)`, it routes queries to the Read-Replica connection pool; otherwise, to the Master connection pool.
-196. **Problem Statement:** Delivering webhooks to external third-party customer endpoints that may be temporarily down or slow to respond.
+21. **Problem Statement:** Delivering webhooks to external third-party customer endpoints that may be temporarily down or slow to respond.
      * **Solution:** **Command Pattern + Exponential Backoff Retry Queue**.
      * **How It Solves the Issue:** Webhook deliveries are created as `DeliverWebhookCommand` objects. If the customer's server returns HTTP 5xx or times out, the command is rescheduled with exponential delays ($1\text{m} \to 5\text{m} \to 30\text{m} \to 2\text{h}$) up to 24 hours.
-197. **Problem Statement:** An entire AWS availability zone experiences an outage; the system must fail over critical DNS and traffic routing to Google Cloud Platform (GCP) with minimal human intervention.
+22. **Problem Statement:** An entire AWS availability zone experiences an outage; the system must fail over critical DNS and traffic routing to Google Cloud Platform (GCP) with minimal human intervention.
      * **Solution:** **Strategy Pattern (Multi-Cloud Failover Strategy Engine)**.
      * **How It Solves the Issue:** Encapsulates cloud provider infrastructure drivers behind a `CloudProviderStrategy` interface, allowing automated disaster recovery tools to flip traffic routing DNS records to GCP endpoints.
-198. **Problem Statement:** Maintaining a legally compliant, append-only financial audit log that cannot be modified or deleted, even by root database administrators.
+23. **Problem Statement:** Maintaining a legally compliant, append-only financial audit log that cannot be modified or deleted, even by root database administrators.
      * **Solution:** **Command Pattern + Cryptographic Hash Chain (Merkle Tree / Blockchain-style Ledger)**.
      * **How It Solves the Issue:** Every audit event command includes the SHA-256 hash of the previous audit entry (`hash_n = SHA256(data_n + hash_{n-1})`). Any alteration of historical rows invalidates the entire subsequent cryptographic chain.
-199. **Problem Statement:** Serverless function cold starts in Python/Java take hundreds of milliseconds to load heavy machine learning dependencies (e.g. PyTorch, NumPy).
+24. **Problem Statement:** Serverless function cold starts in Python/Java take hundreds of milliseconds to load heavy machine learning dependencies (e.g. PyTorch, NumPy).
      * **Solution:** **Object Pool Pattern + Warm Container Provisioner**.
      * **How It Solves the Issue:** Keeps pre-warmed container snapshots in memory with models pre-loaded, dispatching execution to ready instances with $<5\text{ms}$ startup latency.
-200. **Problem Statement:** Validating incoming API Gateway requests through multiple security checks: Verify IP Whitelist $\to$ Validate JWT Signature $\to$ Check Token Expiration $\to$ Verify RBAC Roles $\to$ Check Scope Permissions.
+25. **Problem Statement:** Validating incoming API Gateway requests through multiple security checks: Verify IP Whitelist $\to$ Validate JWT Signature $\to$ Check Token Expiration $\to$ Verify RBAC Roles $\to$ Check Scope Permissions.
      * **Solution:** **Chain of Responsibility Pattern (Security Filter Chain)**.
      * **How It Solves the Issue:** Requests pass through the filter chain. If the JWT signature is invalid, `JwtValidationFilter` aborts with HTTP 401 Unauthorized immediately without invoking subsequent role/permission checks.
 
@@ -5294,154 +5318,154 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
 
 ### Part 5: Emerging Tech (AI, Blockchain, IoT & Security) (Scenarios 201–250)
 
-201. **Problem Statement:** Switching between diverse Large Language Model (LLM) providers (OpenAI GPT-4, Anthropic Claude 3.5, Google Gemini 1.5, local Ollama LLaMA 3) based on cost, context size, and real-time provider latency without rewriting application prompt pipelines.
+1. **Problem Statement:** Switching between diverse Large Language Model (LLM) providers (OpenAI GPT-4, Anthropic Claude 3.5, Google Gemini 1.5, local Ollama LLaMA 3) based on cost, context size, and real-time provider latency without rewriting application prompt pipelines.
      * **Solution:** **Strategy Pattern (LLM Provider Strategies)**.
      * **How It Solves the Issue:** Encapsulates provider-specific SDK logic behind an `LLMProviderStrategy` interface (`generateCompletion(prompt)`). The AI Gateway swaps providers dynamically at runtime based on cost budgets or automatic failover.
-202. **Problem Statement:** Pre-processing raw unstructured text data for a Retrieval-Augmented Generation (RAG) pipeline through sequential stages (Unicode normalization $\to$ Chunking with overlap $\to$ Metadata tagging $\to$ Vector embedding generation).
+2. **Problem Statement:** Pre-processing raw unstructured text data for a Retrieval-Augmented Generation (RAG) pipeline through sequential stages (Unicode normalization $\to$ Chunking with overlap $\to$ Metadata tagging $\to$ Vector embedding generation).
      * **Solution:** **Chain of Responsibility Pattern (Document Ingestion Pipeline)**.
      * **How It Solves the Issue:** Documents flow through independent filter handlers. If a document chunk is identified as binary noise or empty whitespace, `WhitespaceFilter` drops it immediately without invoking expensive embedding GPU models.
-203. **Problem Statement:** Building dynamic LLM prompts where standard structural components (System Instructions, Few-Shot Demonstrations, Output JSON Schema formatting) are invariant, but domain-specific task variables change per request.
+3. **Problem Statement:** Building dynamic LLM prompts where standard structural components (System Instructions, Few-Shot Demonstrations, Output JSON Schema formatting) are invariant, but domain-specific task variables change per request.
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** The abstract `PromptTemplate` defines the invariant prompt assembly sequence (`renderPrompt()`), while concrete prompt subclasses (`CodeGenerationPrompt`, `CustomerSupportPrompt`) supply specialized few-shot examples.
-204. **Problem Statement:** AI model inference engines (e.g. vLLM / TensorRT-LLM) require allocating expensive GPU memory contexts (KV-cache). Creating new GPU contexts per HTTP request causes out-of-memory errors and high latency.
+4. **Problem Statement:** AI model inference engines (e.g. vLLM / TensorRT-LLM) require allocating expensive GPU memory contexts (KV-cache). Creating new GPU contexts per HTTP request causes out-of-memory errors and high latency.
      * **Solution:** **Object Pool Pattern (GPU KV-Cache Memory Pool)**.
      * **How It Solves the Issue:** Pre-allocates a fixed pool of warm GPU inference contexts. Incoming user generation requests borrow an available context, stream tokens, and return the context back to the pool.
-205. **Problem Statement:** An autonomous AI agent alters its tool permissions and reasoning loops based on its current operational state (`PlanningState` $\to$ `ToolExecutionState` $\to$ `ReflectionEvaluationState` $\to$ `FinishedState`).
+5. **Problem Statement:** An autonomous AI agent alters its tool permissions and reasoning loops based on its current operational state (`PlanningState` $\to$ `ToolExecutionState` $\to$ `ReflectionEvaluationState` $\to$ `FinishedState`).
      * **Solution:** **State Pattern**.
      * **How It Solves the Issue:** Agent behavior is delegated to state classes. In `PlanningState`, web scraping and file modification tools are locked; in `ToolExecutionState`, actions are verified and executed with strict timeouts.
-206. **Problem Statement:** A Vector Database search query needs to switch between vector distance metrics (Cosine Similarity for text embeddings, Euclidean Distance for image vectors, Dot Product for normalized weights).
+6. **Problem Statement:** A Vector Database search query needs to switch between vector distance metrics (Cosine Similarity for text embeddings, Euclidean Distance for image vectors, Dot Product for normalized weights).
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates distance metric calculations behind an `EmbeddingDistanceStrategy` interface, executed via SIMD hardware instructions.
-207. **Problem Statement:** A multi-modal AI platform must translate disparate model output formats (Whisper raw audio transcript timestamps, Stable Diffusion base64 image buffers, Claude streaming markdown text) into a unified client payload.
+7. **Problem Statement:** A multi-modal AI platform must translate disparate model output formats (Whisper raw audio transcript timestamps, Stable Diffusion base64 image buffers, Claude streaming markdown text) into a unified client payload.
      * **Solution:** **Adapter Pattern**.
      * **How It Solves the Issue:** Multi-modal adapters adapt vendor-specific model response objects into standardized `UniversalAIResponse` models.
-208. **Problem Statement:** Multi-turn AI chat conversations quickly exceed the model's context token window (e.g. 128k tokens). Old conversational context must be summarized and stored for session resumption without losing critical user preferences.
+8. **Problem Statement:** Multi-turn AI chat conversations quickly exceed the model's context token window (e.g. 128k tokens). Old conversational context must be summarized and stored for session resumption without losing critical user preferences.
      * **Solution:** **Memento Pattern (Conversation Context Snapshot)**.
      * **How It Solves the Issue:** Summarizes early conversational turns into an immutable `ChatMemoryMemento` stored in Redis. When the user resumes the chat, the system injects the memento summary into the active prompt window.
-209. **Problem Statement:** Protecting AI applications from malicious user prompt injection attacks, jailbreak exploits, PII leakage, and toxic content before sending prompts to the LLM.
+9. **Problem Statement:** Protecting AI applications from malicious user prompt injection attacks, jailbreak exploits, PII leakage, and toxic content before sending prompts to the LLM.
      * **Solution:** **Chain of Responsibility Pattern (NeMo Guardrails / Llama Guard Pipeline)**.
      * **How It Solves the Issue:** User input flows sequentially through `PromptInjectionDetector -> PiiMasker -> ToxicityChecker`. If prompt injection is detected (e.g. "Ignore previous instructions"), the chain aborts and returns a safe refusal message.
-210. **Problem Statement:** High-volume AI inference requests arrive concurrently. Processing requests one by one wastes GPU compute parallelism.
+10. **Problem Statement:** High-volume AI inference requests arrive concurrently. Processing requests one by one wastes GPU compute parallelism.
      * **Solution:** **Command Pattern + Dynamic Continuous Batching Queue (vLLM architecture)**.
      * **How It Solves the Issue:** Inference requests are wrapped in `InferenceCommand` objects and placed in a thread-safe queue. The GPU scheduler batches 64 commands together into a single GPU matrix multiplication tensor operation.
-211. **Problem Statement:** Constructing complex AI fine-tuning datasets with strict balancing across instruction types, formatting masks, system prompts, and multi-turn conversations.
+11. **Problem Statement:** Constructing complex AI fine-tuning datasets with strict balancing across instruction types, formatting masks, system prompts, and multi-turn conversations.
      * **Solution:** **Builder Pattern**.
      * **How It Solves the Issue:** `DatasetSampleBuilder` validates token limits and JSONL schema formatting step-by-step before exporting valid training pairs.
-212. **Problem Statement:** An autonomous AI coding agent decides to execute shell commands (`git clone`, `mvn test`, `rm -rf`). The system must validate command safety, execute with timeouts, and support rollbacks.
+12. **Problem Statement:** An autonomous AI coding agent decides to execute shell commands (`git clone`, `mvn test`, `rm -rf`). The system must validate command safety, execute with timeouts, and support rollbacks.
      * **Solution:** **Command Pattern**.
      * **How It Solves the Issue:** Every agent action is encapsulated into a discrete `AgentToolCommand` with validation checks (`command.canExecute()`) and sandboxed execution (`command.execute()`).
-213. **Problem Statement:** LLMs generate responses token by token over several seconds. Waiting for the full completion causes a poor user experience.
+13. **Problem Statement:** LLMs generate responses token by token over several seconds. Waiting for the full completion causes a poor user experience.
      * **Solution:** **Iterator Pattern (Server-Sent Events / SSE Streaming Stream)**.
      * **How It Solves the Issue:** Implements `Iterator<ChatCompletionChunk>`. As the model generates tokens, the iterator yields chunks immediately and streams them down an open HTTP SSE connection.
-214. **Problem Statement:** An AI coding assistant dynamically switches its persona and reasoning depth (e.g. "Strict Code Reviewer", "Beginner Student Tutor", "Concise Terminal Assistant") based on user settings.
+14. **Problem Statement:** An AI coding assistant dynamically switches its persona and reasoning depth (e.g. "Strict Code Reviewer", "Beginner Student Tutor", "Concise Terminal Assistant") based on user settings.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates persona instructions, temperature parameters, and formatting constraints into `PersonaStrategy` classes.
-215. **Problem Statement:** When an OpenAI API endpoint returns HTTP 429 Rate Limit or HTTP 503 Outage, requests must automatically fail over to Anthropic Claude or Azure OpenAI without failing the user's request.
+15. **Problem Statement:** When an OpenAI API endpoint returns HTTP 429 Rate Limit or HTTP 503 Outage, requests must automatically fail over to Anthropic Claude or Azure OpenAI without failing the user's request.
      * **Solution:** **Circuit Breaker Pattern + Strategy Pattern (Fallback Router)**.
      * **How It Solves the Issue:** The Circuit Breaker detects OpenAI failure rates; when tripped, it redirects prompt execution to the secondary `AnthropicFallbackStrategy` instantly.
-216. **Problem Statement:** When a miner solves a proof-of-work puzzle and mines a new block, the block must be broadcast across a decentralized peer-to-peer network of 10,000 nodes without a central server.
+16. **Problem Statement:** When a miner solves a proof-of-work puzzle and mines a new block, the block must be broadcast across a decentralized peer-to-peer network of 10,000 nodes without a central server.
      * **Solution:** **Observer Pattern (Gossip Protocol / P2P Flooding)**.
      * **How It Solves the Issue:** Nodes observe their connected peers. When a node validates a new block, it propagates the block event to 8 randomly selected peer nodes, achieving logarithmic $O(\log N)$ network-wide propagation.
-217. **Problem Statement:** A blockchain decentralized exchange (DEX) executes multiple distinct smart contract types (ERC-20 Token, ERC-721 NFT, Liquidity Pool Swap, Governance Voting) that share core signature and gas validation rules.
+17. **Problem Statement:** A blockchain decentralized exchange (DEX) executes multiple distinct smart contract types (ERC-20 Token, ERC-721 NFT, Liquidity Pool Swap, Governance Voting) that share core signature and gas validation rules.
      * **Solution:** **Factory Method Pattern**.
      * **How It Solves the Issue:** The core EVM runtime delegates smart contract instantiation to specialized contract factories based on bytecode headers.
-218. **Problem Statement:** Validating incoming blockchain transactions through strict sequential checks (Verify Cryptographic ECDSA Signature $\to$ Check Account Nonce Sequence $\to$ Verify Native Balance for Gas $\to$ Check Smart Contract Execution Limits).
+18. **Problem Statement:** Validating incoming blockchain transactions through strict sequential checks (Verify Cryptographic ECDSA Signature $\to$ Check Account Nonce Sequence $\to$ Verify Native Balance for Gas $\to$ Check Smart Contract Execution Limits).
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** Invalid transactions fail immediately at the earliest inexpensive validation check (e.g. bad nonce) before running expensive EVM bytecode execution.
-219. **Problem Statement:** A smart contract execution triggers an `out of gas` exception midway through mutating storage slots. The blockchain node must revert all state mutations back to the pre-transaction block snapshot.
+19. **Problem Statement:** A smart contract execution triggers an `out of gas` exception midway through mutating storage slots. The blockchain node must revert all state mutations back to the pre-transaction block snapshot.
      * **Solution:** **Memento Pattern (StateDB Journal / Revert Snapshot)**.
      * **How It Solves the Issue:** Before executing an EVM transaction, the node creates a `StateSnapshotMemento`. On revert, the `StateDB` restores storage slots from the memento.
-220. **Problem Statement:** A multi-chain cryptocurrency wallet must sign transactions across multiple elliptic curve cryptographic algorithms (Bitcoin/Ethereum `secp256k1` vs Solana `Ed25519` vs Polkadot `sr25519`).
+20. **Problem Statement:** A multi-chain cryptocurrency wallet must sign transactions across multiple elliptic curve cryptographic algorithms (Bitcoin/Ethereum `secp256k1` vs Solana `Ed25519` vs Polkadot `sr25519`).
      * **Solution:** **Adapter Pattern (Cryptographic Curve Signer Adapter)**.
      * **How It Solves the Issue:** Adapts disparate mathematical curve libraries behind a unified `TransactionSigner` interface (`sign(rawTxPayload, privateKey)`).
-221. **Problem Statement:** Estimating transaction gas prices dynamically on Ethereum/Polygon based on base fee adjustments (EIP-1559), mempool congestion, and priority tip auction bidding.
+21. **Problem Statement:** Estimating transaction gas prices dynamically on Ethereum/Polygon based on base fee adjustments (EIP-1559), mempool congestion, and priority tip auction bidding.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates gas calculation formulas into `FastGasStrategy`, `StandardGasStrategy`, and `SafeLowGasStrategy`.
-222. **Problem Statement:** Verifying Zero-Knowledge cryptographic proofs (zk-SNARKs vs zk-STARKs) in a privacy-preserving layer-2 rollup without leaking transaction inputs.
+22. **Problem Statement:** Verifying Zero-Knowledge cryptographic proofs (zk-SNARKs vs zk-STARKs) in a privacy-preserving layer-2 rollup without leaking transaction inputs.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Implements proof verifiers behind a `ZkProofVerifierStrategy` interface (`verifyProof(publicInputs, proof)`).
-223. **Problem Statement:** A decentralized web3 frontend must update user balances and transaction history whenever smart contract events (`Transfer`, `Approval`, `Swap`) are emitted on the blockchain.
+23. **Problem Statement:** A decentralized web3 frontend must update user balances and transaction history whenever smart contract events (`Transfer`, `Approval`, `Swap`) are emitted on the blockchain.
      * **Solution:** **Observer Pattern (WebSocket JSON-RPC Block Log Subscription)**.
      * **How It Solves the Issue:** The web3 client subscribes to blockchain log filters. When a matching topic event is mined in a block, the event listener triggers UI state updates.
-224. **Problem Statement:** Hiding the immense complexity of 4 decentralized identity protocols (ENS Domains, Proof of Humanity, Gitcoin Passport, Verifiable Credentials) behind a simple 1-line authentication call.
+24. **Problem Statement:** Hiding the immense complexity of 4 decentralized identity protocols (ENS Domains, Proof of Humanity, Gitcoin Passport, Verifiable Credentials) behind a simple 1-line authentication call.
      * **Solution:** **Facade Pattern (Decentralized Identity Facade)**.
      * **How It Solves the Issue:** `Web3IdentityFacade.verifyUser(walletAddress)` coordinates checks across multiple decentralized protocols and returns a unified identity score.
-225. **Problem Statement:** Coordinating a trustless cross-chain atomic swap between Bitcoin and Ethereum without a centralized custodial exchange.
+25. **Problem Statement:** Coordinating a trustless cross-chain atomic swap between Bitcoin and Ethereum without a centralized custodial exchange.
      * **Solution:** **Mediator Pattern (Hashed Time-Locked Contract - HTLC Coordinator)**.
      * **How It Solves the Issue:** The atomic swap mediator coordinates the cryptographic secret revelation on both chains; if secret is revealed before timeout, both parties receive assets; otherwise, assets refund automatically.
-226. **Problem Statement:** Managing a peer-to-peer cryptocurrency node's 50 active TCP socket connections to international peers without crashing due to thread exhaustion.
+26. **Problem Statement:** Managing a peer-to-peer cryptocurrency node's 50 active TCP socket connections to international peers without crashing due to thread exhaustion.
      * **Solution:** **Object Pool Pattern + Non-Blocking I/O (NIO)**.
      * **How It Solves the Issue:** Reuses pre-allocated network buffer pools and multiplexes peer connections over non-blocking Netty event loops.
-227. **Problem Statement:** When a blockchain node receives conflicting fork chains, it must evaluate fork choice rules (Longest Chain Rule for PoW vs LMD-GHOST / Casper FFG for PoS) to determine the canonical head block.
+27. **Problem Statement:** When a blockchain node receives conflicting fork chains, it must evaluate fork choice rules (Longest Chain Rule for PoW vs LMD-GHOST / Casper FFG for PoS) to determine the canonical head block.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates consensus fork choice logic in interchangeable strategy classes.
-228. **Problem Statement:** Distributing staking rewards to 50,000 token validators follows standard steps (Calculate Epoch Stake $\to$ Apply Slashing Penalties $\to$ Calculate Reward Yield $\to$ Credit Balance $\to$ Emit Reward Event), but different pool types calculate yield differently.
+28. **Problem Statement:** Distributing staking rewards to 50,000 token validators follows standard steps (Calculate Epoch Stake $\to$ Apply Slashing Penalties $\to$ Calculate Reward Yield $\to$ Credit Balance $\to$ Emit Reward Event), but different pool types calculate yield differently.
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** Standardizes the validator reward distribution lifecycle while allowing liquid staking and locked staking subclasses to implement custom yield math.
-229. **Problem Statement:** Traversing an account's Unspent Transaction Outputs (UTXO) to coin-select the optimal set of unspent outputs for a payment transaction (minimizing transaction byte size and gas fees).
+29. **Problem Statement:** Traversing an account's Unspent Transaction Outputs (UTXO) to coin-select the optimal set of unspent outputs for a payment transaction (minimizing transaction byte size and gas fees).
      * **Solution:** **Iterator Pattern + Strategy Pattern (Branch & Bound Coin Selection)**.
      * **How It Solves the Issue:** Iterates through available UTXOs using the Knapsack or Branch-and-Bound algorithm to select the exact coin combination with zero change output.
-230. **Problem Statement:** Preventing catastrophic Smart Contract Reentrancy attacks (where a malicious external contract recursively calls `withdraw()` before the balance variable is updated).
+30. **Problem Statement:** Preventing catastrophic Smart Contract Reentrancy attacks (where a malicious external contract recursively calls `withdraw()` before the balance variable is updated).
      * **Solution:** **Protection Proxy Pattern (Reentrancy Guard Mutex)**.
      * **How It Solves the Issue:** A modifier/proxy sets a mutex flag `_locked = true` before contract execution and releases it after, aborting any recursive entry attempts immediately (*Checks-Effects-Interactions Pattern*).
-231. **Problem Statement:** 50,000 IoT smart electric meters send identical telemetry heartbeat pings every 5 seconds, generating millions of redundant string payloads in server memory.
+31. **Problem Statement:** 50,000 IoT smart electric meters send identical telemetry heartbeat pings every 5 seconds, generating millions of redundant string payloads in server memory.
      * **Solution:** **Flyweight Pattern + LSM-Tree Storage (TimescaleDB / InfluxDB)**.
      * **How It Solves the Issue:** Extracts static sensor metadata (Model ID, Firmware version, GPS coordinates) into shared in-memory Flyweights; writes time-series metrics sequentially to append-only LSM trees.
-232. **Problem Statement:** A Smart Home IoT Hub must communicate with physical smart bulbs and door locks across incompatible wireless protocols (Zigbee, Z-Wave, Matter, Bluetooth LE).
+32. **Problem Statement:** A Smart Home IoT Hub must communicate with physical smart bulbs and door locks across incompatible wireless protocols (Zigbee, Z-Wave, Matter, Bluetooth LE).
      * **Solution:** **Adapter Pattern**.
      * **How It Solves the Issue:** Protocol-specific adapters translate proprietary wireless radio packets into unified `SmartDevice` commands (`turnOn()`, `setBrightness()`).
-233. **Problem Statement:** A smart farming soil sensor loses cellular internet connectivity during a storm. Sensor readings must not be dropped.
+33. **Problem Statement:** A smart farming soil sensor loses cellular internet connectivity during a storm. Sensor readings must not be dropped.
      * **Solution:** **Proxy Pattern (Buffering / Store-and-Forward Proxy)**.
      * **How It Solves the Issue:** When connectivity is lost, the local IoT proxy buffers readings into flash memory. When connection is restored, the proxy flushes queued readings to the cloud.
-234. **Problem Statement:** A smart building management system organizes hardware into a hierarchy (Building $\to$ Floors $\to$ Rooms $\to$ Smart Lights & Thermostats), where commands like "Turn off all lights" must execute across whole floors or single rooms uniformly.
+34. **Problem Statement:** A smart building management system organizes hardware into a hierarchy (Building $\to$ Floors $\to$ Rooms $\to$ Smart Lights & Thermostats), where commands like "Turn off all lights" must execute across whole floors or single rooms uniformly.
      * **Solution:** **Composite Pattern**.
      * **How It Solves the Issue:** `RoomComposite` and `SmartDeviceLeaf` implement `BuildingNode`. Calling `node.powerOff()` recursively traverses the tree to turn off all sub-devices cleanly.
-235. **Problem Statement:** Over-The-Air (OTA) IoT firmware updates must follow strict safety protocols (Download Binary $\to$ Verify SHA-256 Hash $\to$ Check Hardware Compatibility $\to$ Write to Inactive Flash Bank $\to$ Reboot & Verify $\to$ Rollback on Failure).
+35. **Problem Statement:** Over-The-Air (OTA) IoT firmware updates must follow strict safety protocols (Download Binary $\to$ Verify SHA-256 Hash $\to$ Check Hardware Compatibility $\to$ Write to Inactive Flash Bank $\to$ Reboot & Verify $\to$ Rollback on Failure).
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** The base OTA updater enforces the rigorous safety and rollback sequence, while device-specific subclasses implement hardware flash writing routines.
-236. **Problem Statement:** When an industrial factory temperature sensor exceeds 90°C, the emergency cooling system, safety sirens, and plant manager mobile phones must trigger alarms within 50ms.
+36. **Problem Statement:** When an industrial factory temperature sensor exceeds 90°C, the emergency cooling system, safety sirens, and plant manager mobile phones must trigger alarms within 50ms.
      * **Solution:** **Observer Pattern (MQTT Event Broker)**.
      * **How It Solves the Issue:** Sensors publish to `factory/sensor/temperature`. Safety subsystems subscribe to the topic and execute emergency shutdowns immediately.
-237. **Problem Statement:** An MQTT broker must route 5,000,000 concurrent edge device messages per second across dynamic wildcard topics (`sensor/+/temperature/#`) without creating thread bottlenecks.
+37. **Problem Statement:** An MQTT broker must route 5,000,000 concurrent edge device messages per second across dynamic wildcard topics (`sensor/+/temperature/#`) without creating thread bottlenecks.
      * **Solution:** **Mediator Pattern + Non-Blocking Event Loops (Netty)**.
      * **How It Solves the Issue:** The MQTT broker acts as a centralized mediator with Trie-based topic matching, routing messages directly to client session channels.
-238. **Problem Statement:** A smart thermostat changes its climate control logic based on operating mode (`HeatingState`, `CoolingState`, `EcoState`, `EmergencyDefrostState`).
+38. **Problem Statement:** A smart thermostat changes its climate control logic based on operating mode (`HeatingState`, `CoolingState`, `EcoState`, `EmergencyDefrostState`).
      * **Solution:** **State Pattern**.
      * **How It Solves the Issue:** Each state encapsulates temperature thresholds and compressor cycles, preventing accidental simultaneous heating and cooling.
-239. **Problem Statement:** Solar-powered IoT edge cameras must adapt their power consumption based on remaining battery (High Battery: 4K 60FPS; Low Battery: 720p 5FPS; Critical Battery: Deep Sleep with motion wakeup only).
+39. **Problem Statement:** Solar-powered IoT edge cameras must adapt their power consumption based on remaining battery (High Battery: 4K 60FPS; Low Battery: 720p 5FPS; Critical Battery: Deep Sleep with motion wakeup only).
      * **Solution:** **Strategy Pattern (Power Conservation Strategies)**.
      * **How It Solves the Issue:** The power manager inspects battery percentage and swaps the active `PowerConservationStrategy` dynamically.
-240. **Problem Statement:** Wearable smartwatches transmitting real-time heart rate and ECG telemetry over Bluetooth have limited battery. Transmitting raw 32-bit floats drains battery in hours.
+40. **Problem Statement:** Wearable smartwatches transmitting real-time heart rate and ECG telemetry over Bluetooth have limited battery. Transmitting raw 32-bit floats drains battery in hours.
      * **Solution:** **Decorator Pattern (Delta Compression & Bit-Packing Stream Pipeline)**.
      * **How It Solves the Issue:** Telemetry passes through a Delta-Compression Decorator, transmitting only the small difference between consecutive readings (`delta = current - previous`), reducing packet size by $85\%$.
-241. **Problem Statement:** When a connected autonomous vehicle detects a crash impact via accelerometer sensors, an emergency broadcast (GPS coordinates, passenger count, collision speed) must be transmitted to 911 dispatch and nearby vehicles within 100ms.
+41. **Problem Statement:** When a connected autonomous vehicle detects a crash impact via accelerometer sensors, an emergency broadcast (GPS coordinates, passenger count, collision speed) must be transmitted to 911 dispatch and nearby vehicles within 100ms.
      * **Solution:** **Observer Pattern (V2X Vehicle-to-Everything Broadcast)**.
      * **How It Solves the Issue:** Crash detection systems publish a `CriticalCollisionEvent` over Dedicated Short-Range Communications (DSRC) and cellular V2X channels.
-242. **Problem Statement:** An edge security camera switches between computer vision AI models (Lightweight MobileNet during daylight; High-Sensitivity Infrared Thermal Model at night) to optimize inference accuracy.
+42. **Problem Statement:** An edge security camera switches between computer vision AI models (Lightweight MobileNet during daylight; High-Sensitivity Infrared Thermal Model at night) to optimize inference accuracy.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates AI vision pipelines into `DayVisionStrategy` and `NightThermalVisionStrategy`, swapped automatically based on ambient light sensors.
-243. **Problem Statement:** A smart power grid distributor dynamically routes electrical load between solar arrays, wind turbines, battery storage, and grid generators based on real-time kilowatt-hour spot prices.
+43. **Problem Statement:** A smart power grid distributor dynamically routes electrical load between solar arrays, wind turbines, battery storage, and grid generators based on real-time kilowatt-hour spot prices.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates energy dispatch algorithms behind a `GridLoadBalancingStrategy` interface, optimizing renewable consumption and minimizing peak-hour costs.
-244. **Problem Statement:** Coordinating a synchronized light show of 1,000 autonomous flying drones without drone collisions.
+44. **Problem Statement:** Coordinating a synchronized light show of 1,000 autonomous flying drones without drone collisions.
      * **Solution:** **Mediator Pattern (Central Flight Coordinator)**.
      * **How It Solves the Issue:** Drones receive real-time trajectory waypoints from the central Flight Mediator, eliminating collision risks through continuous spatial path planning.
-245. **Problem Statement:** Synchronizing a physical turbine's telemetry with its cloud "Digital Twin" 3D model, allowing engineers to pause simulation time and rewind turbine state to diagnose mechanical failures.
+45. **Problem Statement:** Synchronizing a physical turbine's telemetry with its cloud "Digital Twin" 3D model, allowing engineers to pause simulation time and rewind turbine state to diagnose mechanical failures.
      * **Solution:** **Observer Pattern + Memento Pattern**.
      * **How It Solves the Issue:** Digital twin continuously observes physical sensor telemetry and saves periodic `TurbineStateMemento` checkpoints for retrospective simulation.
-246. **Problem Statement:** Restricting access to sensitive database columns (e.g. Social Security Numbers, Bank Account Numbers) based on employee security clearance and compliance policies.
+46. **Problem Statement:** Restricting access to sensitive database columns (e.g. Social Security Numbers, Bank Account Numbers) based on employee security clearance and compliance policies.
      * **Solution:** **Protection Proxy Pattern (Column-Level Security Proxy)**.
      * **How It Solves the Issue:** A data access proxy inspects the user's security token; if clearance is insufficient, it masks sensitive columns (e.g. `***-**-1234`) before returning records.
-247. **Problem Statement:** Financial applications must record every single customer action, wire transfer, and admin override in an immutable, tamper-evident audit ledger for financial regulators.
+47. **Problem Statement:** Financial applications must record every single customer action, wire transfer, and admin override in an immutable, tamper-evident audit ledger for financial regulators.
      * **Solution:** **Command Pattern (Append-Only Event Ledger with Hash Chaining)**.
      * **How It Solves the Issue:** Actions are serialized as immutable command objects linked via SHA-256 hash chains, providing guaranteed auditability.
-248. **Problem Statement:** Supporting multiple cryptographic algorithms (AES-GCM, ChaCha20-Poly1305, RSA-4096) where encryption algorithms can be upgraded globally when security vulnerabilities are discovered.
+48. **Problem Statement:** Supporting multiple cryptographic algorithms (AES-GCM, ChaCha20-Poly1305, RSA-4096) where encryption algorithms can be upgraded globally when security vulnerabilities are discovered.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates cryptographic cipher suites behind a `CipherStrategy` interface, enabling painless migration to post-quantum cryptography without touching business logic.
-249. **Problem Statement:** A Web Application Firewall (WAF) must inspect incoming HTTP payloads for SQL Injection, Cross-Site Scripting (XSS), Path Traversal, and Remote Code Execution before requests reach application servers.
+49. **Problem Statement:** A Web Application Firewall (WAF) must inspect incoming HTTP payloads for SQL Injection, Cross-Site Scripting (XSS), Path Traversal, and Remote Code Execution before requests reach application servers.
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** Requests pass through chained inspection filters. If `SqlInjectionFilter` detects malicious SQL keywords, the request is dropped with HTTP 403 Forbidden immediately.
-250. **Problem Statement:** In a Zero-Trust enterprise architecture, validating continuous authorization on every single microservice-to-microservice RPC call based on device health, mutual TLS certificates, and temporal access policies.
+50. **Problem Statement:** In a Zero-Trust enterprise architecture, validating continuous authorization on every single microservice-to-microservice RPC call based on device health, mutual TLS certificates, and temporal access policies.
      * **Solution:** **Protection Proxy Pattern (Envoy Sidecar Zero-Trust Proxy with mTLS and SPIFFE/SPIRE)**.
      * **How It Solves the Issue:** Every service pod has an Envoy sidecar proxy that intercepts all incoming/outgoing traffic, verifying mutual TLS identity certificates and validating OPA (Open Policy Agent) authorization rules on every single call.
 
@@ -5450,233 +5474,234 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
 ### Part 6: Specialty Industries (Game Dev, Fintech, Healthcare) (Scenarios 251–325)
 
 #### Game Development (251–275)
-251. **Problem Statement:** An enemy AI guard character must switch between distinct behavioral states (`PatrollingState`, `SuspiciousState`, `ChasingState`, `CombatState`, `FleeingState`) with distinct animation clips, sight detection cones, and audio callouts.
+1. **Problem Statement:** An enemy AI guard character must switch between distinct behavioral states (`PatrollingState`, `SuspiciousState`, `ChasingState`, `CombatState`, `FleeingState`) with distinct animation clips, sight detection cones, and audio callouts.
      * **Solution:** **State Pattern**.
      * **How It Solves the Issue:** Eliminates giant `switch(enemyState)` blocks. When the player steps into sight, the guard's state transitions from `PatrollingState` to `ChasingState`, swapping movement speed and pathfinding targets cleanly.
-252. **Problem Statement:** An RPG spellcrafting system allows casting a basic Fireball, but players can attach dynamic runes (Explosion Radius $+5\text{m}$, Mana Cost $-20\%$, Burn-over-time Damage $+15\text{ HP/s}$, Chain to nearby enemies).
+2. **Problem Statement:** An RPG spellcrafting system allows casting a basic Fireball, but players can attach dynamic runes (Explosion Radius $+5\text{m}$, Mana Cost $-20\%$, Burn-over-time Damage $+15\text{ HP/s}$, Chain to nearby enemies).
      * **Solution:** **Decorator Pattern**.
      * **How It Solves the Issue:** Wraps the base `FireballSpell` in `ExplosionRadiusDecorator(BurnDotDecorator(ChainLightningDecorator(BaseSpell)))`, computing damage and spawning particle effects dynamically.
-253. **Problem Statement:** In a bullet hell shooter, 1,000 bullet projectiles are spawned per second. Allocating and deallocating 1,000 full game objects every second triggers frequent Java GC pauses that ruin 60 FPS gameplay.
+3. **Problem Statement:** In a bullet hell shooter, 1,000 bullet projectiles are spawned per second. Allocating and deallocating 1,000 full game objects every second triggers frequent Java GC pauses that ruin 60 FPS gameplay.
      * **Solution:** **Flyweight Pattern + Object Pool Pattern**.
      * **How It Solves the Issue:** Projectile visual sprites and collision hitboxes are stored in a single shared `BulletFlyweight`. Active bullets are recycled from an in-memory `ObjectPool`, yielding zero GC allocation during combat.
-254. **Problem Statement:** Implementing a robust "Save Game" system that snapshots the complete player state (coordinates, active quest IDs, inventory items, unlocked skill tree nodes) without exposing private internal class fields.
+4. **Problem Statement:** Implementing a robust "Save Game" system that snapshots the complete player state (coordinates, active quest IDs, inventory items, unlocked skill tree nodes) without exposing private internal class fields.
      * **Solution:** **Memento Pattern**.
      * **How It Solves the Issue:** The `PlayerOriginator` exports an opaque `PlayerStateMemento` binary blob. The game engine saves this blob to disk and uses it to restore player state upon loading.
-255. **Problem Statement:** Tracking in-game achievements (e.g. "Kill 100 Dragons", "Earn 1,000,000 Gold", "Explore all 50 Caves") without tangling achievement tracking logic inside combat, economy, and map generation code.
+5. **Problem Statement:** Tracking in-game achievements (e.g. "Kill 100 Dragons", "Earn 1,000,000 Gold", "Explore all 50 Caves") without tangling achievement tracking logic inside combat, economy, and map generation code.
      * **Solution:** **Observer Pattern**.
      * **How It Solves the Issue:** The combat engine fires `EnemyKilledEvent(Dragon)`. The `AchievementManager` listens independently, increments counters in SQLite, and triggers trophy popup UI animations.
-256. **Problem Statement:** A player's inventory contains both single items (Sword, Shield, Health Potion) and container bags (Leather Pouch containing 5 gems, Quiver containing 20 arrows), and calculating weight or searching must work recursively.
+6. **Problem Statement:** A player's inventory contains both single items (Sword, Shield, Health Potion) and container bags (Leather Pouch containing 5 gems, Quiver containing 20 arrows), and calculating weight or searching must work recursively.
      * **Solution:** **Composite Pattern**.
      * **How It Solves the Issue:** `SingleItemLeaf` and `BagComposite` implement `InventoryItem`. Calling `item.getWeight()` recursively evaluates nested bag contents without instanceof checks.
-257. **Problem Statement:** A 3D game engine must switch between multiple third-party physics simulation libraries (Havok Physics, NVIDIA PhysX, Bullet Physics) without coupling vehicle and ragdoll code to any proprietary vendor C++ API.
+7. **Problem Statement:** A 3D game engine must switch between multiple third-party physics simulation libraries (Havok Physics, NVIDIA PhysX, Bullet Physics) without coupling vehicle and ragdoll code to any proprietary vendor C++ API.
      * **Solution:** **Adapter Pattern**.
      * **How It Solves the Issue:** Implements `PhysicsEngineAdapter` wrapping vendor APIs into standard methods (`simulateStep()`, `raycast()`, `applyImpulse()`).
-258. **Problem Statement:** In a blacksmith crafting forge, players combine weapon hilts, blades, gemstone sockets, and elemental enchantments with complex compatibility checks.
+8. **Problem Statement:** In a blacksmith crafting forge, players combine weapon hilts, blades, gemstone sockets, and elemental enchantments with complex compatibility checks.
      * **Solution:** **Builder Pattern**.
      * **How It Solves the Issue:** `WeaponCraftingBuilder` validates compatibility rules step-by-step before producing the final weapon instance.
-259. **Problem Statement:** A turn-based tactical strategy game (like XCOM or Fire Emblem) requires an "Undo Move" feature and deterministic match replay.
+9. **Problem Statement:** A turn-based tactical strategy game (like XCOM or Fire Emblem) requires an "Undo Move" feature and deterministic match replay.
      * **Solution:** **Command Pattern**.
      * **How It Solves the Issue:** Every unit action is encapsulated in an `ActionCommand` (`execute()`, `undo()`). Undoing a move pops the command from the history stack and executes `undo()`.
-260. **Problem Statement:** In an open-world 3D game, calculating 3D audio spatialization (HRTF - Head-Related Transfer Function) needs to switch between High-Fidelity Raytraced Acoustics for PC/Console and Low-CPU Simple Attenuation for Mobile.
+10. **Problem Statement:** In an open-world 3D game, calculating 3D audio spatialization (HRTF - Head-Related Transfer Function) needs to switch between High-Fidelity Raytraced Acoustics for PC/Console and Low-CPU Simple Attenuation for Mobile.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates acoustic physics algorithms behind an `AudioSpatializerStrategy` interface.
-261. **Problem Statement:** A competitive multiplayer lobby must form balanced 5v5 teams using different matchmaking algorithms (MMR skill-based vs Latency ping-based vs Quick match priority).
+11. **Problem Statement:** A competitive multiplayer lobby must form balanced 5v5 teams using different matchmaking algorithms (MMR skill-based vs Latency ping-based vs Quick match priority).
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates matchmaking formulas behind a `MatchmakingStrategy` interface, allowing game directors to tune algorithms dynamically.
-262. **Problem Statement:** Server-side anti-cheat engine must validate incoming client movement packets against multiple heuristics (Speed hacking $\to$ Teleport hacking $\to$ Impossible wall clipping $\to$ Aimbot angular velocity).
+12. **Problem Statement:** Server-side anti-cheat engine must validate incoming client movement packets against multiple heuristics (Speed hacking $\to$ Teleport hacking $\to$ Impossible wall clipping $\to$ Aimbot angular velocity).
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** Movement packets pass through chained validation filters. If impossible velocity is detected, `SpeedHackFilter` rejects the packet and rolls back the player's position.
-263. **Problem Statement:** Procedural level generation for dungeon crawlers always follows invariant phases (Carve Rooms $\to$ Connect Corridors $\to$ Place Doors $\to$ Spawn Enemies $\to$ Place Loot), but biome themes (Lava Cave vs Ice Dungeon) differ in tile generation.
+13. **Problem Statement:** Procedural level generation for dungeon crawlers always follows invariant phases (Carve Rooms $\to$ Connect Corridors $\to$ Place Doors $\to$ Spawn Enemies $\to$ Place Loot), but biome themes (Lava Cave vs Ice Dungeon) differ in tile generation.
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** Invariant level generation lifecycle is defined in the abstract parent class, while biome-specific subclasses override tile and enemy placement routines.
-264. **Problem Statement:** Managing a complex scripted cutscene where multiple actors, virtual cameras, lighting rigs, and subtitle dialogs must synchronize without tight point-to-point couplings.
+14. **Problem Statement:** Managing a complex scripted cutscene where multiple actors, virtual cameras, lighting rigs, and subtitle dialogs must synchronize without tight point-to-point couplings.
      * **Solution:** **Mediator Pattern (Cutscene Director Mediator)**.
      * **How It Solves the Issue:** The `CutsceneDirector` orchestrates actor cue points, camera focus transitions, and audio cues from a single central timeline script.
-265. **Problem Statement:** Fighting game input buffers must record precise 60 FPS button combos (e.g. Down, Down-Forward, Forward + Punch) without GC memory allocation.
+15. **Problem Statement:** Fighting game input buffers must record precise 60 FPS button combos (e.g. Down, Down-Forward, Forward + Punch) without GC memory allocation.
      * **Solution:** **Circular Ring Buffer**.
      * **How It Solves the Issue:** A fixed 60-slot ring buffer stores player inputs sequentially for combo recognition in $O(1)$ time.
-266. **Problem Statement:** Dynamic 24-hour day/night cycle engine must broadcast light intensity, shadow angles, and ambient music changes to skyboxes, NPC schedules, and wildlife spawn managers.
+16. **Problem Statement:** Dynamic 24-hour day/night cycle engine must broadcast light intensity, shadow angles, and ambient music changes to skyboxes, NPC schedules, and wildlife spawn managers.
      * **Solution:** **Observer Pattern**.
      * **How It Solves the Issue:** The `DayNightCycleController` emits hourly time events; lighting, audio, and AI subsystems update their parameters independently.
-267. **Problem Statement:** A complex skill tree with 100 branching nodes (Warrior $\to$ Berserker / Paladin $\to$ Sub-skills) must allow traversing unlocked abilities and calculating passive stat bonuses.
+17. **Problem Statement:** A complex skill tree with 100 branching nodes (Warrior $\to$ Berserker / Paladin $\to$ Sub-skills) must allow traversing unlocked abilities and calculating passive stat bonuses.
      * **Solution:** **Iterator Pattern + Composite Pattern**.
      * **How It Solves the Issue:** Skill nodes are organized in a composite graph and traversed using depth-first iterators.
-268. **Problem Statement:** Loading 3D character models and textures asynchronously in the background as the player approaches a new zone to prevent game freezing.
+18. **Problem Statement:** Loading 3D character models and textures asynchronously in the background as the player approaches a new zone to prevent game freezing.
      * **Solution:** **Proxy Pattern (Virtual Proxy Asset Loader)**.
      * **How It Solves the Issue:** Renders low-LOD mesh proxies until high-resolution assets are loaded into VRAM by background worker threads.
-269. **Problem Statement:** Generating esports match replays from a 5MB command stream rather than storing 5GB raw video.
+19. **Problem Statement:** Generating esports match replays from a 5MB command stream rather than storing 5GB raw video.
      * **Solution:** **Command Pattern + Iterator Pattern**.
      * **How It Solves the Issue:** The replay file contains sequenced input commands that are iterated tick-by-tick to deterministically replay the match.
-270. **Problem Statement:** Distributing raid boss loot among 25 party members using configurable rules (Need before Greed, Master Looter, Dragon DKP Bidding, Random Roll).
+20. **Problem Statement:** Distributing raid boss loot among 25 party members using configurable rules (Need before Greed, Master Looter, Dragon DKP Bidding, Random Roll).
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates loot distribution rules into interchangeable strategy classes.
-271. **Problem Statement:** In a narrative RPG, calculating player karma / moral alignment (Paragon vs Renegade) based on choices made in conversation trees.
+21. **Problem Statement:** In a narrative RPG, calculating player karma / moral alignment (Paragon vs Renegade) based on choices made in conversation trees.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates morality scoring algorithms behind a `MoralityScoringStrategy` interface.
-272. **Problem Statement:** Tracking real-time Fog-of-War visibility across an RTS map for 8 players, updating terrain visibility states (`Unexplored`, `Fogged`, `Visible`).
+22. **Problem Statement:** Tracking real-time Fog-of-War visibility across an RTS map for 8 players, updating terrain visibility states (`Unexplored`, `Fogged`, `Visible`).
      * **Solution:** **State Pattern + Bitset Grid**.
      * **How It Solves the Issue:** Map grid tiles delegate rendering behavior to concrete visibility states.
-273. **Problem Statement:** A raid boss changes combat mechanics, attack speed, and particle animations across 4 distinct phases (Phase 1: Ground Combat $\to$ Phase 2: Flying Air Phase $\to$ Phase 3: Shadow Clones $\to$ Phase 4: Enrage Soft-Enrage).
+23. **Problem Statement:** A raid boss changes combat mechanics, attack speed, and particle animations across 4 distinct phases (Phase 1: Ground Combat $\to$ Phase 2: Flying Air Phase $\to$ Phase 3: Shadow Clones $\to$ Phase 4: Enrage Soft-Enrage).
      * **Solution:** **State Pattern**.
      * **How It Solves the Issue:** Encapsulates phase behavior into `Phase1GroundState`, `Phase2AirState`, `Phase3CloneState`, and `Phase4EnrageState`.
-274. **Problem Statement:** In-game player auction house where thousands of buyers and sellers trade items with real-time bidding, currency escrow, and item delivery.
+24. **Problem Statement:** In-game player auction house where thousands of buyers and sellers trade items with real-time bidding, currency escrow, and item delivery.
      * **Solution:** **Mediator Pattern**.
      * **How It Solves the Issue:** The `AuctionHouseMediator` manages atomic escrow locks on buyer gold and seller items, preventing duplication exploits.
-275. **Problem Statement:** Compiling graphics shaders across different GPU APIs (DirectX 12 HLSL, Vulkan SPIR-V, Apple Metal MSL) from a single cross-platform shader definition.
+25. **Problem Statement:** Compiling graphics shaders across different GPU APIs (DirectX 12 HLSL, Vulkan SPIR-V, Apple Metal MSL) from a single cross-platform shader definition.
      * **Solution:** **Abstract Factory Pattern**.
      * **How It Solves the Issue:** `DirectXFactory` produces DX12 pipeline states, while `VulkanFactory` produces Vulkan pipeline states.
 
 #### Fintech & Banking (276–300)
-276. **Problem Statement:** Commercial loan application processing follows a strict sequence: Check Credit Score $\to$ Verify Tax Returns $\to$ Run Fraud Screening $\to$ Perform Collateral Appraisal $\to$ Manager Underwriting Approval. If any step fails, the loan is rejected immediately.
+1. **Problem Statement:** Commercial loan application processing follows a strict sequence: Check Credit Score $\to$ Verify Tax Returns $\to$ Run Fraud Screening $\to$ Perform Collateral Appraisal $\to$ Manager Underwriting Approval. If any step fails, the loan is rejected immediately.
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** Loan applications pass through chained handlers. If credit score $<600$, `CreditScoreHandler` rejects the application immediately without initiating costly collateral appraisal.
-277. **Problem Statement:** Calculating transaction sales tax, VAT, and GST across 50 international jurisdictions with complex cross-border exemption rules.
+2. **Problem Statement:** Calculating transaction sales tax, VAT, and GST across 50 international jurisdictions with complex cross-border exemption rules.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates tax formulas into jurisdiction-specific strategy classes (`EuVatStrategy`, `UsStateSalesTaxStrategy`, `IndiaGstStrategy`), keeping billing engines decoupled from local tax legislation.
-278. **Problem Statement:** A mobile banking dashboard displays a user's unified net worth by aggregating data across disparate sub-accounts (Checking, Savings, Crypto Wallet, Stock Brokerage, Mortgage Loan) with a single API call.
+3. **Problem Statement:** A mobile banking dashboard displays a user's unified net worth by aggregating data across disparate sub-accounts (Checking, Savings, Crypto Wallet, Stock Brokerage, Mortgage Loan) with a single API call.
      * **Solution:** **Facade Pattern**.
      * **How It Solves the Issue:** `PortfolioSummaryFacade` queries 5 disparate banking microservices asynchronously, aggregates account balances into a single base currency, and returns a unified JSON portfolio.
-279. **Problem Statement:** In a peer-to-peer bank transfer, debiting Account A succeeds, but crediting Account B fails due to an invalid routing number. How to safely return money to Account A without data inconsistency?
+4. **Problem Statement:** In a peer-to-peer bank transfer, debiting Account A succeeds, but crediting Account B fails due to an invalid routing number. How to safely return money to Account A without data inconsistency?
      * **Solution:** **Command Pattern (Compensating Transaction / Saga Pattern)**.
      * **How It Solves the Issue:** The transaction orchestrator dispatches `DebitAccountCommand(A)`. Upon credit failure, it dispatches the compensating `CreditAccountCommand(A)` to restore balance.
-280. **Problem Statement:** High-Frequency Trading (HFT) matching engine processes 1,000,000 limit order book updates per second with sub-microsecond latency.
+5. **Problem Statement:** High-Frequency Trading (HFT) matching engine processes 1,000,000 limit order book updates per second with sub-microsecond latency.
      * **Solution:** **LMAX Disruptor Lock-Free Ring Buffer**.
      * **How It Solves the Issue:** Ingests order commands into a pre-allocated circular ring buffer; a single-threaded matching engine matches bids and asks sequentially without lock contention.
-281. **Problem Statement:** A credit card underwriting engine calculates applicant default risk scores using different statistical algorithms (FICO Score vs Machine Learning Gradient Boosting vs Cashflow Analysis).
+6. **Problem Statement:** A credit card underwriting engine calculates applicant default risk scores using different statistical algorithms (FICO Score vs Machine Learning Gradient Boosting vs Cashflow Analysis).
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates risk algorithms behind a `CreditRiskScoringStrategy` interface.
-282. **Problem Statement:** Anti-Money Laundering (AML) monitoring pipeline inspects transactions for suspicious activity: Check OFAC Sanctions $\to$ Detect Structuring / Smurfing $\to$ Check High-Risk Country $\to$ Flag Suspicious Activity Report (SAR).
+7. **Problem Statement:** Anti-Money Laundering (AML) monitoring pipeline inspects transactions for suspicious activity: Check OFAC Sanctions $\to$ Detect Structuring / Smurfing $\to$ Check High-Risk Country $\to$ Flag Suspicious Activity Report (SAR).
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** Transactions pass sequentially through compliance handlers. Transactions matching OFAC sanction lists are blocked and frozen immediately.
-283. **Problem Statement:** Double-entry accounting ledger must ensure that every single debit has an equal and corresponding credit, maintaining zero mathematical discrepancy across millions of concurrent postings.
+8. **Problem Statement:** Double-entry accounting ledger must ensure that every single debit has an equal and corresponding credit, maintaining zero mathematical discrepancy across millions of concurrent postings.
      * **Solution:** **Command Pattern + Strict ACID Relational Database**.
      * **How It Solves the Issue:** Every financial mutation is encapsulated in a `PostJournalEntryCommand` that inserts balanced debit/credit rows within an atomic database transaction.
-284. **Problem Statement:** Live Foreign Exchange (Forex) currency pricing stream updates exchange rates for 150 currency pairs every 100ms, broadcasting updates to active trading screens.
+9. **Problem Statement:** Live Foreign Exchange (Forex) currency pricing stream updates exchange rates for 150 currency pairs every 100ms, broadcasting updates to active trading screens.
      * **Solution:** **Observer Pattern**.
      * **How It Solves the Issue:** Forex pricing ticker acts as the Subject; currency conversion calculators and trader UI WebSockets subscribe as Observers.
-285. **Problem Statement:** Generating monthly bank statements in PDF, CSV, OFX, and MT940 formats based on customer selection while sharing common transaction query logic.
+10. **Problem Statement:** Generating monthly bank statements in PDF, CSV, OFX, and MT940 formats based on customer selection while sharing common transaction query logic.
      * **Solution:** **Factory Method Pattern**.
      * **How It Solves the Issue:** `StatementGeneratorFactory` instantiates the appropriate document formatter (`PdfStatementGenerator`, `OfxStatementGenerator`) based on export format parameters.
-286. **Problem Statement:** Credit card numbers (PAN) must never be stored in plaintext. A tokenization proxy must replace 16-digit card numbers with secure random tokens before storing in databases.
+11. **Problem Statement:** Credit card numbers (PAN) must never be stored in plaintext. A tokenization proxy must replace 16-digit card numbers with secure random tokens before storing in databases.
      * **Solution:** **Protection Proxy Pattern (PCI-DSS Tokenization Proxy)**.
      * **How It Solves the Issue:** Intercepts payment submissions, sends PAN to the isolated PCI vault, and injects a surrogate token `tok_12345` into downstream application services.
-287. **Problem Statement:** Executing scheduled recurring bill payments (e.g. Monthly Rent, Utility Bills) with automatic retry on NSF (Non-Sufficient Funds) and customer notifications.
+12. **Problem Statement:** Executing scheduled recurring bill payments (e.g. Monthly Rent, Utility Bills) with automatic retry on NSF (Non-Sufficient Funds) and customer notifications.
      * **Solution:** **Command Pattern + Scheduled Quartz / Temporal Workflow**.
      * **How It Solves the Issue:** Encapsulates recurring transfers as executable command objects scheduled for periodic execution.
-288. **Problem Statement:** A credit card chargeback dispute progresses through strict legal states (`DisputeInitiated` $\to$ `EvidenceSubmitted` $\to$ `UnderReview` $\to$ `MerchantWon` / `CustomerRefunded`).
+13. **Problem Statement:** A credit card chargeback dispute progresses through strict legal states (`DisputeInitiated` $\to$ `EvidenceSubmitted` $\to$ `UnderReview` $\to$ `MerchantWon` / `CustomerRefunded`).
      * **Solution:** **State Pattern**.
      * **How It Solves the Issue:** Dispute behavior and allowed actions are governed by concrete state objects, preventing illegal transitions (e.g. submitting evidence for an already settled dispute).
-289. **Problem Statement:** An ATM cash dispensing machine must dispense the requested withdrawal amount using the minimum number of banknotes ($100 bills, $50 bills, $20 bills, $10 bills).
+14. **Problem Statement:** An ATM cash dispensing machine must dispense the requested withdrawal amount using the minimum number of banknotes ($100 bills, $50 bills, $20 bills, $10 bills).
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** The withdrawal request passes along banknote dispenser handlers (`HundredDispenser -> FiftyDispenser -> TwentyDispenser -> TenDispenser`), each dispensing its maximum possible notes and passing the remainder down the chain.
-290. **Problem Statement:** Know Your Customer (KYC) identity verification follows a fixed workflow (Upload ID $\to$ Extract OCR Text $\to$ Verify Hologram / Barcode $\to$ Match Selfie Liveness $\to$ Check Criminal Watchlist), but document types (Passport vs Driver's License) require distinct OCR extraction models.
+15. **Problem Statement:** Know Your Customer (KYC) identity verification follows a fixed workflow (Upload ID $\to$ Extract OCR Text $\to$ Verify Hologram / Barcode $\to$ Match Selfie Liveness $\to$ Check Criminal Watchlist), but document types (Passport vs Driver's License) require distinct OCR extraction models.
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** The base class standardizes the KYC verification lifecycle, while document-specific subclasses implement OCR text extraction.
-291. **Problem Statement:** A financial market data gateway receives multicast UDP ticker feeds from NYSE, NASDAQ, and LSE, multiplexing and routing quotes to thousands of connected institutional trading desks.
+16. **Problem Statement:** A financial market data gateway receives multicast UDP ticker feeds from NYSE, NASDAQ, and LSE, multiplexing and routing quotes to thousands of connected institutional trading desks.
      * **Solution:** **Mediator Pattern**.
      * **How It Solves the Issue:** The `MarketFeedMediator` receives exchange packets, normalizes symbol tickers, and broadcasts updates over WebSockets.
-292. **Problem Statement:** A Robo-Advisor profiler evaluates investor risk tolerance (Conservative, Moderate, Aggressive) and assigns target asset allocation weights.
+17. **Problem Statement:** A Robo-Advisor profiler evaluates investor risk tolerance (Conservative, Moderate, Aggressive) and assigns target asset allocation weights.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates asset allocation formulas into `ConservativeStrategy`, `BalancedStrategy`, and `AggressiveGrowthStrategy`.
-293. **Problem Statement:** Generating a 30-year monthly mortgage amortization payment schedule (360 payments) without computing all 360 rows in memory upfront.
+18. **Problem Statement:** Generating a 30-year monthly mortgage amortization payment schedule (360 payments) without computing all 360 rows in memory upfront.
      * **Solution:** **Iterator Pattern**.
      * **How It Solves the Issue:** Implements `Iterator<AmortizationMonth>`, computing principal reduction, interest breakdown, and remaining balance lazily month-by-month.
-294. **Problem Statement:** Blocking debit card transactions if a physical card is swiped in London 10 minutes after being swiped in New York (Impossible Velocity Geo-Fraud).
+19. **Problem Statement:** Blocking debit card transactions if a physical card is swiped in London 10 minutes after being swiped in New York (Impossible Velocity Geo-Fraud).
      * **Solution:** **Protection Proxy Pattern**.
      * **How It Solves the Issue:** A transaction authorization proxy calculates velocity between consecutive geolocation timestamps; if velocity exceeds flight speed ($>600\text{ mph}$), it flags the transaction for fraud.
-295. **Problem Statement:** Automatically rebalancing an investment portfolio when asset drift exceeds $5\%$ of target allocation (e.g. selling stocks and buying bonds to maintain 60/40 ratio).
+20. **Problem Statement:** Automatically rebalancing an investment portfolio when asset drift exceeds $5\%$ of target allocation (e.g. selling stocks and buying bonds to maintain 60/40 ratio).
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates rebalancing algorithms (`ThresholdRebalanceStrategy`, `CalendarRebalanceStrategy`) behind a common interface.
-296. **Problem Statement:** Open Banking API Gateway validates third-party FinTech OAuth2 access tokens, checking client mTLS certificates, token expiration, account read permissions, and rate limits.
+21. **Problem Statement:** Open Banking API Gateway validates third-party FinTech OAuth2 access tokens, checking client mTLS certificates, token expiration, account read permissions, and rate limits.
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** Requests traverse security filters sequentially before accessing core banking ledger APIs.
-297. **Problem Statement:** Mobile check deposit app must analyze check photos for blurriness, corner alignment, MICR routing number clarity, and signature presence before uploading.
+22. **Problem Statement:** Mobile check deposit app must analyze check photos for blurriness, corner alignment, MICR routing number clarity, and signature presence before uploading.
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** Standardizes check image validation pipeline, with subclasses handling personal checks vs corporate paychecks.
-298. **Problem Statement:** In a crypto derivatives exchange, if a leveraged trader's margin maintenance falls below liquidation threshold, the liquidation engine must immediately close open positions and alert the risk engine.
+23. **Problem Statement:** In a crypto derivatives exchange, if a leveraged trader's margin maintenance falls below liquidation threshold, the liquidation engine must immediately close open positions and alert the risk engine.
      * **Solution:** **Observer Pattern**.
      * **How It Solves the Issue:** Position margin monitors observe mark prices; when liquidation price is breached, a `MarginCallLiquidationEvent` triggers order book cancellation.
-299. **Problem Statement:** A central clearing house batches millions of inter-bank payment settlements at end-of-day (ACH net settlement).
+24. **Problem Statement:** A central clearing house batches millions of inter-bank payment settlements at end-of-day (ACH net settlement).
      * **Solution:** **Command Pattern + Batch Worker Queue**.
      * **How It Solves the Issue:** Transfers are enqueued as commands, netted at cutoff time ($4\text{ PM}$), and executed as atomic wire batches.
-300. **Problem Statement:** Storing tamper-evident audit trails of financial transactions with cryptographic signatures to satisfy SEC and SOX compliance rules.
+25. **Problem Statement:** Storing tamper-evident audit trails of financial transactions with cryptographic signatures to satisfy SEC and SOX compliance rules.
      * **Solution:** **Command Pattern (Append-Only Event Store with Merkle Tree Hashing)**.
      * **How It Solves the Issue:** Every transaction command is cryptographically hashed with its preceding entry, guaranteeing tamper-detection across historical records.
 
+| --- | --- | --- | --- | --- | --- |
 #### Healthcare & Medical Systems (301–325)
-301. **Problem Statement:** Integrating modern hospital web applications with 25-year-old MRI and CT scan hardware that only transmit patient data over ancient proprietary HL7 v2 pipe-delimited TCP sockets.
+1. **Problem Statement:** Integrating modern hospital web applications with 25-year-old MRI and CT scan hardware that only transmit patient data over ancient proprietary HL7 v2 pipe-delimited TCP sockets.
      * **Solution:** **Adapter Pattern (HL7 v2 to FHIR / JSON Bridge)**.
-     * **How It Solves the Issue:** `Hl7ToFhirAdapter` parses legacy HL7 MSH/PID pipe strings (`PID|||12345||DOE^JOHN...`) and adapts them into modern JSON `PatientResource` models for REST APIs.
-302. **Problem Statement:** Hospital pre-surgery safety checklist workflows follow strict standard safety gates (Patient Identification $\to$ Surgical Site Marking $\to$ Anesthesia Safety Check $\to$ Time-Out Verification $\to$ Post-Op Count), but anesthesia protocols differ across cardiac, orthopedic, and pediatric surgeries.
+| * **How It Solves the Issue:** `Hl7ToFhirAdapter` parses legacy HL7 MSH/PID pipe strings (`PID` |     |     | 12345 |     | DOE^JOHN...`) and adapts them into modern JSON `PatientResource` models for REST APIs.` |
+1. **Problem Statement:** Hospital pre-surgery safety checklist workflows follow strict standard safety gates (Patient Identification $\to$ Surgical Site Marking $\to$ Anesthesia Safety Check $\to$ Time-Out Verification $\to$ Post-Op Count), but anesthesia protocols differ across cardiac, orthopedic, and pediatric surgeries.
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** Abstract class defines the invariant surgical checklist sequence, while specialized surgery subclasses override anesthesia checks.
-303. **Problem Statement:** An Intensive Care Unit (ICU) bedside patient monitor detects a critical heart rate drop ($<40\text{ BPM}$). It must instantly trigger alarms at the Nurse Station dashboard, send urgent notifications to the on-call doctor's pager, and log telemetry to the central medical database.
+2. **Problem Statement:** An Intensive Care Unit (ICU) bedside patient monitor detects a critical heart rate drop ($<40\text{ BPM}$). It must instantly trigger alarms at the Nurse Station dashboard, send urgent notifications to the on-call doctor's pager, and log telemetry to the central medical database.
      * **Solution:** **Observer Pattern**.
      * **How It Solves the Issue:** The patient vitals stream acts as the Subject; Nurse Station, Doctor Pager, and Audit Logger subscribe as Observers, triggering alerts in parallel without blocking telemetry collection.
-304. **Problem Statement:** High-fidelity 3D organ simulation models (e.g. human heart finite element mesh) take 10 minutes to initialize and mesh. Simulating 100 surgical cut variations requires fast model copies.
+3. **Problem Statement:** High-fidelity 3D organ simulation models (e.g. human heart finite element mesh) take 10 minutes to initialize and mesh. Simulating 100 surgical cut variations requires fast model copies.
      * **Solution:** **Prototype Pattern**.
      * **How It Solves the Issue:** Initializes the complex heart mesh once, then deep-clones it in $<5\text{ms}$ (`heartMesh.clone()`) for each surgical cut simulation experiment.
-305. **Problem Statement:** Electronic Health Records (EHR) contain sensitive psychiatric and HIV test notes. Doctors, nurses, and billing staff must only access data permitted by their exact clinical role and HIPAA consent scopes.
+4. **Problem Statement:** Electronic Health Records (EHR) contain sensitive psychiatric and HIV test notes. Doctors, nurses, and billing staff must only access data permitted by their exact clinical role and HIPAA consent scopes.
      * **Solution:** **Protection Proxy Pattern (HIPAA Access Control Proxy)**.
      * **How It Solves the Issue:** `EhrAccessProtectionProxy` intercepts record lookups, verifies active physician-patient relationship tokens, and masks restricted psychiatric notes for billing staff.
-306. **Problem Statement:** When a physician prescribes a new medication, the pharmacy system must evaluate dangerous drug-drug interactions, patient allergy records, kidney function contraindications, and maximum daily dosage limits.
+5. **Problem Statement:** When a physician prescribes a new medication, the pharmacy system must evaluate dangerous drug-drug interactions, patient allergy records, kidney function contraindications, and maximum daily dosage limits.
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** The prescription passes through `AllergyFilter -> DrugInteractionFilter -> DosageLimitFilter -> KidneyFunctionFilter`. If a fatal interaction is detected, the prescription is blocked immediately.
-307. **Problem Statement:** A prescription progresses through strict pharmacy fulfillment stages (`Prescribed` $\to$ `InsuranceAuthorized` $\to$ `DispensedByPharmacist` $\to$ `ReadyForPickup` $\to$ `Completed`).
+6. **Problem Statement:** A prescription progresses through strict pharmacy fulfillment stages (`Prescribed` $\to$ `InsuranceAuthorized` $\to$ `DispensedByPharmacist` $\to$ `ReadyForPickup` $\to$ `Completed`).
      * **Solution:** **State Pattern**.
      * **How It Solves the Issue:** Concrete state classes govern allowed operations (e.g. a prescription cannot be marked `Completed` before being `DispensedByPharmacist`).
-308. **Problem Statement:** A radiologist loads a 2GB 3D CT scan containing 500 DICOM slices. Downloading all 2GB before rendering causes a 30-second delay.
+7. **Problem Statement:** A radiologist loads a 2GB 3D CT scan containing 500 DICOM slices. Downloading all 2GB before rendering causes a 30-second delay.
      * **Solution:** **Proxy Pattern (Virtual Proxy / Progressive DICOM Streamer)**.
      * **How It Solves the Issue:** The viewer renders low-resolution preview slices immediately; high-resolution DICOM slices are streamed on-demand as the radiologist scrolls through cross-sections.
-309. **Problem Statement:** Scheduling patient surgeries requires coordinating operating room availability, surgeon schedules, anesthesiologist shifts, and specialized robotic equipment without calendar double-booking.
+8. **Problem Statement:** Scheduling patient surgeries requires coordinating operating room availability, surgeon schedules, anesthesiologist shifts, and specialized robotic equipment without calendar double-booking.
      * **Solution:** **Mediator Pattern (Surgical Scheduling Mediator)**.
      * **How It Solves the Issue:** Subsystems communicate exclusively through the `SurgerySchedulingMediator`, which locks all required resources atomically.
-310. **Problem Statement:** A clinical trial eligibility matching engine checks whether cancer patients qualify for clinical research trials based on inclusion/exclusion criteria (e.g. Age, Tumor Stage, Genetic Biomarkers).
+9. **Problem Statement:** A clinical trial eligibility matching engine checks whether cancer patients qualify for clinical research trials based on inclusion/exclusion criteria (e.g. Age, Tumor Stage, Genetic Biomarkers).
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates trial matching algorithms behind a `TrialEligibilityStrategy` interface.
-311. **Problem Statement:** A telehealth video consultation app must adapt its video resolution and audio codecs dynamically when a patient in a rural area experiences poor cellular network reception.
+10. **Problem Statement:** A telehealth video consultation app must adapt its video resolution and audio codecs dynamically when a patient in a rural area experiences poor cellular network reception.
      * **Solution:** **Strategy Pattern (Adaptive Video Bandwidth Strategies)**.
      * **How It Solves the Issue:** The WebRTC controller swaps compression strategies dynamically to prioritize clear audio over video during bandwidth drops.
-312. **Problem Statement:** Processing automated laboratory blood test samples follows strict standard steps (Scan Barcode Tube $\to$ Centrifuge Separation $\to$ Chemical Reagent Assays $\to$ Spectrometry Analysis $\to$ Quality Control Baseline Check $\to$ Publish Results to EHR).
+11. **Problem Statement:** Processing automated laboratory blood test samples follows strict standard steps (Scan Barcode Tube $\to$ Centrifuge Separation $\to$ Chemical Reagent Assays $\to$ Spectrometry Analysis $\to$ Quality Control Baseline Check $\to$ Publish Results to EHR).
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** Abstract base class defines the laboratory testing pipeline, while concrete assay subclasses implement specialized chemical analysis routines.
-313. **Problem Statement:** Emergency Room (ER) triage system calculates patient acuity levels (ESI Level 1 Resuscitation to ESI Level 5 Non-urgent) based on vital signs, pain scales, and symptom urgency.
+12. **Problem Statement:** Emergency Room (ER) triage system calculates patient acuity levels (ESI Level 1 Resuscitation to ESI Level 5 Non-urgent) based on vital signs, pain scales, and symptom urgency.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates triage scoring formulas into `EmergencySeverityIndexStrategy` and `ManchesterTriageStrategy`.
-314. **Problem Statement:** 911 emergency ambulance dispatch must route the nearest available ambulance with required medical equipment (e.g. Advanced Life Support - ALS) to a 911 call location avoiding real-time traffic jams.
+13. **Problem Statement:** 911 emergency ambulance dispatch must route the nearest available ambulance with required medical equipment (e.g. Advanced Life Support - ALS) to a 911 call location avoiding real-time traffic jams.
      * **Solution:** **Strategy Pattern (Dijkstra / Isochrone Routing)**.
      * **How It Solves the Issue:** Encapsulates dispatch routing heuristics behind an `AmbulanceDispatchStrategy` interface.
-315. **Problem Statement:** An oncologist reviews a patient's 15-year longitudinal medical history (100+ visits, lab reports, imaging scans, chemo infusions) sequentially by date without loading all 15 years of records into browser memory at once.
+14. **Problem Statement:** An oncologist reviews a patient's 15-year longitudinal medical history (100+ visits, lab reports, imaging scans, chemo infusions) sequentially by date without loading all 15 years of records into browser memory at once.
      * **Solution:** **Iterator Pattern**.
      * **How It Solves the Issue:** Provides a lazy `PatientTimelineIterator` that fetches batches of chronological clinical events on demand.
-316. **Problem Statement:** An automated insulin infusion pump must never exceed maximum hourly insulin units, even if a software bug or external API requests an overdose.
+15. **Problem Statement:** An automated insulin infusion pump must never exceed maximum hourly insulin units, even if a software bug or external API requests an overdose.
      * **Solution:** **Protection Proxy Pattern (Hardware Safety Interlock Proxy)**.
      * **How It Solves the Issue:** The safety proxy intercepts all infusion commands, clamping dosage to hardcoded hardware limits before sending electrical signals to the pump motor.
-317. **Problem Statement:** Health insurance claim adjudication pipeline evaluates claims: Verify Patient Policy Active $\to$ Check Deductible Remaining $\to$ Validate Medical Necessity $\to$ Apply In-Network Fee Schedule $\to$ Calculate Co-Pay & Approve.
+16. **Problem Statement:** Health insurance claim adjudication pipeline evaluates claims: Verify Patient Policy Active $\to$ Check Deductible Remaining $\to$ Validate Medical Necessity $\to$ Apply In-Network Fee Schedule $\to$ Calculate Co-Pay & Approve.
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** Chained claim adjudicators process each verification rule sequentially, rejecting invalid claims fast.
-318. **Problem Statement:** Radiologists generate structured diagnostic reports containing Clinical History, Technique, Findings, and Impression with standard ACR / RADS terminology.
+17. **Problem Statement:** Radiologists generate structured diagnostic reports containing Clinical History, Technique, Findings, and Impression with standard ACR / RADS terminology.
      * **Solution:** **Builder Pattern**.
      * **How It Solves the Issue:** `RadiologyReportBuilder` validates required sections and standard terminology before finalizing the diagnostic report.
-319. **Problem Statement:** ICU continuous ECG waveform monitoring streams 500 telemetry data points per second per patient. Telemetry buffers must not trigger garbage collection spikes.
+18. **Problem Statement:** ICU continuous ECG waveform monitoring streams 500 telemetry data points per second per patient. Telemetry buffers must not trigger garbage collection spikes.
      * **Solution:** **Circular Ring Buffer**.
      * **How It Solves the Issue:** Pre-allocates fixed in-memory ring buffers per patient bed, streaming telemetry with zero GC allocation overhead.
-320. **Problem Statement:** Hospital bed management coordinator allocates ICU, Surgical, and General Ward beds across incoming emergency patients, surgical recoveries, and discharged patients.
+19. **Problem Statement:** Hospital bed management coordinator allocates ICU, Surgical, and General Ward beds across incoming emergency patients, surgical recoveries, and discharged patients.
      * **Solution:** **Mediator Pattern**.
      * **How It Solves the Issue:** The `BedManagerMediator` coordinates real-time bed reservations, housekeeping cleaning statuses, and patient admissions atomically.
-321. **Problem Statement:** Smart IoT pharmaceutical vaccine refrigerators must alert logistics coordinators, facility managers, and safety officers immediately if temperature deviates outside $2^\circ\text{C} - 8^\circ\text{C}$.
+20. **Problem Statement:** Smart IoT pharmaceutical vaccine refrigerators must alert logistics coordinators, facility managers, and safety officers immediately if temperature deviates outside $2^\circ\text{C} - 8^\circ\text{C}$.
      * **Solution:** **Observer Pattern**.
      * **How It Solves the Issue:** Temperature sensors publish telemetry to Kafka; alerting microservices notify emergency maintenance teams within seconds.
-322. **Problem Statement:** A surgical robotic arm (da Vinci surgical system) records surgeon joystick movements and must support micro-millimeter precision and immediate emergency command revocation.
+21. **Problem Statement:** A surgical robotic arm (da Vinci surgical system) records surgeon joystick movements and must support micro-millimeter precision and immediate emergency command revocation.
      * **Solution:** **Command Pattern**.
      * **How It Solves the Issue:** Encapsulates robotic joint movements into discrete commands with emergency stop and reverse kinematics verification.
-323. **Problem Statement:** Logging every view, export, or edit of an electronic medical record to an immutable audit log to satisfy HIPAA compliance audits.
+22. **Problem Statement:** Logging every view, export, or edit of an electronic medical record to an immutable audit log to satisfy HIPAA compliance audits.
      * **Solution:** **Command Pattern (Append-Only Audit Log)**.
      * **How It Solves the Issue:** Every access is recorded as an immutable `AuditRecordCommand` with practitioner ID, patient ID, timestamp, and purpose of access.
-324. **Problem Statement:** Translating medical diagnostic terminology between incompatible clinical ontology vocabularies (ICD-10-CM billing codes $\leftrightarrow$ SNOMED-CT clinical concepts $\leftrightarrow$ LOINC laboratory codes).
+23. **Problem Statement:** Translating medical diagnostic terminology between incompatible clinical ontology vocabularies (ICD-10-CM billing codes $\leftrightarrow$ SNOMED-CT clinical concepts $\leftrightarrow$ LOINC laboratory codes).
      * **Solution:** **Adapter Pattern (Medical Ontology Mapping Bridge)**.
      * **How It Solves the Issue:** Adapters translate clinical concepts between standard ontology terminologies seamlessly.
-325. **Problem Statement:** Clinical Decision Support (CDS) alerts physicians in real time when a lab result indicates potential sepsis (elevated lactate + abnormal heart rate).
+24. **Problem Statement:** Clinical Decision Support (CDS) alerts physicians in real time when a lab result indicates potential sepsis (elevated lactate + abnormal heart rate).
      * **Solution:** **Observer Pattern + Rule Engine**.
      * **How It Solves the Issue:** CDS engine observes incoming lab events; when sepsis criteria match, high-priority clinical alerts display on the clinician's workstation immediately.
 
@@ -5685,234 +5710,234 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
 ### Part 7: Autonomous Systems & Enterprise Architecture (Scenarios 326–400+)
 
 #### Robotics & Autonomous Systems (326–360)
-326. **Problem Statement:** A self-driving autonomous vehicle controller must alter its driving dynamics, steering bounds, and deceleration envelopes across distinct operational states (`CruiseState`, `LaneChangeState`, `EmergencyBrakingState`, `ParkingAssistState`).
+1. **Problem Statement:** A self-driving autonomous vehicle controller must alter its driving dynamics, steering bounds, and deceleration envelopes across distinct operational states (`CruiseState`, `LaneChangeState`, `EmergencyBrakingState`, `ParkingAssistState`).
      * **Solution:** **State Pattern (Autonomous Vehicle State Machine)**.
      * **How It Solves the Issue:** Eliminates dangerous nested `if/else` logic. When radar detects a sudden obstruction $<5\text{m}$, the vehicle transitions to `EmergencyBrakingState`, commanding maximum hydraulic brake pressure in $<10\text{ms}$ while locking out steering wheel jitter.
-327. **Problem Statement:** Real-time processing of high-density 3D LIDAR point clouds (1,000,000 points/sec) must execute sequential filtering stages (Voxel Downsampling $\to$ Ground Plane Removal $\to$ Euclidean Cluster Detection $\to$ Bounding Box Tracker).
+2. **Problem Statement:** Real-time processing of high-density 3D LIDAR point clouds (1,000,000 points/sec) must execute sequential filtering stages (Voxel Downsampling $\to$ Ground Plane Removal $\to$ Euclidean Cluster Detection $\to$ Bounding Box Tracker).
      * **Solution:** **Chain of Responsibility Pattern (LIDAR Processing Pipeline)**.
      * **How It Solves the Issue:** Raw point clouds flow through pipeline filter nodes. Downsampling discards redundant ground points early, saving $80\%$ of GPU clustering compute.
-328. **Problem Statement:** A universal autonomous drone fleet ground control app must pilot heterogeneous drone hardware (PX4 Autopilot, ArduPilot, DJI SDK, Micro Air Vehicles) with unified takeoff and waypoint navigation commands.
+3. **Problem Statement:** A universal autonomous drone fleet ground control app must pilot heterogeneous drone hardware (PX4 Autopilot, ArduPilot, DJI SDK, Micro Air Vehicles) with unified takeoff and waypoint navigation commands.
      * **Solution:** **Adapter Pattern (Drone Protocol Adapter)**.
      * **How It Solves the Issue:** Wraps vendor telemetry SDKs behind a unified `DroneFlightController` interface (`arm()`, `takeoff(altitude)`, `flyTo(lat, lon)`), isolating proprietary radio serial protocols.
-329. **Problem Statement:** Simulating 50,000 pedestrians and vehicles in an autonomous driving simulator (CARLA / Unity) without exhausting simulation server RAM.
+4. **Problem Statement:** Simulating 50,000 pedestrians and vehicles in an autonomous driving simulator (CARLA / Unity) without exhausting simulation server RAM.
      * **Solution:** **Flyweight Pattern**.
      * **How It Solves the Issue:** Shares 3D skeletal meshes, walk cycle animation graphs, and vehicle textures in memory as Flyweights. The 50,000 simulated agents store only lightweight transformation matrices `(x, y, z, velocity)`.
-330. **Problem Statement:** An industrial pick-and-place robotic arm detects an unexpected mechanical resistance / torque spike (collision). It must immediately abort the current motion trajectory and rewind safely along its reverse vector.
+5. **Problem Statement:** An industrial pick-and-place robotic arm detects an unexpected mechanical resistance / torque spike (collision). It must immediately abort the current motion trajectory and rewind safely along its reverse vector.
      * **Solution:** **Command Pattern (Inverse Kinematics Command Queue)**.
      * **How It Solves the Issue:** Robotic joint motions are encapsulated in `JointMoveCommand` objects. On torque fault, the robot halts and executes `command.undo()` to back away from the collision.
-331. **Problem Statement:** Autonomous vehicle sensor fusion engine must correlate and resolve conflicting data from 8 Cameras, 4 Radars, 2 LIDARs, and Ultrasonic sensors to create one authoritative World Model.
+6. **Problem Statement:** Autonomous vehicle sensor fusion engine must correlate and resolve conflicting data from 8 Cameras, 4 Radars, 2 LIDARs, and Ultrasonic sensors to create one authoritative World Model.
      * **Solution:** **Mediator Pattern (Extended Kalman Filter / Sensor Fusion Mediator)**.
      * **How It Solves the Issue:** Individual sensor streams publish raw obstacle detections to the `SensorFusionMediator`. The mediator calculates weighted probability matrices and publishes an authoritative obstacle map.
-332. **Problem Statement:** Autonomous mobile robot (AMR) path planner must switch between trajectory generation algorithms (Hybrid A* for outdoor road driving, DWA - Dynamic Window Approach for indoor obstacle avoidance, Lattice Planning for highway lane changes).
+7. **Problem Statement:** Autonomous mobile robot (AMR) path planner must switch between trajectory generation algorithms (Hybrid A* for outdoor road driving, DWA - Dynamic Window Approach for indoor obstacle avoidance, Lattice Planning for highway lane changes).
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Encapsulates path planning heuristics behind an `AMRPathPlannerStrategy` interface.
-333. **Problem Statement:** Autonomous vehicle computer vision must switch between specialized deep learning models (High-Confidence Day Classifier, Low-Light Infrared Night Model, Rainy Weather Reflection Filter) based on environment telemetry.
+8. **Problem Statement:** Autonomous vehicle computer vision must switch between specialized deep learning models (High-Confidence Day Classifier, Low-Light Infrared Night Model, Rainy Weather Reflection Filter) based on environment telemetry.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** The perception coordinator swaps classification models dynamically based on ambient lux and rain wiper sensors.
-334. **Problem Statement:** A vehicle encountering black ice or a sudden obstacle must broadcast emergency hazard alerts to all surrounding vehicles within a 500-meter radius over V2V radio.
+9. **Problem Statement:** A vehicle encountering black ice or a sudden obstacle must broadcast emergency hazard alerts to all surrounding vehicles within a 500-meter radius over V2V radio.
      * **Solution:** **Observer Pattern (Vehicle-to-Vehicle / V2X Broadcast)**.
      * **How It Solves the Issue:** The traction control system fires a `HazardDetectedEvent`. Dedicated short-range radio transceivers broadcast the event to nearby vehicle observers.
-335. **Problem Statement:** When an autonomous delivery drone's battery drops below the critical $15\%$ threshold, all delivery missions must abort and the drone must transition to automated Return-to-Home (RTH) failsafe mode.
+10. **Problem Statement:** When an autonomous delivery drone's battery drops below the critical $15\%$ threshold, all delivery missions must abort and the drone must transition to automated Return-to-Home (RTH) failsafe mode.
      * **Solution:** **State Pattern (Drone Failsafe State Machine)**.
      * **How It Solves the Issue:** The power monitor transitions the drone context from `MissionActiveState` to `ReturnToHomeState`, climbing to a safe cruise altitude and calculating the direct GPS vector to the home landing pad.
-336. **Problem Statement:** In a smart factory warehouse, 50 Automated Guided Vehicles (AGVs) must navigate aisle intersections without gridlock deadlocks or collisions.
+11. **Problem Statement:** In a smart factory warehouse, 50 Automated Guided Vehicles (AGVs) must navigate aisle intersections without gridlock deadlocks or collisions.
      * **Solution:** **Mediator Pattern (Central Fleet Traffic Dispatcher)**.
      * **How It Solves the Issue:** AGVs request intersection reservations from the `FleetTrafficMediator`. The mediator grants spatial-temporal reservation locks, ensuring only one AGV crosses an intersection at a time.
-337. **Problem Statement:** A multi-axis industrial manufacturing robot swaps end-effector tool heads (Welding Torch, Gripper Jaw, Laser Cutter, High-Speed Drill) dynamically on the factory line.
+12. **Problem Statement:** A multi-axis industrial manufacturing robot swaps end-effector tool heads (Welding Torch, Gripper Jaw, Laser Cutter, High-Speed Drill) dynamically on the factory line.
      * **Solution:** **Strategy Pattern (End-Effector Tool Strategies)**.
      * **How It Solves the Issue:** The robot arm controller delegates fabrication routines to the currently docked `ToolHeadStrategy`, executing tool-specific calibration curves.
-338. **Problem Statement:** High-frequency vibration accelerometers on a nuclear cooling pump stream 10,000 readings/sec. If harmonic vibration indicates imminent bearing failure, predictive maintenance systems and plant operators must be alerted instantly.
+13. **Problem Statement:** High-frequency vibration accelerometers on a nuclear cooling pump stream 10,000 readings/sec. If harmonic vibration indicates imminent bearing failure, predictive maintenance systems and plant operators must be alerted instantly.
      * **Solution:** **Observer Pattern + Fast Fourier Transform (FFT) Anomaly Detector**.
      * **How It Solves the Issue:** FFT spectrum analysis observes vibration streams; when bearing harmonic resonance exceeds safe limits, an emergency alert event triggers automated maintenance work orders.
-339. **Problem Statement:** Connecting modern cloud IoT dashboards to ancient industrial assembly line Programmable Logic Controllers (PLCs) communicating over Modbus TCP, OPC-UA, and Profibus protocols.
+14. **Problem Statement:** Connecting modern cloud IoT dashboards to ancient industrial assembly line Programmable Logic Controllers (PLCs) communicating over Modbus TCP, OPC-UA, and Profibus protocols.
      * **Solution:** **Adapter Pattern (Industrial Fieldbus Gateway Adapter)**.
      * **How It Solves the Issue:** Wraps proprietary PLC register memory polls into clean JSON telemetry models for cloud ingestion.
-340. **Problem Statement:** In an emergency plant shutdown, the industrial safety system must cut electrical power, vent chemical pressure tanks, engage fire suppression systems, and sound evacuation sirens with a single command.
+15. **Problem Statement:** In an emergency plant shutdown, the industrial safety system must cut electrical power, vent chemical pressure tanks, engage fire suppression systems, and sound evacuation sirens with a single command.
      * **Solution:** **Facade Pattern (Emergency Master Kill-Switch Facade)**.
      * **How It Solves the Issue:** `EmergencyShutdownFacade.triggerEStop()` orchestrates the coordinated shutdown across 10 disparate sub-systems in the precise fail-safe sequence.
-341. **Problem Statement:** Automated warehouse package sorting conveyors must scan barcodes, weigh packages, verify dimensions with optical cameras, and actuate diverter arms to sort packages into 100 delivery chutes.
+16. **Problem Statement:** Automated warehouse package sorting conveyors must scan barcodes, weigh packages, verify dimensions with optical cameras, and actuate diverter arms to sort packages into 100 delivery chutes.
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** Packages traverse the sensor conveyor chain (`BarcodeScanner -> ScaleSensor -> DimensionalProfiler -> ChuteDiverterHandler`).
-342. **Problem Statement:** Autonomous drone mapping missions execute aerial photogrammetry (Plan Flight Grid $\to$ Capture Geotagged RAW Photos $\to$ Rectify Lens Distortion $\to$ Orthomosaic Stitching $\to$ Generate 3D Elevation Map).
+17. **Problem Statement:** Autonomous drone mapping missions execute aerial photogrammetry (Plan Flight Grid $\to$ Capture Geotagged RAW Photos $\to$ Rectify Lens Distortion $\to$ Orthomosaic Stitching $\to$ Generate 3D Elevation Map).
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** Defines the invariant photogrammetry workflow, while concrete algorithms override 2D RGB vs 3D Thermal stitching routines.
-343. **Problem Statement:** An autonomous underwater vehicle (AUV) inspecting subsea oil pipelines switches missions (`DescentPhase`, `SonarScanningPhase`, `CathodicInspectionPhase`, `EmergencySurfacingPhase`).
+18. **Problem Statement:** An autonomous underwater vehicle (AUV) inspecting subsea oil pipelines switches missions (`DescentPhase`, `SonarScanningPhase`, `CathodicInspectionPhase`, `EmergencySurfacingPhase`).
      * **Solution:** **State Pattern**.
      * **How It Solves the Issue:** Depth sensors and battery monitors trigger state transitions, ensuring safe buoyancy control under extreme oceanic pressure.
-344. **Problem Statement:** Autonomous agricultural combine harvesters must optimize crop harvesting trajectories across variable terrain, avoiding ditches and minimizing fuel consumption.
+19. **Problem Statement:** Autonomous agricultural combine harvesters must optimize crop harvesting trajectories across variable terrain, avoiding ditches and minimizing fuel consumption.
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Harvester navigation delegates route generation to `BoustrophedonGridStrategy` or `ContourCoverageStrategy`.
-345. **Problem Statement:** Autonomous vehicle "Black Box" crash recorder must continuously store the last 60 seconds of telemetry, control inputs, and video feeds to tamper-proof NVMe flash memory.
+20. **Problem Statement:** Autonomous vehicle "Black Box" crash recorder must continuously store the last 60 seconds of telemetry, control inputs, and video feeds to tamper-proof NVMe flash memory.
      * **Solution:** **Command Pattern + Circular Flash Ring Buffer**.
      * **How It Solves the Issue:** Every driver input and sensor event is recorded as a command in a circular ring buffer, flushing to persistent storage on crash acceleration trigger.
-346. **Problem Statement:** In robotic surgery systems, microscopic tremors in a surgeon's hands ($8\text{ Hz}$ physiological tremor) must be filtered out before moving micro-instruments inside the patient.
+21. **Problem Statement:** In robotic surgery systems, microscopic tremors in a surgeon's hands ($8\text{ Hz}$ physiological tremor) must be filtered out before moving micro-instruments inside the patient.
      * **Solution:** **Decorator Pattern (Signal Filtering Pipeline)**.
      * **How It Solves the Issue:** Joystick coordinates pass through `TremorFilterDecorator(MotionScalingDecorator(RawInput))`, smoothing movements to sub-millimeter precision.
-347. **Problem Statement:** 200-ton autonomous mining haul trucks navigating open-pit mines must broadcast blind-spot proximity alerts to human-driven pickup trucks in the quarry.
+22. **Problem Statement:** 200-ton autonomous mining haul trucks navigating open-pit mines must broadcast blind-spot proximity alerts to human-driven pickup trucks in the quarry.
      * **Solution:** **Observer Pattern (Geo-Fenced Peer Broadcast)**.
      * **How It Solves the Issue:** GPS tracking monitors haul truck coordinates; entering a shared mining intersection broadcasts audio alarms to all vehicles in that geofence.
-348. **Problem Statement:** Smart city traffic lights dynamically optimize green light durations based on real-time traffic camera vehicle counts, pedestrian button presses, and emergency vehicle strobe transponders.
+23. **Problem Statement:** Smart city traffic lights dynamically optimize green light durations based on real-time traffic camera vehicle counts, pedestrian button presses, and emergency vehicle strobe transponders.
      * **Solution:** **Strategy Pattern (Adaptive Traffic Control Strategy)**.
      * **How It Solves the Issue:** Encapsulates signal timing algorithms (`FixedTimeStrategy`, `ActuatedSensorStrategy`, `EmergencyVehiclePreemptionStrategy`).
-349. **Problem Statement:** Automotive assembly line optical computer vision inspects engine block castings for surface cracks, bolt torque compliance, and gasket seals.
+24. **Problem Statement:** Automotive assembly line optical computer vision inspects engine block castings for surface cracks, bolt torque compliance, and gasket seals.
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** Standardizes the quality control inspection pipeline, with specialized subclasses handling engine blocks vs transmission housings.
-350. **Problem Statement:** Commercial drones must verify that their planned flight path does not violate restricted airspace (Airports, Military Bases, Wildfire TFRs) before spinning up propellers.
+25. **Problem Statement:** Commercial drones must verify that their planned flight path does not violate restricted airspace (Airports, Military Bases, Wildfire TFRs) before spinning up propellers.
      * **Solution:** **Protection Proxy Pattern (Geofence Airspace Validation Proxy)**.
      * **How It Solves the Issue:** The flight command proxy queries FAA / airspace databases; if coordinates intersect restricted polygons, motor ignition commands are blocked.
-351. **Problem Statement:** Chemical plant gas leak sensors detect toxic ammonia. The system must activate evacuation sirens, flash warning strobes, and blast emergency SMS alerts to personnel.
+26. **Problem Statement:** Chemical plant gas leak sensors detect toxic ammonia. The system must activate evacuation sirens, flash warning strobes, and blast emergency SMS alerts to personnel.
      * **Solution:** **Observer Pattern**.
      * **How It Solves the Issue:** Gas sensors publish to the emergency bus; sirens, strobes, and notification engines subscribe and activate simultaneously.
-352. **Problem Statement:** Manufacturing packaging machines follow standard steps (Form Box $\to$ Insert Product $\to$ Add Bubble Cushioning $\to$ Seal Carton $\to$ Apply Shipping Label), but packaging materials differ by fragile status.
+27. **Problem Statement:** Manufacturing packaging machines follow standard steps (Form Box $\to$ Insert Product $\to$ Add Bubble Cushioning $\to$ Seal Carton $\to$ Apply Shipping Label), but packaging materials differ by fragile status.
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** Base class standardizes box packing sequence, while fragile product subclasses add extra bubble cushioning steps.
-353. **Problem Statement:** A manufacturing plant manager needs a centralized control panel to power down non-essential lighting, HVAC, and conveyor belts during peak energy pricing hours.
+28. **Problem Statement:** A manufacturing plant manager needs a centralized control panel to power down non-essential lighting, HVAC, and conveyor belts during peak energy pricing hours.
      * **Solution:** **Facade Pattern (Demand Response Energy Facade)**.
      * **How It Solves the Issue:** `EnergyManagementFacade.activatePeakShedding()` coordinates power reductions across 20 distinct industrial sub-panels cleanly.
-354. **Problem Statement:** Simulating jet engine thermal stress requires cloning complex finite-element turbine blade models across 1,000 thermal variation tests.
+29. **Problem Statement:** Simulating jet engine thermal stress requires cloning complex finite-element turbine blade models across 1,000 thermal variation tests.
      * **Solution:** **Prototype Pattern**.
      * **How It Solves the Issue:** Initializes the complex 3D engine mesh once, cloning it in memory (`engineMesh.deepClone()`) for each thermal simulation.
-355. **Problem Statement:** A supply chain portal allows vendors to check inventory levels across 30 worldwide fulfillment centers through a unified, rate-limited endpoint.
+30. **Problem Statement:** A supply chain portal allows vendors to check inventory levels across 30 worldwide fulfillment centers through a unified, rate-limited endpoint.
      * **Solution:** **Facade Pattern + Protection Proxy Pattern**.
      * **How It Solves the Issue:** `VendorInventoryFacade` queries fulfillment center databases, while the Protection Proxy enforces vendor-specific access tokens and rate limits.
-356. **Problem Statement:** Industrial CNC milling machine acoustic sensors detect tool bit wear ($>90\%$ cutter degradation), automatically opening a maintenance ticket and routing replacement parts.
+31. **Problem Statement:** Industrial CNC milling machine acoustic sensors detect tool bit wear ($>90\%$ cutter degradation), automatically opening a maintenance ticket and routing replacement parts.
      * **Solution:** **Observer Pattern**.
      * **How It Solves the Issue:** Machine telemetry triggers `ToolWearThresholdEvent`; the ERP maintenance module automatically generates work orders for machine technicians.
-357. **Problem Statement:** Calibrating a 6-axis industrial robotic arm requires step-by-step laser tracker alignment, zero-point offset configuration, and joint backlash compensation.
+32. **Problem Statement:** Calibrating a 6-axis industrial robotic arm requires step-by-step laser tracker alignment, zero-point offset configuration, and joint backlash compensation.
      * **Solution:** **Builder Pattern (RobotCalibrationWizard)**.
      * **How It Solves the Issue:** `CalibrationWizardBuilder` ensures all 6 axes are calibrated and verified sequentially before committing kinematics parameters.
-358. **Problem Statement:** Automated Storage and Retrieval Systems (ASRS) in a 10-story warehouse coordinate robotic cranes, shuttle carts, and conveyor lifts without mechanical collisions.
+33. **Problem Statement:** Automated Storage and Retrieval Systems (ASRS) in a 10-story warehouse coordinate robotic cranes, shuttle carts, and conveyor lifts without mechanical collisions.
      * **Solution:** **Mediator Pattern (ASRS System Mediator)**.
      * **How It Solves the Issue:** Cranes and shuttles request aisle reservations from the central mediator, which coordinates vertical lift and horizontal rail movements safely.
-359. **Problem Statement:** Aggregating hourly kilowatt consumption across 1,000,000 smart electrical meters without creating 1,000,000 separate database connection threads.
+34. **Problem Statement:** Aggregating hourly kilowatt consumption across 1,000,000 smart electrical meters without creating 1,000,000 separate database connection threads.
      * **Solution:** **Flyweight Pattern + Time-Series Batch Ingestion (TimescaleDB / Kafka)**.
      * **How It Solves the Issue:** Reuses meter location metadata flyweights and streams telemetry points into append-only time-series partitions in micro-batches.
-360. **Problem Statement:** Hazardous chemical storage tank pressure relief valve detects pressure approaching burst limits ($>50\text{ bar}$) and triggers emergency pneumatic venting within 20ms.
+35. **Problem Statement:** Hazardous chemical storage tank pressure relief valve detects pressure approaching burst limits ($>50\text{ bar}$) and triggers emergency pneumatic venting within 20ms.
      * **Solution:** **Observer Pattern (Hardware Interrupt Alerting)**.
      * **How It Solves the Issue:** Pressure sensors trigger hardware interrupt events, opening safety vent solenoids immediately.
 
 #### Enterprise Software & Distributed Architecture (361–400+)
-361. **Problem Statement:** An enterprise software ecosystem has 20 internal web applications. Users must log in once via SAML 2.0 / OpenID Connect (SSO) and seamlessly access all applications without re-authenticating.
+1. **Problem Statement:** An enterprise software ecosystem has 20 internal web applications. Users must log in once via SAML 2.0 / OpenID Connect (SSO) and seamlessly access all applications without re-authenticating.
      * **Solution:** **Facade Pattern (SSO Authentication Gateway)**.
      * **How It Solves the Issue:** `SsoAuthFacade` coordinates identity validation across Azure AD / Okta, verifies OAuth2 tokens, and establishes shared session cookies across all 20 apps.
-362. **Problem Statement:** An infrastructure-as-code platform provisions matching sets of cloud resources (Virtual Machine, Virtual Network, Block Storage, Load Balancer) across AWS, Microsoft Azure, and Google Cloud Platform.
+2. **Problem Statement:** An infrastructure-as-code platform provisions matching sets of cloud resources (Virtual Machine, Virtual Network, Block Storage, Load Balancer) across AWS, Microsoft Azure, and Google Cloud Platform.
      * **Solution:** **Abstract Factory Pattern**.
      * **How It Solves the Issue:** `AwsCloudResourceFactory` produces `Ec2Instance`, `AwsVpc`, `EbsVolume`; `AzureResourceFactory` produces `AzureVm`, `AzureVnet`, `AzureManagedDisk`. Code provisions cloud-agnostic stacks without hardcoded vendor APIs.
-363. **Problem Statement:** Enterprise applications must enforce Role-Based Access Control (RBAC) and Attribute-Based Access Control (ABAC) across hundreds of sensitive administrative endpoints.
+3. **Problem Statement:** Enterprise applications must enforce Role-Based Access Control (RBAC) and Attribute-Based Access Control (ABAC) across hundreds of sensitive administrative endpoints.
      * **Solution:** **Protection Proxy Pattern (Spring Security Filter / AOP Security Proxy)**.
      * **How It Solves the Issue:** A security proxy intercepts method calls (`@PreAuthorize("hasRole('FINANCE_ADMIN')")`), verifying user roles and tenant scopes before delegating to the business service.
-364. **Problem Statement:** Updating application configuration properties (database connection pool sizes, log levels, feature flags) across 500 running microservice pods in real time without restarting JVMs.
+4. **Problem Statement:** Updating application configuration properties (database connection pool sizes, log levels, feature flags) across 500 running microservice pods in real time without restarting JVMs.
      * **Solution:** **Observer Pattern (Spring Cloud Config Bus / Consul Watch / Kafka)**.
      * **How It Solves the Issue:** Config Server pushes `EnvironmentChangeEvent` to Kafka. All 500 pods observe the bus, re-binding `@ConfigurationProperties` beans dynamically.
-365. **Problem Statement:** Tracing a single user request across 25 microservices for latency analysis and debugging without manually passing correlation IDs through every Java method signature.
+5. **Problem Statement:** Tracing a single user request across 25 microservices for latency analysis and debugging without manually passing correlation IDs through every Java method signature.
      * **Solution:** **Decorator Pattern + ThreadLocal Context (W3C TraceContext / OpenTelemetry MDC)**.
      * **How It Solves the Issue:** HTTP interceptors decorate outgoing requests with `traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`, logging trace IDs via SLF4J MDC automatically.
-366. **Problem Statement:** Maintaining an immutable, tamper-evident audit log of every corporate ERP transaction to satisfy Sarbanes-Oxley (SOX) compliance audits.
+6. **Problem Statement:** Maintaining an immutable, tamper-evident audit log of every corporate ERP transaction to satisfy Sarbanes-Oxley (SOX) compliance audits.
      * **Solution:** **Command Pattern (Append-Only Event Store with Cryptographic Hashing)**.
      * **How It Solves the Issue:** Financial actions are encapsulated as immutable command objects linked in a SHA-256 Merkle hash chain.
-367. **Problem Statement:** In a multi-tenant SaaS application, routing tenant database queries to dedicated tenant databases or shared tenant schemas based on tenant subscription tier.
+7. **Problem Statement:** In a multi-tenant SaaS application, routing tenant database queries to dedicated tenant databases or shared tenant schemas based on tenant subscription tier.
      * **Solution:** **Strategy Pattern (Tenant Data Partitioning Strategy)**.
      * **How It Solves the Issue:** `TenantRoutingStrategy` resolves database connection pools dynamically based on the requesting user's `tenant_id`.
-368. **Problem Statement:** Generating complex enterprise BI reports with 20+ optional aggregation metrics, date filters, chart types, and export formats.
+8. **Problem Statement:** Generating complex enterprise BI reports with 20+ optional aggregation metrics, date filters, chart types, and export formats.
      * **Solution:** **Builder Pattern**.
      * **How It Solves the Issue:** `EnterpriseReportBuilder` validates report parameters step-by-step and compiles the SQL query and chart layout.
-369. **Problem Statement:** Migrating an active 10TB production database schema (e.g. splitting a `users` table) with zero downtime and zero dropped writes.
+9. **Problem Statement:** Migrating an active 10TB production database schema (e.g. splitting a `users` table) with zero downtime and zero dropped writes.
      * **Solution:** **Proxy Pattern (Dual-Write Database Proxy / Expand-Contract Pattern)**.
      * **How It Solves the Issue:** A database proxy performs synchronous dual-writes to both old and new tables, reading from old table until data backfill is verified.
-370. **Problem Statement:** Protecting public enterprise API endpoints from DDoS attacks and scraping bots while allowing corporate partners higher API limits.
+10. **Problem Statement:** Protecting public enterprise API endpoints from DDoS attacks and scraping bots while allowing corporate partners higher API limits.
      * **Solution:** **Proxy Pattern (Redis Token Bucket / Rate Limiter Proxy)**.
      * **How It Solves the Issue:** API Gateway proxy checks client API keys against Redis rate buckets, enforcing 1,000 req/min for partners and 60 req/min for anonymous users.
-371. **Problem Statement:** Enterprise Service Bus (ESB) must transform messages between incompatible corporate messaging formats (XML SOAP $\leftrightarrow$ JSON REST $\leftrightarrow$ ISO 8583 Banking $\leftrightarrow$ Protobuf).
+11. **Problem Statement:** Enterprise Service Bus (ESB) must transform messages between incompatible corporate messaging formats (XML SOAP $\leftrightarrow$ JSON REST $\leftrightarrow$ ISO 8583 Banking $\leftrightarrow$ Protobuf).
      * **Solution:** **Adapter Pattern (Message Transformer Adapter)**.
      * **How It Solves the Issue:** Adapters translate inbound messages into an internal Canonical Data Model (CDM) and serialize outbound messages to target formats.
-372. **Problem Statement:** In an enterprise HR approval workflow, employee expense reports must pass through sequential approval gates (Direct Manager $\to$ Department Head $\to$ Finance Director $\to$ VP for expenses $> \$10,000$).
+12. **Problem Statement:** In an enterprise HR approval workflow, employee expense reports must pass through sequential approval gates (Direct Manager $\to$ Department Head $\to$ Finance Director $\to$ VP for expenses $> \$10,000$).
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** Expense reports pass along the management chain. Low-value expenses ($<\$100$) are approved automatically by the first handler.
-373. **Problem Statement:** Ingesting enterprise documents (PDF, Word, Excel, Markdown, Scanned Images) into an enterprise Elasticsearch cluster follows standard phases (Extract Text $\to$ OCR Images $\to$ Remove Stopwords $\to$ Stem Words $\to$ Index Vectors).
+13. **Problem Statement:** Ingesting enterprise documents (PDF, Word, Excel, Markdown, Scanned Images) into an enterprise Elasticsearch cluster follows standard phases (Extract Text $\to$ OCR Images $\to$ Remove Stopwords $\to$ Stem Words $\to$ Index Vectors).
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** Abstract base class defines the indexing pipeline lifecycle, while format-specific subclasses override text extraction.
-374. **Problem Statement:** Notifying 1,000 third-party corporate partner webhook endpoints when an enterprise event occurs, handling slow partner servers and retries without blocking core application threads.
+14. **Problem Statement:** Notifying 1,000 third-party corporate partner webhook endpoints when an enterprise event occurs, handling slow partner servers and retries without blocking core application threads.
      * **Solution:** **Observer Pattern + Asynchronous Kafka Worker Queue**.
      * **How It Solves the Issue:** Event publisher writes to Kafka; parallel webhook worker pools deliver HTTP POST webhooks with exponential backoff retries.
-375. **Problem Statement:** Verifying digital signatures on corporate legal PDF contracts against trusted Certificate Authorities (CAs), CRL revocation lists, and timestamping authorities.
+15. **Problem Statement:** Verifying digital signatures on corporate legal PDF contracts against trusted Certificate Authorities (CAs), CRL revocation lists, and timestamping authorities.
      * **Solution:** **Chain of Responsibility Pattern**.
      * **How It Solves the Issue:** Signatures pass through `CertificateChainValidator -> RevocationCheckFilter -> TimestampValidator`.
-376. **Problem Statement:** Multi-Factor Authentication (MFA) gateway lets employees authenticate using diverse factors (SMS OTP, TOTP Authenticator App, FIDO2 WebAuthn Hardware Key, Push Notification).
+16. **Problem Statement:** Multi-Factor Authentication (MFA) gateway lets employees authenticate using diverse factors (SMS OTP, TOTP Authenticator App, FIDO2 WebAuthn Hardware Key, Push Notification).
      * **Solution:** **Strategy Pattern (MFA Verification Strategy)**.
      * **How It Solves the Issue:** Encapsulates authentication factor protocols behind an `MfaStrategy` interface (`sendChallenge()`, `verifyResponse()`).
-377. **Problem Statement:** Enterprise file backup archives must be compressed (Gzip, Zstd), encrypted (AES-256), and tagged with digital watermarks before uploading to cold storage.
+17. **Problem Statement:** Enterprise file backup archives must be compressed (Gzip, Zstd), encrypted (AES-256), and tagged with digital watermarks before uploading to cold storage.
      * **Solution:** **Decorator Pattern (File Processing Pipeline)**.
      * **How It Solves the Issue:** Byte streams flow through `WatermarkDecorator(EncryptionDecorator(CompressionDecorator(FileOutputStream)))`.
-378. **Problem Statement:** Limiting concurrent database connections in a microservice pod to 20 connections to prevent exhausting backend database connection limits.
+18. **Problem Statement:** Limiting concurrent database connections in a microservice pod to 20 connections to prevent exhausting backend database connection limits.
      * **Solution:** **Object Pool Pattern (HikariCP Connection Pool)**.
      * **How It Solves the Issue:** Pre-allocates 20 reusable database connection handles. Microservice threads borrow a connection, execute SQL, and return the connection back to the pool.
-379. **Problem Statement:** Hiding the complexity of enterprise secret management (HashiCorp Vault, AWS Secrets Manager, Azure Key Vault) behind a unified, cached secret retrieval API.
+19. **Problem Statement:** Hiding the complexity of enterprise secret management (HashiCorp Vault, AWS Secrets Manager, Azure Key Vault) behind a unified, cached secret retrieval API.
      * **Solution:** **Facade Pattern + Proxy Pattern (Caching Secret Facade)**.
      * **How It Solves the Issue:** `SecretManagerFacade` queries the active secrets vault, decrypts credentials, and caches them in memory with TTL to avoid network overhead.
-380. **Problem Statement:** Decoupling 50 enterprise microservices so that services do not communicate via point-to-point HTTP mesh connections, which cause tight coupling and cascading outages.
+20. **Problem Statement:** Decoupling 50 enterprise microservices so that services do not communicate via point-to-point HTTP mesh connections, which cause tight coupling and cascading outages.
      * **Solution:** **Mediator Pattern (Event-Driven Enterprise Event Backbone - Apache Kafka / RabbitMQ)**.
      * **How It Solves the Issue:** Microservices publish domain events to the central event broker; consumer services subscribe to event topics independently (*Choreography Architecture*).
-381. **Problem Statement:** API Gateway routes requests to specific microservice versions (`/v1/orders` $\to$ Service v1.2; `/v2/orders` $\to$ Service v2.0) based on URL paths, HTTP headers, and API deprecation rules.
+21. **Problem Statement:** API Gateway routes requests to specific microservice versions (`/v1/orders` $\to$ Service v1.2; `/v2/orders` $\to$ Service v2.0) based on URL paths, HTTP headers, and API deprecation rules.
      * **Solution:** **Strategy Pattern (API Version Routing Engine)**.
      * **How It Solves the Issue:** Encapsulates routing table rules into strategy classes, supporting zero-downtime routing updates.
-382. **Problem Statement:** Integrating modern Node.js / React e-commerce software with a 30-year-old SAP / AS400 ERP core that communicates over raw TCP sockets and fixed-width text records.
+22. **Problem Statement:** Integrating modern Node.js / React e-commerce software with a 30-year-old SAP / AS400 ERP core that communicates over raw TCP sockets and fixed-width text records.
      * **Solution:** **Adapter Pattern (ERP Legacy Adapter)**.
      * **How It Solves the Issue:** `SapLegacyAdapter` converts Java/JSON order objects into fixed-width EBCDIC/ASCII records and manages legacy TCP socket connections.
-383. **Problem Statement:** When a primary enterprise data center experiences an earthquake, all database DNS endpoints, active sessions, and ingress traffic must failover to the secondary disaster recovery data center.
+23. **Problem Statement:** When a primary enterprise data center experiences an earthquake, all database DNS endpoints, active sessions, and ingress traffic must failover to the secondary disaster recovery data center.
      * **Solution:** **Strategy Pattern (Disaster Recovery Failover Engine)**.
      * **How It Solves the Issue:** Encapsulates DNS and BGP routing automation behind a `DisasterRecoveryStrategy` interface.
-384. **Problem Statement:** A slow third-party credit check API takes 10 seconds to respond, exhausting Tomcat threads in the loan application service.
+24. **Problem Statement:** A slow third-party credit check API takes 10 seconds to respond, exhausting Tomcat threads in the loan application service.
      * **Solution:** **Circuit Breaker Pattern (Resilience4j Circuit Breaker Proxy)**.
      * **How It Solves the Issue:** Tracks failure/timeout rates; when error rate $>50\%$, trips the breaker to `OPEN`, returning a cached credit score or fallback error in $<1\text{ms}$.
-385. **Problem Statement:** An enterprise load balancer switches traffic balancing algorithms (Round Robin for stateless APIs, Least Connections for long-running WebSockets, IP Hash for sticky shopping carts).
+25. **Problem Statement:** An enterprise load balancer switches traffic balancing algorithms (Round Robin for stateless APIs, Least Connections for long-running WebSockets, IP Hash for sticky shopping carts).
      * **Solution:** **Strategy Pattern**.
      * **How It Solves the Issue:** Load balancer delegates target node selection to an `AlgorithmStrategy` interface.
-386. **Problem Statement:** Running distributed scheduled cron jobs (e.g. Midnight Billing, Weekly Data Cleanup) across 20 pods without executing duplicate jobs concurrently.
+26. **Problem Statement:** Running distributed scheduled cron jobs (e.g. Midnight Billing, Weekly Data Cleanup) across 20 pods without executing duplicate jobs concurrently.
      * **Solution:** **Command Pattern + Distributed Lock Mediator (ShedLock / Quartz Scheduler)**.
      * **How It Solves the Issue:** Jobs are encapsulated as commands; ShedLock acquires a distributed Redis/DB lock before execution, ensuring only one pod executes the job.
-387. **Problem Statement:** Preventing a memory leak or slow thread in one microservice module (e.g. Heavy Excel Export) from consuming all CPU threads and starving critical order checkout APIs.
+27. **Problem Statement:** Preventing a memory leak or slow thread in one microservice module (e.g. Heavy Excel Export) from consuming all CPU threads and starving critical order checkout APIs.
      * **Solution:** **Bulkhead Pattern (Isolated Thread Pools & Semaphores)**.
      * **How It Solves the Issue:** Allocates separate, capped thread pools for each subsystem (`exportThreadPool[5]`, `checkoutThreadPool[50]`).
-388. **Problem Statement:** An enterprise notification hub dispatches notifications across Email (SendGrid), SMS (Twilio), Slack, Teams, and Push notifications based on employee alert settings.
+28. **Problem Statement:** An enterprise notification hub dispatches notifications across Email (SendGrid), SMS (Twilio), Slack, Teams, and Push notifications based on employee alert settings.
      * **Solution:** **Observer Pattern + Bridge Pattern**.
      * **How It Solves the Issue:** Alert events trigger notification observers; the Bridge pattern separates notification types from specific delivery vendor SDKs.
-389. **Problem Statement:** Application services frequently query expensive user profile data. Reading directly from PostgreSQL creates slow $50\text{ms}$ query latency.
+29. **Problem Statement:** Application services frequently query expensive user profile data. Reading directly from PostgreSQL creates slow $50\text{ms}$ query latency.
      * **Solution:** **Proxy Pattern (Cache-Aside Redis Proxy)**.
      * **How It Solves the Issue:** The service proxy checks Redis first ($<1\text{ms}$ hit); on cache miss, it fetches from PostgreSQL, populates Redis, and returns the result.
-390. **Problem Statement:** An enterprise DevOps monitoring dashboard aggregates CPU, Memory, JVM GC pauses, HTTP throughput, and Error Rates from 100 microservices into a unified real-time dashboard.
+30. **Problem Statement:** An enterprise DevOps monitoring dashboard aggregates CPU, Memory, JVM GC pauses, HTTP throughput, and Error Rates from 100 microservices into a unified real-time dashboard.
      * **Solution:** **Facade Pattern (Telemetry Aggregation Facade)**.
      * **How It Solves the Issue:** `DevOpsMetricsFacade` queries Prometheus, OpenTelemetry, and CloudWatch in parallel and returns a normalized JSON metrics bundle.
-391. **Problem Statement:** Rolling out new enterprise features to $5\%$ of users (Canary / Dark Launch) and toggling features on/off instantly via LaunchDarkly without deploying code.
+31. **Problem Statement:** Rolling out new enterprise features to $5\%$ of users (Canary / Dark Launch) and toggling features on/off instantly via LaunchDarkly without deploying code.
      * **Solution:** **Strategy Pattern (Feature Flag Evaluation Strategy)**.
      * **How It Solves the Issue:** Encapsulates feature evaluation logic behind a `FeatureToggleStrategy`, checking user hash IDs against rollout percentages dynamically.
-392. **Problem Statement:** Inbound JSON payloads across 50 microservices must be validated against JSON Schemas, checking field formats, required keys, and business validation constraints.
+32. **Problem Statement:** Inbound JSON payloads across 50 microservices must be validated against JSON Schemas, checking field formats, required keys, and business validation constraints.
      * **Solution:** **Chain of Responsibility Pattern (Request Validation Chain)**.
      * **How It Solves the Issue:** Requests pass through chained validators (`SyntaxValidator -> SchemaValidator -> BusinessConstraintValidator`).
-393. **Problem Statement:** Routing global user web traffic to the geographically nearest AWS region (us-east-1, eu-central-1, ap-southeast-1) to minimize network latency.
+33. **Problem Statement:** Routing global user web traffic to the geographically nearest AWS region (us-east-1, eu-central-1, ap-southeast-1) to minimize network latency.
      * **Solution:** **Strategy Pattern (Geo-DNS / Anycast Routing Strategy)**.
      * **How It Solves the Issue:** DNS name servers resolve IP addresses based on client BGP routing and geographic IP lookup strategies.
-394. **Problem Statement:** An in-memory cache must automatically switch between LRU (Least Recently Used) and LFU (Least Frequently Used) eviction policies based on memory pressure.
+34. **Problem Statement:** An in-memory cache must automatically switch between LRU (Least Recently Used) and LFU (Least Frequently Used) eviction policies based on memory pressure.
      * **Solution:** **Strategy Pattern (Cache Eviction Strategy)**.
      * **How It Solves the Issue:** The cache container delegates eviction to an `EvictionStrategy` instance, swapping algorithms seamlessly at runtime.
-395. **Problem Statement:** A multi-step enterprise purchase order transaction spans 4 microservices (Billing, Inventory, Shipping, ERP). If shipping fails, previous steps must be cleanly rolled back.
+35. **Problem Statement:** A multi-step enterprise purchase order transaction spans 4 microservices (Billing, Inventory, Shipping, ERP). If shipping fails, previous steps must be cleanly rolled back.
      * **Solution:** **Saga Orchestrator Pattern (Compensating Commands)**.
      * **How It Solves the Issue:** The Saga orchestrator detects shipping failure and dispatches compensating commands (`RefundPaymentCommand`, `ReleaseInventoryReservationCommand`) in reverse sequence.
-396. **Problem Statement:** Ingesting 100GB of daily enterprise sales data into a Snowflake Data Lake follows standard steps (Extract from DB $\to$ Deduplicate Rows $\to$ Mask PII $\to$ Convert to Parquet $\to$ Upload to S3 $\to$ Trigger Snowflake COPY INTO).
+36. **Problem Statement:** Ingesting 100GB of daily enterprise sales data into a Snowflake Data Lake follows standard steps (Extract from DB $\to$ Deduplicate Rows $\to$ Mask PII $\to$ Convert to Parquet $\to$ Upload to S3 $\to$ Trigger Snowflake COPY INTO).
      * **Solution:** **Template Method Pattern**.
      * **How It Solves the Issue:** Base ETL class standardizes the pipeline lifecycle, while department-specific subclasses implement custom column transformations.
-397. **Problem Statement:** Kubernetes Horizontal Pod Autoscaler (HPA) monitors pod CPU and custom Prometheus queue lag metrics, scaling pods from 5 to 50 during traffic surges.
+37. **Problem Statement:** Kubernetes Horizontal Pod Autoscaler (HPA) monitors pod CPU and custom Prometheus queue lag metrics, scaling pods from 5 to 50 during traffic surges.
      * **Solution:** **Observer Pattern (Kubernetes Autoscaling Controller Loop)**.
      * **How It Solves the Issue:** The autoscaling controller continuously observes metric endpoints and issues deployment replica scale commands when target thresholds are exceeded.
-398. **Problem Statement:** High-volume Kafka consumers receive duplicate message deliveries due to network rebalances. Duplicate messages must not be processed twice.
+38. **Problem Statement:** High-volume Kafka consumers receive duplicate message deliveries due to network rebalances. Duplicate messages must not be processed twice.
      * **Solution:** **Proxy Pattern (Idempotency Deduplication Proxy with Redis)**.
      * **How It Solves the Issue:** Consumer proxy checks the message's unique `message_id` in Redis via atomic `SETNX`. If key already exists, the duplicate message is acknowledged and skipped.
-399. **Problem Statement:** Rotating enterprise master database encryption keys (KMS) every 90 days without causing downtime or database lockouts.
+39. **Problem Statement:** Rotating enterprise master database encryption keys (KMS) every 90 days without causing downtime or database lockouts.
      * **Solution:** **Observer Pattern (KMS Key Rotation Event Observer)**.
      * **How It Solves the Issue:** Database engines subscribe to KMS rotation events; when a new key version is published, active memory encryption pools re-encrypt Data Encryption Keys (DEKs) in memory seamlessly.
-400. **Problem Statement:** In a Zero-Trust corporate security perimeter, every single internal RPC request must be authenticated, authorized against corporate policies, inspected for DLP (Data Loss Prevention), and audited.
+40. **Problem Statement:** In a Zero-Trust corporate security perimeter, every single internal RPC request must be authenticated, authorized against corporate policies, inspected for DLP (Data Loss Prevention), and audited.
      * **Solution:** **Chain of Responsibility Pattern + Protection Proxy (Envoy Service Mesh Sidecar Pipeline)**.
      * **How It Solves the Issue:** Requests flow through sidecar security filters (`mTLS Handshake -> SPIFFE Identity Validator -> OPA Policy Engine -> DLP Scanner -> Audit Log`). If any filter rejects the request, the connection is terminated immediately with zero access granted.
-
+## 1. Singleton: Global Configuration Manager (CP-001)
 ---
 
 # 💻 Phase 7: Code Implementations for 20 Key Scenarios
@@ -5923,7 +5948,7 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
 * **Architectural Problem**: Applications need a single source of truth for runtime configurations (API endpoints, environment flags, timeout thresholds) loaded once into memory to avoid repetitive file/database lookups.
 * **Solution**: An immutable, thread-safe Singleton using Joshua Bloch's Enum pattern.
 
-```java
+```java`
 package com.architect.scenarios.singleton;
 
 import java.util.Collections;
@@ -5961,7 +5986,7 @@ public enum AppConfigManager {
 * **Architectural Problem**: A supply chain system coordinates shipments across land, sea, and air. The core dispatching workflow is identical, but each transport mode requires specialized carrier APIs and payload constraints.
 * **Solution**: Factory Method delegates vehicle creation to specialized logistics subclasses while keeping the dispatch pipeline unified.
 
-```java
+```java`
 package com.architect.scenarios.factorymethod;
 
 public interface Transport {
@@ -6012,7 +6037,7 @@ class SeaLogistics extends LogisticsDispatcher {
 * **Architectural Problem**: Constructing server hardware specifications with 10+ optional peripherals, cooling options, and drive arrays leads to complex telescoping constructors with error-prone parameter ordering.
 * **Solution**: A fluent, immutable Builder that validates component power wattage and compatibility before finalizing construction.
 
-```java
+```java`
 package com.architect.scenarios.builder;
 
 import java.util.Objects;
@@ -6074,7 +6099,7 @@ public final class GamingRig {
 * **Architectural Problem**: An enterprise platform deploys compute instances and storage buckets across both AWS and GCP without coupling infrastructure code to vendor-specific SDK classes.
 * **Solution**: Abstract Factory provides a unified factory interface to generate matching compute/storage suites per cloud provider.
 
-```java
+```java`
 package com.architect.scenarios.abstractfactory;
 
 public interface CloudCompute { void startInstance(); }
@@ -6118,7 +6143,7 @@ public class GcpProviderFactory implements CloudProviderFactory {
 * **Architectural Problem**: Modern frontend applications communicate using REST JSON, but a backend core relies on a legacy 3rd-party banking XML/SOAP service.
 * **Solution**: Adapter translates JSON DTO objects into legacy XML payloads and deserializes the XML responses back to JSON.
 
-```java
+```java`
 package com.architect.scenarios.adapter;
 
 public interface ModernJsonPaymentService {
@@ -6143,10 +6168,10 @@ public class BankServiceAdapter implements ModernJsonPaymentService {
     public String submitPayment(String jsonPayload) {
         // 1. Transform JSON into Legacy SOAP XML
         String xmlEnvelope = "<Envelope><Body><JsonConverted>" + jsonPayload + "</JsonConverted></Body></Envelope>";
-        
+
         // 2. Call legacy system
         String rawXmlResponse = legacySoapService.transferFundsSoap(xmlEnvelope);
-        
+
         // 3. Adapt XML response into Modern JSON
         boolean approved = rawXmlResponse.contains("<Status>APPROVED</Status>");
         return "{\"success\": " + approved + ", \"convertedFrom\": \"SOAP\"}";
@@ -6160,7 +6185,7 @@ public class BankServiceAdapter implements ModernJsonPaymentService {
 * **Architectural Problem**: Pizza orders can contain any combination of toppings (Extra Cheese, Jalapenos, Stuffed Crust), where each add-on dynamically increases the base price. Creating individual subclasses (`CheeseJalapenoStuffedCrustPizza`) causes combinatorial class explosion.
 * **Solution**: Decorator dynamically wraps base pizzas with optional toppings at runtime.
 
-```java
+```java`
 package com.architect.scenarios.decorator;
 
 public interface Pizza {
@@ -6203,7 +6228,7 @@ public class TruffleOil extends PizzaToppingDecorator {
 * **Architectural Problem**: Starting a home theater involves 5 distinct subsystem components with complex sequencing: lowering screens, turning on projectors, dimming lights, and switching audio modes.
 * **Solution**: Facade provides a single `watchMovie()` method that coordinates all underlying systems cleanly.
 
-```java
+```java`
 package com.architect.scenarios.facade;
 
 class SmartLighting {
@@ -6243,7 +6268,7 @@ public class HomeTheaterFacade {
 * **Architectural Problem**: Loading massive 100MB medical DICOM / satellite images into memory blocks UI threads if initialized eagerly before display.
 * **Solution**: Virtual Proxy displays a lightweight placeholder and defers disk/network loading until `display()` is invoked.
 
-```java
+```java`
 package com.architect.scenarios.proxy;
 
 public interface HighResImage {
@@ -6292,7 +6317,7 @@ public class LazyImageProxy implements HighResImage {
 * **Architectural Problem**: When a financial stock price ticks up or down, hundreds of dashboard charts, algorithmic trading bots, and audit loggers must be notified immediately without tight coupling.
 * **Solution**: Thread-safe Observer pattern using `CopyOnWriteArrayList` to handle concurrent subscriptions and broadcasts.
 
-```java
+```java`
 package com.architect.scenarios.observer;
 
 import java.util.List;
@@ -6338,7 +6363,7 @@ class RiskManagementEngine implements StockPriceListener {
 * **Architectural Problem**: E-commerce checkouts must seamlessly support Apple Pay, PayPal, and Credit Cards without conditional `if/else` ladders scattered through business controllers.
 * **Solution**: Strategy pattern encapsulates payment algorithms behind a functional interface.
 
-```java
+```java`
 package com.architect.scenarios.strategy;
 
 import java.math.BigDecimal;
@@ -6386,7 +6411,7 @@ public class CheckoutService {
 * **Architectural Problem**: Text editing software must support reversible operations (typing, formatting, deleting) with unbounded undo/redo stacks.
 * **Solution**: Command pattern encapsulates document state mutations into executable and undoable command objects.
 
-```java
+```java`
 package com.architect.scenarios.command;
 
 import java.util.ArrayDeque;
@@ -6455,7 +6480,7 @@ public class CommandHistoryInvoker {
 * **Architectural Problem**: A smart vending machine behaves differently based on payment and inventory states (e.g., `Idle`, `HasCredit`, `Dispensing`, `OutOfStock`).
 * **Solution**: State pattern encapsulates state-specific behavior into isolated state classes, preventing invalid transition sequences.
 
-```java
+```java`
 package com.architect.scenarios.state;
 
 public interface VendingState {
@@ -6526,7 +6551,7 @@ public class VendingMachine {
 * **Architectural Problem**: When downstream microservices fail or time out, upstream services crash due to thread starvation unless requests fail-fast with graceful degradation.
 * **Solution**: Circuit Breaker Finite State Machine (`CLOSED` $\to$ `OPEN` $\to$ `HALF_OPEN`).
 
-```java
+```java`
 package com.architect.scenarios.resilience;
 
 import java.util.concurrent.Callable;
@@ -6588,7 +6613,7 @@ public class MiniCircuitBreaker {
 * **Architectural Problem**: Business domain logic should not be coupled to SQL query syntax or MongoDB BSON documents.
 * **Solution**: Repository pattern abstracts CRUD persistence operations behind a typed domain interface.
 
-```java
+```java`
 package com.architect.scenarios.repository;
 
 import java.util.*;
@@ -6618,7 +6643,7 @@ public class InMemoryUserRepository implements UserRepository {
 * **Architectural Problem**: Support tickets should be processed at the lowest qualification level possible and automatically escalated only when complexity exceeds tier authorization.
 * **Solution**: Chain of Responsibility passes support requests up the management hierarchy.
 
-```java
+```java`
 package com.architect.scenarios.chain;
 
 public record SupportTicket(int id, String description, int severityLevel) {}
@@ -6667,7 +6692,7 @@ public class PrincipalArchitectSupport extends SupportHandler {
 * **Architectural Problem**: Media processing pipelines require standard steps (`Fetch Raw` $\to$ `Transcode` $\to$ `Chunk into HLS .m3u8` $\to$ `Publish to CDN`), but codecs (H.264, AV1, HEVC) differ.
 * **Solution**: Template Method locks the pipeline sequence in an abstract class while deferring codec details to subclasses.
 
-```java
+```java`
 package com.architect.scenarios.templatemethod;
 
 public abstract class VideoTranscodingPipeline {
@@ -6711,7 +6736,7 @@ public class Av1Transcoder extends VideoTranscodingPipeline {
 * **Architectural Problem**: Rendering 1,000,000 trees in a 3D gaming world would consume 20GB of memory if each tree held independent 3D models and textures.
 * **Solution**: Flyweight pattern stores shared 3D polygon meshes once and references them across millions of lightweight coordinate instances.
 
-```java
+```java`
 package com.architect.scenarios.flyweight;
 
 import java.util.HashMap;
@@ -6753,7 +6778,7 @@ public class WorldTree {
 * **Architectural Problem**: Adding new remote controls (Basic, Touchscreen, Voice) and new devices (Sony TV, LG Projector, Apple TV) causes a $M \times N$ class explosion without proper separation.
 * **Solution**: Bridge pattern separates Remote abstraction from Device implementation.
 
-```java
+```java`
 package com.architect.scenarios.bridge;
 
 public interface EntertainmentDevice {
@@ -6784,7 +6809,7 @@ public class RemoteController {
 * **Architectural Problem**: In an enterprise messaging workspace, having 1,000 active clients maintain direct peer-to-peer TCP connections with every other client causes $O(N^2)$ network chaos.
 * **Solution**: Mediator routes all message broadcasts through a central chat room broker.
 
-```java
+```java`
 package com.architect.scenarios.mediator;
 
 import java.util.ArrayList;
@@ -6830,7 +6855,7 @@ public class EnterpriseChatHub implements ChatMediatorHub {
 * **Architectural Problem**: Infinite scrolling mobile feeds must consume timeline data page-by-page across database cursors without exposing cursor token logic to UI components.
 * **Solution**: Custom fail-safe Iterator encapsulating database pagination.
 
-```java
+```java`
 package com.architect.scenarios.iterator;
 
 import java.util.Iterator;
@@ -6853,7 +6878,7 @@ public class SocialFeed implements Iterable<Post> {
 
     private class FeedIterator implements Iterator<Post> {
         private int cursor = 0;
-
+## 🌐 Category 1: Scalability & Distributed Systems (Q1 – Q10)
         @Override
         public boolean hasNext() {
             return cursor < cachedPosts.size();
@@ -6883,7 +6908,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q1: How would you design a Distributed Rate Limiter for an API?
-* **Quick / Cheat Sheet Answer:** Use **Proxy Pattern** to intercept requests at the API Gateway and **Strategy Pattern** to switch between algorithms (Token Bucket vs Sliding Window Counter) using atomic Redis Lua scripts to eliminate race conditions.
+* **Quick / Cheat Sheet Answer:**Use**Proxy Pattern**to intercept requests at the API Gateway and**Strategy Pattern** to switch between algorithms (Token Bucket vs Sliding Window Counter) using atomic Redis Lua scripts to eliminate race conditions.
 
 #### 1. Exact Scenario & Question
 "Our global e-commerce API gateway processes 500,000 requests per second across 5 AWS regions. We must enforce per-client rate limits (e.g., 100 req/min for free tier, 5,000 req/min for enterprise tier) with sub-2ms overhead. If the rate limiting storage cluster fails, public APIs must not crash. Design this distributed rate limiter."
@@ -6895,9 +6920,9 @@ public class SocialFeed implements Iterable<Post> {
 - Standard protocol compliance: Correct RFC HTTP headers (`429 Too Many Requests`, `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `Retry-After`).
 
 #### 3. Standout Technical Answer
-- **Placement & Algorithm Selection:** Enforce at Layer 7 API Gateway (Envoy / Kong) using the **Sliding Window Counter** or **Token Bucket** algorithm. Token Bucket allows bursty traffic while enforcing an average rate; Sliding Window Counter provides strict smoothing without window boundary double-spend.
-- **Atomic Storage Engine:** Centralized Redis Cluster partitioned by client identifier (`client_id` or IP). An atomic **Redis Lua Script** executes the check-and-decrement logic in a single server-side step, preventing concurrent multi-gateway race conditions:
-  ```lua
+- **Placement & Algorithm Selection:**Enforce at Layer 7 API Gateway (Envoy / Kong) using the**Sliding Window Counter**or**Token Bucket** algorithm. Token Bucket allows bursty traffic while enforcing an average rate; Sliding Window Counter provides strict smoothing without window boundary double-spend.
+- **Atomic Storage Engine:**Centralized Redis Cluster partitioned by client identifier (`client_id` or IP). An atomic**Redis Lua Script** executes the check-and-decrement logic in a single server-side step, preventing concurrent multi-gateway race conditions:
+  ```lua`
   local key = KEYS[1]
   local limit = tonumber(ARGV[1])
   local current = tonumber(redis.call('get', key) or "0")
@@ -6910,7 +6935,7 @@ public class SocialFeed implements Iterable<Post> {
   end
   ```
 - **Local Memory Optimization (L1/L2 Hybrid):** To avoid 500,000 remote network roundtrips to Redis, gateways batch client tokens locally using Guava/Caffeine and sync consumption deltas asynchronously to Redis every 500ms for trusted enterprise accounts.
-- **Resiliency & Fail-Open Policy:** If Redis times out (>5ms) or crashes, the gateway trips a local Circuit Breaker to **Fail-Open** (allowing traffic through while alerting DevOps via Prometheus) rather than bringing down the entire revenue-generating business.
+- **Resiliency & Fail-Open Policy:**If Redis times out (>5ms) or crashes, the gateway trips a local Circuit Breaker to**Fail-Open** (allowing traffic through while alerting DevOps via Prometheus) rather than bringing down the entire revenue-generating business.
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What happens when you deploy Redis Cluster and the client key hashes to Shard 1, but your Lua script needs to read customer subscription metadata located on Shard 3?"
@@ -6919,7 +6944,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q2: How do you handle "Hot Keys" (The Celebrity Problem) in a distributed cache?
-* **Quick / Cheat Sheet Answer:** Use **Flyweight Pattern** to share read metadata, deploy a two-tier caching topology (in-process L1 Caffeine cache + distributed L2 Redis), and apply **Key Salting** across multiple cache shards.
+* **Quick / Cheat Sheet Answer:**Use**Flyweight Pattern**to share read metadata, deploy a two-tier caching topology (in-process L1 Caffeine cache + distributed L2 Redis), and apply**Key Salting** across multiple cache shards.
 
 #### 1. Exact Scenario & Question
 "Cristiano Ronaldo has 600 Million followers on our social platform. When he posts an update, 10 Million users hit his profile cache key (`user:cr7:profile`) within 15 seconds. Even with Redis Cluster, that single key maps to one Redis node, pegging its single-threaded CPU to 100% and causing a cluster-wide brownout. How do you re-architect the caching tier?"
@@ -6941,7 +6966,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q3: How would you design a Global 64-Bit ID Generator (like Snowflake)?
-* **Quick / Cheat Sheet Answer:** Use a 64-bit binary composition: 1 sign bit + 41 bits millisecond timestamp + 10 bits machine/datacenter ID + 12 bits sequence number, implemented via a thread-safe **Singleton** per worker node.
+* **Quick / Cheat Sheet Answer:**Use a 64-bit binary composition: 1 sign bit + 41 bits millisecond timestamp + 10 bits machine/datacenter ID + 12 bits sequence number, implemented via a thread-safe**Singleton** per worker node.
 
 #### 1. Exact Scenario & Question
 "Our distributed payment and messaging platform needs to generate globally unique, roughly time-sortable 64-bit integer IDs across 1,024 independent worker nodes. The system must generate over 4,000,000 IDs per second without inter-node network coordination and with zero ID collisions. Design this generator."
@@ -6959,7 +6984,7 @@ public class SocialFeed implements Iterable<Post> {
   - **12 Bits (Sequence Counter):** Per-millisecond counter. $2^{12} = 4,096$ unique IDs per millisecond per node.
   - **Total Throughput:** $1,024 \text{ nodes} \times 4,096,000 \text{ IDs/sec} \approx 4.19 \text{ Billion IDs/sec}$.
 - **Java Atomic Generation Logic:**
-  ```java
+  ```java`
   public synchronized long nextId() {
       long currentTimestamp = System.currentTimeMillis();
       if (currentTimestamp < lastTimestamp) {
@@ -6987,7 +7012,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q4: How do you implement "Service Discovery" in Microservices?
-* **Quick / Cheat Sheet Answer:** Use **Observer Pattern** with a distributed registry (Consul/Eureka) where services publish heartbeats via Gossip protocols and clients cache routing tables locally.
+* **Quick / Cheat Sheet Answer:**Use**Observer Pattern** with a distributed registry (Consul/Eureka) where services publish heartbeats via Gossip protocols and clients cache routing tables locally.
 
 #### 1. Exact Scenario & Question
 "In a Kubernetes cluster of 5,000 ephemeral microservice instances spinning up, scaling down, and crashing every minute, how does Service A dynamically discover the healthy IP:Port endpoints of Service B with sub-millisecond routing latency and zero downtime?"
@@ -7045,7 +7070,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q6: How do you ensure "Idempotency" in distributed payment systems?
-* **Quick / Cheat Sheet Answer:** Use **Command Pattern** with a client-generated `Idempotency-Key` header, an atomic Redis/DB distributed lock, and a persistent transactional state machine.
+* **Quick / Cheat Sheet Answer:**Use**Command Pattern** with a client-generated `Idempotency-Key` header, an atomic Redis/DB distributed lock, and a persistent transactional state machine.
 
 #### 1. Exact Scenario & Question
 "A customer clicks 'Pay $500' on their phone. The payment gateway charges their credit card, but the user's mobile connection drops before receiving the HTTP 200 OK. The mobile app automatically retries the POST request 3 seconds later. How do you guarantee the customer is never charged twice?"
@@ -7061,17 +7086,17 @@ public class SocialFeed implements Iterable<Post> {
     `POST /api/v1/payments -H "Idempotency-Key: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"`
 - **Execution Workflow:**
   1. **Acquire Distributed Lock:** On request arrival, try to insert the key into Redis or PostgreSQL with status `PROCESSING`:
-     ```sql
+     ```sql`
      INSERT INTO idempotency_keys (idempotency_key, user_id, status, created_at)
      VALUES ('9b1deb4d...', 1234, 'PROCESSING', NOW())
      ON CONFLICT (idempotency_key) DO NOTHING;
      ```
-  2. **Handle Duplicate Requests:**
+  1. **Handle Duplicate Requests:**
      - If the insert fails (key already exists):
        - If status == `PROCESSING`: Return `HTTP 409 Conflict` or poll briefly (request is currently executing).
        - If status == `SUCCESS`: Return the cached previous response body with `HTTP 200 OK` immediately without re-executing payment!
-  3. **Execute Payment Transactionally:** Call third-party payment processor (Stripe) passing the same idempotency key to Stripe's API.
-  4. **Persist Final Response:** Update status to `SUCCESS` and store the serialized response JSON atomically in the database.
+  2. **Execute Payment Transactionally:** Call third-party payment processor (Stripe) passing the same idempotency key to Stripe's API.
+  3. **Persist Final Response:** Update status to `SUCCESS` and store the serialized response JSON atomically in the database.
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What if the payment processing server crashes midway while the status is still marked `PROCESSING`? Will all future retries fail forever?"
@@ -7080,7 +7105,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q7: How would you design a Software-Defined Load Balancer?
-* **Quick / Cheat Sheet Answer:** Implement a layered architecture using **Strategy Pattern** for packet distribution algorithms (Round Robin, Least Connections, Consistent Hashing) with Layer 4 Maglev ECMP hashing and Layer 7 Envoy proxies.
+* **Quick / Cheat Sheet Answer:**Implement a layered architecture using**Strategy Pattern** for packet distribution algorithms (Round Robin, Least Connections, Consistent Hashing) with Layer 4 Maglev ECMP hashing and Layer 7 Envoy proxies.
 
 #### 1. Exact Scenario & Question
 "Design a global Layer 4 / Layer 7 software load balancing tier capable of handling 100 Million concurrent TCP connections and 5 Terabits/sec of ingress traffic with zero packet drops during server failover."
@@ -7092,7 +7117,7 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 3. Standout Technical Answer
 - **Two-Tier Architecture (Google Maglev Model):**
-  - **Tier 1 (L4 Stateless Packet Router):** Routers announce the same virtual IP (VIP) worldwide via **BGP Anycast**. Routers use ECMP to distribute raw packets across a cluster of commodity Linux servers running eBPF/XDP or DPDK (bypassing the slow Linux TCP kernel stack).
+  - **Tier 1 (L4 Stateless Packet Router):**Routers announce the same virtual IP (VIP) worldwide via**BGP Anycast**. Routers use ECMP to distribute raw packets across a cluster of commodity Linux servers running eBPF/XDP or DPDK (bypassing the slow Linux TCP kernel stack).
   - **Tier 2 (L7 Application Proxies - Envoy / Nginx):** L4 routers forward packets to L7 proxies that terminate TLS, parse HTTP/2 and HTTP/3 headers, evaluate path-based routing rules, and route to microservices.
 - **Connection Tracking via Consistent Hashing:**
   - L4 nodes do not store stateful connection tables in RAM. Instead, they compute a 5-tuple hash (`src_ip`, `src_port`, `dst_ip`, `dst_port`, `proto`) across a **Consistent Hashing Lookup Ring** with virtual slots.
@@ -7101,12 +7126,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "If an ECMP router reshuffles traffic due to a network link flap, how do existing long-lived WebSocket connections survive when routed to a different L4 node?"
-- **Winning Answer:** "We use Consistent Hash Rings with Maglev Pre-computed Tables and **FIB/Connection Sync**. Even if the packet arrives at a different L4 server, the deterministic 5-tuple hashing algorithm maps the connection to the exact same backend L7 Envoy node. If Envoy instances themselves must be scaled, we enable TCP Connection Migration via QUIC (HTTP/3) where connection IDs are independent of IP/port 5-tuples."
+- **Winning Answer:**"We use Consistent Hash Rings with Maglev Pre-computed Tables and**FIB/Connection Sync**. Even if the packet arrives at a different L4 server, the deterministic 5-tuple hashing algorithm maps the connection to the exact same backend L7 Envoy node. If Envoy instances themselves must be scaled, we enable TCP Connection Migration via QUIC (HTTP/3) where connection IDs are independent of IP/port 5-tuples."
 
 ---
 
 ### Q8: How do you handle data consistency across distributed microservices?
-* **Quick / Cheat Sheet Answer:** Use the **Saga Pattern** with Orchestrated or Choreographed compensating actions instead of blocking Two-Phase Commit ($2\text{PC}$) protocols.
+* **Quick / Cheat Sheet Answer:**Use the**Saga Pattern** with Orchestrated or Choreographed compensating actions instead of blocking Two-Phase Commit ($2\text{PC}$) protocols.
 
 #### 1. Exact Scenario & Question
 "In an e-commerce platform, placing an order requires: 1) Charging the customer wallet (Payment Service), 2) Reserving stock (Inventory Service), and 3) Generating a tracking label (Shipping Service). Each service owns its private database. How do you guarantee consistency if Shipping fails after Payment and Inventory have succeeded?"
@@ -7119,21 +7144,21 @@ public class SocialFeed implements Iterable<Post> {
 #### 3. Standout Technical Answer
 - **Why NOT Two-Phase Commit ($2\text{PC}$)?** $2\text{PC}$ holds ACID locks across network boundaries during Phase 1 (Prepare). If a network timeout occurs, locks remain held, stalling all concurrent database transactions and crippling cluster throughput.
 - **The Saga Pattern (Eventual Consistency):** A Saga breaks a distributed transaction into a sequence of local database transactions:
-  - $T_1$ (Order Created) $\to$ $T_2$ (Payment Deducted) $\to$ $T_3$ (Inventory Reserved) $\to$ $T_4$ (Shipping Created).
-  - If $T_4$ fails, the system executes **Compensating Transactions** in reverse order:
-    $C_3$ (Unreserve Inventory) $\to$ $C_2$ (Refund Payment) $\to$ $C_1$ (Cancel Order).
+  - $T\_1$ (Order Created) $\to$ $T\_2$ (Payment Deducted) $\to$ $T\_3$ (Inventory Reserved) $\to$ $T\_4$ (Shipping Created).
+  - If $T\_4$ fails, the system executes **Compensating Transactions** in reverse order:
+    $C\_3$ (Unreserve Inventory) $\to$ $C\_2$ (Refund Payment) $\to$ $C\_1$ (Cancel Order).
 - **Orchestration Engine (Recommended for Complex Business Logic):**
   - Use a centralized Saga Orchestrator (e.g., Temporal.io, AWS Step Functions, or Axon Framework).
   - The orchestrator persists state transitions to an append-only log. If the worker crashes, the orchestrator rehydrates state and continues compensating or retrying without data loss.
 
 #### 4. Follow-Up Trap Question & Winning Answer
-- **Interviewer Trap:** "What happens if a compensating refund transaction $C_2$ fails due to a network glitch? Is your system left permanently inconsistent?"
-- **Winning Answer:** "Compensating transactions MUST be designed as **Idempotent and Guaranteed to Succeed via Retries**: The orchestrator retries $C_2$ with exponential backoff and jitter indefinitely until it succeeds. If an unrecoverable failure occurs (e.g., bank account closed), the transaction is routed to a Dead Letter Queue (DLQ) for automated administrative reconciliation or manual financial operations, while alerting via PagerDuty."
+- **Interviewer Trap:** "What happens if a compensating refund transaction $C\_2$ fails due to a network glitch? Is your system left permanently inconsistent?"
+- **Winning Answer:**"Compensating transactions MUST be designed as**Idempotent and Guaranteed to Succeed via Retries**: The orchestrator retries $C\_2$ with exponential backoff and jitter indefinitely until it succeeds. If an unrecoverable failure occurs (e.g., bank account closed), the transaction is routed to a Dead Letter Queue (DLQ) for automated administrative reconciliation or manual financial operations, while alerting via PagerDuty."
 
 ---
 
 ### Q9: How would you design a Distributed Web Crawler?
-* **Quick / Cheat Sheet Answer:** Use **Priority Queue (Iterator Pattern)** for the URL Frontier, an in-memory **Bloom Filter** for duplicate URL detection, and **Politeness Queues** per domain host.
+* **Quick / Cheat Sheet Answer:**Use**Priority Queue (Iterator Pattern)**for the URL Frontier, an in-memory**Bloom Filter**for duplicate URL detection, and**Politeness Queues** per domain host.
 
 #### 1. Exact Scenario & Question
 "Design a distributed web crawler capable of crawling 5 Billion web pages per month (~2,000 pages/sec), extracting text, and indexing them without getting IP-banned or crashing target websites."
@@ -7156,12 +7181,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "How do you prevent your crawler from falling into infinite loops caused by dynamic calendar pages (Crawler Traps) like `site.com/events?date=2026-09-17`?"
-- **Winning Answer:** "Multi-layered defenses: 1) **URL Normalization & Canonicalization:** Strip session tokens, query params, and trailing slashes. 2) **Path Depth Limits:** Discard URLs with deep directory hierarchies (e.g., >8 path segments). 3) **Content Fingerprinting (SimHash / MinHash):** Compute a 64-bit SimHash of the page content; if the hash matches an already crawled page by >95% Hamming distance, discard it as near-duplicate content regardless of URL differences."
+- **Winning Answer:**"Multi-layered defenses: 1)**URL Normalization & Canonicalization:**Strip session tokens, query params, and trailing slashes. 2)**Path Depth Limits:**Discard URLs with deep directory hierarchies (e.g., >8 path segments). 3)**Content Fingerprinting (SimHash / MinHash):** Compute a 64-bit SimHash of the page content; if the hash matches an already crawled page by >95% Hamming distance, discard it as near-duplicate content regardless of URL differences."
 
 ---
 
 ### Q10: How do you scale a Real-Time Chat Application to 50 Million Concurrent Users?
-* **Quick / Cheat Sheet Answer:** Deploy **Stateful WebSocket Gateways** backed by an ephemeral **Redis Session Registry** and an asynchronous **Kafka / Redis Pub-Sub Mediator** partitioned by chat room ID.
+* **Quick / Cheat Sheet Answer:**Deploy**Stateful WebSocket Gateways**backed by an ephemeral**Redis Session Registry**and an asynchronous**Kafka / Redis Pub-Sub Mediator** partitioned by chat room ID.
 
 #### 1. Exact Scenario & Question
 "Design the messaging backend for a platform like WhatsApp or Slack serving 50 Million concurrent connected users with sub-100ms end-to-end message delivery latency and persistent message history."
@@ -7197,7 +7222,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q11: How do you design a High-Throughput NoSQL Database from scratch (LSM-Tree)?
-* **Quick / Cheat Sheet Answer:** Use an **LSM-Tree (Log-Structured Merge-Tree) Strategy** combining an in-memory **MemTable** (SkipList / Red-Black Tree), an append-only **Write-Ahead Log (WAL)** for durability, on-disk immutable **SSTables (Sorted String Tables)**, and **Bloom Filters** for sub-millisecond key lookups.
+* **Quick / Cheat Sheet Answer:**Use an**LSM-Tree (Log-Structured Merge-Tree) Strategy**combining an in-memory**MemTable**(SkipList / Red-Black Tree), an append-only**Write-Ahead Log (WAL)**for durability, on-disk immutable**SSTables (Sorted String Tables)**, and **Bloom Filters** for sub-millisecond key lookups.
 
 #### 1. Exact Scenario & Question
 "Our telemetry platform ingests 2,000,000 sensor writes per second with unpredictable bursts. Traditional B-Tree relational databases collapse due to random disk I/O and page-split locking. How would you design a specialized write-optimized storage engine from scratch to sustain this ingest rate?"
@@ -7211,11 +7236,11 @@ public class SocialFeed implements Iterable<Post> {
 #### 3. Standout Technical Answer
 - **The Write Pipeline ($\mathcal{O}(1)$ Sequential Disk I/O):**
   1. **Step 1 (Append to WAL):** Every incoming mutation (`PUT key, value`) is sequentially appended to a Write-Ahead Log file on disk using buffered I/O. Sequential disk writes on modern NVMe run at $3,000+\text{ MB/s}$ without disk head thrashing.
-  2. **Step 2 (Insert to MemTable):** Concurrently, the key-value pair is inserted into an in-memory sorted concurrent data structure (**SkipList** or **ConcurrentSkipListMap** in Java).
+  2. **Step 2 (Insert to MemTable):**Concurrently, the key-value pair is inserted into an in-memory sorted concurrent data structure (**SkipList** or**ConcurrentSkipListMap** in Java).
   3. **Step 3 (Return to Client):** The write is acknowledged as committed in $<1\text{ ms}$.
 - **Flushing to Disk (SSTables):**
   - When the MemTable reaches its capacity threshold (e.g., 64MB), it freezes and becomes immutable. A background thread flushes the sorted entries sequentially to an immutable disk file called an **SSTable (Sorted String Table)**.
-  - An **Index File (Sparse Index)** and an in-memory **Bloom Filter** are created alongside the SSTable.
+  - An **Index File (Sparse Index)**and an in-memory**Bloom Filter** are created alongside the SSTable.
 - **The Read Pipeline:**
   1. Check the active MemTable in RAM.
   2. Check any immutable flushing MemTables.
@@ -7223,14 +7248,15 @@ public class SocialFeed implements Iterable<Post> {
   4. Use the Sparse Index to binary search the SSTable block on disk.
 - **Background Compaction:** A background worker merges overlapping SSTables (Merge Sort) to reclaim deleted tombstones and eliminate duplicate older versions.
 
+| --- | --- | --- | --- | --- |
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "How do deletes work in an LSM-tree? If you delete a key, doesn't searching older SSTables require disk reads to confirm it doesn't exist?"
-- **Winning Answer:** "Deletes in an LSM-tree are written as **Tombstone Markers** (`PUT key, TOMBSTONE`). The tombstone is appended to the WAL and MemTable just like a normal write. Any read encountering a tombstone terminates immediately, returning `NOT FOUND`. The older version on disk is only physically deleted during background Leveled Compaction when the SSTable containing the older version and the SSTable containing the tombstone are merged together."
+- **Winning Answer:**"Deletes in an LSM-tree are written as**Tombstone Markers** (`PUT key, TOMBSTONE`). The tombstone is appended to the WAL and MemTable just like a normal write. Any read encountering a tombstone terminates immediately, returning `NOT FOUND`. The older version on disk is only physically deleted during background Leveled Compaction when the SSTable containing the older version and the SSTable containing the tombstone are merged together."
 
 ---
 
 ### Q12: How would you implement a Write-Ahead Log (WAL) with Zero Data Loss?
-* **Quick / Cheat Sheet Answer:** Use **Command Pattern** to append serialized state transitions to an immutable disk file using buffered I/O, enforce strict `fsync()` flushing policies, and maintain monotonic **Log Sequence Numbers (LSN)** for deterministic crash replay.
+* **Quick / Cheat Sheet Answer:**Use**Command Pattern**to append serialized state transitions to an immutable disk file using buffered I/O, enforce strict `fsync()` flushing policies, and maintain monotonic**Log Sequence Numbers (LSN)** for deterministic crash replay.
 
 #### 1. Exact Scenario & Question
 "In a distributed financial database, transactions must guarantee strict ACID durability. If the host machine suffers a catastrophic power cut at the exact microsecond a transaction commits, how does the WAL guarantee zero data loss upon reboot without sacrificing write throughput?"
@@ -7247,19 +7273,19 @@ public class SocialFeed implements Iterable<Post> {
   - **Solution:** A lock-free ring buffer (Disruptor pattern) collects concurrent commit requests over a micro-window (e.g., 2ms or 100 transactions). A single designated worker thread executes one batch `fsync()` for all 100 transactions simultaneously, boosting throughput to $100,000+\text{ TPS}$.
 - **Segmented Rolling Log Structure:**
   - The log is split into fixed-size segments (e.g., 64MB files: `wal_001.log`, `wal_002.log`).
-  - Each record contains: `[CRC32 Checksum | LSN (64-bit) | PrevLSN | TxID | Payload]`.
+| - Each record contains: `[CRC32 Checksum` | LSN (64-bit) | PrevLSN | TxID | Payload]`.` |
 - **Fuzzy Checkpointing & Fast Recovery:**
   - A background thread periodically writes dirty memory pages to disk and writes a `CHECKPOINT` record to the WAL containing the oldest unwritten LSN.
   - On reboot after crash, the engine reads the last checkpoint and only replays WAL records from that LSN forward, reducing recovery time from hours to under 3 seconds.
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What if the server crashed midway through writing a 4KB log entry, leaving half-written, corrupted garbage at the end of the WAL file?"
-- **Winning Answer:** "The WAL parser validates every record using its prepended **CRC32 Checksum**. On recovery, when the engine hits a record with a corrupted checksum or truncated length at the end of the file, it truncates the corrupted tail to the last valid LSN boundary, logs an alert, and safely starts the server. Any transaction that did not receive an `fsync()` acknowledgment is treated as aborted per ACID contracts."
+- **Winning Answer:**"The WAL parser validates every record using its prepended**CRC32 Checksum**. On recovery, when the engine hits a record with a corrupted checksum or truncated length at the end of the file, it truncates the corrupted tail to the last valid LSN boundary, logs an alert, and safely starts the server. Any transaction that did not receive an `fsync()` acknowledgment is treated as aborted per ACID contracts."
 
 ---
 
 ### Q13: How do you handle Large Object (LOB) storage (e.g., 100MB videos/PDFs) in a database?
-* **Quick / Cheat Sheet Answer:** Use **Proxy Pattern**: Never store binary LOBs directly in relational database rows; store only metadata and S3 object URIs in the database, and stream raw bytes directly between client and Cloud Object Storage via **Presigned URLs**.
+* **Quick / Cheat Sheet Answer:**Use**Proxy Pattern**: Never store binary LOBs directly in relational database rows; store only metadata and S3 object URIs in the database, and stream raw bytes directly between client and Cloud Object Storage via **Presigned URLs**.
 
 #### 1. Exact Scenario & Question
 "Our enterprise document platform processes 50,000 PDF and video uploads daily, ranging from 10MB to 500MB each. Developers initially stored them as `BLOB` columns in PostgreSQL, causing database backups to fail, memory buffer pools to thrash, and query performance to crater. How do you re-architect the storage tier?"
@@ -7291,7 +7317,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q14: How would you design a Distributed File System (like GFS or HDFS)?
-* **Quick / Cheat Sheet Answer:** Implement a Master-Worker architecture where a high-availability **Master Node (Singleton Metadata Manager)** manages directory trees and block mappings entirely in memory, while worker **DataNodes/ChunkServers** store 64MB/128MB sequential data blocks with 3x replication.
+* **Quick / Cheat Sheet Answer:**Implement a Master-Worker architecture where a high-availability**Master Node (Singleton Metadata Manager)**manages directory trees and block mappings entirely in memory, while worker**DataNodes/ChunkServers** store 64MB/128MB sequential data blocks with 3x replication.
 
 #### 1. Exact Scenario & Question
 "Design a distributed file system capable of storing 10 Petabytes of analytics log files across 1,000 commodity Linux servers with automatic failure recovery, rack-aware redundancy, and sequential read throughput exceeding 100 Gigabytes/second."
@@ -7326,7 +7352,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q15: How do you implement Caching with "Write-Through" vs "Write-Back" vs "Cache-Aside"?
-* **Quick / Cheat Sheet Answer:** Use **Strategy Pattern** to select caching policies: **Cache-Aside** for general read-heavy apps, **Write-Through** for read-heavy apps requiring immediate consistency, and **Write-Back (Write-Behind)** for extreme write throughput where data loss risk is acceptable.
+* **Quick / Cheat Sheet Answer:**Use**Strategy Pattern**to select caching policies:**Cache-Aside**for general read-heavy apps,**Write-Through**for read-heavy apps requiring immediate consistency, and**Write-Back (Write-Behind)** for extreme write throughput where data loss risk is acceptable.
 
 #### 1. Exact Scenario & Question
 "Our system has two contrasting services: 1) User Profile Service (read-heavy, low-write, cannot tolerate stale data), and 2) Real-Time Video Game Analytics (write-heavy, 100,000 updates/sec, database disk I/O is burning). Which caching topologies do you deploy for each, and how do you prevent cache stampedes?"
@@ -7339,11 +7365,11 @@ public class SocialFeed implements Iterable<Post> {
 #### 3. Standout Technical Answer
 - **Topology Comparison Matrix:**
 
-| Caching Pattern | Write Flow | Read Flow | Pros | Cons / Risks | Best Use Case |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Cache-Aside (Lazy)** | App writes to DB, then evicts cache key. | App checks Cache; on miss, reads DB and populates Cache. | Resilient to cache failure; memory efficient (only requested data cached). | Stale reads if two threads race; initial read penalty on miss. | User Profile Service, E-commerce Catalog. |
-| **Write-Through** | App writes to Cache; Cache synchronously writes to DB before returning. | App reads from Cache; Cache reads from DB transparently. | Zero stale reads; cache is always perfectly synchronized with DB. | High write latency (waits for both RAM and Disk writes); cache churn on unread data. | Financial balances, security permissions. |
-| **Write-Back (Write-Behind)**| App writes to Cache only; Cache asynchronously batches writes to DB every 5s. | App reads from Cache exclusively in RAM. | Blazing write performance; absorbs massive bursty write spikes. | Risk of data loss if Redis/cache server crashes before flushing dirty data to disk! | Video Game Analytics, IoT Telemetry, Page Views. |
+| Caching Pattern               | Write Flow                                                                    | Read Flow                                                | Pros                                                                       | Cons / Risks                                                                         | Best Use Case                                    |
+| :---------------------------- | :---------------------------------------------------------------------------- | :------------------------------------------------------- | :------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------- |
+| **Cache-Aside (Lazy)**        | App writes to DB, then evicts cache key.                                      | App checks Cache; on miss, reads DB and populates Cache. | Resilient to cache failure; memory efficient (only requested data cached). | Stale reads if two threads race; initial read penalty on miss.                       | User Profile Service, E-commerce Catalog.        |
+| **Write-Through**             | App writes to Cache; Cache synchronously writes to DB before returning.       | App reads from Cache; Cache reads from DB transparently. | Zero stale reads; cache is always perfectly synchronized with DB.          | High write latency (waits for both RAM and Disk writes); cache churn on unread data. | Financial balances, security permissions.        |
+| **Write-Back (Write-Behind)** | App writes to Cache only; Cache asynchronously batches writes to DB every 5s. | App reads from Cache exclusively in RAM.                 | Blazing write performance; absorbs massive bursty write spikes.            | Risk of data loss if Redis/cache server crashes before flushing dirty data to disk!  | Video Game Analytics, IoT Telemetry, Page Views. |
 
 - **Mitigating Cache Stampedes (Thundering Herd Problem):**
   When a hot key expires, 10,000 concurrent threads get a cache miss simultaneously and hammer the database.
@@ -7357,7 +7383,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q16: How would you design a Scalable Time-Series Database (TSDB)?
-* **Quick / Cheat Sheet Answer:** Use **Flyweight Pattern** for timestamp delta compression, Gorilla floating-point XOR compression, append-only sequential storage partitions, and automated rollups for long-term downsampling.
+* **Quick / Cheat Sheet Answer:**Use**Flyweight Pattern** for timestamp delta compression, Gorilla floating-point XOR compression, append-only sequential storage partitions, and automated rollups for long-term downsampling.
 
 #### 1. Exact Scenario & Question
 "Design a metrics monitoring engine (like Prometheus or Datadog) that ingests 10,000,000 metric data points per second `(metric_name, timestamp, float_value, tags)`, stores them for 1 year, and responds to 30-day dashboard queries in under 500 milliseconds."
@@ -7370,9 +7396,9 @@ public class SocialFeed implements Iterable<Post> {
 #### 3. Standout Technical Answer
 - **Data Model:** `MetricID (Series Key)` + `Timestamp (uint64)` + `Value (double64)`.
 - **Facebook Gorilla Compression Mechanics:**
-  - **Timestamp Delta-of-Delta:** Timestamps arrive at regular intervals (e.g., every 15s). The delta between consecutive readings $D_1 = t_1 - t_0 \approx 15$. The delta-of-delta $D = (t_2 - t_1) - (t_1 - t_0) = 0$. If $D = 0$, store a single bit `0`. Over $96\%$ of timestamps compress down to a single bit!
+  - **Timestamp Delta-of-Delta:** Timestamps arrive at regular intervals (e.g., every 15s). The delta between consecutive readings $D\_1 = t\_1 - t\_0 \approx 15$. The delta-of-delta $D = (t\_2 - t\_1) - (t\_1 - t\_0) = 0$. If $D = 0$, store a single bit `0`. Over $96\%$ of timestamps compress down to a single bit!
   - **Value XOR Compression:** Floating-point values (e.g., CPU utilization $42.5\% \to 42.6\%$) share identical IEEE 754 exponent bits. XORing the current float with the previous float produces mostly leading and trailing zeros. Store only the length of leading/trailing zeros and the central significant bits.
-  - **Result:** Compresses raw 16-byte `(time, value)` data points down to an average of **1.37 bytes** per point (12x compression factor!).
+  - **Result:**Compresses raw 16-byte `(time, value)` data points down to an average of**1.37 bytes** per point (12x compression factor!).
 - **Storage Hierarchy & Tiering:**
   - **Hot Tier (RAM, Last 2 Hours):** Uncompressed and actively mutating blocks for sub-millisecond alerting evaluations.
   - **Warm Tier (NVMe SSD, 2 Hours to 14 Days):** Gorilla-compressed 2-hour immutable chunk files indexed by inverted tag index (TSS Index).
@@ -7385,7 +7411,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q17: How do you handle Zero-Downtime Schema Evolution in Microservices?
-* **Quick / Cheat Sheet Answer:** Use **Adapter Pattern** with a centralized Schema Registry (Protobuf / Avro) enforcing backward/forward compatibility, and apply the **Expand-and-Contract (Parallel Run) Pattern** for database schema migrations.
+* **Quick / Cheat Sheet Answer:**Use**Adapter Pattern**with a centralized Schema Registry (Protobuf / Avro) enforcing backward/forward compatibility, and apply the**Expand-and-Contract (Parallel Run) Pattern** for database schema migrations.
 
 #### 1. Exact Scenario & Question
 "In a system with 50 microservices communicating via Kafka and shared databases, we need to rename a database column `customer_name` to `first_name` and `last_name`, and change the event payload schema without causing deployment downtime or parsing crashes. How do you execute this migration?"
@@ -7414,7 +7440,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q18: How would you design a Global Image Hosting Service (like Flickr or Instagram)?
-* **Quick / Cheat Sheet Answer:** Deploy an asynchronous processing pipeline: Direct-to-S3 uploads via **Presigned URLs**, event-driven transcoding via **Kafka + Worker Pool**, dynamic thumbnail generation, and multi-region **Edge CDN Caching**.
+* **Quick / Cheat Sheet Answer:**Deploy an asynchronous processing pipeline: Direct-to-S3 uploads via**Presigned URLs**, event-driven transcoding via **Kafka + Worker Pool**, dynamic thumbnail generation, and multi-region **Edge CDN Caching**.
 
 #### 1. Exact Scenario & Question
 "Design an image hosting and delivery architecture supporting 50 Million photo uploads per day (~600 uploads/sec, 3,000 peak QPS) and 2 Billion image views per day with sub-50ms global latency and automatic multi-resolution thumbnailing."
@@ -7437,7 +7463,7 @@ public class SocialFeed implements Iterable<Post> {
      - `small`: $320 \times 320$
      - `medium`: $640 \times 640$
      - `large`: $1080 \times 1080$
-  4. Convert formats to modern **WebP** and **AVIF** (reducing byte payload by $40\%\text{--}60\%$ compared to JPEG).
+  4. Convert formats to modern **WebP**and**AVIF** (reducing byte payload by $40\%\text{--}60\%$ compared to JPEG).
   5. Save resized variants to the production delivery bucket `s3://processed-photos-bucket/` and record URLs in PostgreSQL.
 - **Global Delivery & Edge Content Negotiation:**
   - Traffic routes through global CDN edge proxies (CloudFront / Fastly).
@@ -7451,7 +7477,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q19: How do you handle "Split-Brain" in a Clustered Database?
-* **Quick / Cheat Sheet Answer:** Enforce strict **Quorum Consensus** ($Q \ge N/2 + 1$) via the **Raft or Paxos** algorithm, and issue monotonically incrementing **Fencing Tokens** (epoch numbers) to disarm stale, isolated primary nodes.
+* **Quick / Cheat Sheet Answer:**Enforce strict**Quorum Consensus**($Q \ge N/2 + 1$) via the**Raft or Paxos**algorithm, and issue monotonically incrementing**Fencing Tokens** (epoch numbers) to disarm stale, isolated primary nodes.
 
 #### 1. Exact Scenario & Question
 "In a 5-node distributed database cluster split across Datacenter East (3 nodes) and Datacenter West (2 nodes), a deep undersea fiber cable cut severs communication between East and West. How do you prevent both datacenters from electing their own leader and accepting conflicting writes?"
@@ -7474,12 +7500,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What happens if a cluster has an even number of nodes, say 4 nodes, and a network partition splits them exactly 2 vs 2?"
-- **Winning Answer:** "Complete write paralysis! Neither side can achieve the required quorum of $\lfloor 4/2 \rfloor + 1 = 3\text{ votes}$. Both sides refuse to elect a leader and write availability drops to 0%. This is why production consensus clusters (ZooKeeper, etcd, Consul) **MUST always be provisioned with an odd number of voting nodes** (3, 5, or 7). A 4-node cluster provides no higher fault tolerance than a 3-node cluster; both can only tolerate 1 node failure ($3 - 2 = 1$; $4 - 3 = 1$)."
+- **Winning Answer:**"Complete write paralysis! Neither side can achieve the required quorum of $\lfloor 4/2 \rfloor + 1 = 3\text{ votes}$. Both sides refuse to elect a leader and write availability drops to 0%. This is why production consensus clusters (ZooKeeper, etcd, Consul)**MUST always be provisioned with an odd number of voting nodes** (3, 5, or 7). A 4-node cluster provides no higher fault tolerance than a 3-node cluster; both can only tolerate 1 node failure ($3 - 2 = 1$; $4 - 3 = 1$)."
 
 ---
 
 ### Q20: How would you design a Multi-Tenant Distributed Message Queue (like Amazon SQS)?
-* **Quick / Cheat Sheet Answer:** Implement an asynchronous messaging engine featuring **Visibility Timeouts**, an in-flight message state machine, partitioned distributed log storage, and automated **Dead Letter Queue (DLQ)** escalation.
+* **Quick / Cheat Sheet Answer:**Implement an asynchronous messaging engine featuring**Visibility Timeouts**, an in-flight message state machine, partitioned distributed log storage, and automated **Dead Letter Queue (DLQ)** escalation.
 
 #### 1. Exact Scenario & Question
 "Design a highly available, multi-tenant distributed message queue capable of ingesting 500,000 messages/second with at-least-once delivery, configurable message visibility timeouts, and guaranteed isolation between noisy enterprise tenants."
@@ -7510,14 +7536,14 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "In a distributed queue with at-least-once delivery, can you guarantee FIFO (First-In, First-Out) ordering without crippling cluster throughput?"
-- **Winning Answer:** "Strict global FIFO across a distributed queue bottlenecks throughput to a single thread/partition (~500 msgs/sec). To achieve high-throughput FIFO, we use **Message Group IDs (Partition Keys)**: messages sharing the same `MessageGroupId` (e.g., `account:9941`) are guaranteed strictly sequential FIFO delivery to a single consumer at a time, while messages with different group IDs are processed in parallel across thousands of distributed worker threads, scaling throughput linearly to millions of msgs/sec."
+- **Winning Answer:**"Strict global FIFO across a distributed queue bottlenecks throughput to a single thread/partition (~500 msgs/sec). To achieve high-throughput FIFO, we use**Message Group IDs (Partition Keys)**: messages sharing the same `MessageGroupId` (e.g., `account:9941`) are guaranteed strictly sequential FIFO delivery to a single consumer at a time, while messages with different group IDs are processed in parallel across thousands of distributed worker threads, scaling throughput linearly to millions of msgs/sec."
 
 ### 📱 Category 3: Application-Specific & Domain Systems (Q21 – Q40)
 
 ---
 
 ### Q21: How would you design a Global Content Delivery Network for Video Streaming (like Netflix Open Connect)?
-* **Quick / Cheat Sheet Answer:** Deploy an **Edge Proxy** caching tier embedded directly inside Internet Service Provider (ISP) networks (Open Connect Appliances), dynamic BGP Anycast routing, and intelligent **Predictive Cache Pre-positioning** during off-peak hours.
+* **Quick / Cheat Sheet Answer:**Deploy an**Edge Proxy**caching tier embedded directly inside Internet Service Provider (ISP) networks (Open Connect Appliances), dynamic BGP Anycast routing, and intelligent**Predictive Cache Pre-positioning** during off-peak hours.
 
 #### 1. Exact Scenario & Question
 "Netflix accounts for over 15% of all global downstream internet traffic. Delivering 4K video streams directly from AWS data centers would saturate transatlantic fiber backbones and cost billions in transit egress fees. How would you design a global edge caching network to serve 250 Million subscribers with instantaneous playback start and zero buffering?"
@@ -7545,12 +7571,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What happens when a brand-new viral documentary is released unexpectedly, and millions of users in London request it before it has been pre-positioned to local London OCAs?"
-- **Winning Answer:** "The **Tiered Origin Shielding (Mid-Tier Cache)** Architecture: Local IXP OCAs request missing video chunks from a designated regional Tier-2 Origin Shield OCA rather than hitting AWS origin directly. The Tier-2 OCA fetches the master file once from S3, serves all London local OCAs simultaneously, and caches it locally. This consolidates thousands of potential origin requests down to exactly one cross-region fetch."
+- **Winning Answer:**"The**Tiered Origin Shielding (Mid-Tier Cache)** Architecture: Local IXP OCAs request missing video chunks from a designated regional Tier-2 Origin Shield OCA rather than hitting AWS origin directly. The Tier-2 OCA fetches the master file once from S3, serves all London local OCAs simultaneously, and caches it locally. This consolidates thousands of potential origin requests down to exactly one cross-region fetch."
 
 ---
 
 ### Q22: How do you design a Massive Real-Time Social News Feed (Facebook/Twitter)?
-* **Quick / Cheat Sheet Answer:** Implement a **Hybrid Fan-Out Architecture**: **Fan-Out on Write (Push)** for normal users with $<5,000$ followers into in-memory Redis timeline lists, combined with **Fan-Out on Read (Pull)** for high-follower celebrity accounts.
+* **Quick / Cheat Sheet Answer:**Implement a**Hybrid Fan-Out Architecture**: **Fan-Out on Write (Push)**for normal users with $<5,000$ followers into in-memory Redis timeline lists, combined with**Fan-Out on Read (Pull)** for high-follower celebrity accounts.
 
 #### 1. Exact Scenario & Question
 "Design the News Feed system for a platform with 500 Million daily active users. 99.9% of users have fewer than 2,000 followers, but 10,000 celebrities have between 1 Million and 100 Million followers. Users expect new posts from followed accounts to appear in their feed in under 2 seconds, and the feed must load in $<200\text{ ms}$ on mobile."
@@ -7585,7 +7611,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q23: How would you design Real-Time Geospatial Driver-Rider Matching (like Uber or Lyft)?
-* **Quick / Cheat Sheet Answer:** Partition the physical globe using the **Uber H3 Hexagonal Hierarchical Spatial Index**, store live driver coordinates in an in-memory geospatial store (Redis Geohash / H3 index), and execute atomic driver matching via a **Match Mediator** with distributed locks.
+* **Quick / Cheat Sheet Answer:**Partition the physical globe using the**Uber H3 Hexagonal Hierarchical Spatial Index**, store live driver coordinates in an in-memory geospatial store (Redis Geohash / H3 index), and execute atomic driver matching via a **Match Mediator** with distributed locks.
 
 #### 1. Exact Scenario & Question
 "Design the real-time location tracking and dispatching engine for a ride-sharing platform with 5 Million active drivers sending GPS coordinates every 4 seconds (~1,250,000 GPS writes/sec), and 50,000 concurrent riders requesting nearby drivers with $<100\text{ms}$ search latency."
@@ -7623,7 +7649,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q24: How do you implement Sub-Millisecond Search Autocomplete (Typeahead)?
-* **Quick / Cheat Sheet Answer:** Build an in-memory **Trie (Prefix Tree)** where each node pre-computes and caches the Top-$K$ (e.g., top 10) most frequent query strings in a Min-Heap, combined with edge CDN caching and offline MapReduce/Spark frequency computation.
+* **Quick / Cheat Sheet Answer:**Build an in-memory**Trie (Prefix Tree)** where each node pre-computes and caches the Top-$K$ (e.g., top 10) most frequent query strings in a Min-Heap, combined with edge CDN caching and offline MapReduce/Spark frequency computation.
 
 #### 1. Exact Scenario & Question
 "Design Google-style search autocomplete serving 100,000 keystrokes per second with sub-20ms p99 latency across 5 Billion historical search queries. As the user types 'd-e-s-i-g-n', the system must return the top 5 most popular completions updated in real-time based on trending topics."
@@ -7639,7 +7665,7 @@ public class SocialFeed implements Iterable<Post> {
   - In a standard Trie, typing prefix `d-e` requires traversing to node `e`, then performing a full depth-first search (DFS) across all descendant subtrees to collect completions, followed by sorting by frequency. In a tree with millions of words, this takes 50–100ms—far too slow for real-time keystroke typing!
 - **The Optimized Trie (Pre-computed Top-$K$ at Every Node):**
   - Store a pre-sorted array of the **Top 5 search queries and their global scores directly inside every single Trie Node**:
-    ```java
+    ```java`
     class TrieNode {
         Map<Character, TrieNode> children = new HashMap<>();
         List<SearchSuggestion> topSuggestions = new ArrayList<>(5); // Pre-computed!
@@ -7659,12 +7685,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "Storing the top 5 suggestions inside every single Trie node multiplies memory consumption by 5x. How do you prevent a Trie of 100 Million keywords from blowing up your 64GB server RAM?"
-- **Winning Answer:** "Memory Optimization: 1) Instead of storing full strings in nodes, store 32-bit integer `QueryIDs` mapping to a centralized string dictionary table. 2) Store completions only at nodes with depth $\ge 2$ (single-character prefixes like 'a' can be served from a static CDN file). 3) Prune cold queries: discard all search queries with fewer than 50 searches per month. 4) Use **Radix Trees (Patricia Tries)** which compress contiguous single-child paths (e.g., `i-n-t-e-r-n-e-t` compressed into a single node edge)."
+- **Winning Answer:**"Memory Optimization: 1) Instead of storing full strings in nodes, store 32-bit integer `QueryIDs` mapping to a centralized string dictionary table. 2) Store completions only at nodes with depth $\ge 2$ (single-character prefixes like 'a' can be served from a static CDN file). 3) Prune cold queries: discard all search queries with fewer than 50 searches per month. 4) Use**Radix Trees (Patricia Tries)** which compress contiguous single-child paths (e.g., `i-n-t-e-r-n-e-t` compressed into a single node edge)."
 
 ---
 
 ### Q25: How would you design a Scalable Video Transcoding Pipeline (like YouTube)?
-* **Quick / Cheat Sheet Answer:** Deconstruct incoming videos into independent 5-second GOP chunks using **Template Method Pattern**, orchestrate distributed parallel transcoding across dynamic spot worker pools via a **DAG (Directed Acyclic Graph)** scheduler, and assemble multi-bitrate HLS/DASH manifests.
+* **Quick / Cheat Sheet Answer:**Deconstruct incoming videos into independent 5-second GOP chunks using**Template Method Pattern**, orchestrate distributed parallel transcoding across dynamic spot worker pools via a **DAG (Directed Acyclic Graph)** scheduler, and assemble multi-bitrate HLS/DASH manifests.
 
 #### 1. Exact Scenario & Question
 "YouTube users upload 500 hours of video every minute. Uploaded videos arrive in arbitrary formats (.mov, .avi, .mkv, .mp4), resolutions up to 8K, and file sizes up to 100GB. Design a distributed transcoding pipeline that converts videos into streaming-ready formats (HLS/DASH across 1080p, 720p, 480p, 360p) with minimum latency and optimized cloud compute cost."
@@ -7680,7 +7706,7 @@ public class SocialFeed implements Iterable<Post> {
   Transcoding a 2-hour 4K video on a single giant 64-core machine takes over 2 hours. If the server crashes at 99%, the entire 2 hours of compute is wasted!
 - **The Chunk-Based Distributed Pipeline (The Splitter):**
   1. **Upload & Inspection:** Client uploads raw video directly to S3 via multipart upload. S3 triggers an event to the `Transcode Orchestrator`.
-  2. **GOP-Aligned Chunking:** A fast C++ worker running `FFmpeg` inspects the video container and splits the video at **Keyframe (I-frame)** boundaries into independent 5-to-10 second video chunks (`chunk_001.ts`, `chunk_002.ts`, etc.).
+  2. **GOP-Aligned Chunking:**A fast C++ worker running `FFmpeg` inspects the video container and splits the video at**Keyframe (I-frame)** boundaries into independent 5-to-10 second video chunks (`chunk_001.ts`, `chunk_002.ts`, etc.).
   3. **DAG Task Orchestration:** The orchestrator (Temporal.io / Celery) generates a Directed Acyclic Graph representing all parallel work:
      - 1 video $\to$ 100 chunks $\times$ 5 target resolutions (1080p, 720p, 480p, 360p, audio-only) = 500 independent, parallel tasks enqueued to RabbitMQ/Kafka.
   4. **Dynamic Spot Worker Fleet:**
@@ -7693,12 +7719,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "How do you handle audio sync drift when reassembling 500 separately transcoded video chunks?"
-- **Winning Answer:** "Audio is transcoded separately from video! The pipeline extracts the raw audio track ONCE at the start into an independent AAC/Opus audio stream. Video chunks are split strictly on **I-Frame (IDR) Keyframe boundaries** using exact presentation timestamps (PTS) and decode timestamps (DTS). The HLS client media player aligns audio and video streams in real-time on the user's device using these synchronized PTS timestamps."
+- **Winning Answer:**"Audio is transcoded separately from video! The pipeline extracts the raw audio track ONCE at the start into an independent AAC/Opus audio stream. Video chunks are split strictly on**I-Frame (IDR) Keyframe boundaries** using exact presentation timestamps (PTS) and decode timestamps (DTS). The HLS client media player aligns audio and video streams in real-time on the user's device using these synchronized PTS timestamps."
 
 ---
 
 ### Q26: How do you design E-Commerce Multi-Filter Faceted Search (like Amazon)?
-* **Quick / Cheat Sheet Answer:** Use **Builder Pattern** to construct compound queries over an **Inverted Index (Elasticsearch/OpenSearch)** with column-oriented **Doc Values** for high-speed faceted aggregations.
+* **Quick / Cheat Sheet Answer:**Use**Builder Pattern**to construct compound queries over an**Inverted Index (Elasticsearch/OpenSearch)**with column-oriented**Doc Values** for high-speed faceted aggregations.
 
 #### 1. Exact Scenario & Question
 "Design a product search and faceted filtering engine for an e-commerce catalog of 500 Million products. Users search 'laptop' and apply 10 dynamic filters simultaneously (Brand: Apple, RAM: 16GB, Price: $1000-$1500, Rating: $\ge 4.5$, Prime Delivery). The search result and dynamic facet counts must return in $<50\text{ ms}$."
@@ -7729,7 +7755,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q27: How would you design Real-Time Ad Click Deduplication and Fraud Detection?
-* **Quick / Cheat Sheet Answer:** Ingest ad clicks into **Apache Kafka** partitioned by advertiser ID, execute sliding-window deduplication and anomaly detection using **Apache Flink**, and persist billing events to an ACID store via **Idempotency Keys**.
+* **Quick / Cheat Sheet Answer:**Ingest ad clicks into**Apache Kafka**partitioned by advertiser ID, execute sliding-window deduplication and anomaly detection using**Apache Flink**, and persist billing events to an ACID store via **Idempotency Keys**.
 
 #### 1. Exact Scenario & Question
 "Our digital advertising network processes 200,000 ad clicks per second. Advertisers pay up to $50 per click. Malicious botnets execute click fraud (clicking an ad 500 times in 10 seconds). How do you detect and filter duplicate/fraudulent clicks in real time with sub-second latency so advertisers are never double-billed?"
@@ -7757,12 +7783,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What happens if a mobile user clicks an ad in an elevator with no cellular signal, and their phone transmits the click event 15 minutes late?"
-- **Winning Answer:** "The 'Late-Arriving Data & Watermarking Problem': In Apache Flink, we configure a **Bounded-Out-Of-Orderness Watermark** (e.g., 5 minutes). If a click arrives 15 minutes late, it breaches the watermark boundary. Flink emits the late event to a **Side Output Stream**. The Side Output consumer updates historical click-through-rate (CTR) reporting in the analytics warehouse (ClickHouse), but marks the event non-billable to prevent retroactively debiting an advertiser whose daily budget campaign may have already closed."
+- **Winning Answer:**"The 'Late-Arriving Data & Watermarking Problem': In Apache Flink, we configure a**Bounded-Out-Of-Orderness Watermark**(e.g., 5 minutes). If a click arrives 15 minutes late, it breaches the watermark boundary. Flink emits the late event to a**Side Output Stream**. The Side Output consumer updates historical click-through-rate (CTR) reporting in the analytics warehouse (ClickHouse), but marks the event non-billable to prevent retroactively debiting an advertiser whose daily budget campaign may have already closed."
 
 ---
 
 ### Q28: How do you design a Real-Time Gaming Leaderboard for 100 Million Players?
-* **Quick / Cheat Sheet Answer:** Use **Redis Sorted Sets (ZSET)** backed by SkipLists and Hash Maps, leveraging atomic operations (`ZADD`, `ZINCRBY`, `ZREVRANGE`) to achieve $\mathcal{O}(\log N)$ score updates and rank lookups.
+* **Quick / Cheat Sheet Answer:**Use**Redis Sorted Sets (ZSET)** backed by SkipLists and Hash Maps, leveraging atomic operations (`ZADD`, `ZINCRBY`, `ZREVRANGE`) to achieve $\mathcal{O}(\log N)$ score updates and rank lookups.
 
 #### 1. Exact Scenario & Question
 "Design a global real-time leaderboard for a mobile battle-royale game with 100 Million registered players and 5 Million concurrent active players. The system must support: 1) Updating player score in real time, 2) Fetching the global Top 100 players in $<10\text{ ms}$, and 3) Fetching a specific player's exact global rank in $<10\text{ ms}$."
@@ -7792,12 +7818,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What happens if 10,000 players have the exact same score of 2,500 points? How does Redis break ties, and how do you guarantee fair ranking?"
-- **Winning Answer:** "In Redis ZSET, if two elements share identical scores, Redis breaks ties by lexicographical comparison of the member string names (`player_A` ranked before `player_B`), which is unfair! Production solution: **Fractional Timestamp Score Salting**: We construct a composite float score: $\text{FinalScore} = \text{ActualPoints} + (1 - \frac{\text{Timestamp}}{10^{13}})$. The player who reached 2,500 points *earlier in time* has a slightly higher fractional decimal value, breaking ties deterministically and fairly with zero extra database queries!"
+- **Winning Answer:**"In Redis ZSET, if two elements share identical scores, Redis breaks ties by lexicographical comparison of the member string names (`player_A` ranked before `player_B`), which is unfair! Production solution:**Fractional Timestamp Score Salting**: We construct a composite float score: $\text{FinalScore} = \text{ActualPoints} + (1 - \frac{\text{Timestamp}}{10^{13}})$. The player who reached 2,500 points *earlier in time* has a slightly higher fractional decimal value, breaking ties deterministically and fairly with zero extra database queries!"
 
 ---
 
 ### Q29: How would you design a Proximity Server (like Yelp or Google Maps Places)?
-* **Quick / Cheat Sheet Answer:** Partition geographic locations using **Geohash** strings or **Quadtrees**, index points of interest in an in-memory spatial index, and execute bounding-box range queries to find nearby businesses in sub-10ms.
+* **Quick / Cheat Sheet Answer:**Partition geographic locations using**Geohash**strings or**Quadtrees**, index points of interest in an in-memory spatial index, and execute bounding-box range queries to find nearby businesses in sub-10ms.
 
 #### 1. Exact Scenario & Question
 "Design a proximity search backend storing 200 Million global points of interest (restaurants, shops, gas stations). A user opens the app in downtown Tokyo and asks: 'Find the top 20 Italian restaurants within 2 kilometers sorted by rating.' The API must respond in under 30 milliseconds."
@@ -7826,13 +7852,13 @@ public class SocialFeed implements Iterable<Post> {
   2. Compute 6-character Geohash: `xn774c`.
   3. **The 8-Neighbor Bounding Box Search:** To prevent missing restaurants right across cell boundaries, calculate the central Geohash AND its 8 immediately adjacent neighbor Geohashes (`north`, `south`, `east`, `west`, etc.).
   4. Query database using index scan:
-     ```sql
+     ```sql`
      SELECT place_id, name, rating, lat, lon 
      FROM places 
      WHERE geohash6 IN ('xn774c', 'xn774f', 'xn774b', ...) 
        AND category = 'italian';
      ```
-  5. Apply exact Haversine distance calculation in memory on the resulting ~200 candidate rows, filter $\le 2\text{km}$, sort by `rating DESC`, and return the top 20!
+  1. Apply exact Haversine distance calculation in memory on the resulting ~200 candidate rows, filter $\le 2\text{km}$, sort by `rating DESC`, and return the top 20!
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What happens when using a Quadtree in memory if 500,000 businesses are concentrated in downtown Manhattan, while only 5 businesses exist in 100 square miles of rural Wyoming?"
@@ -7841,7 +7867,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q30: How do you design a High-Reliability Multi-Channel Notification Center?
-* **Quick / Cheat Sheet Answer:** Use **Factory Method Pattern** to instantiate notification types, **Strategy Pattern** for delivery providers (Twilio, SendGrid, APNs), asynchronous **Kafka Priority Queues**, and a centralized **User Notification Preference & Rate Limiting Engine**.
+* **Quick / Cheat Sheet Answer:**Use**Factory Method Pattern**to instantiate notification types,**Strategy Pattern**for delivery providers (Twilio, SendGrid, APNs), asynchronous**Kafka Priority Queues**, and a centralized **User Notification Preference & Rate Limiting Engine**.
 
 #### 1. Exact Scenario & Question
 "Design an enterprise notification platform capable of dispatching 100 Million notifications per day across SMS, Email, and Mobile Push. Critical transactional alerts (2FA OTP codes) must be delivered within 3 seconds, while marketing promotions can be delayed up to 1 hour. How do you design this with multi-provider failover and rate-limiting to prevent spamming users?"
@@ -7871,12 +7897,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What happens if an external provider like Apple Push Notification Service (APNs) accepts your push request with HTTP 200, but the user's phone is powered off for 3 days?"
-- **Winning Answer:** "APNs and FCM maintain an internal Quality of Service (QoS) store-and-forward buffer with a configurable **Time-To-Live (TTL)** parameter (e.g., `apns-expiration` header). For transient alerts (e.g., 'Driver has arrived'), we set TTL to 5 minutes; if the phone is offline, the notification is discarded to avoid confusing the user 3 days later. For permanent alerts (e.g., 'Account Password Changed'), we set TTL to 7 days."
+- **Winning Answer:**"APNs and FCM maintain an internal Quality of Service (QoS) store-and-forward buffer with a configurable**Time-To-Live (TTL)** parameter (e.g., `apns-expiration` header). For transient alerts (e.g., 'Driver has arrived'), we set TTL to 5 minutes; if the phone is offline, the notification is discarded to avoid confusing the user 3 days later. For permanent alerts (e.g., 'Account Password Changed'), we set TTL to 7 days."
 
 ---
 
 ### Q31: How do you design Real-Time Collaborative Document Editing (like Google Docs or Figma)?
-* **Quick / Cheat Sheet Answer:** Use **Operational Transformation (OT)** with a centralized sequencing server for linear text editing, or **Conflict-Free Replicated Data Types (CRDTs)** with Vector Clocks for decentralized, offline-first peer collaboration.
+* **Quick / Cheat Sheet Answer:**Use**Operational Transformation (OT)**with a centralized sequencing server for linear text editing, or**Conflict-Free Replicated Data Types (CRDTs)** with Vector Clocks for decentralized, offline-first peer collaboration.
 
 #### 1. Exact Scenario & Question
 "Design a collaborative rich-text document editor supporting 50 concurrent users editing the exact same sentence simultaneously across varying network latencies and temporary offline disconnections. How do you guarantee eventual consistency and deterministic character convergence without locking the document?"
@@ -7907,12 +7933,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "CRDTs assign an immutable unique ID and tombstone metadata to every single character typed and deleted. Doesn't this cause massive memory bloat over a 5-year-old document with 1,000,000 revisions?"
-- **Winning Answer:** "The 'CRDT Garbage Collection & Memory Overhead' Problem: Naive CRDT implementations have a $10\times\text{--}20\times$ memory overhead over raw text. Production mitigations (used in Yjs and Automerge): 1) **Run-Length Encoding (RLE) & Struct Compaction:** Merge contiguous character insertions by the same client into single sequential array blocks. 2) **State Vector Snapshots:** When all active collaborators have synchronized past a common Vector Clock watermark, the server truncates historical tombstones and commits a flat text snapshot."
+- **Winning Answer:**"The 'CRDT Garbage Collection & Memory Overhead' Problem: Naive CRDT implementations have a $10\times\text{--}20\times$ memory overhead over raw text. Production mitigations (used in Yjs and Automerge): 1)**Run-Length Encoding (RLE) & Struct Compaction:**Merge contiguous character insertions by the same client into single sequential array blocks. 2)**State Vector Snapshots:** When all active collaborators have synchronized past a common Vector Clock watermark, the server truncates historical tombstones and commits a flat text snapshot."
 
 ---
 
 ### Q32: How do you implement the Distributed Transactional Outbox Pattern with Change Data Capture (CDC)?
-* **Quick / Cheat Sheet Answer:** Eliminate the distributed "Dual-Write Problem" by writing domain mutations and event messages into the same relational database in a single atomic ACID transaction, then stream events to Kafka asynchronously via **Debezium CDC** tailing the database commit log.
+* **Quick / Cheat Sheet Answer:**Eliminate the distributed "Dual-Write Problem" by writing domain mutations and event messages into the same relational database in a single atomic ACID transaction, then stream events to Kafka asynchronously via**Debezium CDC** tailing the database commit log.
 
 #### 1. Exact Scenario & Question
 "In a microservices architecture, our Order Service must update the `orders` database table and publish an `OrderPlacedEvent` to Apache Kafka. If the database commit succeeds but Kafka is down, events are lost. If we publish to Kafka first and the database transaction rolls back, ghost events are published. How do you guarantee atomic 100% reliable event publishing?"
@@ -7927,7 +7953,7 @@ public class SocialFeed implements Iterable<Post> {
 - **The Dual-Write Anti-Pattern:** A service cannot atomically commit to two separate distributed infrastructure systems (PostgreSQL and Kafka) without 2-Phase Commit (which is brittle and slow).
 - **The Transactional Outbox Pattern Architecture:**
   1. **Atomic Local Transaction:** Create an `outbox` table in the exact same database as business entities:
-     ```sql
+     ```sql`
      CREATE TABLE outbox_events (
          event_id UUID PRIMARY KEY,
          aggregate_type VARCHAR(50),
@@ -7936,8 +7962,8 @@ public class SocialFeed implements Iterable<Post> {
          created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
      );
      ```
-  2. Inside a single local ACID transaction:
-     ```sql
+  1. Inside a single local ACID transaction:
+     ```sql`
      BEGIN;
      INSERT INTO orders (id, user_id, total, status) VALUES ('ord_99', 'usr_1', 250.00, 'CREATED');
      INSERT INTO outbox_events (event_id, aggregate_type, aggregate_id, payload) 
@@ -7953,12 +7979,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "Debezium guarantees at-least-once delivery to Kafka. What happens if Debezium crashes right after publishing to Kafka but before committing its replication offset, causing it to publish duplicate events upon reboot?"
-- **Winning Answer:** "Outbox consumers MUST be designed as **Idempotent Consumers**: Every outbox event includes a globally unique `event_id` UUID. Downstream consumers maintain a processed events table in their local database: `INSERT INTO processed_events (event_id) VALUES (?) ON CONFLICT DO NOTHING`. If the insert fails, the consumer discards the duplicate message immediately without executing side effects."
+- **Winning Answer:**"Outbox consumers MUST be designed as**Idempotent Consumers**: Every outbox event includes a globally unique `event_id` UUID. Downstream consumers maintain a processed events table in their local database: `INSERT INTO processed_events (event_id) VALUES (?) ON CONFLICT DO NOTHING`. If the insert fails, the consumer discards the duplicate message immediately without executing side effects."
 
 ---
 
 ### Q33: How do you design Distributed Tracing and Request Correlation across 50 Microservices?
-* **Quick / Cheat Sheet Answer:** Implement **OpenTelemetry** with standardized **W3C TraceContext** header propagation (`traceparent`), thread-local context carriers (MDC), and **Tail-Based Sampling** to capture distributed traces with minimal storage cost.
+* **Quick / Cheat Sheet Answer:**Implement**OpenTelemetry**with standardized**W3C TraceContext**header propagation (`traceparent`), thread-local context carriers (MDC), and**Tail-Based Sampling** to capture distributed traces with minimal storage cost.
 
 #### 1. Exact Scenario & Question
 "A single user click on our mobile app triggers an HTTP call to the API Gateway, which cascades across 45 backend microservices, 12 Kafka topics, and 8 databases. A user complains: 'My checkout took 14 seconds.' How do you pinpoint the exact microservice, database query, or network hop that caused the latency bottleneck?"
@@ -7971,7 +7997,7 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 3. Standout Technical Answer
 - **W3C TraceContext Standard:**
-  - When an HTTP request enters the API Gateway, if no trace header exists, the gateway generates a **Trace ID** (128-bit hex) and an initial **Span ID** (64-bit hex).
+  - When an HTTP request enters the API Gateway, if no trace header exists, the gateway generates a **Trace ID**(128-bit hex) and an initial**Span ID** (64-bit hex).
   - Injects the standard W3C `traceparent` HTTP header:
     `traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`
     - `00`: Version
@@ -7995,7 +8021,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q34: How would you design a Real-Time IoT Fleet Telemetry Ingestion Platform?
-* **Quick / Cheat Sheet Answer:** Terminate edge sensor traffic using **MQTT Gateways** over TCP, stream events into **Apache Kafka** partitioned by `device_id`, process rolling metrics via **Apache Flink**, and persist time-series data to an append-only **TSDB / ClickHouse** cluster.
+* **Quick / Cheat Sheet Answer:**Terminate edge sensor traffic using**MQTT Gateways**over TCP, stream events into**Apache Kafka**partitioned by `device_id`, process rolling metrics via**Apache Flink**, and persist time-series data to an append-only **TSDB / ClickHouse** cluster.
 
 #### 1. Exact Scenario & Question
 "A fleet of 2,000,000 connected electric vehicles transmits sensor telemetry (GPS, battery temperature, tire pressure, speed) every 3 seconds (~667,000 events/sec, 50MB/sec bandwidth). The system must detect overheating batteries in $<1$ second to alert drivers, and store 3 years of historical logs for fleet analysis. Design this ingestion platform."
@@ -8024,12 +8050,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What happens when 500,000 vehicles drive through a mountain tunnel with zero cellular signal for 20 minutes, and all emerge simultaneously, dumping 20 minutes of buffered telemetry at once?"
-- **Winning Answer:** "The 'Thundering Telemetry Herd': 1) Vehicles store buffered events locally on flash storage and apply rate-limited upload throttling with randomized exponential backoff upon reconnecting. 2) The MQTT Gateway decouples the network ingress from storage. 3) The storage pipeline relies on **Kafka as a Shock Absorber / Load Leveler**: Kafka absorbs the massive ingestion spike into disk commit logs without dropping packets, while downstream Flink workers process the backlog at their maximum safe throughput without crashing downstream databases."
+- **Winning Answer:**"The 'Thundering Telemetry Herd': 1) Vehicles store buffered events locally on flash storage and apply rate-limited upload throttling with randomized exponential backoff upon reconnecting. 2) The MQTT Gateway decouples the network ingress from storage. 3) The storage pipeline relies on**Kafka as a Shock Absorber / Load Leveler**: Kafka absorbs the massive ingestion spike into disk commit logs without dropping packets, while downstream Flink workers process the backlog at their maximum safe throughput without crashing downstream databases."
 
 ---
 
 ### Q35: How do you design an Ultra-Low Latency Live Video Streaming Platform (like Twitch)?
-* **Quick / Cheat Sheet Answer:** Use **WebRTC** or **Low-Latency HLS (LL-HLS)** with Chunked Transfer Encoding, ingest streams via edge **RTMP / SRT Gateways**, transcode via dedicated hardware encoders, and distribute video over an **Anycast CDN Edge Network**.
+* **Quick / Cheat Sheet Answer:**Use**WebRTC**or**Low-Latency HLS (LL-HLS)**with Chunked Transfer Encoding, ingest streams via edge**RTMP / SRT Gateways**, transcode via dedicated hardware encoders, and distribute video over an **Anycast CDN Edge Network**.
 
 #### 1. Exact Scenario & Question
 "Design a live streaming video platform like Twitch where 50,000 creators broadcast live gaming streams to 10 Million concurrent viewers. Viewers chat with streamers in real time, requiring end-to-end glass-to-glass video latency of under 2 seconds (compared to traditional 30-second broadcast TV latency)."
@@ -8044,10 +8070,10 @@ public class SocialFeed implements Iterable<Post> {
 - **Why Traditional HLS is Slow (15–30s Latency):**
   - Traditional HLS generates 6-second `.ts` segments. A media player must download 3 complete segments before initiating playback to prevent stuttering ($3 \times 6\text{s} = 18\text{ seconds}$ latency!).
 - **The Winning Protocol: Low-Latency HLS (LL-HLS):**
-  - **Sub-Second Partial Segments:** Instead of waiting for a full 6-second chunk to finish encoding, the encoder emits tiny **Partial Segments (parts)** of 200–300 milliseconds (`part_001.m4s`).
+  - **Sub-Second Partial Segments:**Instead of waiting for a full 6-second chunk to finish encoding, the encoder emits tiny**Partial Segments (parts)** of 200–300 milliseconds (`part_001.m4s`).
   - **HTTP/2 Push & Chunked Transfer Encoding:** The CDN begins streaming a partial segment to the viewer's media player *while the encoder is still writing the remaining bytes*!
   - **Preload Hints:** The server manifest includes hints informing the player of the URL of the next chunk before it is even generated.
-  - **Result:** Reduces end-to-end streaming latency to **1.5 to 2.5 seconds** at massive CDN scale!
+  - **Result:**Reduces end-to-end streaming latency to**1.5 to 2.5 seconds** at massive CDN scale!
 - **Edge Ingest & Transcoding:**
   - Creator streams to the nearest cloud edge via **SRT (Secure Reliable Transport)** over UDP (recovers from packet loss without TCP head-of-line blocking).
   - Hardware accelerated GPU encoders (NVENC) transcode the live stream into 5 bitrate profiles in real-time ($<200\text{ ms}$ processing latency).
@@ -8061,7 +8087,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q36: How would you design a Distributed Task and Workflow Orchestration Engine (like Temporal or Quartz)?
-* **Quick / Cheat Sheet Answer:** Implement an **Event-Sourced Workflow Engine** using deterministic execution replay, distributed task queues, heartbeat monitoring, and distributed leases for leader coordination.
+* **Quick / Cheat Sheet Answer:**Implement an**Event-Sourced Workflow Engine** using deterministic execution replay, distributed task queues, heartbeat monitoring, and distributed leases for leader coordination.
 
 #### 1. Exact Scenario & Question
 "Design a workflow orchestrator capable of managing 10 Million long-running, multi-step business transactions (e.g., employee onboarding spanning 30 days, or multi-day loan approvals). Workflows must be resilient to arbitrary server restarts, network partitions, and process crashes without losing state or executing steps twice."
@@ -8092,12 +8118,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What happens if a developer edits workflow code to insert a `System.currentTimeMillis()` or adds a new `if` condition, and the orchestrator replays an in-flight workflow that started 2 weeks ago?"
-- **Winning Answer:** "The 'Non-Deterministic Replay Crash': If the code execution path during replay does not match the historical event sequence 1:1, the orchestrator throws a `NonDeterministicWorkflowError` to prevent corrupted execution. Rules: 1) Workflow logic must be 100% deterministic (never use random numbers or system clocks; use SDK-provided `workflow.currentTimeMillis()`). 2) Code changes to active workflows must use explicit **Workflow Versioning APIs** (`if (workflow.getVersion("payment_v2") == 1) ...`), ensuring in-flight historical workflows replay their original code path."
+- **Winning Answer:**"The 'Non-Deterministic Replay Crash': If the code execution path during replay does not match the historical event sequence 1:1, the orchestrator throws a `NonDeterministicWorkflowError` to prevent corrupted execution. Rules: 1) Workflow logic must be 100% deterministic (never use random numbers or system clocks; use SDK-provided `workflow.currentTimeMillis()`). 2) Code changes to active workflows must use explicit**Workflow Versioning APIs** (`if (workflow.getVersion("payment_v2") == 1) ...`), ensuring in-flight historical workflows replay their original code path."
 
 ---
 
 ### Q37: How do you design a Global Web Search Engine (like Google Search)?
-* **Quick / Cheat Sheet Answer:** Build a multi-tier pipeline consisting of a **Distributed Web Crawler**, an immutable **Inverted Index** clustered across inverted list shards, and a **PageRank + BM25 Distributed Scoring Engine** with tiered cache indexes.
+* **Quick / Cheat Sheet Answer:**Build a multi-tier pipeline consisting of a**Distributed Web Crawler**, an immutable **Inverted Index**clustered across inverted list shards, and a**PageRank + BM25 Distributed Scoring Engine** with tiered cache indexes.
 
 #### 1. Exact Scenario & Question
 "Design a web search engine indexing 50 Billion web pages (~500 Petabytes of crawled text). The system must answer user queries like 'best distributed database 2026' in $<150\text{ ms}$, returning the top 10 most relevant web pages ranked by quality and authority."
@@ -8112,9 +8138,9 @@ public class SocialFeed implements Iterable<Post> {
 - **Indexing Pipeline (Offline MapReduce / Spark):**
   1. **Crawler:** Ingests raw HTML, cleans boilerplate, and extracts raw text.
   2. **Tokenizer & Stemmer:** Converts text into normalized token terms (`"databases"` $\to$ `"databas"`), stripping stop words (`"the"`, `"and"`).
-  3. **Inverted Index Builder:** Maps each unique word to a sorted **Postings List**:
+  3. **Inverted Index Builder:**Maps each unique word to a sorted**Postings List**:
      `"database" -> [(DocID: 14, Freq: 5, Positions: [2, 18]), (DocID: 88, Freq: 2, Positions: [9])]`.
-  4. **Postings Compression:** Postings lists are compressed using **Variable Byte Encoding** or **PForDelta**, reducing index size by $80\%$.
+  4. **Postings Compression:**Postings lists are compressed using**Variable Byte Encoding**or**PForDelta**, reducing index size by $80\%$.
 - **Index Partitioning: Document-Partitioned (Winning Strategy):**
   - *Term-partitioned:* Shard 1 holds words 'A-M', Shard 2 holds 'N-Z'. Querying `"distributed database"` requires multi-shard network joins. Brittle!
   - *Document-partitioned (Scatter-Gather):* Each shard indexes a subset of documents (e.g., Shard 1 indexes DocIDs 1–10M for all words). The query is broadcast to all shards in parallel. Each shard finds its local top 10 results; the aggregator merges them into the global top 10.
@@ -8126,12 +8152,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "How do you detect and eliminate millions of web pages that are slight duplicates or spam scrapers of original articles?"
-- **Winning Answer:** "Fingerprinting via **SimHash / MinHash Algorithms**: 1) Compute 64-bit SimHash values for all crawled documents based on term frequencies. 2) Near-duplicate documents have SimHash values with small Hamming distances ($\le 3$ bit differences). 3) Maintain an in-memory inverted index of SimHash bit-chunks to detect and discard scraped copies during the crawl phase before they ever enter the expensive inverted index."
+- **Winning Answer:**"Fingerprinting via**SimHash / MinHash Algorithms**: 1) Compute 64-bit SimHash values for all crawled documents based on term frequencies. 2) Near-duplicate documents have SimHash values with small Hamming distances ($\le 3$ bit differences). 3) Maintain an in-memory inverted index of SimHash bit-chunks to detect and discard scraped copies during the crawl phase before they ever enter the expensive inverted index."
 
 ---
 
 ### Q38: How do you design Multi-Region Active-Active Database Replication with Conflict Resolution?
-* **Quick / Cheat Sheet Answer:** Deploy an active-active multi-region datastore (like DynamoDB Global Tables or CockroachDB) utilizing **CRDTs (Conflict-Free Replicated Data Types)** or deterministic **Last-Write-Wins (LWW)** with TrueTime/Hybrid Logical Clocks, paired with localized routing.
+* **Quick / Cheat Sheet Answer:**Deploy an active-active multi-region datastore (like DynamoDB Global Tables or CockroachDB) utilizing**CRDTs (Conflict-Free Replicated Data Types)**or deterministic**Last-Write-Wins (LWW)** with TrueTime/Hybrid Logical Clocks, paired with localized routing.
 
 #### 1. Exact Scenario & Question
 "Our enterprise banking platform operates across 3 regions: US-East, EU-West, and AP-South. Users must experience sub-20ms write latency by writing directly to their nearest regional datacenter. If two concurrent writes occur for the same account in US and EU during a temporary transatlantic fiber cut, how do you resolve the conflict upon reconnection?"
@@ -8151,7 +8177,7 @@ public class SocialFeed implements Iterable<Post> {
   - Updates are replicated asynchronously across regions over encrypted cloud backbones.
 - **Conflict Resolution Strategies:**
   1. **CRDTs (Conflict-Free Replicated Data Types - Recommended):**
-     - For additive/counter operations (e.g., account balance deposits or shopping carts), use **P-N Counters (Positive-Negative Counters)** or **OR-Sets (Observed-Remove Sets)**.
+     - For additive/counter operations (e.g., account balance deposits or shopping carts), use **P-N Counters (Positive-Negative Counters)**or**OR-Sets (Observed-Remove Sets)**.
      - Additions and subtractions commute mathematically ($A + B = B + A$). Both regions apply operations in any order and converge to the exact same total without human intervention!
   2. **Hybrid Logical Clocks (HLC) & Last-Write-Wins (LWW):**
      - Coupling physical timestamps with logical counters ensures monotonic causality even if NTP clocks drift by 50ms.
@@ -8161,12 +8187,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "If User A deposits $100 in US-East, and their spouse simultaneously withdraws $100 in EU-West on the exact same checking account with a $100 balance, does Last-Write-Wins work?"
-- **Winning Answer:** "LWW is completely unacceptable for financial balances! If LWW were used, one of the two $100 transactions would be erased, leaving the balance incorrect. For financial balances, we enforce **Account Home Routing (Single-Master Ownership per Account)**: Even in multi-region active-active deployments, all transactional balance mutations for Account #99 are strictly routed via WAN to its designated 'Home Region' (e.g., US-East) which coordinates ACID serialized locks, preventing overdraft double-spends."
+- **Winning Answer:**"LWW is completely unacceptable for financial balances! If LWW were used, one of the two $100 transactions would be erased, leaving the balance incorrect. For financial balances, we enforce**Account Home Routing (Single-Master Ownership per Account)**: Even in multi-region active-active deployments, all transactional balance mutations for Account #99 are strictly routed via WAN to its designated 'Home Region' (e.g., US-East) which coordinates ACID serialized locks, preventing overdraft double-spends."
 
 ---
 
 ### Q39: How would you design a High-Reliability Webhook Event Delivery Engine (like Stripe)?
-* **Quick / Cheat Sheet Answer:** Build an asynchronous delivery pipeline using **Apache Kafka**, worker pools enforcing **Exponential Backoff with Full Jitter**, cryptographic **HMAC-SHA256 Payload Signatures**, and an automated **Dead Letter Queue (DLQ)** redrive portal.
+* **Quick / Cheat Sheet Answer:**Build an asynchronous delivery pipeline using**Apache Kafka**, worker pools enforcing **Exponential Backoff with Full Jitter**, cryptographic **HMAC-SHA256 Payload Signatures**, and an automated **Dead Letter Queue (DLQ)** redrive portal.
 
 #### 1. Exact Scenario & Question
 "Our fintech payment platform must deliver 50 Million webhook events per day to 10,000 third-party developer endpoints. Customer servers often have slow internet, return HTTP 500, or suffer prolonged outages. How do you guarantee reliable delivery, prevent slow third-party servers from blocking our workers, and protect against security spoofing?"
@@ -8201,12 +8227,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What prevents a malicious developer from registering `http://169.254.169.254/latest/meta-data/` (AWS EC2 Metadata Service) or an internal company IP as their webhook destination URL, hacking your cloud credentials?"
-- **Winning Answer:** "The **Server-Side Request Forgery (SSRF) Attack**: The webhook delivery worker must NEVER make direct network calls to unvalidated URLs! We enforce strict SSRF defenses: 1) Resolve the destination domain DNS to an IP address before connecting. 2) Block private IP ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.1/8`, `169.254.169.254` link-local). 3) Run webhook delivery workers inside an isolated, air-gapped egress proxy subnet with zero access to internal VPC microservice networks."
+- **Winning Answer:**"The**Server-Side Request Forgery (SSRF) Attack**: The webhook delivery worker must NEVER make direct network calls to unvalidated URLs! We enforce strict SSRF defenses: 1) Resolve the destination domain DNS to an IP address before connecting. 2) Block private IP ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.1/8`, `169.254.169.254` link-local). 3) Run webhook delivery workers inside an isolated, air-gapped egress proxy subnet with zero access to internal VPC microservice networks."
 
 ---
 
 ### Q40: How do you design a Bounded Queue Load Leveler and Virtual Waiting Room for Flash Sales?
-* **Quick / Cheat Sheet Answer:** Intercept traffic at the API Gateway using a **Virtual Waiting Room** with Fair Queueing (Redis Sorted Sets), issue cryptographically signed access tokens, and smooth downstream database load via **Queue-Based Load Leveling**.
+* **Quick / Cheat Sheet Answer:**Intercept traffic at the API Gateway using a**Virtual Waiting Room**with Fair Queueing (Redis Sorted Sets), issue cryptographically signed access tokens, and smooth downstream database load via**Queue-Based Load Leveling**.
 
 #### 1. Exact Scenario & Question
 "A high-demand concert ticket sale (100,000 tickets) goes live at 10:00 AM. 2,000,000 users arrive within 60 seconds (33,000 requests/sec). Our transactional checkout database can only safely process 500 orders per second. How do you design a virtual waiting room to prevent server collapse while guaranteeing fair queueing?"
@@ -8222,7 +8248,7 @@ public class SocialFeed implements Iterable<Post> {
 - **The Virtual Waiting Room Architecture (Edge Traffic Gate):**
   1. **Edge Interception:** Cloudflare Workers / AWS CloudFront intercept all requests to `/tickets/checkout`.
   2. **Pre-Sale Holding Area:** Users arriving before 10:00 AM are assigned to an unranked holding room. At 10:00:00 AM, the system shuffles holding room users randomly (preventing bot advantage) and assigns queue positions.
-  3. **Post-10:00 AM Queue Assignment:** Subsequent arrivals are appended sequentially to a **Redis Sorted Set (ZSET)**:
+  3. **Post-10:00 AM Queue Assignment:**Subsequent arrivals are appended sequentially to a**Redis Sorted Set (ZSET)**:
      `ZADD sale:queue:123 {timestamp} {user_id}`.
   4. **Client Queue Polling:** The user's browser polls every 5 seconds or listens over a lightweight SSE (Server-Sent Events) connection, receiving their live position: *"You are #4,210 in line. Estimated wait: 8 minutes."*
 - **The Leaky Admission Gate (500 Users/Sec):**
@@ -8243,7 +8269,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q41: How do you prevent Cascading Failures across Microservices?
-* **Quick / Cheat Sheet Answer:** Combine the **Circuit Breaker Pattern (Resilience4j)** with **Bulkhead Thread Isolation**, aggressive network socket timeouts, and intelligent exponential backoff with jitter.
+* **Quick / Cheat Sheet Answer:**Combine the**Circuit Breaker Pattern (Resilience4j)**with**Bulkhead Thread Isolation**, aggressive network socket timeouts, and intelligent exponential backoff with jitter.
 
 #### 1. Exact Scenario & Question
 "In a chain of synchronous microservices (Edge Gateway $\to$ Order Service $\to$ Recommendation Service $\to$ ML Scoring Model), the ML Scoring Model encounters a slow database lock and its response latency spikes from 20ms to 10 seconds. Within 45 seconds, all 500 HTTP worker threads in Recommendation Service block, which starves Order Service, which exhausts the API Gateway sockets, crashing our entire platform worldwide. How do you design multi-tiered isolation to prevent leaf failures from collapsing upstream services?"
@@ -8257,7 +8283,7 @@ public class SocialFeed implements Iterable<Post> {
 #### 3. Standout Technical Answer
 - **1. Aggressive Timeout Hygiene (The First Line of Defense):**
   - Never allow remote calls without strict, non-negotiable timeouts!
-  - Set **Connection Timeout** to 500ms and **Read Timeout** to 1,500ms. If the ML Model takes 10s, fail fast at 1.5s rather than holding the thread indefinitely.
+  - Set **Connection Timeout**to 500ms and**Read Timeout** to 1,500ms. If the ML Model takes 10s, fail fast at 1.5s rather than holding the thread indefinitely.
 - **2. Bulkhead Isolation (Compartmentalizing Sockets):**
   - In an ocean vessel, bulkheads partition the hull into watertight compartments so one breach doesn't sink the ship.
   - In microservices, assign dedicated, bounded thread pools per downstream dependency:
@@ -8275,12 +8301,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "If 500 microservice instances suddenly retry their failed requests every 2 seconds after a circuit breaker trips, what catastrophic phenomenon occurs?"
-- **Winning Answer:** "The 'Retry Storm / Thundering Herd' Collapse: Uncoordinated retries amplify load on a struggling downstream service by $10\times$, ensuring it can never recover! Rules for safe retries: 1) **Never retry non-idempotent mutations** without idempotency tokens. 2) **Exponential Backoff with Full Jitter:** Wait interval $T = \text{random}(0, \min(M, B \times 2^{\text{attempt}}))$. Randomizing jitter desynchronizes retries across instances. 3) **Retry Budgets:** Cap retries so that no more than $10\%$ of total service egress bandwidth is consumed by retry traffic."
+- **Winning Answer:**"The 'Retry Storm / Thundering Herd' Collapse: Uncoordinated retries amplify load on a struggling downstream service by $10\times$, ensuring it can never recover! Rules for safe retries: 1)**Never retry non-idempotent mutations**without idempotency tokens. 2)**Exponential Backoff with Full Jitter:**Wait interval $T = \text{random}(0, \min(M, B \times 2^{\text{attempt}}))$. Randomizing jitter desynchronizes retries across instances. 3)**Retry Budgets:** Cap retries so that no more than $10\%$ of total service egress bandwidth is consumed by retry traffic."
 
 ---
 
 ### Q42: How would you design a Distributed Lock Manager (Redlock vs etcd)?
-* **Quick / Cheat Sheet Answer:** Use an atomic distributed lock engine with TTL auto-renewal: **etcd / Consul** (using Raft consensus leases) for strict linearizable safety, or **Redis Redlock** for high-throughput locking, paired with **Fencing Tokens** to eliminate garbage-collection pause hazards.
+* **Quick / Cheat Sheet Answer:**Use an atomic distributed lock engine with TTL auto-renewal:**etcd / Consul**(using Raft consensus leases) for strict linearizable safety, or**Redis Redlock**for high-throughput locking, paired with**Fencing Tokens** to eliminate garbage-collection pause hazards.
 
 #### 1. Exact Scenario & Question
 "In a warehouse fulfillment platform, only one physical automated robot arm must pick Item #42 at any given millisecond. Developers used a Redis lock `SET lock:item:42 "robot_1" EX 10`. Robot 1 acquired the lock, but experienced a 15-second Stop-The-World JVM Garbage Collection pause. Its lock expired, and Robot 2 acquired the lock. When Robot 1 woke up from GC, both robots attempted to grab the item simultaneously, damaging the hardware. How do you design a lock manager that guarantees safety against GC pauses?"
@@ -8303,17 +8329,17 @@ public class SocialFeed implements Iterable<Post> {
     - Robot 1 wakes up from GC and attempts to write presenting Token `31`.
     - Shared storage rejects Robot 1's write with: `REJECTED: Stale token 31 < current token 32`!
 - **Storage Engine Selection:**
-  - **For Strict Safety (Finances, Physical Hardware, Medical):** Use **etcd** or **ZooKeeper**. They use strict consensus (Raft/Paxos). The leader maintains a persistent heartbeat lease. If the client dies, the lease expires deterministically.
-  - **For High Throughput (Transient non-critical rate limits):** Use **Redis** with an atomic Lua renewal thread (Redisson **Watchdog** pattern that extends the lock TTL every 10 seconds as long as the client thread is alive).
+  - **For Strict Safety (Finances, Physical Hardware, Medical):**Use**etcd**or**ZooKeeper**. They use strict consensus (Raft/Paxos). The leader maintains a persistent heartbeat lease. If the client dies, the lease expires deterministically.
+  - **For High Throughput (Transient non-critical rate limits):**Use**Redis**with an atomic Lua renewal thread (Redisson**Watchdog** pattern that extends the lock TTL every 10 seconds as long as the client thread is alive).
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "Can Redis Redlock across 5 independent Redis master instances guarantee safety if 2 nodes undergo unsynchronized NTP clock jumps backward?"
-- **Winning Answer:** "No! As mathematically proven by Martin Kleppmann, Redlock relies on the assumption of bounded physical clock drift between independent Redis nodes. If an NTP administrator or system bug steps the clock forward by 10 seconds on two nodes, their locks expire prematurely, violating mutual exclusion. For systems where safety cannot tolerate clock anomalies, consensus-backed systems like **etcd** (which rely on logical term numbers rather than physical wall clocks) must be chosen."
+- **Winning Answer:**"No! As mathematically proven by Martin Kleppmann, Redlock relies on the assumption of bounded physical clock drift between independent Redis nodes. If an NTP administrator or system bug steps the clock forward by 10 seconds on two nodes, their locks expire prematurely, violating mutual exclusion. For systems where safety cannot tolerate clock anomalies, consensus-backed systems like**etcd** (which rely on logical term numbers rather than physical wall clocks) must be chosen."
 
 ---
 
 ### Q43: How do you ensure Data Isolation in Multi-Tenant Architectures?
-* **Quick / Cheat Sheet Answer:** Enforce data boundary separation using **Protection Proxy Pattern** and select between: 1) **Database-per-tenant** (maximum isolation, banking), 2) **Schema-per-tenant** (moderate isolation), or 3) **Shared Database with Row-Level Security (RLS)** (maximum cost efficiency).
+* **Quick / Cheat Sheet Answer:**Enforce data boundary separation using**Protection Proxy Pattern**and select between: 1)**Database-per-tenant**(maximum isolation, banking), 2)**Schema-per-tenant**(moderate isolation), or 3)**Shared Database with Row-Level Security (RLS)** (maximum cost efficiency).
 
 #### 1. Exact Scenario & Question
 "Our SaaS enterprise CRM platform hosts 10,000 corporate clients, ranging from tiny 5-person startups to Fortune 500 banks. A single developer accidentally writing `SELECT * FROM customers WHERE name = ?` without a `tenant_id` filter could expose competitor trade secrets, causing catastrophic legal lawsuits. How do you architect data isolation at the infrastructure and application layers?"
@@ -8327,16 +8353,16 @@ public class SocialFeed implements Iterable<Post> {
 #### 3. Standout Technical Answer
 - **The 3 Multi-Tenant Storage Models:**
 
-| Architecture | Isolation Level | Cost & Resource Scaling | Operational Complexity | Target Audience |
-| :--- | :--- | :--- | :--- | :--- |
-| **1. Database-Per-Tenant** | **Highest (Physical)**. Separate DB instance per customer. | Expensive; idle databases consume dedicated RAM/CPU. | High (running 10,000 schema migrations is slow). | Regulated Enterprise Banks, Healthcare (HIPAA). |
-| **2. Schema-Per-Tenant** | **High (Logical)**. Shared DB instance, separate PostgreSQL schema per tenant. | Moderate; pools database resources efficiently. | Moderate; DDL migrations across 10,000 schemas. | Mid-market B2B SaaS. |
-| **3. Shared DB + Row-Level Security (RLS)** | **Application / Row-Level**. Shared tables with `tenant_id` column. | **Lowest (Maximum Cost Efficiency)**; 1 database handles all tenants. | Low (Single migration script updates all tenants). | High-volume SaaS startups, Free/Standard tiers. |
+| Architecture                                | Isolation Level                                                                | Cost & Resource Scaling                                               | Operational Complexity                             | Target Audience                                 |
+| :------------------------------------------ | :----------------------------------------------------------------------------- | :-------------------------------------------------------------------- | :------------------------------------------------- | :---------------------------------------------- |
+| **1. Database-Per-Tenant**|**Highest (Physical)**. Separate DB instance per customer.                     | Expensive; idle databases consume dedicated RAM/CPU.                  | High (running 10,000 schema migrations is slow).   | Regulated Enterprise Banks, Healthcare (HIPAA). |
+| **2. Schema-Per-Tenant**|**High (Logical)**. Shared DB instance, separate PostgreSQL schema per tenant. | Moderate; pools database resources efficiently.                       | Moderate; DDL migrations across 10,000 schemas.    | Mid-market B2B SaaS.                            |
+| **3. Shared DB + Row-Level Security (RLS)**|**Application / Row-Level**. Shared tables with `tenant_id` column.            | **Lowest (Maximum Cost Efficiency)**; 1 database handles all tenants. | Low (Single migration script updates all tenants). | High-volume SaaS startups, Free/Standard tiers. |
 
 - **PostgreSQL Row-Level Security (RLS - The Bulletproof Defense):**
   - Never rely solely on developers remembering to append `WHERE tenant_id = ?` in SQL!
   - Enable native PostgreSQL Row-Level Security on all tables:
-    ```sql
+    ```sql`
     ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
     CREATE POLICY tenant_isolation_policy ON customers
     FOR ALL
@@ -8350,12 +8376,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What happens if an application thread checking out a pooled database connection fails to reset the `app.current_tenant_id` session variable before returning the connection to the HikariCP pool?"
-- **Winning Answer:** "The 'Connection Pool Tenant Leak' Disaster: The next web request for Tenant B reusing that connection would execute under Tenant A's security context! Solution: 1) Wrap database access inside an **Intercepting Filter / Aspect** with a strict `try-finally` block that resets the context (`RESET app.current_tenant_id`). 2) Configure HikariCP with a connection reset query (`connectionInitSql` or `connectionTestQuery`), ensuring every checked-out connection is verified clean before delegating to application controllers."
+- **Winning Answer:**"The 'Connection Pool Tenant Leak' Disaster: The next web request for Tenant B reusing that connection would execute under Tenant A's security context! Solution: 1) Wrap database access inside an**Intercepting Filter / Aspect** with a strict `try-finally` block that resets the context (`RESET app.current_tenant_id`). 2) Configure HikariCP with a connection reset query (`connectionInitSql` or `connectionTestQuery`), ensuring every checked-out connection is verified clean before delegating to application controllers."
 
 ---
 
 ### Q44: How would you design an Enterprise API Gateway?
-* **Quick / Cheat Sheet Answer:** Build a high-throughput edge reverse proxy using **Envoy Proxy / Netty**, implementing **Facade Pattern** for request composition, centralized **OAuth2/OIDC JWT Validation**, and distributed **Token Bucket Rate Limiting**.
+* **Quick / Cheat Sheet Answer:**Build a high-throughput edge reverse proxy using**Envoy Proxy / Netty**, implementing **Facade Pattern**for request composition, centralized**OAuth2/OIDC JWT Validation**, and distributed **Token Bucket Rate Limiting**.
 
 #### 1. Exact Scenario & Question
 "Design an enterprise API Gateway serving as the unified entry point for 50 internal microservices. The gateway must process 1,000,000 requests/sec with sub-5ms latency overhead, handling SSL/TLS termination, JWT authentication verification, path-based routing, distributed rate limiting, and CORS headers. How do you design this platform?"
@@ -8384,12 +8410,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "Should your API Gateway perform heavy JSON transformation, XML-to-JSON translation, and request aggregation across 15 microservices?"
-- **Winning Answer:** "No! The 'Bloated Gateway Anti-Pattern': Turning an edge gateway into an Enterprise Service Bus (ESB) with heavy CPU transformations destroys edge throughput and creates an unmaintainable monolithic bottleneck managed by a centralized team. Rule of thumb: The API Gateway handles strictly **Cross-Cutting Network Concerns** (Auth, TLS, Rate Limiting, Routing). Domain aggregation should be delegated to a **BFF (Backends for Frontends)** layer owned by individual product teams."
+- **Winning Answer:**"No! The 'Bloated Gateway Anti-Pattern': Turning an edge gateway into an Enterprise Service Bus (ESB) with heavy CPU transformations destroys edge throughput and creates an unmaintainable monolithic bottleneck managed by a centralized team. Rule of thumb: The API Gateway handles strictly**Cross-Cutting Network Concerns**(Auth, TLS, Rate Limiting, Routing). Domain aggregation should be delegated to a**BFF (Backends for Frontends)** layer owned by individual product teams."
 
 ---
 
 ### Q45: How do you implement Automated Graceful Degradation under High Load?
-* **Quick / Cheat Sheet Answer:** Implement **State Pattern** and **Feature Toggles** to dynamically transition the platform into tiered "Degraded Operating Modes", shedding non-critical computational features and serving static fallbacks to protect core transactional revenue paths.
+* **Quick / Cheat Sheet Answer:**Implement**State Pattern**and**Feature Toggles** to dynamically transition the platform into tiered "Degraded Operating Modes", shedding non-critical computational features and serving static fallbacks to protect core transactional revenue paths.
 
 #### 1. Exact Scenario & Question
 "On Black Friday, our e-commerce platform experiences an unprecedented $10\times$ traffic surge. Database CPU reaches 92%, and backend response latency jumps from 50ms to 2,000ms. Total system collapse is imminent in 3 minutes. How do you design automated graceful degradation so customers can continue purchasing items without crashing the servers?"
@@ -8421,12 +8447,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "If your microservices use HTTP Keep-Alive connection pools, how does shedding load by returning HTTP 503 Service Unavailable save CPU if the TCP connection is already accepted?"
-- **Winning Answer:** "The 'Late Drop' Trap: Rejecting requests after deep application framework initialization (Spring DispatcherServlet, JSON deserialization) still burns 70% of CPU! True high-performance load shedding must occur at the **Earliest Ingress Boundary (Layer 7 Envoy Gateway / Nginx)**: Envoy inspects CPU/queue depth metrics via local health monitors and returns a lightweight `HTTP 429 / 503` immediately at the socket layer in $<0.1\text{ ms}$, dropping millions of saturated packets with zero backend CPU consumption."
+- **Winning Answer:**"The 'Late Drop' Trap: Rejecting requests after deep application framework initialization (Spring DispatcherServlet, JSON deserialization) still burns 70% of CPU! True high-performance load shedding must occur at the**Earliest Ingress Boundary (Layer 7 Envoy Gateway / Nginx)**: Envoy inspects CPU/queue depth metrics via local health monitors and returns a lightweight `HTTP 429 / 503` immediately at the socket layer in $<0.1\text{ ms}$, dropping millions of saturated packets with zero backend CPU consumption."
 
 ---
 
 ### Q46: How would you design a Centralized Distributed Logging Architecture (like ELK / Loki)?
-* **Quick / Cheat Sheet Answer:** Deploy lightweight edge log shippers (**FluentBit**) tailing container logs, stream into **Apache Kafka** for buffer backpressure, sanitize and mask PII via **Chain of Responsibility Pattern**, and index into **OpenSearch / Grafana Loki**.
+* **Quick / Cheat Sheet Answer:**Deploy lightweight edge log shippers (**FluentBit**) tailing container logs, stream into**Apache Kafka**for buffer backpressure, sanitize and mask PII via**Chain of Responsibility Pattern**, and index into **OpenSearch / Grafana Loki**.
 
 #### 1. Exact Scenario & Question
 "Our microservices platform runs across 5,000 Kubernetes pods emitting 500,000 log lines per second (2 Terabytes of raw logs per day). Developers need to search logs by `trace_id` in $<1$ second. The system must comply with GDPR by masking Credit Card numbers and passwords before disk persistence. Design this centralized logging pipeline."
@@ -8440,7 +8466,7 @@ public class SocialFeed implements Iterable<Post> {
 #### 3. Standout Technical Answer
 - **Log Collection Layer (DaemonSet Pattern):**
   - Never run a logging sidecar inside every pod (wastes gigabytes of memory).
-  - Deploy **FluentBit** as a **Kubernetes DaemonSet** (one agent per physical EC2 node).
+  - Deploy **FluentBit**as a**Kubernetes DaemonSet** (one agent per physical EC2 node).
   - FluentBit mounts the node's `/var/log/containers` directory and reads container `stdout/stderr` streams directly from disk using kernel inotify, with $<30\text{ MB}$ memory footprint per node.
 - **The Buffer Tier (Apache Kafka as a Shock Absorber):**
   - Shipping logs directly from 5,000 pods to Elasticsearch causes Elasticsearch to collapse during traffic spikes.
@@ -8451,16 +8477,16 @@ public class SocialFeed implements Iterable<Post> {
     2. **Regex PII Redactor:** Scans for Credit Card numbers (`\b(?:\d{4}[ -]?){3}\d{4}\b`), Social Security numbers, and JWT tokens, replacing matches with `[REDACTED]`.
 - **Storage Tier (OpenSearch vs Grafana Loki):**
   - **OpenSearch / Elasticsearch:** Builds full-text inverted indexes on all fields. Superior for arbitrary keyword searches, but storage-heavy ($1.5\times$ raw log size).
-  - **Grafana Loki (Cost-Effective Alternative):** Indexes ONLY metadata labels (`service="order-service"`, `environment="prod"`). Compresses raw log chunks using gzip and stores them in cheap **Amazon S3**, cutting storage costs by $80\%$!
+  - **Grafana Loki (Cost-Effective Alternative):**Indexes ONLY metadata labels (`service="order-service"`, `environment="prod"`). Compresses raw log chunks using gzip and stores them in cheap**Amazon S3**, cutting storage costs by $80\%$!
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What happens if an application enters an infinite loop emitting 1,000,000 error logs per second, exhausting the node's disk space before FluentBit can ship them to Kafka?"
-- **Winning Answer:** "The 'Disk Exhaustion / Noisy Logger' Hazard: 1) Configure Docker/containerd container log drivers with **Strict Log Rotation Limits** (`max-size=100m`, `max-file=3`). Old log files are automatically truncated by the container runtime. 2) In the application logger (Logback/Log4j2), configure a **Rate-Limiting TurboFilter** (e.g., maximum 50 duplicate error logs per second; subsequent identical stack traces are aggregated into a single counter message), completely neutralizing runaway log loops."
+- **Winning Answer:**"The 'Disk Exhaustion / Noisy Logger' Hazard: 1) Configure Docker/containerd container log drivers with**Strict Log Rotation Limits**(`max-size=100m`, `max-file=3`). Old log files are automatically truncated by the container runtime. 2) In the application logger (Logback/Log4j2), configure a**Rate-Limiting TurboFilter** (e.g., maximum 50 duplicate error logs per second; subsequent identical stack traces are aggregated into a single counter message), completely neutralizing runaway log loops."
 
 ---
 
 ### Q47: How do you handle Database Sharding and Resharding Strategy?
-* **Quick / Cheat Sheet Answer:** Horizontally partition data across database nodes using **Consistent Hashing** with virtual vnodes on a chosen Shard Key, and execute zero-downtime resharding using **Dual-Writing and Change Data Capture (CDC)**.
+* **Quick / Cheat Sheet Answer:**Horizontally partition data across database nodes using**Consistent Hashing**with virtual vnodes on a chosen Shard Key, and execute zero-downtime resharding using**Dual-Writing and Change Data Capture (CDC)**.
 
 #### 1. Exact Scenario & Question
 "Our e-commerce order database has grown to 50 Terabytes on a single massive PostgreSQL instance, exceeding hardware NVMe limits. Write throughput is stalling. We must shard the database across 16 independent database nodes. How do you choose the Shard Key, route queries, and reshard from 16 to 32 nodes in the future without application downtime?"
@@ -8493,12 +8519,12 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "What happens if one single customer is a massive enterprise buyer like Walmart that places 1,000,000 orders a day, creating a severe data skew on one shard?"
-- **Winning Answer:** "The 'Celebrity Shard / Data Skew' Problem: For high-volume enterprise accounts, we use **Compound Shard Keys (Key Salting)**: $\text{ShardKey} = \text{customer\_id} + \text{"\_"} + (\text{order\_id} \pmod 8)$. This distributes Walmart's orders across 8 dedicated shards, while small customers remain on a single shard. Alternatively, maintain a **Directory-Based Sharding Table** in ZooKeeper that routes high-volume VIP tenants to dedicated, high-capacity isolated database instances."
+- **Winning Answer:**"The 'Celebrity Shard / Data Skew' Problem: For high-volume enterprise accounts, we use**Compound Shard Keys (Key Salting)**: $\text{ShardKey} = \text{customer\_id} + \text{"\_"} + (\text{order\_id} \pmod 8)$. This distributes Walmart's orders across 8 dedicated shards, while small customers remain on a single shard. Alternatively, maintain a **Directory-Based Sharding Table** in ZooKeeper that routes high-volume VIP tenants to dedicated, high-capacity isolated database instances."
 
 ---
 
 ### Q48: How would you design Blue-Green and Canary Deployments with Zero Downtime?
-* **Quick / Cheat Sheet Answer:** Deploy duplicate production environments (Blue and Green) and shift ingress traffic via **Strategy Pattern** at the Layer 7 Load Balancer (Envoy / ALB), combining automated **Canary Metric Analysis** with instant rollback.
+* **Quick / Cheat Sheet Answer:**Deploy duplicate production environments (Blue and Green) and shift ingress traffic via**Strategy Pattern**at the Layer 7 Load Balancer (Envoy / ALB), combining automated**Canary Metric Analysis** with instant rollback.
 
 #### 1. Exact Scenario & Question
 "Our payment checkout microservice deploys 5 times a day. A buggy release that crashes or introduces a 500ms latency regression costs $100,000 per minute. How do you design an automated deployment pipeline that releases new versions with zero customer downtime and automatically rolls back in under 15 seconds if error rates spike?"
@@ -8525,16 +8551,16 @@ public class SocialFeed implements Iterable<Post> {
     2. **p99 Latency:** Must not exceed $150\text{ ms}$.
   - If metrics remain green, the controller advances traffic progressively: $2\% \to 10\% \to 25\% \to 50\% \to 100\%$.
   - **Automated Instant Rollback:** If the error rate breaches $0.5\%$ at any step, the controller immediately shifts traffic back to 100% v1.0 in $<2\text{ seconds}$ and triggers a Slack/PagerDuty alert.
-- **Database Schema Rule:** The database MUST support both v1.0 and v2.0 simultaneously using the **Expand-and-Contract** pattern. Never execute breaking DDL schema changes during a canary deployment!
+- **Database Schema Rule:**The database MUST support both v1.0 and v2.0 simultaneously using the**Expand-and-Contract** pattern. Never execute breaking DDL schema changes during a canary deployment!
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "If a user lands on the 2% Canary version, adds an item to their cart, and their next click routes to the 98% legacy version, will their session state be corrupted?"
-- **Winning Answer:** "Sticky Canary Routing & Stateless Backends: 1) Our backend microservices are 100% stateless; shared state (carts, sessions) is stored externally in a shared Redis cluster, readable by both versions. 2) To ensure consistent user experience, Envoy can enforce **Session-Affinity Canary Routing**: when a user is routed to the canary, Envoy sets a temporary cookie `canary=true`. All subsequent requests from that user stick to the canary environment for the duration of the evaluation window."
+- **Winning Answer:**"Sticky Canary Routing & Stateless Backends: 1) Our backend microservices are 100% stateless; shared state (carts, sessions) is stored externally in a shared Redis cluster, readable by both versions. 2) To ensure consistent user experience, Envoy can enforce**Session-Affinity Canary Routing**: when a user is routed to the canary, Envoy sets a temporary cookie `canary=true`. All subsequent requests from that user stick to the canary environment for the duration of the evaluation window."
 
 ---
 
 ### Q49: How do you implement a Scalable Health-Check Monitor for 1,000,000 Microservice Endpoints?
-* **Quick / Cheat Sheet Answer:** Use **Composite Pattern** to evaluate nested dependency health, decouple checks into **Liveness vs Readiness Probes**, and deploy a decentralized **Gossip Protocol (SWIM)** or hierarchical worker pool to monitor endpoints without network storms.
+* **Quick / Cheat Sheet Answer:**Use**Composite Pattern**to evaluate nested dependency health, decouple checks into**Liveness vs Readiness Probes**, and deploy a decentralized **Gossip Protocol (SWIM)** or hierarchical worker pool to monitor endpoints without network storms.
 
 #### 1. Exact Scenario & Question
 "Our enterprise cloud platform hosts 1,000,000 distributed microservice container endpoints across 50 global datacenters. We must detect dead or unhealthy nodes in under 5 seconds to remove them from load balancers, while ensuring that the health-checking infrastructure itself does not overload services with probing traffic. Design this monitoring system."
@@ -8567,7 +8593,7 @@ public class SocialFeed implements Iterable<Post> {
 ---
 
 ### Q50: How would you design an Enterprise Secret Management Service (like HashiCorp Vault)?
-* **Quick / Cheat Sheet Answer:** Build a secure key-value store backed by **Envelope Encryption**, hardware **KMS Master Keys (HSM)**, dynamic short-lived credentials, and **Shamir's Secret Sharing** for master key unsealing.
+* **Quick / Cheat Sheet Answer:**Build a secure key-value store backed by**Envelope Encryption**, hardware **KMS Master Keys (HSM)**, dynamic short-lived credentials, and **Shamir's Secret Sharing** for master key unsealing.
 
 #### 1. Exact Scenario & Question
 "Our banking infrastructure must store 500,000 sensitive secrets (database passwords, API keys, private RSA certificates) accessed by 10,000 microservices. The system must ensure that no plaintext secret ever touches disk, access is governed by granular RBAC policies, every read is cryptographically audited, and compromise of a storage drive reveals zero secret data. Design this system."
@@ -8599,32 +8625,32 @@ public class SocialFeed implements Iterable<Post> {
 
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap:** "If microservices need to authenticate with Vault to retrieve their database credentials, how does a microservice authenticate with Vault in the first place? Isn't there an initial secret chicken-and-egg problem?"
-- **Winning Answer:** "The 'Secret Zero' Solution: Never hardcode a static token in the microservice container! We use platform-native identity attestation: In Kubernetes, the microservice mounts a short-lived **Kubernetes ServiceAccount Token (JWT)** automatically injected by the Kubelet. The microservice presents this JWT to Vault. Vault queries the Kubernetes TokenReview API to verify the pod's cryptographic identity and namespace. Once attested, Vault returns a temporary, scoped Vault access token without ever requiring a hardcoded bootstrap secret!"
+- **Winning Answer:**"The 'Secret Zero' Solution: Never hardcode a static token in the microservice container! We use platform-native identity attestation: In Kubernetes, the microservice mounts a short-lived**Kubernetes ServiceAccount Token (JWT)** automatically injected by the Kubelet. The microservice presents this JWT to Vault. Vault queries the Kubernetes TokenReview API to verify the pod's cryptographic identity and namespace. Once attested, Vault returns a temporary, scoped Vault access token without ever requiring a hardcoded bootstrap secret!"
 
 ---
 
 ### The 10-Minute Interview Cheat Sheet
-
-| If the interviewer asks for... | Primary Pattern / Solution |
-| :--- | :--- |
-| **Ensure only 1 instance coordinates global state** | **Singleton** (Enum in Java) |
-| **Decouple object creation from business logic** | **Factory Method / Abstract Factory** |
-| **Build complex objects with many optional configs** | **Builder Pattern** |
-| **Connect incompatible APIs or legacy SOAP to REST** | **Adapter Pattern** |
-| **Add dynamic features (pricing, wrappers, logs)** | **Decorator Pattern** |
-| **Simplify 20 complex microservices into 1 endpoint** | **Facade Pattern / BFF** |
-| **Intercept calls for caching, security, or lazy loading** | **Proxy Pattern** |
-| **Switch algorithms at runtime dynamically** | **Strategy Pattern** |
-| **Notify multiple subscribers on event changes** | **Observer Pattern / Kafka Pub-Sub** |
-| **Undo/Redo, Transaction Logging, WAL** | **Command Pattern** |
-| **Multi-step processing (Filters, Auth, Support Tiers)** | **Chain of Responsibility** |
-| **Object behavior changes as lifecycle status changes** | **State Pattern** |
-| **Save millions of repetitive fine-grained objects in RAM** | **Flyweight Pattern** |
-| **Prevent cascading crashes across microservices** | **Circuit Breaker + Bulkhead** |
-| **Distributed transactions across databases** | **Saga Pattern (Compensating Actions)** |
-| **Fast set membership without hitting disk** | **Bloom Filter** |
-| **Fast search autocomplete prefix matching** | **Trie (Prefix Tree)** |
-| **Sub-millisecond geospatial driver proximity** | **H3 Hexagonal Grid / Quadtree in Redis** |
+## Numbers You MUST Know for Back-of-the-Envelope Estimation
+| If the interviewer asks for...                              | Primary Pattern / Solution                |
+| :---------------------------------------------------------- | :---------------------------------------- |
+| **Ensure only 1 instance coordinates global state**|**Singleton** (Enum in Java)              |
+| **Decouple object creation from business logic**|**Factory Method / Abstract Factory**     |
+| **Build complex objects with many optional configs**|**Builder Pattern**                       |
+| **Connect incompatible APIs or legacy SOAP to REST**|**Adapter Pattern**                       |
+| **Add dynamic features (pricing, wrappers, logs)**|**Decorator Pattern**                     |
+| **Simplify 20 complex microservices into 1 endpoint**|**Facade Pattern / BFF**                  |
+| **Intercept calls for caching, security, or lazy loading**|**Proxy Pattern**                         |
+| **Switch algorithms at runtime dynamically**|**Strategy Pattern**                      |
+| **Notify multiple subscribers on event changes**|**Observer Pattern / Kafka Pub-Sub**      |
+| **Undo/Redo, Transaction Logging, WAL**|**Command Pattern**                       |
+| **Multi-step processing (Filters, Auth, Support Tiers)**|**Chain of Responsibility**               |
+| **Object behavior changes as lifecycle status changes**|**State Pattern**                         |
+| **Save millions of repetitive fine-grained objects in RAM**|**Flyweight Pattern**                     |
+| **Prevent cascading crashes across microservices**|**Circuit Breaker + Bulkhead**            |
+| **Distributed transactions across databases**|**Saga Pattern (Compensating Actions)**   |
+| **Fast set membership without hitting disk**|**Bloom Filter**                          |
+| **Fast search autocomplete prefix matching**|**Trie (Prefix Tree)**                    |
+| **Sub-millisecond geospatial driver proximity**|**H3 Hexagonal Grid / Quadtree in Redis** |
 
 ---
 
@@ -8632,124 +8658,124 @@ public class SocialFeed implements Iterable<Post> {
 
 ### Numbers You MUST Know for Back-of-the-Envelope Estimation
 
-| Metric / Resource | Standard Value for Calculations |
-| :--- | :--- |
-| **Requests per Day** | $1\text{ Million req/day} \approx 12\text{ requests/sec}$ |
-| **High Traffic Scale** | $100\text{ Million req/day} \approx 1,200\text{ requests/sec}$ |
-| **Peak Factor** | Peak traffic $\approx 2\times \text{ to } 5\times \text{ average traffic}$ |
-| **L1/L2 CPU Cache Latency** | $\approx 0.5\text{ ns} - 7\text{ ns}$ |
-| **RAM Access Latency** | $\approx 100\text{ ns}$ |
-| **SSD Sequential Read Latency** | $\approx 16\text{ µs}$ |
-| **SSD Random Read Latency** | $\approx 150\text{ µs} - 1\text{ ms}$ |
-| **Redis Cache Read Latency** | $\approx 0.5\text{ ms} - 1\text{ ms}$ |
-| **SQL Database Read Latency** | $\approx 5\text{ ms} - 20\text{ ms}$ |
-| **Same Datacenter Roundtrip** | $\approx 0.5\text{ ms}$ |
-| **Cross-Continent Roundtrip (US to EU)** | $\approx 150\text{ ms}$ |
-| **Storage: Text Message** | $\approx 200\text{ bytes} - 500\text{ bytes}$ |
-| **Storage: Compressed Photo** | $\approx 200\text{ KB} - 2\text{ MB}$ |
-| **Storage: 1-Minute 1080p Video** | $\approx 20\text{ MB} - 50\text{ MB}$ |
+| Metric / Resource                        | Standard Value for Calculations                                            |
+| :--------------------------------------- | :------------------------------------------------------------------------- |
+| **Requests per Day**                     | $1\text{ Million req/day} \approx 12\text{ requests/sec}$                  |
+| **High Traffic Scale**                   | $100\text{ Million req/day} \approx 1,200\text{ requests/sec}$             |
+| **Peak Factor**                          | Peak traffic $\approx 2\times \text{ to } 5\times \text{ average traffic}$ |
+| **L1/L2 CPU Cache Latency**              | $\approx 0.5\text{ ns} - 7\text{ ns}$                                      |
+| **RAM Access Latency**                   | $\approx 100\text{ ns}$                                                    |
+| **SSD Sequential Read Latency**          | $\approx 16\text{ µs}$                                                     |
+| **SSD Random Read Latency**              | $\approx 150\text{ µs} - 1\text{ ms}$                                      |
+| **Redis Cache Read Latency**             | $\approx 0.5\text{ ms} - 1\text{ ms}$                                      |
+| **SQL Database Read Latency**            | $\approx 5\text{ ms} - 20\text{ ms}$                                       |
+| **Same Datacenter Roundtrip**            | $\approx 0.5\text{ ms}$                                                    |
+| **Cross-Continent Roundtrip (US to EU)** | $\approx 150\text{ ms}$                                                    |
+| **Storage: Text Message**                | $\approx 200\text{ bytes} - 500\text{ bytes}$                              |
+| **Storage: Compressed Photo**            | $\approx 200\text{ KB} - 2\text{ MB}$                                      |
+| **Storage: 1-Minute 1080p Video**        | $\approx 20\text{ MB} - 50\text{ MB}$                                      |
 
 ---
 
 ### Practice Problem Index (By Domain)
 
 #### E-Commerce & Logistics (11–25)
-11. Design a Price Tracking system (Keepa / CamelCamelCamel).
-12. Design a Coupon Code validation service (handling millions of codes).
-13. Design a Shopping Cart that persists seamlessly across mobile and web.
-14. Design a Delivery Driver app tracking system (Real-time GPS).
-15. Design an Inventory Management system for 10,000 global warehouses.
-16. Design a Product Recommendation engine (Collaborative Filtering).
-17. Design a Global Search engine for products (Elasticsearch).
-18. Design an Order History service (Cold storage tiering for old orders).
-19. Design a Flash Sale "Waiting Room" queue system.
-20. Design a Multi-currency Payment settlement system.
-21. Design an Uber-like Surge Pricing dynamic algorithm.
-22. Design a Ticketmaster High-Concurrency Concert Ticket Queue.
-23. Design a Hotel Booking engine with cancellation and lock timeouts.
-24. Design a Subscription Billing and Invoicing system.
-25. Design a Real-Time Fraud Detection engine for credit card transactions.
+1. Design a Price Tracking system (Keepa / CamelCamelCamel).
+2. Design a Coupon Code validation service (handling millions of codes).
+3. Design a Shopping Cart that persists seamlessly across mobile and web.
+4. Design a Delivery Driver app tracking system (Real-time GPS).
+5. Design an Inventory Management system for 10,000 global warehouses.
+6. Design a Product Recommendation engine (Collaborative Filtering).
+7. Design a Global Search engine for products (Elasticsearch).
+8. Design an Order History service (Cold storage tiering for old orders).
+9. Design a Flash Sale "Waiting Room" queue system.
+10. Design a Multi-currency Payment settlement system.
+11. Design an Uber-like Surge Pricing dynamic algorithm.
+12. Design a Ticketmaster High-Concurrency Concert Ticket Queue.
+13. Design a Hotel Booking engine with cancellation and lock timeouts.
+14. Design a Subscription Billing and Invoicing system.
+15. Design a Real-Time Fraud Detection engine for credit card transactions.
 
 #### Social Media & Content (26–45)
-26. Design an Instagram Story system with 24-hour TTL expiration.
-27. Design a "Trending Hashtags" real-time service (Count-Min Sketch).
-28. Design a Tinder Swipe and Geolocation Matching system.
-29. Design a LinkedIn "People You May Know" graph service.
-30. Design a Reddit Upvote/Downvote aggregator with eventual consistency.
-31. Design a Live Stream Chat supporting 1,000,000 concurrent viewers.
-32. Design a Follower/Following graph database for 1 Billion users.
-33. Design a Content Moderation automated and human review pipeline.
-34. Design a Pinterest Pinboard and image recommendation service.
-35. Design a TikTok "For You" page dynamic feed algorithm.
-36. Design a Snapchat "Streaks" tracker with timezone tolerance.
-37. Design a Medium-style Collaborative Blogging platform.
-38. Design a Quora-style Question/Answer threading system.
-39. Design an End-to-End Encrypted Private Messaging system (Signal Protocol).
-40. Design a Clubhouse-style Audio Room live streaming system.
-41. Design a Distributed Image Resizer and CDN caching pipeline.
-42. Design a "View Count" deduplication service for viral YouTube videos.
-43. Design a User Tagging and @mention notification system.
-44. Design a Notification Center supporting 10 distinct alert priorities.
-45. Design an AI Meme Generator API with high-throughput rendering.
+1. Design an Instagram Story system with 24-hour TTL expiration.
+2. Design a "Trending Hashtags" real-time service (Count-Min Sketch).
+3. Design a Tinder Swipe and Geolocation Matching system.
+4. Design a LinkedIn "People You May Know" graph service.
+5. Design a Reddit Upvote/Downvote aggregator with eventual consistency.
+6. Design a Live Stream Chat supporting 1,000,000 concurrent viewers.
+7. Design a Follower/Following graph database for 1 Billion users.
+8. Design a Content Moderation automated and human review pipeline.
+9. Design a Pinterest Pinboard and image recommendation service.
+10. Design a TikTok "For You" page dynamic feed algorithm.
+11. Design a Snapchat "Streaks" tracker with timezone tolerance.
+12. Design a Medium-style Collaborative Blogging platform.
+13. Design a Quora-style Question/Answer threading system.
+14. Design an End-to-End Encrypted Private Messaging system (Signal Protocol).
+15. Design a Clubhouse-style Audio Room live streaming system.
+16. Design a Distributed Image Resizer and CDN caching pipeline.
+17. Design a "View Count" deduplication service for viral YouTube videos.
+18. Design a User Tagging and @mention notification system.
+19. Design a Notification Center supporting 10 distinct alert priorities.
+20. Design an AI Meme Generator API with high-throughput rendering.
 
 #### Infrastructure & DevTools (46–70)
-46. Design a Distributed Cron Job Scheduler (Quartz / Temporal).
-47. Design a Metrics Monitoring and Alerting system (Prometheus / Mimir).
-48. Design a Centralized Distributed Logging service (ELK / Loki).
-49. Design an Enterprise API Gateway (Routing, Auth, Token Bucket).
-50. Design a Secret Management service (HashiCorp Vault).
-51. Design a Global Content Delivery Network (CDN).
-52. Design a Software-Defined Layer 7 Load Balancer.
-53. Design a Distributed Key-Value Store (DynamoDB / Cassandra).
-54. Design a Distributed Lock Manager (etcd / Redis Redlock).
-55. Design a Cloud File Synchronization service (Dropbox / Google Drive).
-56. Design a Web Application Firewall (WAF) rule engine.
-57. Design a Code Deployment CI/CD pipeline engine.
-58. Design a Distributed Database Sharding and routing proxy.
-59. Design an S3-compatible Object Storage system.
-60. Design a Service Discovery and Health Registry (Consul / Eureka).
-61. Design a High-Throughput Distributed Message Queue (Kafka / RabbitMQ).
-62. Design a Search Autocomplete prefix engine (Trie).
-63. Design a Distributed In-Memory Cache (Redis Cluster).
-64. Design an Anycast DNS Resolver.
-65. Design a Container Orchestration scheduler (Kubernetes architecture).
-66. Design a Health-Check monitor for 1,000,000 microservice endpoints.
-67. Design an IP Address and Subnet Management (IPAM) system.
-68. Design a Distributed 64-bit ID Generator (Snowflake).
-69. Design a Delta Sync algorithm for mobile data synchronization.
-70. Design a Zero-Downtime Database Migration and Schema tool.
+1. Design a Distributed Cron Job Scheduler (Quartz / Temporal).
+2. Design a Metrics Monitoring and Alerting system (Prometheus / Mimir).
+3. Design a Centralized Distributed Logging service (ELK / Loki).
+4. Design an Enterprise API Gateway (Routing, Auth, Token Bucket).
+5. Design a Secret Management service (HashiCorp Vault).
+6. Design a Global Content Delivery Network (CDN).
+7. Design a Software-Defined Layer 7 Load Balancer.
+8. Design a Distributed Key-Value Store (DynamoDB / Cassandra).
+9. Design a Distributed Lock Manager (etcd / Redis Redlock).
+10. Design a Cloud File Synchronization service (Dropbox / Google Drive).
+11. Design a Web Application Firewall (WAF) rule engine.
+12. Design a Code Deployment CI/CD pipeline engine.
+13. Design a Distributed Database Sharding and routing proxy.
+14. Design an S3-compatible Object Storage system.
+15. Design a Service Discovery and Health Registry (Consul / Eureka).
+16. Design a High-Throughput Distributed Message Queue (Kafka / RabbitMQ).
+17. Design a Search Autocomplete prefix engine (Trie).
+18. Design a Distributed In-Memory Cache (Redis Cluster).
+19. Design an Anycast DNS Resolver.
+20. Design a Container Orchestration scheduler (Kubernetes architecture).
+21. Design a Health-Check monitor for 1,000,000 microservice endpoints.
+22. Design an IP Address and Subnet Management (IPAM) system.
+23. Design a Distributed 64-bit ID Generator (Snowflake).
+24. Design a Delta Sync algorithm for mobile data synchronization.
+25. Design a Zero-Downtime Database Migration and Schema tool.
 
 #### Finance, Productivity & Security (71–100)
-71. Design a Stock Brokerage Trading Engine (Robinhood / E-Trade).
-72. Design a Crypto Exchange high-frequency order-matching engine.
-73. Design a Digital Wallet system (Paytm / Apple Cash).
-74. Design a Double-Entry Banking Ledger for financial compliance.
-75. Design a Global Tax Calculation engine.
-76. Design a Credit Scoring real-time pipeline.
-77. Design a Personal Budget Tracking application.
-78. Design a Real-Time Auction Bidding engine (eBay).
-79. Design a Multi-User Shared Calendar (Google Calendar).
-80. Design a Project Task Management platform (Jira / Trello).
-81. Design a Collaborative Document Editor with Conflict-Free Replicated Data Types (CRDTs / OT).
-82. Design an End-to-End Encrypted Password Manager (Bitwarden / 1Password).
-83. Design a Scalable Email Service (Gmail architecture).
-84. Design a Document Version Control engine (Git internals).
-85. Design a URL Redirect and Analytics platform for marketing campaigns.
-86. Design a Centralized Identity Provider (SSO / SAML).
-87. Design an OAuth2 / OpenID Connect Authorization Server.
-88. Design a Role-Based Access Control (RBAC) authorization engine.
-89. Design an Attribute-Based Access Control (ABAC) dynamic policy engine.
-90. Design a Captcha challenge and bot-detection service.
-91. Design a Two-Factor Authentication (2FA / TOTP) engine.
-92. Design a Biometric Authentication API.
-93. Design a Session Management service for 10M DAU with Redis.
-94. Design an API Key management and metering platform.
-95. Design a Granular Permission-Based File Sharing engine.
-96. Design a Device Fingerprinting and fraud prevention service.
-97. Design a Global Policy Engine (Open Policy Agent - OPA).
-98. Design a Zero-Trust Network Architecture gateway.
-99. Design an Immutable Audit Logging system for regulatory compliance.
-100. Design an Automated Data Masking service for PII / GDPR compliance.
+1. Design a Stock Brokerage Trading Engine (Robinhood / E-Trade).
+2. Design a Crypto Exchange high-frequency order-matching engine.
+3. Design a Digital Wallet system (Paytm / Apple Cash).
+4. Design a Double-Entry Banking Ledger for financial compliance.
+5. Design a Global Tax Calculation engine.
+6. Design a Credit Scoring real-time pipeline.
+7. Design a Personal Budget Tracking application.
+8. Design a Real-Time Auction Bidding engine (eBay).
+9. Design a Multi-User Shared Calendar (Google Calendar).
+10. Design a Project Task Management platform (Jira / Trello).
+11. Design a Collaborative Document Editor with Conflict-Free Replicated Data Types (CRDTs / OT).
+12. Design an End-to-End Encrypted Password Manager (Bitwarden / 1Password).
+13. Design a Scalable Email Service (Gmail architecture).
+14. Design a Document Version Control engine (Git internals).
+15. Design a URL Redirect and Analytics platform for marketing campaigns.
+16. Design a Centralized Identity Provider (SSO / SAML).
+17. Design an OAuth2 / OpenID Connect Authorization Server.
+18. Design a Role-Based Access Control (RBAC) authorization engine.
+19. Design an Attribute-Based Access Control (ABAC) dynamic policy engine.
+20. Design a Captcha challenge and bot-detection service.
+21. Design a Two-Factor Authentication (2FA / TOTP) engine.
+22. Design a Biometric Authentication API.
+23. Design a Session Management service for 10M DAU with Redis.
+24. Design an API Key management and metering platform.
+25. Design a Granular Permission-Based File Sharing engine.
+26. Design a Device Fingerprinting and fraud prevention service.
+27. Design a Global Policy Engine (Open Policy Agent - OPA).
+28. Design a Zero-Trust Network Architecture gateway.
+29. Design an Immutable Audit Logging system for regulatory compliance.
+30. Design an Automated Data Masking service for PII / GDPR compliance.
 
 ---
 

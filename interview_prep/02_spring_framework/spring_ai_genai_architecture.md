@@ -1,16 +1,17 @@
 # Spring AI & Enterprise Generative AI Integration: The Production Master Guide
 
-> **Document Identity:** [`interview_prep/02_spring_framework/spring_ai_genai_architecture.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_ai_genai_architecture.md)  
-> **Topic Domain:** Enterprise Generative AI, Large Language Models (LLMs), RAG & Vector Systems (`SP-GAP-14` / `S19`)  
-> **Target Framework:** Spring AI 1.0.x / Milestone releases, Spring Boot 3.3.x / 3.4.x, OpenAI API, Anthropic Claude, Ollama, pgvector, Milvus  
-> **Architecture Level:** Principal / Staff+ AI Systems Architect & Enterprise Solutions Engineer  
-> **Applicable Java Versions:** Java 17 LTS | Java 21 LTS | Java 25 LTS  
+> **Document Identity:** [`interview_prep/02_spring_framework/spring_ai_genai_architecture.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_ai_genai_architecture.md)
+> **Topic Domain:** Enterprise Generative AI, Large Language Models (LLMs), RAG & Vector Systems (`SP-GAP-14` / `S19`)
+> **Target Framework:** Spring AI 1.0.x / Milestone releases, Spring Boot 3.3.x / 3.4.x, OpenAI API, Anthropic Claude, Ollama, pgvector, Milvus
+> **Architecture Level:** Principal / Staff+ AI Systems Architect & Enterprise Solutions Engineer
+| > **Applicable Java Versions:** Java 17 LTS | Java 21 LTS | Java 25 LTS |
+| --- | --- | --- |
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into high-dimensional vector embeddings, HNSW index cosine distance mechanics, and dynamic Spring Bean tool calling, here is the essential high-level context: what Spring AI represents, why it was created, and how it anchors enterprise GenAI workloads within the JVM ecosystem.*
+* Before diving into high-dimensional vector embeddings, HNSW index cosine distance mechanics, and dynamic Spring Bean tool calling, here is the essential high-level context: what Spring AI represents, why it was created, and how it anchors enterprise GenAI workloads within the JVM ecosystem.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: Spring AI is an application framework that brings portable Generative AI and Large Language Model (LLM) capabilities to the enterprise Spring Boot ecosystem. It applies Spring’s foundational philosophy—portable abstraction layers, loose coupling, declarative configuration, and dependency injection—to artificial intelligence. It provides vendor-neutral abstractions (`ChatModel`, `EmbeddingModel`, `VectorStore`, `ImageModel`) that allow developers to swap underlying AI providers (OpenAI, Anthropic Claude, Azure OpenAI, Google Vertex AI, AWS Bedrock, local Ollama) by changing a single configuration property without rewriting a single line of business code.
@@ -39,15 +40,15 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Architectural Approach | Direct Vendor REST SDKs | Python LangChain Sidecars | Spring AI Native Integration |
-| :--- | :--- | :--- | :--- |
-| **Language & Runtime** | Java / Mixed | Python (FastAPI/Uvicorn) | **Pure Java / JVM Native (Java 17/21)** |
-| **Operational Overhead** | Moderate | Very High (Dual stacks, K8s sidecars) | **Zero (Native Spring Boot Starter)** |
-| **Vendor Portability** | Zero (Locked to one vendor) | High | **100% Portable (`ChatModel` abstraction)** |
-| **Tool Calling Integration**| Manual JSON parsing | Python function decorators | **Spring `@Bean` + Java Type System** |
-| **Enterprise Observability**| Custom code required | OpenTelemetry Python agent | **Native Micrometer Metrics & Tracing** |
-| **Security & Auth** | Custom | Network token handoffs | **Spring Security Context & OAuth2** |
-| **Recommended Production** | ❌ Deprecated | ⚠️ Only for dedicated Python ML teams | 🚀 **De Facto Standard for JVM Enterprises** |
+| Architectural Approach       | Direct Vendor REST SDKs     | Python LangChain Sidecars             | Spring AI Native Integration                |
+| :--------------------------- | :-------------------------- | :------------------------------------ | :------------------------------------------ |
+| **Language & Runtime**| Java / Mixed                | Python (FastAPI/Uvicorn)              |**Pure Java / JVM Native (Java 17/21)**     |
+| **Operational Overhead**| Moderate                    | Very High (Dual stacks, K8s sidecars) |**Zero (Native Spring Boot Starter)**       |
+| **Vendor Portability**| Zero (Locked to one vendor) | High                                  |**100% Portable (`ChatModel` abstraction)** |
+| **Tool Calling Integration**| Manual JSON parsing         | Python function decorators            |**Spring `@Bean` + Java Type System**       |
+| **Enterprise Observability**| Custom code required        | OpenTelemetry Python agent            |**Native Micrometer Metrics & Tracing**     |
+| **Security & Auth**| Custom                      | Network token handoffs                |**Spring Security Context & OAuth2**        |
+| **Recommended Production**   | ❌ Deprecated                | ⚠️ Only for dedicated Python ML teams | 🚀**De Facto Standard for JVM Enterprises** |
 
 ---
 
@@ -121,12 +122,12 @@ PDFs, Markdown, Database Records                                                
 
 #### 1. `ChatModel` vs. `ChatClient`
 * **ELI5**: `ChatModel` is the raw engine under the car's hood (handles low-level HTTP requests and model payloads). `ChatClient` is the luxury steering wheel, dashboard, and cruise control (a fluent, high-level API offering prompt templates, memory advisors, and tool binding).
-* **Under-the-Hood Mechanics**: 
+* **Under-the-Hood Mechanics**:
   - `ChatModel` (`org.springframework.ai.chat.model.ChatModel`): The core SPI interface with a single responsibility: accepting a `Prompt` and returning a `ChatResponse`. Implementations include `OpenAiChatModel`, `AnthropicChatModel`, and `OllamaChatModel`.
   - `ChatClient` (`org.springframework.ai.chat.client.ChatClient`): The developer-facing fluent builder facade introduced in Spring AI 1.0. It coordinates pre-call advisors, dynamic parameter substitution, tool function invocation, and output transformation.
 * **Production Failure Mode**: Injecting `ChatModel` directly and manually serializing JSON strings instead of using `ChatClient`'s type-safe advisors and output converters.
 * **Micro-Code Proof**:
-```java
+```java`
 // Idiomatic ChatClient fluent execution
 ChatResponse response = chatClient.prompt()
     .user("Analyze financial ledger for anomaly detection")
@@ -140,7 +141,7 @@ ChatResponse response = chatClient.prompt()
 * **Under-the-Hood Mechanics**: `PromptTemplate` takes a string containing mustache-style placeholders (`{variable}`) and a `Map<String, Object>` of model attributes. It performs safe string interpolation and token boundary verification, creating a structured `Prompt` object with associated `Message` roles (System, User, Assistant).
 * **Production Failure Mode**: Manually concatenating un-sanitized user strings into prompt templates using `+` or `String.format()`, allowing attackers to execute **Prompt Injection** attacks.
 * **Micro-Code Proof**:
-```java
+```java`
 PromptTemplate template = new PromptTemplate(
     "Translate the following text into {language}: {content}");
 Prompt prompt = template.create(Map.of(
@@ -153,7 +154,7 @@ Prompt prompt = template.create(Map.of(
 * **Under-the-Hood Mechanics**: `BeanOutputConverter<T>` uses Jackson and JsonSchema generators to inspect a target Java class or Record. It appends explicit JSON Schema validation instructions to the LLM prompt (e.g., `Respond with a JSON object matching this schema: ...`). Upon receiving the text response, it strips extraneous markdown backticks and deserializes the payload into instance `T`, throwing `OutputParseException` if the model violates the schema.
 * **Production Failure Mode**: Relying on the LLM to format JSON without schema instructions, resulting in random conversational prefixes like "Here is your JSON:" that break backend parsers.
 * **Micro-Code Proof**:
-```java
+```java`
 public record SecurityAuditReport(String riskLevel, List<String> vulnerabilities, int cveScore) {}
 
 BeanOutputConverter<SecurityAuditReport> converter = new BeanOutputConverter<>(SecurityAuditReport.class);
@@ -165,7 +166,7 @@ String formatInstructions = converter.getFormat();
 * **Under-the-Hood Mechanics**: Modern frontier models (GPT-4o, Claude 3.5 Sonnet, Gemini 1.5 Pro) accept multiple input modalities. Spring AI encapsulates binary assets using `org.springframework.core.io.Resource` or `Media` objects with MIME types (`image/png`, `application/pdf`), serializing them as Base64 strings or remote URIs within user `MediaMessage` payloads.
 * **Production Failure Mode**: Passing raw image bytes without MIME type verification or exceeding the LLM provider's maximum image payload size ($20\text{ MB}$), causing immediate HTTP 400 rejection.
 * **Micro-Code Proof**:
-```java
+```java`
 var userMessage = new UserMessage("Extract invoice total from this receipt",
     new Media(MimeTypeUtils.IMAGE_PNG, new ClassPathResource("receipt.png")));
 ```
@@ -179,7 +180,7 @@ var userMessage = new UserMessage("Extract invoice total from this receipt",
 * **Under-the-Hood Mechanics**: An `EmbeddingModel` translates arbitrary text into a fixed-length array of floating-point numbers (`float[]` or `double[]`, typically 1536 dimensions for OpenAI or 768 for open-source models). The vectors capture semantic meaning, grammatical structure, and contextual intent.
 * **Production Failure Mode**: Mixing embeddings generated from different models (e.g., embedding documents with BERT 384-dim and querying with OpenAI 1536-dim), which throws vector dimension mismatch errors in the database.
 * **Micro-Code Proof**:
-```java
+```java`
 EmbeddingResponse response = embeddingModel.embedForResponse(List.of("Enterprise cloud storage"));
 float[] vector = response.getResults().get(0).getOutput(); // 1536 floats
 ```
@@ -188,12 +189,13 @@ float[] vector = response.getResults().get(0).getOutput(); // 1536 floats
 * **ELI5**: Cosine similarity checks if two flashlights are pointing in the exact same direction, regardless of how bright they are. Euclidean distance measures the physical ruler distance between two points in space.
 * **Under-the-Hood Mechanics**:
   - **Cosine Similarity**: Measures the cosine of the angle between two vectors $A$ and $B$:
-    $$\text{Cosine}(A, B) = \frac{A \cdot B}{\|A\| \|B\|} = \frac{\sum A_i B_i}{\sqrt{\sum A_i^2} \sqrt{\sum B_i^2}}$$
+| $$\text{Cosine}(A, B) = \frac{A \cdot B}{\ | A\  | \   | B\  | } = \frac{\sum A\_i B\_i}{\sqrt{\sum A\_i^2} \sqrt{\sum B\_i^2}}$$ |
+| --- | --- | --- | --- | --- |
     Value ranges from $-1$ (opposite) to $1$ (identical). Unaffected by text length when vectors are normalized.
   - **Cosine Distance**: Defined as $1 - \text{Cosine}(A, B)$. Used in pgvector with the `<=>` operator.
 * **Production Failure Mode**: Querying un-normalized vectors with dot-product (`<#>`) instead of cosine distance (`<=>`), causing longer documents to score artificially high.
 * **Micro-Code Proof**:
-```sql
+```sql`
 -- pgvector SQL query finding top-5 semantically similar documents
 SELECT id, content, 1 - (embedding <=> '[0.012, -0.045, ...]') AS similarity
 FROM vector_store
@@ -206,7 +208,7 @@ LIMIT 5;
 * **Under-the-Hood Mechanics**: A graph-based approximate nearest neighbor (ANN) search algorithm. Constructs a multi-layer graph where top layers have long-range skip links and bottom layers contain densely connected local neighbors. Provides $O(\log N)$ search speed over millions of vectors, vastly outperforming flat exhaustive scans ($O(N)$).
 * **Production Failure Mode**: Failing to build an HNSW index on tables exceeding 100,000 vectors, causing semantic search queries to degenerate into 5-second full table scans that choke database CPU.
 * **Micro-Code Proof**:
-```sql
+```sql`
 -- PostgreSQL pgvector HNSW index definition
 CREATE INDEX ON vector_store USING hnsw (embedding vector_cosine_ops)
 WITH (m = 16, ef_construction = 64);
@@ -217,7 +219,7 @@ WITH (m = 16, ef_construction = 64);
 * **Under-the-Hood Mechanics**: Splitting documents by character count is dangerous because characters do not map 1:1 to LLM tokens. `TokenTextSplitter` uses model-aware BPE (Byte-Pair Encoding) tokenizers to slice text into fixed token windows (e.g., 500 tokens) with configurable overlapping margins (e.g., 50 tokens). Overlap preserves contextual continuity across chunk boundaries.
 * **Production Failure Mode**: Chunk sizes that are too large (saturating the LLM context window with irrelevant noise) or too small (splitting key facts across chunks, destroying semantic meaning).
 * **Micro-Code Proof**:
-```java
+```java`
 TokenTextSplitter splitter = new TokenTextSplitter(500, 50, 10, 5000, true);
 List<Document> chunks = splitter.apply(rawDocuments);
 ```
@@ -231,7 +233,7 @@ List<Document> chunks = splitter.apply(rawDocuments);
 * **Under-the-Hood Mechanics**: LLMs cannot execute code. When an LLM model supports function calling, Spring AI translates standard Java `@Bean` definitions implementing `Function<Request, Response>` into JSON Schema definitions sent in the `tools` array of the model payload. When the model determines a tool is needed, it pauses generation and responds with `finish_reason: tool_calls` containing JSON arguments. Spring AI dynamically invokes the local Java method and submits the execution result back to the model in a follow-up request.
 * **Production Failure Mode**: Permitting destructive actions (e.g., `executeDatabaseUpdate`, `transferFunds`) inside tool calling functions without explicit human-in-the-loop confirmation or security token validation.
 * **Micro-Code Proof**:
-```java
+```java`
 @Bean
 @Description("Check real-time stock availability by product SKU")
 public Function<StockRequest, StockResponse> checkInventory() {
@@ -244,7 +246,7 @@ public Function<StockRequest, StockResponse> checkInventory() {
 * **Under-the-Hood Mechanics**: A Spring AI `CallAdvisor` that intercepts the execution of a `ChatClient`. It extracts the user query, queries the configured `VectorStore` for top-$k$ relevant document chunks, enriches the prompt's system message with the retrieved facts, executes the LLM call, and attaches source document metadata to the final response.
 * **Production Failure Mode**: Configuring a top-$k$ value that is too high (e.g., $k=20$), exceeding the model's token limits and incurring massive API billing costs for each query.
 * **Micro-Code Proof**:
-```java
+```java`
 ChatClient ragClient = ChatClient.builder(chatModel)
     .defaultAdvisors(new QuestionAnswerAdvisor(vectorStore, SearchRequest.defaults().withTopK(3)))
     .build();
@@ -255,7 +257,7 @@ ChatClient ragClient = ChatClient.builder(chatModel)
 * **Under-the-Hood Mechanics**: LLM APIs are completely stateless; every HTTP request is independent. `ChatMemory` maintains a rolling list of previous `Message` objects associated with a `conversationId`. The advisor appends historical conversation turns to the prompt payload before sending it to the model, and stores the new response upon completion.
 * **Production Failure Mode**: Storing unbounded chat histories in memory, causing prompt size to grow exponentially until hitting context window limits and crashing the session.
 * **Micro-Code Proof**:
-```java
+```java`
 ChatMemory memory = new InMemoryChatMemory();
 ChatClient client = ChatClient.builder(chatModel)
     .defaultAdvisors(new MessageChatMemoryAdvisor(memory))
@@ -267,7 +269,7 @@ ChatClient client = ChatClient.builder(chatModel)
 * **Under-the-Hood Mechanics**: Adversarial attacks where untrusted user input contains instructions designed to override the system prompt. Mitigated by strict separation of roles (System Message vs User Message), input token sanitizers, delimiter isolation (wrapping user inputs in XML/Markdown tags), and automated classification filters.
 * **Production Failure Mode**: Directly interpolating raw user input into the System Message, granting user text the highest instructional authority.
 * **Micro-Code Proof**:
-```java
+```java`
 // Safe delimiter isolation pattern:
 String safePrompt = """
     System: Answer user questions based ONLY on the provided context.
@@ -286,7 +288,7 @@ String safePrompt = """
 The simplest working Spring AI setup connecting to an LLM provider and generating text.
 
 #### Maven Dependencies (`pom.xml`)
-```xml
+```xml`
 <dependencies>
     <!-- Spring Boot Web Starter -->
     <dependency>
@@ -312,7 +314,7 @@ The simplest working Spring AI setup connecting to an LLM provider and generatin
 ```
 
 #### Application Configuration (`application.yml`)
-```yaml
+```yaml`
 spring:
   application:
     name: spring-ai-enterprise-service
@@ -327,7 +329,7 @@ spring:
 ```
 
 #### Minimal Working Controller
-```java
+```java`
 package com.example.ai.controller;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -364,7 +366,7 @@ public class MinimalAiController {
 
 Hardening the AI caller against network timeouts, rate limit exceptions (`429 Too Many Requests`), and content safety violations.
 
-```java
+```java`
 package com.example.ai.config;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -408,7 +410,7 @@ public class ResilientAiConfiguration {
 
 A complete production-grade service combining Retrieval-Augmented Generation from a Vector Database with live dynamic tool execution and strongly typed output parsing.
 
-```java
+```java`
 package com.example.ai.service;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -468,7 +470,7 @@ public class EnterpriseFinancialAdvisorService {
 * **Purpose**: End-to-end semantic search and document retrieval engine backed by PostgreSQL `pgvector` with metadata filtering and HNSW indexing.
 * **Architecture**: Integrates Spring AI `VectorStore`, Spring Data JDBC, and `PgVectorStore`.
 
-```java
+```java`
 package com.example.ai.engine;
 
 import org.springframework.ai.document.Document;
@@ -537,7 +539,7 @@ public class EnterpriseRagPipelineEngine {
 * **Purpose**: Production-grade tool execution engine enabling LLMs to invoke secure Spring business services with parameter validation and execution audits.
 * **Architecture**: Spring `@Bean` implementing `Function<I, O>` decorated with `@Description` metadata for automatic JSON schema generation.
 
-```java
+```java`
 package com.example.ai.engine;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -609,7 +611,7 @@ public class SpringBeanToolCallingEngine {
 * **Purpose**: Guarantees that LLM outputs conform to rigid enterprise JSON schemas, transparently re-prompting the model if it emits corrupt formatting.
 * **Architecture**: `BeanOutputConverter<T>` combined with an automated syntax repair advice loop.
 
-```java
+```java`
 package com.example.ai.engine;
 
 import org.slf4j.Logger;
@@ -690,7 +692,7 @@ public class StructuredOutputValidationEngine {
 * **Purpose**: Dynamic multi-cloud LLM routing. Routes requests to OpenAI GPT-4o primarily, falls back to Anthropic Claude 3.5 Sonnet on outage/rate-limit, and falls back to local on-premises Ollama if external internet connections fail.
 * **Architecture**: Composite router managing multiple distinct `ChatModel` beans with circuit-breaker fallback.
 
-```java
+```java`
 package com.example.ai.engine;
 
 import org.slf4j.Logger;
@@ -758,7 +760,7 @@ public class MultiModelFailoverEngine {
 * **Purpose**: High-throughput ETL pipeline that reads enterprise PDF/Markdown documents, applies token-aware overlapping chunking, generates embeddings, and bulk-loads vectors.
 * **Architecture**: Spring AI `DocumentReader`, `TokenTextSplitter`, and parallel batch vector loading.
 
-```java
+```java`
 package com.example.ai.engine;
 
 import org.slf4j.Logger;
@@ -825,7 +827,7 @@ public class DocumentIngestionEtlEngine {
 * **Purpose**: Redis-backed session memory engine managing rolling conversation history with token-budget truncation and message compaction.
 * **Architecture**: Spring AI `ChatMemory` implementation with sliding-window capacity management.
 
-```java
+```java`
 package com.example.ai.engine;
 
 import org.springframework.ai.chat.memory.ChatMemory;
@@ -882,7 +884,7 @@ public class ConversationalChatMemoryEngine implements ChatMemory {
 * **Purpose**: Pre-execution security filter inspecting user prompt tokens for jailbreaks, prompt injection, and PII masking (credit cards, SSNs) before sending payloads to external AI APIs.
 * **Architecture**: Regex sanitizers, adversarial token pattern matching, and Spring AI `CallAdvisor`.
 
-```java
+```java`
 package com.example.ai.engine;
 
 import org.slf4j.Logger;
@@ -956,7 +958,7 @@ public class PromptInjectionDefenseEngine implements CallAroundAdvisor {
 * **Purpose**: Telemetry engine tracking prompt tokens, completion tokens, dollar cost per tenant, and latency metrics using Micrometer.
 * **Architecture**: Observability advisor recording dimensional counters and timers on every AI interaction.
 
-```java
+```java`
 package com.example.ai.engine;
 
 import io.micrometer.core.instrument.Counter;
@@ -1018,7 +1020,7 @@ public class TokenBudgetAndTelemetryEngine {
 * **Purpose**: Completely offline, hermetic integration test harness running live embeddings and chat inference inside Testcontainers (`OllamaContainer` + `pgvector`), enabling zero-cost CI/CD regression testing.
 * **Architecture**: Spring Boot `@SpringBootTest` with dynamic property registration and Docker container coordination.
 
-```java
+```java`
 package com.example.ai.engine;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -1118,7 +1120,7 @@ public class TestcontainersOllamaIntegrationHarnessEngine {
 * **Purpose**: Automated receipt and invoice auditing engine processing binary image resources (`Media`), extracting financial line items, and validating tax calculations into strongly-typed Java Records.
 * **Architecture**: Spring AI `Media`, `UserMessage`, and `BeanOutputConverter`.
 
-```java
+```java`
 package com.example.ai.engine;
 
 import org.slf4j.Logger;
@@ -1242,7 +1244,7 @@ LLMs do not process characters or words; they process **Tokens**.
 How Spring AI bridges Java strongly-typed methods with LLMs:
 1. When `@Description` is present on a `Function<I, O>` bean, Spring AI's `DefaultJsonSchemaGenerator` uses Jackson reflection to inspect the input record `I`.
 2. It generates a full JSON Schema draft-7 payload:
-```json
+```json`
 {
   "type": "function",
   "function": {
@@ -1261,8 +1263,8 @@ How Spring AI bridges Java strongly-typed methods with LLMs:
   }
 }
 ```
-3. This schema is transmitted in the HTTP body to the model provider.
-4. When the model selects the tool, it returns JSON arguments. Spring AI dynamically invokes `objectMapper.treeToValue(args, I.class)` and executes the Java method on the active Spring application thread.
+1. This schema is transmitted in the HTTP body to the model provider.
+2. When the model selects the tool, it returns JSON arguments. Spring AI dynamically invokes `objectMapper.treeToValue(args, I.class)` and executes the Java method on the active Spring application thread.
 
 ---
 
@@ -1279,7 +1281,7 @@ How Spring AI bridges Java strongly-typed methods with LLMs:
 #### Scenario 2: How does Spring AI handle streaming LLM responses?
 * 🎯 **Direct Architectural Answer**: Via reactive `Flux<ChatResponse>` returned by `ChatModel.stream(prompt)` or `chatClient.prompt().stream().chatResponse()`. It uses Server-Sent Events (SSE) to deliver tokens to the client incrementally as they are generated by the model.
 * 💻 **Working Code Proof**:
-```java
+```java`
 Flux<String> tokenStream = chatClient.prompt()
     .user("Explain quantum computing")
     .stream()
@@ -1317,7 +1319,7 @@ Flux<String> tokenStream = chatClient.prompt()
 
 #### Scenario 11: How do you pass dynamic system instructions on a per-request basis?
 * 🎯 **Direct Architectural Answer**:
-```java
+```java`
 chatClient.prompt()
     .system(s -> s.text("You are an assistant for tenant: {tenant}").param("tenant", tenantId))
     .user(userQuery)
@@ -1342,7 +1344,7 @@ chatClient.prompt()
 
 #### Scenario 16: How do you implement metadata filtering in Spring AI similarity searches?
 * 🎯 **Direct Architectural Answer**: Use the fluent `FilterExpressionBuilder` or SQL-like filter strings:
-```java
+```java`
 SearchRequest.query("refund policy")
     .withFilterExpression("department == 'billing' && region in ['US', 'CA']");
 ```
@@ -1366,14 +1368,14 @@ SearchRequest.query("refund policy")
 * 🎯 **Direct Architectural Answer**: Use `TikaDocumentReader` or `ParagraphPdfDocumentReader`. They parse the binary file, extract clean textual content, and output a list of Spring AI `Document` objects.
 
 #### Scenario 23: How do you evaluate the quality of a RAG pipeline?
-* 🎯 **Direct Architectural Answer**: By measuring standard RAG metrics: **Faithfulness** (is the answer grounded in the retrieved context?), **Answer Relevance** (did it answer the prompt?), and **Context Precision** (did the retriever pull the right chunks?).
+* 🎯 **Direct Architectural Answer**: By measuring standard RAG metrics: **Faithfulness**(is the answer grounded in the retrieved context?),**Answer Relevance**(did it answer the prompt?), and**Context Precision** (did the retriever pull the right chunks?).
 
 #### Scenario 24: What is the purpose of `TokenTextSplitter` overlap?
 * 🎯 **Direct Architectural Answer**: Overlap (e.g. 50 tokens) ensures that sentences or concepts that span chunk boundaries are not abruptly severed, maintaining semantic context across adjacent vectors.
 
 #### Scenario 25: How do you inspect raw JSON payloads sent to and received from LLM providers?
 * 🎯 **Direct Architectural Answer**: Configure logging level for Spring AI HTTP clients:
-```yaml
+```yaml`
 logging.level.org.springframework.ai: DEBUG
 ```
 
@@ -1493,7 +1495,7 @@ logging.level.org.springframework.ai: DEBUG
 * 📉 **The Symptoms**: OpenAI API rate limits were continuously breached; application logs were overwhelmed with repeated tool execution traces; backend database CPU hovered at 100%.
 * 🔍 **Root Cause**: The LLM's system prompt did not specify a stopping condition. When the tool returned a balance, the model asked the tool again with a slightly different casing, never generating a final conversational response.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: Unbounded tool execution loop without iteration limits
 ChatResponse response = chatClient.prompt()
     .user("Check balance for user 102")
@@ -1502,7 +1504,7 @@ ChatResponse response = chatClient.prompt()
     .chatResponse();
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Enforce maximum tool call iterations and rate limits
 ChatClient client = builder
     .defaultOptions(OpenAiChatOptions.builder()
@@ -1521,14 +1523,14 @@ ChatClient client = builder
 * 📉 **The Symptoms**: Security audit revealed that user queries were retrieving document chunks belonging to unrelated tenant IDs.
 * 🔍 **Root Cause**: The RAG advisor queried the shared vector store using raw similarity search without passing a metadata filter for the active tenant.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: Global similarity search without tenant metadata filtering!
 List<Document> docs = vectorStore.similaritySearch(
     SearchRequest.query(userQuery).withTopK(5)
 );
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Mandatory tenant isolation filter in every vector query
 String currentTenant = TenantContextHolder.getTenantId();
 List<Document> docs = vectorStore.similaritySearch(
@@ -1546,12 +1548,12 @@ List<Document> docs = vectorStore.similaritySearch(
 * 📉 **The Symptoms**: PostgreSQL CPU was pinned at 100%; `pg_stat_activity` showed sequential scans on the `vector_store` table; queries were executing `ORDER BY embedding <=> ...` without using an index.
 * 🔍 **Root Cause**: The application administrator had created the pgvector table manually but forgot to create an HNSW index, forcing PostgreSQL to perform an exhaustive distance calculation across all 500,000 vectors for every search.
 * ❌ **The Broken Database State**:
-```sql
+```sql`
 -- ❌ BUG: Table has primary key but ZERO vector index!
 CREATE TABLE vector_store (id uuid PRIMARY KEY, content text, embedding vector(1536));
 ```
 * ✅ **The Refactored Production Fix**:
-```sql
+```sql`
 -- ✅ REFACTORED: Build HNSW index with optimal cosine ops
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_vector_store_hnsw 
 ON vector_store USING hnsw (embedding vector_cosine_ops)
@@ -1563,16 +1565,16 @@ WITH (m = 16, ef_construction = 64);
 
 ### Incident 4: The Markdown Backtick Deserialization Crash
 * 🚨 **What Happened**: A critical workflow routing user inquiries failed completely, throwing HTTP 500 errors on 15% of all requests.
-* 📉 **The Symptoms**: Backend error logs were flooded with `com.fasterxml.jackson.core.JsonParseException: Unexpected character ('`' (code 96))`.
+* 📉 **The Symptoms**: Backend error logs were flooded with `com.fasterxml.jackson.core.JsonParseException: Unexpected character ('`' (code 96))`.`
 * 🔍 **Root Cause**: The LLM returned the JSON payload wrapped inside markdown code fences (````json { ... } ````). The application attempted to deserialize the raw string directly without stripping markdown delimiters.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: Raw string deserialization fails when model returns markdown fences!
 String rawResponse = chatClient.prompt().user(prompt).call().content();
 OrderDecision decision = objectMapper.readValue(rawResponse, OrderDecision.class);
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Use Spring AI BeanOutputConverter which automatically sanitizes fences
 BeanOutputConverter<OrderDecision> converter = new BeanOutputConverter<>(OrderDecision.class);
 OrderDecision decision = chatClient.prompt()
@@ -1589,13 +1591,13 @@ OrderDecision decision = chatClient.prompt()
 * 📉 **The Symptoms**: The bot ignored its predefined corporate persona and responded as an unauthorized rogue assistant.
 * 🔍 **Root Cause**: The application concatenated raw user input directly into a single system prompt string without role separation or boundary delimiters.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: Direct string concatenation allows prompt injection!
 String fullPrompt = "You are a customer assistant. Help the user: " + userInput;
 chatClient.prompt().user(fullPrompt).call();
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Strict role separation and XML boundary isolation
 chatClient.prompt()
     .system("You are a customer assistant. Answer questions based strictly on policy.")
@@ -1612,7 +1614,7 @@ chatClient.prompt()
 * 📉 **The Symptoms**: JVM heap usage climbed steadily over days; heap dump analysis revealed millions of retained `UserMessage` and `AssistantMessage` objects.
 * 🔍 **Root Cause**: The application used a simple `InMemoryChatMemory` without session expiration or message count limits. Active user sessions accumulated hundreds of messages per conversation.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: In-memory chat memory retains all messages forever!
 @Bean
 public ChatMemory chatMemory() {
@@ -1620,7 +1622,7 @@ public ChatMemory chatMemory() {
 }
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Sliding-window memory compaction + Redis TTL expiration
 @Bean
 public ChatMemory chatMemory(RedisTemplate<String, Object> redisTemplate) {
@@ -1636,12 +1638,12 @@ public ChatMemory chatMemory(RedisTemplate<String, Object> redisTemplate) {
 * 📉 **The Symptoms**: Database logs showed: `ERROR: different vector dimensions 1536 and 768`.
 * 🔍 **Root Cause**: The application switched from an OpenAI embedding model (1,536 dimensions) to a local Ollama model (768 dimensions) without dropping and re-creating the PostgreSQL vector table column.
 * ❌ **The Broken State**:
-```sql
+```sql`
 -- Database expects 1536 dimensions; application submits 768 floats!
 embedding vector(1536)
 ```
 * ✅ **The Refactored Production Fix**:
-```sql
+```sql`
 -- ✅ REFACTORED: Versioned table migration for new model embeddings
 CREATE TABLE vector_store_v2 (
     id uuid PRIMARY KEY,
@@ -1658,13 +1660,13 @@ CREATE TABLE vector_store_v2 (
 * 📉 **The Symptoms**: Netty event loop threads were blocked in `WAITING` state; CPU dropped to near 0%.
 * 🔍 **Root Cause**: A developer called `.block()` on a reactive streaming token flux inside an asynchronous WebFlux controller method.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: Calling .block() inside Netty event loop causes thread deadlock!
 Flux<String> stream = chatClient.prompt().user(prompt).stream().content();
 String fullAnswer = stream.collectList().block().stream().collect(Collectors.joining());
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Return pure reactive Flux without blocking
 @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
 public Flux<String> streamAnswer(@RequestParam String prompt) {
@@ -1680,7 +1682,7 @@ public Flux<String> streamAnswer(@RequestParam String prompt) {
 * 📉 **The Symptoms**: Customer account records were permanently erased without administrative sign-off.
 * 🔍 **Root Cause**: Developers exposed a destructive database maintenance service as an executable Spring Bean tool without human-in-the-loop validation.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: Exposing destructive mutation tool directly to LLM!
 @Bean
 @Description("Permanently delete account and all order history")
@@ -1689,7 +1691,7 @@ public Function<DeleteRequest, DeleteResponse> deleteAccountHistory() {
 }
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Destructive actions generate an approval ticket only
 @Bean
 @Description("Request account cancellation. Requires customer confirmation.")
@@ -1706,12 +1708,12 @@ public Function<DeleteRequest, DeleteResponse> requestAccountCancellation() {
 * 📉 **The Symptoms**: Customer trust plummeted; complaints were escalated to executive leadership.
 * 🔍 **Root Cause**: The document chunker split the text at 100 characters with zero overlap. The sentence "Employees receive 2 weeks of initial leave [CHUNK SPLIT] plus 14 weeks of primary caregiver leave" was cut in half, completely hiding the 14-week provision from the retrieved context.
 * ❌ **The Broken Code**:
-```java
+```java`
 // ❌ BUG: Small character chunking with zero overlap severs key facts
 CharacterTextSplitter splitter = new CharacterTextSplitter(100, 0);
 ```
 * ✅ **The Refactored Production Fix**:
-```java
+```java`
 // ✅ REFACTORED: Token-aware chunking with generous 50-token overlap
 TokenTextSplitter splitter = new TokenTextSplitter(500, 50, 20, 5000, true);
 ```
@@ -1725,23 +1727,23 @@ TokenTextSplitter splitter = new TokenTextSplitter(500, 50, 20, 5000, true);
 
 ### Anti-Pattern Reference Matrix
 
-| # | The Anti-Pattern | Why It Will Hurt You | What You Should Do Instead |
-|---|---|---|---|
-| **1** | **Manual String Concatenation in Prompts** | Vulnerable to prompt injection; breaks formatting on special characters. | Use Spring AI `PromptTemplate` with named parameter maps. |
-| **2** | **Unfiltered Global Vector Queries** | Leaks private customer documents across tenant boundaries in multi-tenant RAG. | Always enforce metadata filters (`withFilterExpression`). |
-| **3** | **Unbounded Tool Execution Depth** | LLM can fall into infinite recursive tool invocation loops, draining API budgets. | Bound recursion depth with custom advisors or max tokens. |
-| **4** | **Un-indexed Vector Tables** | Queries degrade into multi-second sequential table scans under load. | Build HNSW or IVFFlat indexes on vector columns. |
-| **5** | **Manual JSON Deserialization** | Model markdown backticks (````json````) crash standard Jackson parsers. | Use `BeanOutputConverter` or `chatClient.call().entity()`. |
-| **6** | **Unbounded In-Memory Chat Memory** | Causes heap memory exhaustion and crashes JVM instances over time. | Use sliding-window compaction with Redis TTL storage. |
-| **7** | **Destructive Tool Methods Without Auth** | LLM hallucinations can delete or corrupt production database records. | Restrict tools to read-only actions; require human approval for writes. |
-| **8** | **Blocking Reactive LLM Streams** | Calling `.block()` on token fluxes deadlocks Netty event loop threads. | Return reactive `Flux<String>` directly to web clients. |
+| #     | The Anti-Pattern                           | Why It Will Hurt You                                                              | What You Should Do Instead                                              |
+| ----- | ------------------------------------------ | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **1**|**Manual String Concatenation in Prompts** | Vulnerable to prompt injection; breaks formatting on special characters.          | Use Spring AI `PromptTemplate` with named parameter maps.               |
+| **2**|**Unfiltered Global Vector Queries**       | Leaks private customer documents across tenant boundaries in multi-tenant RAG.    | Always enforce metadata filters (`withFilterExpression`).               |
+| **3**|**Unbounded Tool Execution Depth**         | LLM can fall into infinite recursive tool invocation loops, draining API budgets. | Bound recursion depth with custom advisors or max tokens.               |
+| **4**|**Un-indexed Vector Tables**               | Queries degrade into multi-second sequential table scans under load.              | Build HNSW or IVFFlat indexes on vector columns.                        |
+| **5**|**Manual JSON Deserialization**            | Model markdown backticks (````json````) crash standard Jackson parsers.           | Use `BeanOutputConverter` or `chatClient.call().entity()`.              |
+| **6**|**Unbounded In-Memory Chat Memory**        | Causes heap memory exhaustion and crashes JVM instances over time.                | Use sliding-window compaction with Redis TTL storage.                   |
+| **7**|**Destructive Tool Methods Without Auth**  | LLM hallucinations can delete or corrupt production database records.             | Restrict tools to read-only actions; require human approval for writes. |
+| **8**|**Blocking Reactive LLM Streams**          | Calling `.block()` on token fluxes deadlocks Netty event loop threads.            | Return reactive `Flux<String>` directly to web clients.                 |
 
 ---
 
 ### Deep Dives with Code
 
 #### Anti-Pattern 1: Manual String Concatenation in Prompts
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: String concatenation
 String prompt = "Translate " + userText + " into " + targetLang;
 chatClient.prompt().user(prompt).call();
@@ -1753,7 +1755,7 @@ chatClient.prompt(safePrompt).call();
 ```
 
 #### Anti-Pattern 2: Unfiltered Global Vector Queries
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Leaks data across enterprise tenants
 vectorStore.similaritySearch(SearchRequest.query("annual revenue").withTopK(5));
 
@@ -1764,7 +1766,7 @@ vectorStore.similaritySearch(SearchRequest.query("annual revenue")
 ```
 
 #### Anti-Pattern 3: Unbounded Tool Execution Depth
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Recursive tool calling without limit
 @Bean
 @Description("Retrieve account transaction details")
@@ -1793,7 +1795,7 @@ public class MaxToolCallAdvisor implements CallAroundAdvisor {
 ```
 
 #### Anti-Pattern 4: Un-indexed Vector Tables in Production
-```sql
+```sql`
 -- ❌ FATAL ANTI-PATTERN: Raw table without vector index
 CREATE TABLE vector_store (
     id UUID PRIMARY KEY,
@@ -1811,7 +1813,7 @@ WITH (m = 16, ef_construction = 64);
 ```
 
 #### Anti-Pattern 5: Manual JSON Deserialization of LLM Output
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Direct ObjectMapper parsing of raw LLM text
 String rawJson = chatClient.prompt().user("Generate invoice summary").call().content();
 // Crashes if model outputs ```json { ... } ``` or adds conversational pleasantries:
@@ -1827,7 +1829,7 @@ InvoiceSummary summary = chatClient.prompt()
 ```
 
 #### Anti-Pattern 6: Unbounded In-Memory Chat Memory
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Unbounded in-memory chat session accumulation
 @Bean
 public ChatMemory chatMemory() {
@@ -1844,7 +1846,7 @@ public ChatMemory redisChatMemory(RedisConnectionFactory factory) {
 ```
 
 #### Anti-Pattern 7: Destructive Tool Methods Without Human Authorization
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Direct execution of irreversible destructive actions
 @Bean
 @Description("Cancel order and issue full credit refund")
@@ -1865,7 +1867,7 @@ public Function<RefundRequest, RefundTicketResponse> requestRefundApproval() {
 ```
 
 #### Anti-Pattern 8: Blocking Reactive LLM Streams in WebFlux
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Calling .block() on reactive LLM stream
 @GetMapping("/chat")
 public String chatBlocking(@RequestParam String prompt) {
@@ -1930,13 +1932,13 @@ public Flux<String> chatStream(@RequestParam String prompt) {
 
 ### Rapid Comparison Decision Table
 
-| Feature Dimension | Spring AI | LangChain4j | Python LangChain | Semantic Kernel |
-| :--- | :--- | :--- | :--- | :--- |
-| **Ecosystem Fit** | **Native Spring Boot** | Standalone Java | Python / FastAPI | C# / .NET |
-| **Tool Calling Integration**| **Spring `@Bean` Functions** | Java `@Tool` Annotations| Python Decorators | Kernel Plugins |
-| **Vector Store Ecosystem** | **Spring Data / pgvector** | Custom Integrations | Broad Python Ecosystem | Azure AI Search |
-| **Streaming Style** | **Spring WebFlux `Flux`** | Reactive Streams | Python Async Generators | IAsyncEnumerable |
-| **Best For** | **Spring Boot Microservices**| Plain Java (Quarkus/Micronaut) | Standalone Data Science ML | Microsoft Azure .NET |
+| Feature Dimension            | Spring AI                     | LangChain4j                    | Python LangChain           | Semantic Kernel      |
+| :--------------------------- | :---------------------------- | :----------------------------- | :------------------------- | :------------------- |
+| **Ecosystem Fit**|**Native Spring Boot**        | Standalone Java                | Python / FastAPI           | C# / .NET            |
+| **Tool Calling Integration**|**Spring `@Bean` Functions**  | Java `@Tool` Annotations       | Python Decorators          | Kernel Plugins       |
+| **Vector Store Ecosystem**|**Spring Data / pgvector**    | Custom Integrations            | Broad Python Ecosystem     | Azure AI Search      |
+| **Streaming Style**|**Spring WebFlux `Flux`**     | Reactive Streams               | Python Async Generators    | IAsyncEnumerable     |
+| **Best For**|**Spring Boot Microservices** | Plain Java (Quarkus/Micronaut) | Standalone Data Science ML | Microsoft Azure .NET |
 
 ---
 
@@ -1991,14 +1993,14 @@ Pure dense vector semantic search struggles with exact keyword matching (e.g., p
 
 #### Low-Level Mechanics & Mathematical Fusion
 - **Dense Vector Search**: Queries PostgreSQL `pgvector` HNSW index using cosine similarity:
-  $$\text{Score}_{\text{dense}} = 1 - (E_{\text{query}} \Leftrightarrow E_{\text{doc}})$$
+  $$\text{Score}\_{\text{dense}} = 1 - (E\_{\text{query}} \Leftrightarrow E\_{\text{doc}})$$
 - **Sparse Lexical Search**: Queries PostgreSQL full-text search (`tsvector` / `tsquery`) using BM25 / `ts_rank_cd`.
 - **Reciprocal Rank Fusion (RRF)**: A non-parametric ranking algorithm that normalizes scores across distinct distributions without requiring score calibration:
-  $$\text{RRF\_Score}(d) = \sum_{m \in M} \frac{1}{k + r_m(d)}$$
-  where $M$ is the set of retrieval models (Dense + Sparse), $r_m(d)$ is the 1-based rank of document $d$ under model $m$, and $k$ is a smoothing constant (typically $k = 60$).
+  $$\text{RRF\_Score}(d) = \sum\_{m \in M} \frac{1}{k + r\_m(d)}$$
+  where $M$ is the set of retrieval models (Dense + Sparse), $r\_m(d)$ is the 1-based rank of document $d$ under model $m$, and $k$ is a smoothing constant (typically $k = 60$).
 
 #### Production Implementation in Spring AI
-```java
+```java`
 package com.example.ai.search;
 
 import org.springframework.ai.document.Document;
@@ -2098,7 +2100,7 @@ In customer support sessions lasting 45+ minutes with 50+ back-and-forth turns, 
    $$\text{Final Prompt} = [\text{System Prompt}] + [\text{Compressed Scratchpad Summary}] + [\text{Recent Turns } (N-4 \dots N)] + [\text{User Query}]$$
 
 #### Production Implementation in Spring AI
-```java
+```java`
 package com.example.ai.memory;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -2189,16 +2191,16 @@ public class RollingSummarizationChatMemoryEngine implements ChatMemory {
 
 ## 12. Enterprise GenAI Production Failure Mode & Defense Matrix
 
-| Failure Mode & Attack Vector | Blast Radius | Root Cause | Spring AI Defense & Architectural Safeguard |
-| :--- | :--- | :--- | :--- |
-| **Direct Prompt Injection** | Critical (Full system compromise) | Concatenating user strings directly into system prompt | Delimiter isolation (`<user_input>`), separate `UserMessage` role, input sanitization pre-advisors. |
-| **Indirect Prompt Injection** | High (Exfiltration of internal data) | Malicious instructions embedded in indexed external documents | Document preprocessing scanner, safety classifier before embedding insertion. |
-| **Unbounded Tool Execution** | Critical (Financial / DB corruption) | Allowing LLM to execute write/delete functions autonomously | Two-phase commit / approval workflow, parameter bounds validation, rate-limited tool budgets. |
-| **High-Cardinality Embedding Drift** | Moderate (Degraded retrieval quality) | Generating query embeddings using model version different from storage | Enforce model version tagging on all vectors; automated schema migration pipelines on model upgrades. |
-| **Context Window Saturation** | High (HTTP 400 Bad Request outages) | Unbounded chat histories and excessive RAG chunk top-$k$ | Rolling summarization memory engine (`ChatMemory`), token budgeting per turn, strict top-$k \le 4$. |
-| **JSON Deserialization Hallucination** | High (Application runtime crashes) | LLM adding markdown backticks or conversational chatter around JSON | `BeanOutputConverter` schema injection, automated retry loops with error-feedback re-prompting. |
-| **Rate Limit / Quota Exhaustion (`429`)** | Critical (Customer-facing outage) | Sudden traffic spike or infinite tool recursion loop | Exponential backoff retry templates, multi-model failover routing, token bucket rate limiters. |
-| **PII / Secret Exfiltration** | Critical (Regulatory GDPR/HIPAA fines) | Sending unmasked patient/customer data to third-party model APIs | Ingress regex & NER scrubbing filters, local on-premises Ollama fallback for sensitive classifications. |
+| Failure Mode & Attack Vector              | Blast Radius                           | Root Cause                                                             | Spring AI Defense & Architectural Safeguard                                                             |
+| :---------------------------------------- | :------------------------------------- | :--------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
+| **Direct Prompt Injection**               | Critical (Full system compromise)      | Concatenating user strings directly into system prompt                 | Delimiter isolation (`<user_input>`), separate `UserMessage` role, input sanitization pre-advisors.     |
+| **Indirect Prompt Injection**             | High (Exfiltration of internal data)   | Malicious instructions embedded in indexed external documents          | Document preprocessing scanner, safety classifier before embedding insertion.                           |
+| **Unbounded Tool Execution**              | Critical (Financial / DB corruption)   | Allowing LLM to execute write/delete functions autonomously            | Two-phase commit / approval workflow, parameter bounds validation, rate-limited tool budgets.           |
+| **High-Cardinality Embedding Drift**      | Moderate (Degraded retrieval quality)  | Generating query embeddings using model version different from storage | Enforce model version tagging on all vectors; automated schema migration pipelines on model upgrades.   |
+| **Context Window Saturation**             | High (HTTP 400 Bad Request outages)    | Unbounded chat histories and excessive RAG chunk top-$k$               | Rolling summarization memory engine (`ChatMemory`), token budgeting per turn, strict top-$k \le 4$.     |
+| **JSON Deserialization Hallucination**    | High (Application runtime crashes)     | LLM adding markdown backticks or conversational chatter around JSON    | `BeanOutputConverter` schema injection, automated retry loops with error-feedback re-prompting.         |
+| **Rate Limit / Quota Exhaustion (`429`)** | Critical (Customer-facing outage)      | Sudden traffic spike or infinite tool recursion loop                   | Exponential backoff retry templates, multi-model failover routing, token bucket rate limiters.          |
+| **PII / Secret Exfiltration**             | Critical (Regulatory GDPR/HIPAA fines) | Sending unmasked patient/customer data to third-party model APIs       | Ingress regex & NER scrubbing filters, local on-premises Ollama fallback for sensitive classifications. |
 
 ---
 

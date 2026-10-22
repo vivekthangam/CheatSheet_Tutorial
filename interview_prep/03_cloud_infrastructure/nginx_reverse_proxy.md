@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: The Master-Worker Architecture & Asynchronous Event Loop
+## Scenario 1: The Master-Worker Architecture & Asynchronous Event Loop
 **Interviewer Evaluation:** Assesses understanding of process separation, zero-downtime binary upgrades (`USR2`), CPU affinity, and non-blocking I/O.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Traditional web servers (Apache prefork) assign one thread or process per connection. If 10,000 clients connect, Apache spawns 10,000 processes, crashing under memory pressure and context switching.
 1. **The Master Process**:
    - Runs as privileged user (root).
@@ -38,7 +38,7 @@ Traditional web servers (Apache prefork) assign one thread or process per connec
 2. **Worker Processes**:
    - Run as unprivileged user (`nginx` / `www-data`).
    - Sized exactly to the number of physical CPU cores (`worker_processes auto;`) to prevent CPU context switching.
-   - Each worker runs a **single-threaded, non-blocking asynchronous event loop** powered by Linux **`epoll`** (or BSD `kqueue`).
+   - Each worker runs a **single-threaded, non-blocking asynchronous event loop**powered by Linux**`epoll`** (or BSD `kqueue`).
    - A single worker can easily handle 50,000 concurrent persistent connections.
 3. **Zero-Downtime Reload (`nginx -s reload`)**:
    - Master checks syntax of new config.
@@ -69,7 +69,7 @@ By default, `proxy_pass` uses HTTP/1.0 without keepalive connections to upstream
   1. Add `keepalive <count>;` in the `upstream` block to maintain a cache of open, reusable connections to backend servers.
   2. In the `location` block, configure `proxy_http_version 1.1;` and clear the `Connection` header (`proxy_set_header Connection "";`).
 
-```nginx
+```nginx`
 upstream payment_backend {
     server 10.0.1.10:8080;
     server 10.0.1.11:8080;
@@ -102,10 +102,10 @@ server {
 
 ---
 
-### Scenario 3: Rate Limiting with `limit_req_zone`: Token Bucket Mechanics
+## Scenario 3: Rate Limiting with `limit_req_zone`: Token Bucket Mechanics
 **Interviewer Evaluation:** Assesses DDoS mitigation, token bucket algorithm implementation, burst allowances, and `nodelay` mechanics.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 NGINX implements rate limiting using the **Leaky Bucket / Token Bucket** algorithm in shared memory:
 - `limit_req_zone $binary_remote_addr zone=api_limit:10m rate=10r/s;`:
   - Allocates 10MB of shared memory (holds ~160,000 IP addresses).
@@ -115,7 +115,7 @@ NGINX implements rate limiting using the **Leaky Bucket / Token Bucket** algorit
     - Allows a client to burst up to 20 requests immediately without delay.
     - If the burst capacity is exceeded, subsequent requests are immediately rejected with **HTTP 503 (or 429)**.
 
-```nginx
+```nginx`
 http {
     # Rate limit by client IP address:
     limit_req_zone $binary_remote_addr zone=ip_limit:10m rate=5r/s;
@@ -137,10 +137,10 @@ http {
 
 ---
 
-### Scenario 4: War Room: The Upstream DNS Caching 502 Bad Gateway Outage
+## Scenario 4: War Room: The Upstream DNS Caching 502 Bad Gateway Outage
 **Interviewer Evaluation:** Evaluates diagnosing NGINX 502 errors when backend AWS ALB or Kubernetes services change IP addresses.
 
-#### Incident Scenario
+### Incident Scenario
 A company deployed an AWS Application Load Balancer (ALB) as an upstream behind NGINX. Two weeks later, without any code changes, NGINX suddenly began returning **HTTP 502 Bad Gateway** for 100% of user traffic.
 
 #### Root Cause Analysis
@@ -151,7 +151,7 @@ A company deployed an AWS Application Load Balancer (ALB) as an upstream behind 
 
 #### Remediation & Prevention
 - Force dynamic runtime DNS resolution using a variable inside `proxy_pass` combined with an explicit `resolver` directive:
-  ```nginx
+  ```nginx`
   location / {
       resolver 10.0.0.2 valid=10s ipv6=off; # Amazon VPC DNS resolver
       set $upstream_endpoint "http://my-internal-alb.us-east-1.elb.amazonaws.com";
@@ -165,15 +165,15 @@ A company deployed an AWS Application Load Balancer (ALB) as an upstream behind 
 
 ---
 
-### Essential NGINX Performance Directives
+## Essential NGINX Performance Directives
 
-| Directive | Purpose | Production Best Practice |
-| :--- | :--- | :--- |
-| `worker_processes auto;` | Binds workers to CPU count | Prevents CPU core contention |
-| `worker_connections 65535;` | Max connections per worker | Sized according to OS `ulimit -n` |
-| `proxy_http_version 1.1;` | Enables HTTP/1.1 to upstream | Mandatory for backend keepalive |
-| `ssl_session_cache shared:SSL:10m;` | Caches TLS handshake session | Cuts SSL handshake latency by 70% |
-| `ssl_stapling on;` | Enables OCSP Stapling | Speeds up client certificate validation |
+| Directive                           | Purpose                      | Production Best Practice                |
+| :---------------------------------- | :--------------------------- | :-------------------------------------- |
+| `worker_processes auto;`            | Binds workers to CPU count   | Prevents CPU core contention            |
+| `worker_connections 65535;`         | Max connections per worker   | Sized according to OS `ulimit -n`       |
+| `proxy_http_version 1.1;`           | Enables HTTP/1.1 to upstream | Mandatory for backend keepalive         |
+| `ssl_session_cache shared:SSL:10m;` | Caches TLS handshake session | Cuts SSL handshake latency by 70%       |
+| `ssl_stapling on;`                  | Enables OCSP Stapling        | Speeds up client certificate validation |
 
 ---
 

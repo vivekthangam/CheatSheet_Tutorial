@@ -1,22 +1,24 @@
-[🏠 Back to Home](../../README.md) | [🍃 Spring Ecosystem](spring_core_ioc_boot.md) | [☕ Core Java Internals](../01_java_core/java_interview_master_guide.md) | [🛠️ Attached Project Cheatsheet](#-real-world-production-project--code-cheatsheet-enterprise-audit--idempotency-aspect-engine)
+| [🏠 Back to Home](../../README.md) | [🍃 Spring Ecosystem](spring_core_ioc_boot.md) | [☕ Core Java Internals](../01_java_core/java_interview_master_guide.md) | [🛠️ Attached Project Cheatsheet](#-real-world-production-project--code-cheatsheet-enterprise-audit--idempotency-aspect-engine) |
+| ---------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 
 # Master Technical Guide: Spring AOP & Dynamic Proxies Deep-Dive: Enterprise Architecture & Production Masterclass
 
-> **Document Identity:** [`interview_prep/02_spring_framework/spring_aop_proxies.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_aop_proxies.md)  
-> **Topic Domain:** Aspect-Oriented Programming (AOP), JDK Dynamic Proxies (`$ProxyN`), CGLIB / ByteBuddy Subclass Enhancers, AspectJ Load-Time Weaving (LTW) & Compile-Time Weaving (CTW), Pointcut Designators (`execution`, `within`, `@annotation`, `this`, `target`, `args`, `bean`), Advices (`@Before`, `@AfterReturning`, `@AfterThrowing`, `@Around`, `@After`), `ProceedingJoinPoint`, `ReflectiveMethodInvocation` Interceptor Chain, Self-Invocation Traps, and Enterprise Distributed Idempotency (`S06`)  
-> **Target Framework / Runtime:** Spring Framework 6.x, Spring Boot 3.3.x / 3.4.x, OpenJDK HotSpot JVM 17 LTS / 21 LTS  
-> **Architecture Level:** Principal / Staff+ Enterprise Framework Architect & Cloud-Native Technical Lead  
-> **Target Depth:** 65 Progressive Production Scenarios, Low-Level Bytecode Analysis, 10 SEV-1 Outages, and 5-Dimension Production Code Cheatsheet  
-> 🛠️ **Real-World Project Cheatsheet:** [Jump to Attached Enterprise Audit & Idempotency Aspect Engine Cheatsheet](#-real-world-production-project--code-cheatsheet-enterprise-audit--idempotency-aspect-engine) | [Companion IDE Project](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_aop_proxies/)
+> **Document Identity:** [`interview_prep/02_spring_framework/spring_aop_proxies.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_aop_proxies.md)
+> **Topic Domain:** Aspect-Oriented Programming (AOP), JDK Dynamic Proxies (`$ProxyN`), CGLIB / ByteBuddy Subclass Enhancers, AspectJ Load-Time Weaving (LTW) & Compile-Time Weaving (CTW), Pointcut Designators (`execution`, `within`, `@annotation`, `this`, `target`, `args`, `bean`), Advices (`@Before`, `@AfterReturning`, `@AfterThrowing`, `@Around`, `@After`), `ProceedingJoinPoint`, `ReflectiveMethodInvocation` Interceptor Chain, Self-Invocation Traps, and Enterprise Distributed Idempotency (`S06`)
+> **Target Framework / Runtime:** Spring Framework 6.x, Spring Boot 3.3.x / 3.4.x, OpenJDK HotSpot JVM 17 LTS / 21 LTS
+> **Architecture Level:** Principal / Staff+ Enterprise Framework Architect & Cloud-Native Technical Lead
+> **Target Depth:** 65 Progressive Production Scenarios, Low-Level Bytecode Analysis, 10 SEV-1 Outages, and 5-Dimension Production Code Cheatsheet
+| > 🛠️ **Real-World Project Cheatsheet:** [Jump to Attached Enterprise Audit & Idempotency Aspect Engine Cheatsheet](#-real-world-production-project--code-cheatsheet-enterprise-audit--idempotency-aspect-engine) | [Companion IDE Project](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_aop_proxies/) |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before dissecting `DefaultAdvisorChainFactory`, CGLIB `FastClass` index dispatch, bytecode weaving with ASM/ByteBuddy, and runtime self-invocation pitfalls, here is the essential high-level architecture: what Spring AOP represents, why cross-cutting decorator scattering collapsed early Java monoliths, and where dynamic proxies anchor enterprise microservice reliability.*
+* Before dissecting `DefaultAdvisorChainFactory`, CGLIB `FastClass` index dispatch, bytecode weaving with ASM/ByteBuddy, and runtime self-invocation pitfalls, here is the essential high-level architecture: what Spring AOP represents, why cross-cutting decorator scattering collapsed early Java monoliths, and where dynamic proxies anchor enterprise microservice reliability.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: **Aspect-Oriented Programming (AOP)** is a complementary programming paradigm to Object-Oriented Programming (OOP) that isolates **cross-cutting concerns**—orthogonal capabilities like transactional boundaries, auditing, security authorization, metrics collection, and distributed caching—from pure business logic. In Spring, AOP is realized via **Dynamic Proxies** (JDK reflection proxies, CGLIB, or ByteBuddy subclass enhancers) that wrap bean instances and transparently intercept method invocations.
+* **Plain-English Definition**: **Aspect-Oriented Programming (AOP)**is a complementary programming paradigm to Object-Oriented Programming (OOP) that isolates**cross-cutting concerns**—orthogonal capabilities like transactional boundaries, auditing, security authorization, metrics collection, and distributed caching—from pure business logic. In Spring, AOP is realized via **Dynamic Proxies** (JDK reflection proxies, CGLIB, or ByteBuddy subclass enhancers) that wrap bean instances and transparently intercept method invocations.
 * **Everyday Analogy**: Think of an international airport terminal:
   - **The Business Logic (Target Object)**: The aircraft passenger cabin. The pilots and flight attendants focus entirely on flying the plane and serving passengers.
   - **Cross-Cutting Concerns (Aspects)**: Border control, customs checks, metal detectors, ticket validation, and baggage screening.
@@ -48,52 +50,52 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| AOP / Proxy Mechanism | Implementation Mechanics | Bytecode Modification | Performance & Limitations | Recommended Enterprise Use Case |
-| :--- | :--- | :--- | :--- | :--- |
-| **JDK Dynamic Proxy** | `java.lang.reflect.Proxy` implementing target interfaces | Runtime class generation (`$ProxyN.class`) | 🟡 Requires interfaces; cannot proxy concrete classes; reflection dispatch overhead | Use when strict interface programming contracts are enforced across API boundaries |
-| **CGLIB Proxy** | Generates dynamic subclass overriding non-final methods | Runtime ASM bytecode manipulation | 🟢 FastClass direct indexing; cannot proxy `final` classes or `final` methods | 🚀 **Spring Boot 2.x & 3.x Default** (`proxy-target-class=true`) |
-| **ByteBuddy Proxy** | High-performance type-safe subclassing | Modern runtime bytecode generation | 🟢 Superior JIT optimization; replaces CGLIB in modern Spring Boot 3.x / Hibernate 6 | High-throughput enterprise microservices and modern cloud runtimes |
-| **AspectJ CTW (Compile-Time)** | AspectJ Compiler (`ajc`) weaves aspects into `.class` files | Compile-time bytecode transformation | 🚀 **Zero proxy objects**; intercepts private/static/field accesses; faster runtime | Ultra-low-latency financial engines; complex domain object state interception |
-| **AspectJ LTW (Load-Time)** | JVM Java Agent (`-javaagent`) weaves as classes load | ClassLoader byte transformation hook | 🚀 Intercepts non-Spring managed objects; requires JVM agent configuration | Legacy monolith modernization, containerized microservices requiring non-bean weaving |
+| AOP / Proxy Mechanism          | Implementation Mechanics                                    | Bytecode Modification                      | Performance & Limitations                                                            | Recommended Enterprise Use Case                                                       |
+| :----------------------------- | :---------------------------------------------------------- | :----------------------------------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| **JDK Dynamic Proxy**          | `java.lang.reflect.Proxy` implementing target interfaces    | Runtime class generation (`$ProxyN.class`) | 🟡 Requires interfaces; cannot proxy concrete classes; reflection dispatch overhead  | Use when strict interface programming contracts are enforced across API boundaries    |
+| **CGLIB Proxy**                | Generates dynamic subclass overriding non-final methods     | Runtime ASM bytecode manipulation          | 🟢 FastClass direct indexing; cannot proxy `final` classes or `final` methods        | 🚀**Spring Boot 2.x & 3.x Default** (`proxy-target-class=true`)                       |
+| **ByteBuddy Proxy**            | High-performance type-safe subclassing                      | Modern runtime bytecode generation         | 🟢 Superior JIT optimization; replaces CGLIB in modern Spring Boot 3.x / Hibernate 6 | High-throughput enterprise microservices and modern cloud runtimes                    |
+| **AspectJ CTW (Compile-Time)** | AspectJ Compiler (`ajc`) weaves aspects into `.class` files | Compile-time bytecode transformation       | 🚀**Zero proxy objects**; intercepts private/static/field accesses; faster runtime   | Ultra-low-latency financial engines; complex domain object state interception         |
+| **AspectJ LTW (Load-Time)**    | JVM Java Agent (`-javaagent`) weaves as classes load        | ClassLoader byte transformation hook       | 🚀 Intercepts non-Spring managed objects; requires JVM agent configuration           | Legacy monolith modernization, containerized microservices requiring non-bean weaving |
 
 ---
 
 ## Track 0: Architectural Foundations & Spring AOP / Proxy Jargon Demystification
 
-| Technical Term | Low-Level Architectural Definition | JVM Memory / Bytecode Consequence | Production Catastrophe If Misunderstood |
-|---|---|---|---|
-| **Cross-Cutting Concern** | System-wide orthogonal functionality (logging, transaction management, caching, security, distributed tracing) that spans across multiple architectural layers. | Traditionally scattered across hundreds of classes, violating Single Responsibility and polluting business method bodies. | **Code Sprawl**: Modifying security or transaction boundaries requires edits across thousands of service methods, causing regression bugs. |
-| **Aspect (`@Aspect`)** | A modular unit that encapsulates a cross-cutting concern by combining Pointcuts (where to apply) and Advices (what to execute). | Managed by Spring as an internal `Advisor` instance containing pointcut expression metadata and advice interceptors. | Defining stateful fields inside a singleton Aspect creates severe multi-threaded race conditions and data corruption across requests. |
-| **JoinPoint** | A specific point during program execution (such as method execution or exception throwing) where an aspect can be plugged in. In Spring AOP, always represents **method execution**. | Exposed at runtime via `org.aspectj.lang.JoinPoint` or `ProceedingJoinPoint`, containing reflective parameter arrays and method metadata. | Excessive allocation of `JoinPoint` instances inside ultra-high-throughput hot loops ($10^6\text{ ops/sec}$) creates severe GC pressure. |
-| **Pointcut** | A predicate expression defining which JoinPoints match an advice; determines which methods should be intercepted. | Evaluated at Spring bean creation by `PointcutAdvisor`; compiled into AspectJ AST matcher structures. | Broad or unindexed pointcut expressions (e.g., `execution(* *(..))`) degrade application startup time by scanning all classpath classes. |
-| **Advice** | The concrete action taken by an aspect at a particular JoinPoint (`@Before`, `@AfterReturning`, `@AfterThrowing`, `@After`, `@Around`). | Wrapped into an AOP Alliance `MethodInterceptor` inside Spring's runtime interception chain. | An `@Around` advice that forgets to call `joinPoint.proceed()` silently swallows the underlying business method execution! |
-| **`ProceedingJoinPoint`** | A specialization of `JoinPoint` passed exclusively to `@Around` advice, exposing `.proceed()` to control downstream execution. | Manages the recursive pointer in `ReflectiveMethodInvocation`; passes method arguments to the next interceptor in the chain. | Calling `joinPoint.proceed(modifiedArgs)` with incompatible argument types throws an immediate runtime `ClassCastException`. |
-| **Target Object** | The actual, underlying business bean instance containing pure domain logic that is wrapped and intercepted by the proxy. | Resides on the JVM heap; unaware of the proxy wrapping it; referenced by the proxy's `AdvisedSupport.targetSource`. | Bypassing the proxy by invoking methods directly on the target object silently disables all security, transaction, and cache advices. |
-| **Proxy Object** | A dynamically generated synthetic object wrapping the Target Object; intercepts client calls, executes advices, and delegates to the target. | Generated at runtime via JDK `Proxy` or CGLIB/ByteBuddy; client code interacts exclusively with this wrapper reference. | **Reference Equality Failure**: `proxy == target` evaluates to `false`, breaking identity comparisons if proxy and target are mixed. |
-| **JDK Dynamic Proxy** | Java reflection-based proxying mechanism (`java.lang.reflect.Proxy`) that generates a proxy class implementing interfaces at runtime. | Spun class (`$ProxyN.class`) extends `java.lang.reflect.Proxy`; routes every invocation through `InvocationHandler.invoke()`. | **ClassCastException Outage**: Injecting a bean into a concrete class field fails with `BeanNotOfRequiredTypeException` if proxied via JDK! |
-| **CGLIB Proxy** | Code Generation Library mechanism that dynamically generates a subclass of the target bean at runtime using ASM bytecode manipulation. | Spun class (`TargetClass$$EnhancerBySpringCGLIB$$...`) overrides all non-final methods; routes calls via `MethodInterceptor`. | Cannot proxy `final` classes or `final` methods; silently skips intercepting final methods without throwing errors. |
-| **ByteBuddy Proxy** | Modern, high-performance bytecode generation library adopted in Spring Boot 3.x and Hibernate 6 for subclass proxying. | Generates compact, type-safe bytecode subclasses directly; replaces legacy CGLIB components in modern JVM runtimes. | Incompatible with restricted AOT (Ahead-Of-Time) GraalVM environments unless explicit reachability proxy metadata is registered. |
-| **Self-Invocation Trap** | Calling another method within the same class (`this.methodB()`) from `methodA()`. | Dispatched via `invokevirtual` directly on the local `this` target instance; completely **bypasses the enclosing proxy wrapper**! | **Uncommitted Transaction Catastrophe**: Calling `this.transactionalMethod()` silently runs WITHOUT a database transaction! |
-| **`AopContext.currentProxy()`**| Static Spring utility retrieving the current active proxy from a `ThreadLocal` storage slot. | Requires `@EnableAspectJAutoProxy(exposeProxy = true)`; introduces thread-local lookup overhead on method calls. | Throws `IllegalStateException: Cannot find current proxy` if `exposeProxy = true` was omitted in configuration. |
-| **`Advisor`** | A unified Spring AOP construct coupling exactly one `Advice` with exactly one `Pointcut` filter. | Implemented via `DefaultPointcutAdvisor`; used internally by Spring's `ProxyFactory` to construct the interceptor pipeline. | Registering multiple advisors with identical order causes non-deterministic advice execution sequences across deployments. |
-| **`AdvisedSupport`** | The core configuration model in Spring AOP holding all advisors, interfaces, target sources, and proxy flags. | Backed by `org.springframework.aop.framework.AdvisedSupport`; cached in bean definition factories. | Mutating `AdvisedSupport` at runtime introduces thread-safety hazards and invalidates cached JIT call sites. |
-| **`DefaultAdvisorChainFactory`**| Internal Spring factory responsible for matching registered Advisors against a specific method and building the `MethodInterceptor` list. | Caches compiled interceptor lists in a concurrent map inside `AdvisedSupport` to prevent per-invocation pointcut matching. | Memory bloat if thousands of unique dynamic methods are proxied without method cache eviction policies. |
-| **`ReflectiveMethodInvocation`**| The state machine executing the compiled chain of interceptors using index increment and recursive `.proceed()` calls. | Allocates an invocation object holding `currentInterceptorIndex`; recursive call frames match the number of active advices. | Deeply nested aspect chains (e.g., 20+ aspects) risk `StackOverflowError` when executing deeply recursive business algorithms. |
-| **CGLIB FastClass** | A specialized class generated by CGLIB that assigns an integer index to each method, replacing reflective invocation with a switch statement. | Translates method calls into direct `invokevirtual` bytecode jumps via `switch(methodIndex)`; eliminates `Method.invoke()` overhead. | Generates two additional classes per proxied bean in Metaspace (`$$FastClassByCGLIB$$`), increasing memory footprint. |
-| **Objenesis** | A bytecode library used by Spring and CGLIB to instantiate proxied objects without invoking their constructors. | Leverages `sun.misc.Unsafe.allocateInstance()`; bypasses standard constructor checks and initialization logic. | If constructor contains mandatory security validations or resource initializations, Objenesis leaves those fields `null`! |
-| **Compile-Time Weaving (CTW)**| Modifying Java source or class bytecode during compilation using the AspectJ compiler (`ajc`) to inject aspects directly. | Emits aspect advice bytecode directly into business class `.class` files; **zero proxy objects generated** at runtime. | Increases build times; requires replacing standard `javac` with `ajc` in Maven/Gradle build automation. |
-| **Load-Time Weaving (LTW)** | Modifying class bytecode dynamically as classes are loaded into the JVM by a Java Agent (`-javaagent:aspectjweaver.jar`). | Uses a `ClassFileTransformer` hook; modifies bytecode before class linking in Metaspace; zero proxy overhead. | Slows down JVM startup; requires configuring JVM launch parameters (`-javaagent`), complicating container orchestration. |
-| **`proxy-target-class`** | Spring configuration flag determining whether to force CGLIB subclass proxying (`true`) or allow JDK interface proxying (`false`). | Spring Boot 2.x and 3.x set this to `true` by default; overrides interface-based proxying across all bean definitions. | Turning this `false` in legacy Spring Boot applications instantly breaks dependency injection for beans injected by concrete class. |
-| **Pointcut Designator: `execution`**| The primary AspectJ pointcut designator matching method execution signatures: `execution(modifiers ret-type pkg.cls.method(params))`. | Evaluated via regex and signature matching against method bytecode descriptors. | Overly broad packages (e.g., `execution(* com..*(..))`) drastically slow down bean post-processing and container refresh. |
-| **Pointcut Designator: `within`** | Limits matching to JoinPoints inside specified types or packages: `within(com.enterprise.service..*)`. | Extremely fast matching; performs simple classname prefix and hierarchy validation without inspecting method signatures. | Cannot differentiate between different methods within the matched class; matches every public method in the type. |
-| **Pointcut Designator: `@annotation`**| Matches JoinPoints where the executed method is annotated with a specific annotation: `@annotation(com.enterprise.Audited)`. | Inspects runtime visible method annotations via reflection or ASM bytecode visitor metadata. | Does NOT match methods where the annotation is placed on the enclosing class rather than the specific method! |
-| **Pointcut Designator: `@within`** | Matches JoinPoints where the enclosing class is annotated with a given annotation: `@within(org.springframework.stereotype.Service)`. | Validates class-level annotation presence; applies advice to all methods declared within that annotated class. | Confusing with `@target`: `@within` matches declared methods; `@target` matches runtime target class hierarchy. |
-| **Pointcut Designator: `args`** | Matches JoinPoints where method runtime arguments are instances of given types: `args(java.lang.String, ..)`. | Performs runtime type checks (`instanceof`) on passed argument values during method invocation. | Evaluated at runtime on every single call; incurs slight CPU overhead compared to static signature matching. |
-| **Pointcut Designator: `bean`** | Spring-specific pointcut designator matching JoinPoints by Spring bean name or wildcard: `bean(*Service)`. | Evaluated against the bean name string in Spring's `BeanFactory`; non-standard AspectJ extension. | Cannot be used with native AspectJ Load-Time Weaving (LTW); strictly supported only inside Spring AOP proxies. |
-| **Aspect Ordering (`@Order`)** | Defines the precedence of aspects when multiple advices match the same JoinPoint; lowest value has highest precedence. | Determines the nesting order of interceptors: Aspect with `@Order(1)` wraps around Aspect with `@Order(2)`. | Unordered aspects execute in arbitrary JVM reflection order, causing security checks to execute *after* logging or metrics! |
-| **Introduction (`@DeclareParents`)**| An AOP capability allowing an aspect to declare that proxied target objects implement a new interface they never declared. | Synthesized in CGLIB proxy class definition by adding the interface to the generated class's `implements` clause. | Misusing introductions creates confusing polyglot type hierarchies that baffle static analysis tools and IDE navigation. |
-| **Megamorphic Deoptimization** | HotSpot JIT deoptimization occurring when a call site invokes a method on more than 2 distinct proxy implementation types. | JIT compiler deoptimizes monomorphic/bimorphic inline caches, falling back to slow dynamic vtable/itable method lookups. | Running multiple different proxy enhancers for the same interface drops hot-path throughput by $3\times\text{ to }5\times$. |
-| **`TargetSource`** | The SPI abstraction in Spring AOP responsible for obtaining the target instance behind a proxy: `SingletonTargetSource`, `CommonsPool2TargetSource`. | Default is `SingletonTargetSource` (holds raw pointer); dynamic target sources allow pooling or thread-local bean routing. | Using pooling target sources without thread-safe return logic causes target instance leaks and thread starvation. |
+| Technical Term                         | Low-Level Architectural Definition                                                                                                                                                  | JVM Memory / Bytecode Consequence                                                                                                         | Production Catastrophe If Misunderstood                                                                                                     |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cross-Cutting Concern**| System-wide orthogonal functionality (logging, transaction management, caching, security, distributed tracing) that spans across multiple architectural layers.                     | Traditionally scattered across hundreds of classes, violating Single Responsibility and polluting business method bodies.                 |**Code Sprawl**: Modifying security or transaction boundaries requires edits across thousands of service methods, causing regression bugs.  |
+| **Aspect (`@Aspect`)**                 | A modular unit that encapsulates a cross-cutting concern by combining Pointcuts (where to apply) and Advices (what to execute).                                                     | Managed by Spring as an internal `Advisor` instance containing pointcut expression metadata and advice interceptors.                      | Defining stateful fields inside a singleton Aspect creates severe multi-threaded race conditions and data corruption across requests.       |
+| **JoinPoint**                          | A specific point during program execution (such as method execution or exception throwing) where an aspect can be plugged in. In Spring AOP, always represents**method execution**. | Exposed at runtime via `org.aspectj.lang.JoinPoint` or `ProceedingJoinPoint`, containing reflective parameter arrays and method metadata. | Excessive allocation of `JoinPoint` instances inside ultra-high-throughput hot loops ($10^6\text{ ops/sec}$) creates severe GC pressure.    |
+| **Pointcut**                           | A predicate expression defining which JoinPoints match an advice; determines which methods should be intercepted.                                                                   | Evaluated at Spring bean creation by `PointcutAdvisor`; compiled into AspectJ AST matcher structures.                                     | Broad or unindexed pointcut expressions (e.g., `execution(* *(..))`) degrade application startup time by scanning all classpath classes.    |
+| **Advice**                             | The concrete action taken by an aspect at a particular JoinPoint (`@Before`, `@AfterReturning`, `@AfterThrowing`, `@After`, `@Around`).                                             | Wrapped into an AOP Alliance `MethodInterceptor` inside Spring's runtime interception chain.                                              | An `@Around` advice that forgets to call `joinPoint.proceed()` silently swallows the underlying business method execution!                  |
+| **`ProceedingJoinPoint`**              | A specialization of `JoinPoint` passed exclusively to `@Around` advice, exposing `.proceed()` to control downstream execution.                                                      | Manages the recursive pointer in `ReflectiveMethodInvocation`; passes method arguments to the next interceptor in the chain.              | Calling `joinPoint.proceed(modifiedArgs)` with incompatible argument types throws an immediate runtime `ClassCastException`.                |
+| **Target Object**                      | The actual, underlying business bean instance containing pure domain logic that is wrapped and intercepted by the proxy.                                                            | Resides on the JVM heap; unaware of the proxy wrapping it; referenced by the proxy's `AdvisedSupport.targetSource`.                       | Bypassing the proxy by invoking methods directly on the target object silently disables all security, transaction, and cache advices.       |
+| **Proxy Object**| A dynamically generated synthetic object wrapping the Target Object; intercepts client calls, executes advices, and delegates to the target.                                        | Generated at runtime via JDK `Proxy` or CGLIB/ByteBuddy; client code interacts exclusively with this wrapper reference.                   |**Reference Equality Failure**: `proxy == target` evaluates to `false`, breaking identity comparisons if proxy and target are mixed.        |
+| **JDK Dynamic Proxy**| Java reflection-based proxying mechanism (`java.lang.reflect.Proxy`) that generates a proxy class implementing interfaces at runtime.                                               | Spun class (`$ProxyN.class`) extends `java.lang.reflect.Proxy`; routes every invocation through `InvocationHandler.invoke()`.             |**ClassCastException Outage**: Injecting a bean into a concrete class field fails with `BeanNotOfRequiredTypeException` if proxied via JDK! |
+| **CGLIB Proxy**                        | Code Generation Library mechanism that dynamically generates a subclass of the target bean at runtime using ASM bytecode manipulation.                                              | Spun class (`TargetClass$$EnhancerBySpringCGLIB$$...`) overrides all non-final methods; routes calls via `MethodInterceptor`.             | Cannot proxy `final` classes or `final` methods; silently skips intercepting final methods without throwing errors.                         |
+| **ByteBuddy Proxy**                    | Modern, high-performance bytecode generation library adopted in Spring Boot 3.x and Hibernate 6 for subclass proxying.                                                              | Generates compact, type-safe bytecode subclasses directly; replaces legacy CGLIB components in modern JVM runtimes.                       | Incompatible with restricted AOT (Ahead-Of-Time) GraalVM environments unless explicit reachability proxy metadata is registered.            |
+| **Self-Invocation Trap**| Calling another method within the same class (`this.methodB()`) from `methodA()`.                                                                                                   | Dispatched via `invokevirtual` directly on the local `this` target instance; completely**bypasses the enclosing proxy wrapper**!          |**Uncommitted Transaction Catastrophe**: Calling `this.transactionalMethod()` silently runs WITHOUT a database transaction!                 |
+| **`AopContext.currentProxy()`**        | Static Spring utility retrieving the current active proxy from a `ThreadLocal` storage slot.                                                                                        | Requires `@EnableAspectJAutoProxy(exposeProxy = true)`; introduces thread-local lookup overhead on method calls.                          | Throws `IllegalStateException: Cannot find current proxy` if `exposeProxy = true` was omitted in configuration.                             |
+| **`Advisor`**                          | A unified Spring AOP construct coupling exactly one `Advice` with exactly one `Pointcut` filter.                                                                                    | Implemented via `DefaultPointcutAdvisor`; used internally by Spring's `ProxyFactory` to construct the interceptor pipeline.               | Registering multiple advisors with identical order causes non-deterministic advice execution sequences across deployments.                  |
+| **`AdvisedSupport`**                   | The core configuration model in Spring AOP holding all advisors, interfaces, target sources, and proxy flags.                                                                       | Backed by `org.springframework.aop.framework.AdvisedSupport`; cached in bean definition factories.                                        | Mutating `AdvisedSupport` at runtime introduces thread-safety hazards and invalidates cached JIT call sites.                                |
+| **`DefaultAdvisorChainFactory`**       | Internal Spring factory responsible for matching registered Advisors against a specific method and building the `MethodInterceptor` list.                                           | Caches compiled interceptor lists in a concurrent map inside `AdvisedSupport` to prevent per-invocation pointcut matching.                | Memory bloat if thousands of unique dynamic methods are proxied without method cache eviction policies.                                     |
+| **`ReflectiveMethodInvocation`**       | The state machine executing the compiled chain of interceptors using index increment and recursive `.proceed()` calls.                                                              | Allocates an invocation object holding `currentInterceptorIndex`; recursive call frames match the number of active advices.               | Deeply nested aspect chains (e.g., 20+ aspects) risk `StackOverflowError` when executing deeply recursive business algorithms.              |
+| **CGLIB FastClass**                    | A specialized class generated by CGLIB that assigns an integer index to each method, replacing reflective invocation with a switch statement.                                       | Translates method calls into direct `invokevirtual` bytecode jumps via `switch(methodIndex)`; eliminates `Method.invoke()` overhead.      | Generates two additional classes per proxied bean in Metaspace (`$$FastClassByCGLIB$$`), increasing memory footprint.                       |
+| **Objenesis**                          | A bytecode library used by Spring and CGLIB to instantiate proxied objects without invoking their constructors.                                                                     | Leverages `sun.misc.Unsafe.allocateInstance()`; bypasses standard constructor checks and initialization logic.                            | If constructor contains mandatory security validations or resource initializations, Objenesis leaves those fields `null`!                   |
+| **Compile-Time Weaving (CTW)**         | Modifying Java source or class bytecode during compilation using the AspectJ compiler (`ajc`) to inject aspects directly.                                                           | Emits aspect advice bytecode directly into business class `.class` files;**zero proxy objects generated** at runtime.                     | Increases build times; requires replacing standard `javac` with `ajc` in Maven/Gradle build automation.                                     |
+| **Load-Time Weaving (LTW)**            | Modifying class bytecode dynamically as classes are loaded into the JVM by a Java Agent (`-javaagent:aspectjweaver.jar`).                                                           | Uses a `ClassFileTransformer` hook; modifies bytecode before class linking in Metaspace; zero proxy overhead.                             | Slows down JVM startup; requires configuring JVM launch parameters (`-javaagent`), complicating container orchestration.                    |
+| **`proxy-target-class`**               | Spring configuration flag determining whether to force CGLIB subclass proxying (`true`) or allow JDK interface proxying (`false`).                                                  | Spring Boot 2.x and 3.x set this to `true` by default; overrides interface-based proxying across all bean definitions.                    | Turning this `false` in legacy Spring Boot applications instantly breaks dependency injection for beans injected by concrete class.         |
+| **Pointcut Designator: `execution`**   | The primary AspectJ pointcut designator matching method execution signatures: `execution(modifiers ret-type pkg.cls.method(params))`.                                               | Evaluated via regex and signature matching against method bytecode descriptors.                                                           | Overly broad packages (e.g., `execution(* com..*(..))`) drastically slow down bean post-processing and container refresh.                   |
+| **Pointcut Designator: `within`**      | Limits matching to JoinPoints inside specified types or packages: `within(com.enterprise.service..*)`.                                                                              | Extremely fast matching; performs simple classname prefix and hierarchy validation without inspecting method signatures.                  | Cannot differentiate between different methods within the matched class; matches every public method in the type.                           |
+| **Pointcut Designator: `@annotation`** | Matches JoinPoints where the executed method is annotated with a specific annotation: `@annotation(com.enterprise.Audited)`.                                                        | Inspects runtime visible method annotations via reflection or ASM bytecode visitor metadata.                                              | Does NOT match methods where the annotation is placed on the enclosing class rather than the specific method!                               |
+| **Pointcut Designator: `@within`**     | Matches JoinPoints where the enclosing class is annotated with a given annotation: `@within(org.springframework.stereotype.Service)`.                                               | Validates class-level annotation presence; applies advice to all methods declared within that annotated class.                            | Confusing with `@target`: `@within` matches declared methods; `@target` matches runtime target class hierarchy.                             |
+| **Pointcut Designator: `args`**        | Matches JoinPoints where method runtime arguments are instances of given types: `args(java.lang.String, ..)`.                                                                       | Performs runtime type checks (`instanceof`) on passed argument values during method invocation.                                           | Evaluated at runtime on every single call; incurs slight CPU overhead compared to static signature matching.                                |
+| **Pointcut Designator: `bean`**        | Spring-specific pointcut designator matching JoinPoints by Spring bean name or wildcard: `bean(*Service)`.                                                                          | Evaluated against the bean name string in Spring's `BeanFactory`; non-standard AspectJ extension.                                         | Cannot be used with native AspectJ Load-Time Weaving (LTW); strictly supported only inside Spring AOP proxies.                              |
+| **Aspect Ordering (`@Order`)**         | Defines the precedence of aspects when multiple advices match the same JoinPoint; lowest value has highest precedence.                                                              | Determines the nesting order of interceptors: Aspect with `@Order(1)` wraps around Aspect with `@Order(2)`.                               | Unordered aspects execute in arbitrary JVM reflection order, causing security checks to execute *after* logging or metrics!                 |
+| **Introduction (`@DeclareParents`)**   | An AOP capability allowing an aspect to declare that proxied target objects implement a new interface they never declared.                                                          | Synthesized in CGLIB proxy class definition by adding the interface to the generated class's `implements` clause.                         | Misusing introductions creates confusing polyglot type hierarchies that baffle static analysis tools and IDE navigation.                    |
+| **Megamorphic Deoptimization**         | HotSpot JIT deoptimization occurring when a call site invokes a method on more than 2 distinct proxy implementation types.                                                          | JIT compiler deoptimizes monomorphic/bimorphic inline caches, falling back to slow dynamic vtable/itable method lookups.                  | Running multiple different proxy enhancers for the same interface drops hot-path throughput by $3\times\text{ to }5\times$.                 |
+| **`TargetSource`**                     | The SPI abstraction in Spring AOP responsible for obtaining the target instance behind a proxy: `SingletonTargetSource`, `CommonsPool2TargetSource`.                                | Default is `SingletonTargetSource` (holds raw pointer); dynamic target sources allow pooling or thread-local bean routing.                | Using pooling target sources without thread-safe return logic causes target instance leaks and thread starvation.                           |
 
 ---
 
@@ -103,7 +105,7 @@
 
 To understand why proxies exist and how they operate, imagine an exclusive private executive lounge inside an international airport:
 
-```text
+```text`
 [Normal Direct Call: Bypasses Security Corridor]
 Visitor ─────────────────────────────────────────────────────────────► [Executive Lounge: Private Office]
                                                                         (No passport check, no baggage scan,
@@ -127,7 +129,7 @@ Visitor ──► [ Security Gate: Spring Proxy ($Proxy0 / CGLIB) ] ────
 
 Without Aspect-Oriented Programming, cross-cutting concerns (Transactions, Auditing, Caching, Distributed Tracing, Security) must be manually coded into every single business method:
 
-```java
+```java`
 // ❌ WITHOUT AOP: 90% boilerplate, 10% business logic
 public OrderConfirmation processOrder(OrderRequest request) {
     long start = System.currentTimeMillis();
@@ -164,7 +166,7 @@ Below is the concrete evolutionary progression showing how Java developers solve
 
 #### Step 1: Manual Decorator Pattern (Compile-Time Wrapping)
 
-```java
+```java`
 public interface PaymentService {
     void pay(String accountId, double amount);
 }
@@ -200,7 +202,7 @@ public class TransactionalPaymentDecorator implements PaymentService {
 
 #### Step 2: JDK Dynamic Proxy (Runtime Interface Interception)
 
-```java
+```java`
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -230,7 +232,7 @@ public class JdkProxyDemo {
 
 #### Step 3: CGLIB Class Proxy (Subclassing Without Interfaces)
 
-```java
+```java`
 import org.springframework.cglib.proxy.Enhancer;
 import org.springframework.cglib.proxy.MethodInterceptor;
 import org.springframework.cglib.proxy.MethodProxy;
@@ -266,7 +268,7 @@ public class CglibProxyDemo {
 
 #### Step 4: Spring Declarative Aspect (`@Aspect` and `@Around`)
 
-```java
+```java`
 package com.enterprise.aop;
 
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -311,7 +313,7 @@ public class PerformanceAuditAspect {
 
 Spring AOP builds a dynamic runtime proxy pipeline between incoming client requests and target singleton beans. The central abstraction driving proxy selection and creation is `org.springframework.aop.framework.DefaultAopProxyFactory`.
 
-```mermaid
+```mermaid`
 flowchart TD
     BeanDefinition["Spring BeanDefinition<br/>(Target Bean)"] --> ProxyFactory["ProxyFactory / AspectJAutoProxyCreator"]
     ProxyFactory --> Decision{"createAopProxy(AdvisedSupport)<br/>Check Configuration Flags"}
@@ -348,7 +350,7 @@ flowchart TD
 
 Below is the actual logic executed by Spring when deciding which proxy technology to generate:
 
-```java
+```java`
 public class DefaultAopProxyFactory implements AopProxyFactory, Serializable {
 
     @Override
@@ -382,24 +384,28 @@ public class DefaultAopProxyFactory implements AopProxyFactory, Serializable {
 
 AspectJ provides an expressive domain-specific language for defining Pointcuts. In Spring AOP, a subset of AspectJ designators is supported.
 
-| Pointcut Designator | Matching Scope | Evaluation Time | Production Use Case & Example |
-|---|---|---|---|
-| **`execution`** | Matches method execution signatures. | Compile/Startup | Primary designator: `execution(public * com.enterprise.service.*.*(..))` |
-| **`within`** | Matches all methods within specific types or packages. | Fast Startup | Layer boundary filtering: `within(com.enterprise.web..*)` |
-| **`this`** | Matches when the **AOP Proxy object** is an instance of the given type. | Runtime/Startup | Target proxy identity checks: `this(com.enterprise.service.Auditable)` |
-| **`target`** | Matches when the **underlying Target Bean** is an instance of the given type. | Runtime/Startup | Real target type matching: `target(com.enterprise.service.BaseRepository)` |
-| **`args`** | Matches when runtime method arguments are instances of given types. | **Runtime (`instanceof`)** | Parameter type filtering: `args(java.lang.String, Long)` |
-| **`@annotation`** | Matches methods annotated with a specific method-level annotation. | Startup (cached) | Custom operational hooks: `@annotation(org.springframework.transaction.annotation.Transactional)` |
-| **`@within`** | Matches methods in classes annotated with a specific type-level annotation. | Fast Startup | Class-level stereotype checking: `@within(org.springframework.stereotype.Service)` |
-| **`@target`** | Matches when the runtime class of the target object has the given annotation. | Runtime | Inspects target class hierarchy: `@target(com.enterprise.annotation.Monitored)` |
-| **`@args`** | Matches when the runtime type of passed arguments has the given annotation. | Runtime | Parameter class annotations: `@args(com.enterprise.annotation.Sensitive)` |
-| **`bean`** | Spring-specific: Matches beans by Spring bean name or wildcard pattern. | Startup | Context naming matching: `bean(*PaymentService)` or `bean(orderRepo*)` |
+| Pointcut Designator | Matching Scope                                                                | Evaluation Time            | Production Use Case & Example                                                                     |
+| ------------------- | ----------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------- |
+| **`execution`**     | Matches method execution signatures.                                          | Compile/Startup            | Primary designator: `execution(public * com.enterprise.service.*.*(..))`                          |
+| **`within`**        | Matches all methods within specific types or packages.                        | Fast Startup               | Layer boundary filtering: `within(com.enterprise.web..*)`                                         |
+| **`this`**          | Matches when the**AOP Proxy object** is an instance of the given type.        | Runtime/Startup            | Target proxy identity checks: `this(com.enterprise.service.Auditable)`                            |
+| **`target`**        | Matches when the**underlying Target Bean** is an instance of the given type.  | Runtime/Startup            | Real target type matching: `target(com.enterprise.service.BaseRepository)`                        |
+| **`args`**| Matches when runtime method arguments are instances of given types.           |**Runtime (`instanceof`)** | Parameter type filtering: `args(java.lang.String, Long)`                                          |
+| **`@annotation`**   | Matches methods annotated with a specific method-level annotation.            | Startup (cached)           | Custom operational hooks: `@annotation(org.springframework.transaction.annotation.Transactional)` |
+| **`@within`**       | Matches methods in classes annotated with a specific type-level annotation.   | Fast Startup               | Class-level stereotype checking: `@within(org.springframework.stereotype.Service)`                |
+| **`@target`**       | Matches when the runtime class of the target object has the given annotation. | Runtime                    | Inspects target class hierarchy: `@target(com.enterprise.annotation.Monitored)`                   |
+| **`@args`**         | Matches when the runtime type of passed arguments has the given annotation.   | Runtime                    | Parameter class annotations: `@args(com.enterprise.annotation.Sensitive)`                         |
+| **`bean`**          | Spring-specific: Matches beans by Spring bean name or wildcard pattern.       | Startup                    | Context naming matching: `bean(*PaymentService)` or `bean(orderRepo*)`                            |
 
+| --- | --- | --- |
+| --- | --- | --- |
 #### Combining Pointcut Expressions:
 
-Pointcuts support boolean operators `&&` (AND), `||` (OR), and `!` (NOT):
+| -------------------------------------------------- | --- | ----------------------- |
+| --- | --- | --- |
+| Pointcuts support boolean operators `&&` (AND), `` |     | ` (OR), and `!` (NOT):` |
 
-```java
+```java`
 // Match methods in service layer THAT ARE NOT getters
 @Pointcut("within(com.enterprise.service..*) && !execution(* get*(..))")
 public void nonGetterServiceMethods() {}
@@ -409,7 +415,7 @@ public void nonGetterServiceMethods() {}
 
 When a client calls a method on a proxied bean, Spring executes the interceptor chain through a recursive protocol defined in `ReflectiveMethodInvocation.proceed()`.
 
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant Client as Application Caller
@@ -422,7 +428,7 @@ sequenceDiagram
 
     Client->>Proxy: placeOrder(orderId)
     Proxy->>Invocation: new ReflectiveMethodInvocation(proxy, target, method, args, interceptors).proceed()
-    
+
     Note over Invocation: currentInterceptorIndex = 0
     Invocation->>Aspect1: SecurityMethodInterceptor.invoke(this)
     Aspect1->>Aspect1: Check JWT & Roles
@@ -456,7 +462,7 @@ sequenceDiagram
 
 #### Inside `ReflectiveMethodInvocation.proceed()`:
 
-```java
+```java`
 public class ReflectiveMethodInvocation implements MethodInvocation {
     protected final List<?> interceptorsAndDynamicMethodMatchers;
     private int currentInterceptorIndex = -1;
@@ -483,7 +489,7 @@ public class ReflectiveMethodInvocation implements MethodInvocation {
 
 The single most notorious architectural pitfall in Spring AOP is the **Self-Invocation Trap**.
 
-```java
+```java`
 @Service
 public class OrderService {
 
@@ -513,7 +519,7 @@ Inside `checkout()`, `this.saveOrderWithTransaction()` is invoked. The `this` ke
 
 Refactor the inner transactional method into a separate collaborating service bean. This aligns with the Single Responsibility Principle and eliminates proxy bypassing naturally.
 
-```java
+```java`
 @Service
 public class OrderFulfillmentService {
     private final OrderPersistenceService persistenceService;
@@ -544,7 +550,7 @@ public class OrderPersistenceService {
 
 Inject the service into itself. When invoking internal transactional methods, call them on the self-injected proxy instance instead of `this`.
 
-```java
+```java`
 @Service
 public class OrderService {
 
@@ -574,7 +580,7 @@ public class OrderService {
 
 Enable proxy exposure in Spring configuration via `@EnableAspectJAutoProxy(exposeProxy = true)`. Then cast the thread-local current proxy to invoke the method.
 
-```java
+```java`
 @Configuration
 @EnableAspectJAutoProxy(exposeProxy = true) // Mandatory configuration!
 public class AppConfig {}
@@ -596,7 +602,7 @@ public class OrderService {
 }
 ```
 
-*Trade-off*: Introduces a hard runtime dependency on Spring AOP's static thread-local context; throws `IllegalStateException` if `exposeProxy = true` is forgotten.
+* Trade-off*: Introduces a hard runtime dependency on Spring AOP's static thread-local context; throws `IllegalStateException` if `exposeProxy = true` is forgotten.
 
 ---
 
@@ -629,7 +635,7 @@ To inspect how the JVM generates dynamic proxies, enable the system property:
 
 When a proxy is generated for `PaymentService`, HotSpot compiles an in-memory class `$Proxy0.class`:
 
-```java
+```java`
 // Decompiled representation of $Proxy0.class generated by java.lang.reflect.Proxy
 public final class $Proxy0 extends Proxy implements PaymentService {
 
@@ -673,7 +679,7 @@ public final class $Proxy0 extends Proxy implements PaymentService {
 When Spring Boot generates a CGLIB subclass proxy for `OrderService`, it modifies the bytecode using ASM to generate:
 `OrderService$$EnhancerBySpringCGLIB$$4a8b1c00.class` extending `OrderService`.
 
-```java
+```java`
 // Decompiled representation of generated CGLIB proxy
 public class OrderService$$EnhancerBySpringCGLIB$$4a8b1c00 extends OrderService implements SpringProxy, Advised {
 
@@ -684,7 +690,7 @@ public class OrderService$$EnhancerBySpringCGLIB$$4a8b1c00 extends OrderService 
     static void CGLIB$STATICHOOK1() {
         Class<?> proxyClass = Class.forName("com.enterprise.service.OrderService$$EnhancerBySpringCGLIB$$4a8b1c00");
         Class<?> targetClass = Class.forName("com.enterprise.service.OrderService");
-        
+
         CGLIB$placeOrder$0$Method = targetClass.getDeclaredMethod("placeOrder", String.class);
         // Generates FastClass indices to avoid Method.invoke()!
         CGLIB$placeOrder$0$Proxy = MethodProxy.create(targetClass, proxyClass, "(Ljava/lang/String;)V", "placeOrder", "CGLIB$placeOrder$0");
@@ -712,7 +718,7 @@ public class OrderService$$EnhancerBySpringCGLIB$$4a8b1c00 extends OrderService 
 
 Instead of using `java.lang.reflect.Method.invoke()`, CGLIB generates an auxiliary `FastClass` that compiles a direct switch statement:
 
-```java
+```java`
 public class OrderService$$FastClassByCGLIB$$6d7a1e0 extends FastClass {
     public Object invoke(int methodIndex, Object obj, Object[] args) {
         OrderService target = (OrderService) obj;
@@ -728,7 +734,7 @@ public class OrderService$$FastClassByCGLIB$$6d7a1e0 extends FastClass {
 }
 ```
 
-*Result*: Method dispatch in CGLIB executes as an indexed table lookup followed by a direct JVM `invokevirtual` bytecode instruction, achieving significantly lower invocation overhead than standard Java reflection.
+* Result*: Method dispatch in CGLIB executes as an indexed table lookup followed by a direct JVM `invokevirtual` bytecode instruction, achieving significantly lower invocation overhead than standard Java reflection.
 
 ### 3.3 Megamorphic Call Sites & JIT Inlining Deoptimization
 
@@ -750,9 +756,9 @@ When the HotSpot C2 compiler optimizes an interface method call (e.g., `paymentS
 
 #### Scenario 1: AOP Terminology: Advice vs Aspect vs JoinPoint
 * **Question**: Differentiate between an Aspect, a JoinPoint, and an Advice in Spring AOP.
-* **Answer**: An **Aspect** is the modular class encapsulating the cross-cutting concern (annotated with `@Aspect`). A **JoinPoint** is the candidate point of execution where advice can be plugged in (in Spring AOP, exclusively method execution). An **Advice** is the actual interceptor action taken at that JoinPoint (e.g., `@Before`, `@Around`).
+* **Answer**: An **Aspect**is the modular class encapsulating the cross-cutting concern (annotated with `@Aspect`). A**JoinPoint**is the candidate point of execution where advice can be plugged in (in Spring AOP, exclusively method execution). An**Advice** is the actual interceptor action taken at that JoinPoint (e.g., `@Before`, `@Around`).
 * **Code Example**:
-```java
+```java`
 @Aspect // The Aspect
 @Component
 public class LoggingAspect {
@@ -773,7 +779,7 @@ public class LoggingAspect {
   * **Normal Execution**: `@Before` $\to$ Method executes $\to$ `@AfterReturning` $\to$ `@After` (finally).
   * **Exception Thrown**: `@Before` $\to$ Method throws $\to$ `@AfterThrowing` $\to$ `@After` (finally).
 * **Code Example**:
-```java
+```java`
 @AfterReturning(pointcut = "within(com.service..*)", returning = "result")
 public void onSuccess(Object result) { System.out.println("Returned: " + result); }
 
@@ -797,7 +803,7 @@ public void onFinally() { System.out.println("Cleanup executed always"); }
 * **Question**: How can an aspect modify or replace the return value of a business service method?
 * **Answer**: Use `@Around` advice. Call `Object result = joinPoint.proceed()`, transform `result`, and return the modified object.
 * **Code Example**:
-```java
+```java`
 @Around("execution(* com.enterprise.service.PriceService.calculatePrice(..))")
 public Object applyDiscount(ProceedingJoinPoint joinPoint) throws Throwable {
     BigDecimal price = (BigDecimal) joinPoint.proceed();
@@ -809,7 +815,7 @@ public Object applyDiscount(ProceedingJoinPoint joinPoint) throws Throwable {
 * **Question**: How can an advice capture method arguments cleanly without casting `joinPoint.getArgs()`?
 * **Answer**: Use the `args()` designator in the pointcut and bind the argument name directly into the advice method parameters.
 * **Code Example**:
-```java
+```java`
 @Before("execution(* com.service.UserService.updateUser(..)) && args(userId, ..)")
 public void logUserUpdate(String userId) {
     System.out.println("Updating user record for ID: " + userId);
@@ -840,7 +846,7 @@ public void logUserUpdate(String userId) {
 * **Question**: How do you extract the method name, parameter types, and declaring class inside an advice?
 * **Answer**: Cast `joinPoint.getSignature()` to `org.aspectj.lang.reflect.MethodSignature`.
 * **Code Example**:
-```java
+```java`
 @Before("within(com.service..*)")
 public void inspect(JoinPoint jp) {
     MethodSignature sig = (MethodSignature) jp.getSignature();
@@ -853,7 +859,7 @@ public void inspect(JoinPoint jp) {
 * **Question**: How do you control which aspect runs first when two aspects match the exact same method?
 * **Answer**: Annotate the aspect classes with `@Order(int)` or implement `org.springframework.core.Ordered`. The aspect with the **lowest order integer** has the highest precedence.
 * **Code Example**:
-```java
+```java`
 @Aspect @Order(1) // Runs outer (first in, last out)
 public class SecurityAspect { ... }
 
@@ -884,7 +890,7 @@ public class TransactionAspect { ... }
 #### Scenario 17: Fixing Self-Invocation with `@Lazy` Self-Injection
 * **Question**: Write code demonstrating how to fix the self-invocation issue using self-injection.
 * **Answer**:
-```java
+```java`
 @Service
 public class OrderService {
     @Autowired @Lazy
@@ -905,7 +911,7 @@ public class OrderService {
 #### Scenario 18: Fixing Self-Invocation with `AopContext.currentProxy()`
 * **Question**: How do you configure and use `AopContext.currentProxy()` to resolve self-invocation?
 * **Answer**:
-```java
+```java`
 // 1. Enable proxy exposure in configuration:
 @Configuration
 @EnableAspectJAutoProxy(exposeProxy = true)
@@ -935,7 +941,7 @@ public void process() {
 * **Question**: What catastrophe occurs if an `@Around` advice catches `Throwable` and does not rethrow it?
 * **Answer**: If the target method throws a business exception, catching and not rethrowing it prevents downstream aspects (like `@Transactional`) from detecting the failure. As a result, the transaction is **committed instead of rolled back**, causing silent database corruption!
 * **Code Example**:
-```java
+```java`
 // ❌ CATASTROPHIC BUG: Swallows exception; transaction commits!
 @Around("@annotation(Transactional)")
 public Object badAdvice(ProceedingJoinPoint pjp) {
@@ -951,7 +957,7 @@ public Object badAdvice(ProceedingJoinPoint pjp) {
 #### Scenario 23: Passing Modified Arguments via `joinPoint.proceed(args)`
 * **Question**: How do you sanitize input arguments dynamically using `@Around` advice?
 * **Answer**:
-```java
+```java`
 @Around("execution(* com.service.SearchService.search(String))")
 public Object sanitizeInput(ProceedingJoinPoint pjp) throws Throwable {
     Object[] originalArgs = pjp.getArgs();
@@ -981,7 +987,7 @@ public Object sanitizeInput(ProceedingJoinPoint pjp) throws Throwable {
 * **Question**: What is an AOP Introduction and how is it implemented in Spring?
 * **Answer**: An Introduction enables an aspect to declare that proxied target beans implement a new interface.
 * **Code Example**:
-```java
+```java`
 @Aspect
 @Component
 public class AuditableIntroduction {
@@ -1015,7 +1021,7 @@ public class AuditableIntroduction {
   3. Provide `META-INF/aop.xml` defining aspects and weaver filters.
   4. Launch JVM with `-javaagent:path/to/aspectjweaver.jar`.
 * **Code Example**:
-```xml
+```xml`
 <!-- META-INF/aop.xml -->
 <aspectj>
     <aspects>
@@ -1029,7 +1035,7 @@ public class AuditableIntroduction {
 
 #### Scenario 33: Intercepting Asynchronous `@Async` Methods
 * **Question**: What happens to execution order when an `@Around` advice intercepts an `@Async` method?
-* **Answer**: It depends on advice ordering! If the custom aspect has higher precedence than `AsyncAnnotationBeanPostProcessor`, the aspect runs on the **calling thread** before task submission. If the custom aspect has lower precedence, it executes inside the **worker thread** from the thread pool.
+* **Answer**: It depends on advice ordering! If the custom aspect has higher precedence than `AsyncAnnotationBeanPostProcessor`, the aspect runs on the **calling thread**before task submission. If the custom aspect has lower precedence, it executes inside the**worker thread** from the thread pool.
 
 #### Scenario 34: Megamorphic Call Site Performance Degradation
 * **Question**: How can misconfigured proxies trigger HotSpot JIT megamorphic call deoptimizations?
@@ -1038,7 +1044,7 @@ public class AuditableIntroduction {
 #### Scenario 35: Building a Distributed Lock Aspect with Redisson
 * **Question**: Implement a production-grade distributed lock aspect using Spring AOP and Redis.
 * **Code Example**:
-```java
+```java`
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface DistributedLock {
@@ -1089,7 +1095,7 @@ public class DistributedLockAspect {
 #### Scenario 39: Bypassing CGLIB FastClass to Debug Interceptor Chains
 * **Question**: How do you inspect which interceptors are registered for a specific bean at runtime programmatically?
 * **Answer**: Cast the proxy to `org.springframework.aop.framework.Advised`:
-```java
+```java`
 Advised advised = (Advised) myServiceProxy;
 Advisor[] advisors = advised.getAdvisors();
 for (Advisor a : advisors) {
@@ -1159,7 +1165,7 @@ for (Advisor a : advisors) {
 * **Outage Symptoms**: During a Black Friday flash sale, customers placed orders that failed payment processing, yet orders were saved in the database with status `PENDING` and inventory was permanently locked.
 * **Root Cause**: The service method `OrderService.checkout()` called `this.reserveInventoryAndCharge()`. The second method was annotated with `@Transactional(rollbackFor = Exception.class)`. Because it was called via `this`, the proxy was bypassed. When the payment failed, the database transaction was never active, leaving inventory reserved without rollback.
 * **Hotfix Code**:
-```java
+```java`
 // ❌ BUG: Bypasses proxy; @Transactional is completely ignored!
 @Service
 public class OrderService {
@@ -1194,7 +1200,7 @@ public class OrderService {
 * **Outage Symptoms**: Production servers crashed every 48 hours with `java.lang.OutOfMemoryError: Metaspace`.
 * **Root Cause**: A custom tenancy routing aspect dynamically instantiated a new `ProxyFactory` on every incoming HTTP request without reusing or caching the generated proxy classes. Over 2 days, millions of distinct dynamic proxy classes filled Metaspace.
 * **Hotfix Code**:
-```java
+```java`
 // ❌ BUG: Allocates new proxy class on every single request!
 public Client getClient(String tenantId) {
     ProxyFactory factory = new ProxyFactory(new RealClient(tenantId));
@@ -1219,7 +1225,7 @@ public Client getClient(String tenantId) {
 * **Outage Symptoms**: Unauthenticated users successfully triggered internal administration endpoints and executed financial settlements.
 * **Root Cause**: An `@Around` caching aspect and a `@Before` security aspect matched the same endpoint. Neither aspect declared an `@Order`. By default, Spring evaluated the cache aspect *first*. The cache aspect returned cached administrative data before the security aspect was ever invoked!
 * **Hotfix Code**:
-```java
+```java`
 // ❌ BUG: No @Order; caching executes BEFORE security check!
 @Aspect
 public class CacheAspect { ... }
@@ -1242,7 +1248,7 @@ public class CacheAspect { ... }
 * **Outage Symptoms**: Sensitive audit logs were missing for specific customer updates, violating financial regulatory compliance.
 * **Root Cause**: The method `CustomerService.updateKycStatus()` was declared as `public final void updateKycStatus()`. The application ran under Spring Boot with CGLIB proxying. CGLIB could not override the `final` method, so calls executed directly on the target bean without invoking the `@Audited` aspect!
 * **Hotfix Code**:
-```java
+```java`
 // ❌ BUG: Final method cannot be overridden by CGLIB proxy!
 @Service
 public class CustomerService {
@@ -1267,7 +1273,7 @@ public class CustomerService {
 * **Outage Symptoms**: Sentry and Datadog logs showed customer audit logs randomly attributed to different users' sessions.
 * **Root Cause**: A custom logging aspect stored tenant IDs in a `ThreadLocal` during `@Before`, but did not clean up in `@AfterThrowing`. When an endpoint threw an exception, the thread was returned to Tomcat's pool with the stale tenant ID attached.
 * **Hotfix Code**:
-```java
+```java`
 // ❌ BUG: Fails to clear ThreadLocal when exceptions occur
 @Aspect
 public class TracingAspect {
@@ -1301,7 +1307,7 @@ public class TracingAspect {
 * **Outage Symptoms**: Application startup hung indefinitely at 100% CPU on deployment, blocking CI/CD pipelines.
 * **Root Cause**: Two services (`ServiceA` and `ServiceB`) proxied via CGLIB had mutual dependencies and both used self-injection without `@Lazy`. Spring's bean post-processor entered an infinite loop trying to wrap uninitialized early singleton proxy references.
 * **Hotfix Code**:
-```java
+```java`
 // ❌ BUG: Circular dependency between proxied beans causes startup deadlock
 @Service
 public class ServiceA {
@@ -1323,7 +1329,7 @@ public class ServiceA {
 * **Outage Symptoms**: Partial records were committed to the database when downstream inventory service calls timed out.
 * **Root Cause**: An `@Around` performance logging aspect caught all exceptions, logged them, and returned `null` instead of rethrowing, causing the enclosing `@Transactional` interceptor to believe the method succeeded!
 * **Hotfix Code**:
-```java
+```java`
 // ❌ BUG: Catches and swallows exception; triggers commit!
 @Around("within(com.service..*)")
 public Object profile(ProceedingJoinPoint pjp) {
@@ -1352,7 +1358,7 @@ public Object profile(ProceedingJoinPoint pjp) throws Throwable {
 * **Outage Symptoms**: API latency surged by 800% after introducing a feature to trace calls originated only by the Admin portal.
 * **Root Cause**: A developer used AspectJ's `cflow()` / Spring's `ControlFlowPointcut`. On every single method call, the JVM captured a full stack trace to inspect the calling hierarchy.
 * **Hotfix Code**:
-```java
+```java`
 // ❌ BUG: Captures stack trace on every method call!
 Pointcut pc = new ControlFlowPointcut(AdminController.class);
 
@@ -1371,7 +1377,7 @@ public Object checkAdmin(ProceedingJoinPoint pjp) throws Throwable {
 * **Outage Symptoms**: Application threw `BeanNotOfRequiredTypeException` during deployment after adding an interface to a repository bean.
 * **Root Cause**: The application had `spring.aop.proxy-target-class=false`. The repository previously had no interfaces (proxied by CGLIB). Adding an interface switched Spring to JDK proxying. Existing services injected the repository using the concrete class name, which failed type validation.
 * **Hotfix Code**:
-```java
+```java`
 // ❌ BUG: Fails when proxied via JDK!
 @Autowired
 private CustomUserRepositoryImpl repository;
@@ -1386,7 +1392,7 @@ private CustomUserRepository repository;
 * **Outage Symptoms**: A tree traversal algorithm crashed with `java.lang.StackOverflowError` in production.
 * **Root Cause**: A recursive tree calculation method was annotated with `@Audited`. The calculation made 5,000 recursive calls. Because the method was proxied, each recursive call executed through the 12-interceptor AOP chain, blowing past the JVM's 1MB thread stack limit.
 * **Hotfix Code**:
-```java
+```java`
 // ❌ BUG: Recursive method intercepted by AOP chain on every recursion!
 @Audited
 public int calculateTreeDepth(Node node) {
@@ -1415,7 +1421,7 @@ private int calculateDepthInternal(Node node) {
 * **Fatal Consequence**: Silently bypasses transaction management and asynchronous thread dispatching.
 * **Architectural Principle**: Never call annotated methods on `this`; extract the method into a separate collaborating service.
 
-```java
+```java`
 // ❌ ANTI-PATTERN: Silent bypass
 public void registerUser(User user) {
     this.sendWelcomeEmailAsync(user); // Executes SYNCHRONOUSLY!
@@ -1434,7 +1440,7 @@ public void registerUser(User user) {
 * **Fatal Consequence**: Concurrency race conditions and cross-request data leaks.
 * **Architectural Principle**: Aspects are singletons by default; they must be 100% stateless. Store per-request data in `ThreadLocal` or method parameters.
 
-```java
+```java`
 // ❌ ANTI-PATTERN: Shared state in singleton aspect!
 @Aspect
 @Component
@@ -1458,7 +1464,7 @@ public class GoodMetricsAspect {
 * **Fatal Consequence**: Massive startup delays and high memory consumption due to evaluating thousands of beans.
 * **Architectural Principle**: Target specific packages and specific annotations; avoid matching `execution(* *(..))`.
 
-```java
+```java`
 // ❌ ANTI-PATTERN: Evaluates every method in the entire JVM
 @Pointcut("execution(* *(..))")
 public void allMethods() {}
@@ -1472,7 +1478,7 @@ public void billingAudits() {}
 * **Fatal Consequence**: Transactions fail to roll back; callers believe operations succeeded.
 * **Architectural Principle**: Always rethrow exceptions in `@Around` advice unless implementing an explicit fallback pattern.
 
-```java
+```java`
 // ❌ ANTI-PATTERN: Hides database failures from transaction manager
 try { return pjp.proceed(); } catch (Exception e) { return null; }
 
@@ -1484,7 +1490,7 @@ try { return pjp.proceed(); } catch (Throwable t) { logError(t); throw t; }
 * **Fatal Consequence**: CGLIB fails to subclass the class or silently skips intercepting the method.
 * **Architectural Principle**: Ensure classes and annotated methods intended for Spring proxying are non-final (or use AspectJ CTW/LTW).
 
-```java
+```java`
 // ❌ ANTI-PATTERN: CGLIB cannot override final methods
 @Service
 public class UserService {
@@ -1504,7 +1510,7 @@ public class UserService {
 * **Fatal Consequence**: Security checks execute after caching; transactions open after retries.
 * **Architectural Principle**: Apply strict `@Order` annotations to guarantee security $\to$ circuit breaker $\to$ retry $\to$ transaction sequence.
 
-```java
+```java`
 // ❌ ANTI-PATTERN: Arbitrary execution order
 @Aspect public class AuthAspect { ... }
 @Aspect public class TxAspect { ... }
@@ -1518,7 +1524,7 @@ public class UserService {
 * **Fatal Consequence**: High coupling to Spring AOP internals; code breaks if executed in non-Spring environments or unit tests.
 * **Architectural Principle**: Prefer separating business services over leaking proxy context lookups into core domain code.
 
-```java
+```java`
 // ❌ ANTI-PATTERN: Dirty coupling to AopContext
 ((MyService) AopContext.currentProxy()).internalMethod();
 
@@ -1530,7 +1536,7 @@ collaboratingService.internalMethod();
 * **Fatal Consequence**: Severe performance degradation; millions of proxy objects allocated for lightweight domain models.
 * **Architectural Principle**: Apply Spring AOP strictly to Spring singleton services and gateways, not domain entities (`Order`, `User`).
 
-```java
+```java`
 // ❌ ANTI-PATTERN: Trying to proxy transient entity objects
 @Entity
 public class Order {
@@ -1554,16 +1560,16 @@ public class OrderApplicationService {
 
 ### 7.1 Dynamic Proxy Technologies Comparison
 
-| Architectural Dimension | JDK Dynamic Proxy | CGLIB / ByteBuddy Proxy | AspectJ (CTW / LTW) |
-|---|---|---|---|
-| **Mechanism** | `java.lang.reflect.Proxy` | Class subclassing via ASM | Bytecode modification (`ajc` or Java Agent) |
-| **Interface Requirement** | **Mandatory** (Must implement interface) | **Optional** (Proxies concrete classes) | **None** (Weaves directly into class) |
-| **Final Class / Method Support**| N/A (Interfaces cannot be final) | **Cannot proxy final** classes/methods | **100% Supported** (Modifies bytecode directly) |
-| **Self-Invocation Handling** | **Bypassed** (Fails on `this`) | **Bypassed** (Fails on `this`) | **100% Intercepted** (Weaves inside `this`) |
-| **JoinPoint Support** | Method execution only | Method execution only | Method, constructor, field access, static init |
-| **Invocation Performance** | Reflection / Method handle ($\sim 5\text{–}12\text{ns}$) | FastClass switch statement ($\sim 2\text{–}5\text{ns}$) | **Direct native call** ($< 1\text{ns}$, 0 overhead) |
-| **Memory Footprint** | Small (`$Proxy0` in Metaspace) | Moderate (Proxy + FastClasses in Metaspace) | **Zero proxy objects on heap** |
-| **Spring Boot Default** | Disabled by default (`false`) | **Default enabled** (`true`) | Optional (Requires AspectJ weaver setup) |
+| Architectural Dimension          | JDK Dynamic Proxy                                        | CGLIB / ByteBuddy Proxy                                 | AspectJ (CTW / LTW)                                 |
+| -------------------------------- | -------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------- |
+| **Mechanism**                    | `java.lang.reflect.Proxy`                                | Class subclassing via ASM                               | Bytecode modification (`ajc` or Java Agent)         |
+| **Interface Requirement**|**Mandatory**(Must implement interface)                  | **Optional**(Proxies concrete classes)                  | **None** (Weaves directly into class)               |
+| **Final Class / Method Support**| N/A (Interfaces cannot be final)                         |**Cannot proxy final**classes/methods                   | **100% Supported** (Modifies bytecode directly)     |
+| **Self-Invocation Handling**|**Bypassed**(Fails on `this`)                            | **Bypassed**(Fails on `this`)                           | **100% Intercepted** (Weaves inside `this`)         |
+| **JoinPoint Support**            | Method execution only                                    | Method execution only                                   | Method, constructor, field access, static init      |
+| **Invocation Performance**| Reflection / Method handle ($\sim 5\text{–}12\text{ns}$) | FastClass switch statement ($\sim 2\text{–}5\text{ns}$) |**Direct native call** ($< 1\text{ns}$, 0 overhead) |
+| **Memory Footprint**| Small (`$Proxy0` in Metaspace)                           | Moderate (Proxy + FastClasses in Metaspace)             |**Zero proxy objects on heap**                      |
+| **Spring Boot Default**| Disabled by default (`false`)                            |**Default enabled** (`true`)                            | Optional (Requires AspectJ weaver setup)            |
 
 ### 7.2 Aspect Ordering Cheat Sheet
 
@@ -1607,7 +1613,7 @@ Introduction Advice (`IntroductionAdvisor`) allows an architect to dynamically m
 #### Production Use Case: Dynamic Auditing Interface (`Auditable`)
 We want every repository bean to automatically implement `Auditable` with methods `getLastModifiedTimestamp()` and `getModifiedBy()`, without altering hundreds of entity services.
 
-```java
+```java`
 package com.enterprise.aop.introduction;
 
 import org.aopalliance.intercept.MethodInvocation;
@@ -1693,7 +1699,7 @@ public class IntroductionDemo {
 
 Most pointcuts are static (`StaticMethodMatcherPointcut`), meaning method signatures are checked once during container startup and cached in the advisor chain. However, enterprise multi-tenant systems often require dynamic pointcuts (`DynamicMethodMatcherPointcut`) where advice only fires if runtime arguments meet specific condition criteria (e.g., enterprise VIP tenant ID).
 
-```java
+```java`
 package com.enterprise.aop.pointcut;
 
 import org.aopalliance.intercept.MethodInterceptor;
@@ -1753,7 +1759,7 @@ In standard Spring DI, a proxy delegates to a single static target bean instance
 3. **`ThreadLocalTargetSource`**: Binds a separate target bean instance per executing thread, eliminating concurrency locks.
 
 #### Hot-Swapping Production Implementation:
-```java
+```java`
 package com.enterprise.aop.targetsource;
 
 import org.springframework.aop.framework.ProxyFactory;
@@ -1813,7 +1819,7 @@ Here is a battle-tested, enterprise-grade aspect implementation protecting finan
 
 ### 9.1 Custom Annotation Declaration: `@DistributedIdempotent`
 
-```java
+```java`
 package com.enterprise.aop.idempotency;
 
 import java.lang.annotation.*;
@@ -1844,7 +1850,7 @@ public @interface DistributedIdempotent {
 
 ### 9.2 Enterprise `@Around` Aspect with Redis Distributed Locks & SpEL Parsing
 
-```java
+```java`
 package com.enterprise.aop.idempotency;
 
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -1956,7 +1962,7 @@ Modern enterprise systems run across Spring WebFlux (Project Reactor) and Spring
 In Spring WebFlux, methods annotated with `@Transactional`, `@Timed`, or `@SecurityCheck` do NOT execute work when called. They merely return a cold `Publisher` stream.
 
 #### The Failure:
-```java
+```java`
 // ❌ CRITICAL BUG: Measures reactor pipeline ASSEMBLY time (0.01ms), NOT execution time!
 @Around("@annotation(LogExecutionTime)")
 public Object logTime(ProceedingJoinPoint pjp) throws Throwable {
@@ -1971,7 +1977,7 @@ public Object logTime(ProceedingJoinPoint pjp) throws Throwable {
 #### The Production Reactive Refactoring:
 Advice must inspect the return type and transform the reactive stream using operators like `doOnSuccess()`, `doOnError()`, and `deferContextual()`:
 
-```java
+```java`
 package com.enterprise.aop.reactive;
 
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -2033,7 +2039,7 @@ In Java 21+ with Virtual Threads (`spring.threads.virtual.enabled=true`):
 2. **Spring Framework 6.x Modernization**: Spring 6.0 refactored internal proxy generation caches (`CglibAopProxy`, `MethodInvocation` chains) to replace synchronized monitor locks with non-blocking `ReentrantLock` and `ConcurrentHashMap` mechanisms.
 3. **Architect Rule**: Ensure all custom aspects use `java.util.concurrent.locks.ReentrantLock` or atomic primitives instead of `synchronized(lock)`.
 
-```java
+```java`
 // ❌ PINNING HAZARD on Virtual Threads:
 public synchronized Object unsafeAdvice(ProceedingJoinPoint pjp) throws Throwable {
     // Pins virtual thread to carrier worker during IO!
@@ -2059,7 +2065,7 @@ public Object safeAdvice(ProceedingJoinPoint pjp) throws Throwable {
 
 ### 11.1 JMH Benchmark Suite: Invocation Overhead
 
-```java
+```java`
 package com.enterprise.aop.benchmark;
 
 import org.aopalliance.intercept.MethodInterceptor;
@@ -2131,12 +2137,12 @@ public class AopInvocationBenchmark {
 
 ### 11.2 Benchmark Results & Analysis
 
-| Execution Profile | Average Time (ns/op) | Error (ns) | Relative Overhead | HotSpot C2 Compiler Inlining |
-|---|---|---|---|---|
-| **Direct Call** | **0.82 ns** | $\pm 0.04$ | $1.0\times$ (Baseline) | Monomorphic inline cache; direct JIT machine code jump |
-| **AspectJ CTW/LTW** | **0.88 ns** | $\pm 0.05$ | $1.07\times$ | Method bytecode weaved inline; fully inlined by C2 |
-| **CGLIB FastClass** | **2.65 ns** | $\pm 0.12$ | $3.23\times$ | FastClass switch index jump; bimorphic inlining possible |
-| **JDK Dynamic Proxy** | **6.40 ns** | $\pm 0.28$ | $7.80\times$ | `Method.invoke()` reflection frame, boxed args array |
+| Execution Profile     | Average Time (ns/op) | Error (ns) | Relative Overhead      | HotSpot C2 Compiler Inlining                             |
+| --------------------- | -------------------- | ---------- | ---------------------- | -------------------------------------------------------- |
+| **Direct Call**|**0.82 ns**          | $\pm 0.04$ | $1.0\times$ (Baseline) | Monomorphic inline cache; direct JIT machine code jump   |
+| **AspectJ CTW/LTW**|**0.88 ns**          | $\pm 0.05$ | $1.07\times$           | Method bytecode weaved inline; fully inlined by C2       |
+| **CGLIB FastClass**|**2.65 ns**          | $\pm 0.12$ | $3.23\times$           | FastClass switch index jump; bimorphic inlining possible |
+| **JDK Dynamic Proxy**|**6.40 ns**          | $\pm 0.28$ | $7.80\times$           | `Method.invoke()` reflection frame, boxed args array     |
 
 #### JVM HotSpot Profiling Insights:
 1. **Argument Box/Unbox Allocation**: JDK dynamic proxies require boxing primitive arguments into `Object[] args` (`long` $\to$ `Long`). In high-frequency loops (e.g. 100,000 calls/sec), this triggers short-lived Young Gen allocation pressure.
@@ -2148,21 +2154,25 @@ public class AopInvocationBenchmark {
 ## Track 12: Additional 15 Advanced Enterprise Scenarios (Scenarios 51–65)
 
 ### Scenario 51: Dynamic Aspect Re-ordering via Configuration Service
-**Problem**: An outage requires moving the RateLimiter aspect ahead of the Authentication aspect dynamically to protect LDAP from crashing during DDoS.  
+**Problem**: An outage requires moving the RateLimiter aspect ahead of the Authentication aspect dynamically to protect LDAP from crashing during DDoS.
 **Solution**: Implement `org.springframework.core.Ordered` on aspects with a dynamic backing property read from Spring Cloud Config or Redis. During each invocation, `getOrder()` returns the refreshed dynamic weight, and advisors are re-sorted dynamically.
 
 ### Scenario 52: Auditing Method Execution Without Altering Return Types
-**Problem**: An audit aspect needs to record the return value, but the method returns a `java.sql.ResultSet` or large stream which can only be consumed once.  
+**Problem**: An audit aspect needs to record the return value, but the method returns a `java.sql.ResultSet` or large stream which can only be consumed once.
 **Solution**: Use `@AfterReturning` with `returning = "result"`. Check `if (result instanceof Stream<?> stream)`. Do not consume or buffer the stream inside the aspect unless wrapping it in a teeing proxy; log metadata (class name, query hash) instead of consuming the unrepeatable stream.
 
+| --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | --- |
 ### Scenario 53: Aspect Matching on Inherited Class-Level Annotations
-**Problem**: `@Transactional` is placed on an interface, but a subclass proxy does not trigger when pointcut uses `@within(org.springframework.transaction.annotation.Transactional)`.  
-**Solution**: Annotations on interfaces are NOT inherited by implementing classes in Java reflection! Use `@target(org.springframework.transaction.annotation.Transactional)` or combine with `@within`: `@within(Transactional) || @target(Transactional) || @annotation(Transactional)`.
+**Problem**: `@Transactional` is placed on an interface, but a subclass proxy does not trigger when pointcut uses `@within(org.springframework.transaction.annotation.Transactional)`.
+| **Solution**: Annotations on interfaces are NOT inherited by implementing classes in Java reflection! Use `@target(org.springframework.transaction.annotation.Transactional)` or combine with `@within`: `@within(Transactional)` |     | @target(Transactional) |     | @annotation(Transactional)`.` |
+| --- | --- | --- | --- | --- |
 
 ### Scenario 54: Preventing Memory Leaks in ThreadLocal-Based Aspects
-**Problem**: A multi-tenant routing aspect puts `TenantContext.set(tenantId)` into a `ThreadLocal` in `@Before` advice. Under Tomcat worker thread pooling, threads are reused, leaking tenant identity across customer requests.  
+**Problem**: A multi-tenant routing aspect puts `TenantContext.set(tenantId)` into a `ThreadLocal` in `@Before` advice. Under Tomcat worker thread pooling, threads are reused, leaking tenant identity across customer requests.
 **Solution**: Use an `@Around` advice with a guaranteed `try-finally` block:
-```java
+```java`
 @Around("@annotation(TenantBound)")
 public Object bindTenant(ProceedingJoinPoint pjp) throws Throwable {
     try {
@@ -2175,49 +2185,49 @@ public Object bindTenant(ProceedingJoinPoint pjp) throws Throwable {
 ```
 
 ### Scenario 55: Integrating Spring AOP with GraalVM Native Image
-**Problem**: Compiling a Spring Boot 3 AOP application to GraalVM Native Image (`native-image`) throws `ClassNotFoundException` or fails to intercept methods.  
+**Problem**: Compiling a Spring Boot 3 AOP application to GraalVM Native Image (`native-image`) throws `ClassNotFoundException` or fails to intercept methods.
 **Solution**: GraalVM requires ahead-of-time (AOT) metadata for reflection and proxies. Spring AOT engine automatically analyzes `@Aspect` beans and registers JDK dynamic proxy configurations in `reflect-config.json` and `proxy-config.json`. If using programmatic `ProxyFactory`, provide an explicit `RuntimeHintsRegistrar` registering the interfaces and classes for proxying.
 
 ### Scenario 56: Bypassing Security Proxy in Internal Batch Migration Jobs
-**Problem**: A security aspect intercepts `saveCustomer()` to check OAuth JWT tokens. A midnight batch migration job running in the same JVM needs to bypass this check for performance.  
+**Problem**: A security aspect intercepts `saveCustomer()` to check OAuth JWT tokens. A midnight batch migration job running in the same JVM needs to bypass this check for performance.
 **Solution**: Expose an unwrapped internal service or use `AopTestUtils.getUltimateTargetObject(service)` inside the internal batch processor to obtain the raw CGLIB target instance, bypassing the interceptor pipeline entirely.
 
 ### Scenario 57: AspectJ Load-Time Weaving (LTW) in Docker Containers
-**Problem**: Enabling LTW with `-javaagent:aspectjweaver.jar` fails in a Kubernetes container because the jar path is missing or classloader isolation blocks weaving.  
+**Problem**: Enabling LTW with `-javaagent:aspectjweaver.jar` fails in a Kubernetes container because the jar path is missing or classloader isolation blocks weaving.
 **Solution**: Add `aspectjweaver.jar` to the container image filesystem and supply JVM flag via environment variable:
-```dockerfile
+```dockerfile`
 ENV JAVA_TOOL_OPTIONS="-javaagent:/opt/agents/aspectjweaver.jar"
 ```
 Place `META-INF/aop.xml` in `src/main/resources` declaring `<weaver options="-verbose -showWeaveInfo"><include within="com.enterprise..*"/></weaver>`.
 
 ### Scenario 58: Dynamic SpEL Injection Vulnerability Mitigation in Custom Aspects
-**Problem**: A junior developer writes an aspect that evaluates SpEL expressions passed directly from HTTP header parameters, creating Remote Code Execution (RCE) via `T(java.lang.Runtime).getRuntime().exec()`.  
+**Problem**: A junior developer writes an aspect that evaluates SpEL expressions passed directly from HTTP header parameters, creating Remote Code Execution (RCE) via `T(java.lang.Runtime).getRuntime().exec()`.
 **Solution**: Never evaluate arbitrary client-supplied strings with `StandardEvaluationContext`. Use `SimpleEvaluationContext.forReadOnlyDataBinding().build()` which explicitly restricts class loading and bean method invocation, allowing only safe property and method navigation.
 
 ### Scenario 59: Pointcut Matching on Methods with Generic Return Types
-**Problem**: How do you write an execution pointcut matching only methods returning `java.util.List<CustomerDto>`?  
+**Problem**: How do you write an execution pointcut matching only methods returning `java.util.List<CustomerDto>`?
 **Solution**: Java generic type parameters are erased at runtime (`Type Erasure`). Bytecode only stores raw `java.util.List`. A pointcut `execution(java.util.List<com.dto.CustomerDto> *(..))` will match at Spring startup using generic reflection, but cannot distinguish `List<CustomerDto>` from `List<OrderDto>` if subtyping is ambiguous. Best practice: match on method annotations or use `@annotation(dto)` instead of parameterized types.
 
 ### Scenario 60: Catching Unchecked Exceptions in `@AfterThrowing` vs `@Around`
-**Problem**: Does `@AfterThrowing` swallow the exception and allow the caller to receive null?  
+**Problem**: Does `@AfterThrowing` swallow the exception and allow the caller to receive null?
 **Solution**: No! `@AfterThrowing` is purely an observer advice. The exception continues propagating up the call stack to the caller after advice completion. If you need to swallow, recover, or wrap the exception into a default fallback response, you MUST use `@Around` with a `try-catch` block.
 
 ### Scenario 61: Intercepting Package-Private Methods in Spring Framework
-**Problem**: Does CGLIB intercept `package-private` (default visibility) methods?  
+**Problem**: Does CGLIB intercept `package-private` (default visibility) methods?
 **Solution**: Yes, CGLIB subclasses can override and intercept package-private methods if the proxy class is loaded in the same package and classloader. However, JDK Dynamic Proxies CANNOT intercept them unless the interface explicitly declares the method (interfaces cannot declare package-private methods).
 
 ### Scenario 62: Combining `@Async` and `@Transactional` on the Same Method
-**Problem**: A method has both `@Async` and `@Transactional`. When called, does the transaction span the caller and the async worker?  
+**Problem**: A method has both `@Async` and `@Transactional`. When called, does the transaction span the caller and the async worker?
 **Solution**: No! `@Async` switches execution to a background `TaskExecutor` thread pool immediately. The `@Transactional` advice opens a transaction bound to the *worker* thread's `ThreadLocal`, completely disconnected from any caller transaction. If an exception occurs, the caller cannot catch it synchronously.
 
 ### Scenario 63: Enforcing Circuit Breaker Ahead of Caching Aspect
-**Problem**: When backend services are down, cached responses mask the failure, but cache misses overwhelm the failing backend.  
+**Problem**: When backend services are down, cached responses mask the failure, but cache misses overwhelm the failing backend.
 **Solution**: Order aspects such that `@CircuitBreaker` (Resilience4j, Order 100) wraps `@Cacheable` (Spring Cache, Order 200). If cached, data returns. If cache misses, the call hits the circuit breaker, which instantly fails fast without bombarding the failing backend database.
 
 ### Scenario 64: AspectJ Pointcut Optimization for Large Monoliths
-**Problem**: Monolith with 50,000 classes has slow startup times (15+ minutes) because Spring scans every method signature against complex pointcuts.  
+**Problem**: Monolith with 50,000 classes has slow startup times (15+ minutes) because Spring scans every method signature against complex pointcuts.
 **Solution**: Always lead pointcut expressions with `within(com.enterprise.service..*)` before checking execution or annotations:
-```java
+```java`
 // ❌ SLOW: Tests 50,000 classes and all methods against annotation reflection
 @Pointcut("@annotation(com.enterprise.Audited)")
 
@@ -2226,16 +2236,21 @@ Place `META-INF/aop.xml` in `src/main/resources` declaring `<weaver options="-ve
 ```
 
 ### Scenario 65: Mocking Proxied Beans in Unit vs Integration Tests
-**Problem**: In `@SpringBootTest`, using `@MockBean` on a CGLIB proxied service removes the `@Transactional` or `@Aspect` behavior during tests.  
+**Problem**: In `@SpringBootTest`, using `@MockBean` on a CGLIB proxied service removes the `@Transactional` or `@Aspect` behavior during tests.
 **Solution**: `@MockBean` replaces the entire Spring Bean definition with a Mockito mock instance, completely stripping Spring's proxy wrapper! To test the actual aspect interceptor logic, do not mock the bean; mock its downstream collaborators (e.g. `JdbcTemplate` or `HttpClient`) so the proxy and aspect pipeline remain fully active in the test context.
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
 
+| --- | --- | --- |
+| --- | --- | --- |
 ## 🛠️ Real-World Production Project & Code Cheatsheet: Enterprise Audit & Idempotency Aspect Engine
 
-> **Attached Domain Project:** `Enterprise Audit & Distributed Idempotency Aspect Engine` (`com.cheatsheet.aop`)  
-> **Target Framework:** Spring Boot 3.3+ | Spring Framework 6.1+ | Java 21 LTS  
-> **Companion Code Mirror:** [`code/02_spring_framework/spring_aop_proxies/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_aop_proxies/)  
+| --- | --- | --- |
+> **Attached Domain Project:** `Enterprise Audit & Distributed Idempotency Aspect Engine` (`com.cheatsheet.aop`)
+| > **Target Framework:** Spring Boot 3.3+ | Spring Framework 6.1+ | Java 21 LTS |
+> **Companion Code Mirror:** [`code/02_spring_framework/spring_aop_proxies/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_aop_proxies/)
 > **Key Technologies Demonstrated:** `@Aspect`, `@Around`, `ProceedingJoinPoint`, `MethodSignature`, SpEL Dynamic Key Resolution, Distributed Idempotency Locks, MDC Audit Tracing, Self-Invocation Resolution (`AopContext.currentProxy()`), Aspect Ordering (`@Order`), PII Sanitization.
 
 ---
@@ -2244,7 +2259,7 @@ Place `META-INF/aop.xml` in `src/main/resources` declaring `<weaver options="-ve
 
 The following enterprise engine demonstrates production-grade Aspect-Oriented Architecture, combining dynamic distributed idempotency deduplication, structured audit logging, safe SpEL parameter evaluation, and self-invocation resolution in a high-volume financial settlement pipeline:
 
-```java
+```java`
 package com.cheatsheet.aop.engine;
 
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -2493,12 +2508,12 @@ public class AuditIdempotencyApplication {
 
 ### 2. Positive vs Negative Execution Paths (Failure Boundaries)
 
-| Execution Dimension | Positive Path (Production Standard) | Negative Path (Failure Boundary) | Detection & Mitigation |
-| :--- | :--- | :--- | :--- |
-| **Proxy Interception** | Spring injects CGLIB/ByteBuddy generated proxy bean; external callers invoke method via proxy wrapper. | Call made internally via `this.method()`, or method marked `final`, completely bypassing proxy interceptor chain. | Unit tests using Mockito verify interceptor invocations. Enforce self-proxy injection or ArchUnit bans on `this.annotatedMethod()`. |
-| **Idempotency Deduplication** | Atomic key check secures lock; request processes once; identical subsequent calls return cached response without hitting DB. | Race conditions allow simultaneous identical threads past unguarded map; lock never released if exception unhandled. | Atomic `putIfAbsent` or Redis Lua script (`SET NX EX`). Guarantee `finally` or catch block releases uncompleted lock. |
-| **Advice Exception Handling** | `@Around` catches exceptions, records metric/MDC trace failure, and **rethrows** exception to trigger `@Transactional` rollback. | Advice catches `Throwable`, logs message, and returns `null` or default value, silently suppressing database rollback! | Transaction commits dirty half-mutated data. SRE alert: audit interceptor unit tests verifying exception propagation. |
-| **Aspect Execution Ordering** | `@Order(100)` Idempotency runs first, followed by `@Order(200)` Security, `@Order(300)` Audit, and `@Order(400)` Transaction. | Unordered aspects execute Transaction *before* Security, opening expensive DB connections for unauthenticated requests. | Explicit `@Order` on every `@Aspect` bean. Integration tests asserting advisor chain sequence in `DefaultAdvisorChainFactory`. |
+| Execution Dimension           | Positive Path (Production Standard)                                                                                             | Negative Path (Failure Boundary)                                                                                        | Detection & Mitigation                                                                                                              |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
+| **Proxy Interception**        | Spring injects CGLIB/ByteBuddy generated proxy bean; external callers invoke method via proxy wrapper.                          | Call made internally via `this.method()`, or method marked `final`, completely bypassing proxy interceptor chain.       | Unit tests using Mockito verify interceptor invocations. Enforce self-proxy injection or ArchUnit bans on `this.annotatedMethod()`. |
+| **Idempotency Deduplication** | Atomic key check secures lock; request processes once; identical subsequent calls return cached response without hitting DB.    | Race conditions allow simultaneous identical threads past unguarded map; lock never released if exception unhandled.    | Atomic `putIfAbsent` or Redis Lua script (`SET NX EX`). Guarantee `finally` or catch block releases uncompleted lock.               |
+| **Advice Exception Handling** | `@Around` catches exceptions, records metric/MDC trace failure, and**rethrows** exception to trigger `@Transactional` rollback. | Advice catches `Throwable`, logs message, and returns `null` or default value, silently suppressing database rollback!  | Transaction commits dirty half-mutated data. SRE alert: audit interceptor unit tests verifying exception propagation.               |
+| **Aspect Execution Ordering** | `@Order(100)` Idempotency runs first, followed by `@Order(200)` Security, `@Order(300)` Audit, and `@Order(400)` Transaction.   | Unordered aspects execute Transaction *before* Security, opening expensive DB connections for unauthenticated requests. | Explicit `@Order` on every `@Aspect` bean. Integration tests asserting advisor chain sequence in `DefaultAdvisorChainFactory`.      |
 
 ---
 
@@ -2508,7 +2523,7 @@ public class AuditIdempotencyApplication {
 * **Outage Incident**: Production payment service experienced duplicate credit card debits totaling $180,000 during network retries.
 * **Root Cause**: An outer method `checkout()` invoked an inner `@IdempotentOperation @Transactional` method via `this.executeDebit()`. The internal call used Java's direct `invokevirtual` on the raw `this` pointer, completely bypassing Spring's proxy wrapper and leaving the operation unprotected.
 
-```java
+```java`
 // ❌ BUG: Self-invocation via 'this' completely bypasses the Spring AOP proxy wrapper
 @Service
 public class CheckoutService {
@@ -2552,7 +2567,7 @@ public class CheckoutService {
 * **Outage Incident**: Bank account balances decremented without corresponding ledger journal entries being written.
 * **Root Cause**: An engineer added an `@Around` performance logging aspect that caught `Throwable` and returned `null` instead of rethrowing, preventing Spring's `@Transactional` interceptor from detecting the error and rolling back the transaction.
 
-```java
+```java`
 // ❌ BUG: Catching and swallowing exception prevents downstream transaction rollback
 @Aspect
 @Component
@@ -2588,7 +2603,7 @@ public class PerformanceLoggingAspect {
 * **Outage Incident**: Audit records under concurrent load logged Customer A's transactions under Customer B's account ID.
 * **Root Cause**: The developer created a class field `private String currentAccountId` inside a Spring singleton `@Aspect` bean. Concurrent worker threads overwrote the field across parallel requests.
 
-```java
+```java`
 // ❌ BUG: Aspect bean is a Spring Singleton; class field causes race conditions and data corruption
 @Aspect
 @Component
@@ -2628,7 +2643,7 @@ public class StatelessAuditAspect {
 #### Sec 1: Remote Code Execution via Arbitrary SpEL Injection in Dynamic AOP Key Evaluator
 * **Vulnerability Vector**: An aspect evaluated user-supplied idempotency key expressions using `StandardEvaluationContext`. An attacker passed `T(java.lang.Runtime).getRuntime().exec("rm -rf /")` leading to immediate Remote Code Execution.
 
-```java
+```java`
 // 🚨 VULNERABILITY: StandardEvaluationContext grants access to Java types, reflection, and JVM execution
 public String evaluateKey(String userExpression, Object payload) {
     ExpressionParser parser = new SpelExpressionParser();
@@ -2656,7 +2671,7 @@ public String evaluateKey(String userExpression, Object payload) {
 #### Sec 2: Sensitive PII & Credit Card Data Leakage in Generic AOP Parameter Logging
 * **Vulnerability Vector**: An enterprise logging aspect printed `joinPoint.getArgs()` to centralized log aggregators (Splunk/Datadog), exposing plaintext 16-digit credit card PANs and CVVs and violating PCI-DSS compliance.
 
-```java
+```java`
 // 🚨 VULNERABILITY: Logging raw arguments exposes plain-text credit cards and passwords
 @Around("@annotation(Audited)")
 public Object logArgs(ProceedingJoinPoint pjp) throws Throwable {
@@ -2686,7 +2701,7 @@ private Object maskSensitivePayload(Object arg) {
 #### Sec 3: ThreadLocal Memory Leak & Cross-Tenant Context Bleed in AOP Security Interceptors
 * **Vulnerability Vector**: An aspect populated `SecurityContextHolder` in an `@Before` advice on Tomcat thread-pool workers but failed to clear it when an unexpected runtime exception occurred, allowing subsequent requests on the recycled thread to impersonate previous privileged users.
 
-```java
+```java`
 // 🚨 VULNERABILITY: Setting ThreadLocal without guaranteed finally cleanup leaks security state
 @Aspect
 @Component
@@ -2723,7 +2738,7 @@ public class TenantContextAspect {
 * **The Anti-Pattern**: Executing synchronous SQL inserts into an audit table inside an `@Around` aspect on every API call, turning 5ms memory operations into 120ms database bottlenecks and exhausting the connection pool.
 * **The Refactoring**: Publish lightweight in-memory domain events (`ApplicationEventPublisher`) or stream records to an asynchronous Kafka topic, decoupling audit ingestion from the request-response thread.
 
-```java
+```java`
 // ⚠️ ANTI-PATTERN: Synchronous DB audit calls inside AOP advice block HTTP worker threads
 @Around("@annotation(AuditedTransaction)")
 public Object auditSync(ProceedingJoinPoint pjp) throws Throwable {
@@ -2747,7 +2762,7 @@ public Object auditAsync(ProceedingJoinPoint pjp) throws Throwable {
 * **The Anti-Pattern**: Writing broad pointcut expressions like `execution(* *(..))` or `@annotation(...)` without package limits, forcing Spring's `DefaultAdvisorChainFactory` to introspect every single method of 40,000 classpath beans and ballooning startup time from 15 seconds to 12 minutes.
 * **The Refactoring**: Constrain pointcuts with `within(com.enterprise.service..*)` to limit bytecode inspection to business application packages only.
 
-```java
+```java`
 // ⚠️ ANTI-PATTERN: Global pointcut scans entire JVM classpath, Spring internal beans, and libraries
 @Pointcut("@annotation(Audited)")
 public void unconstrainedPointcut() {}
@@ -2761,7 +2776,7 @@ public void scopedPointcut() {}
 * **The Anti-Pattern**: Developers declaring service classes or methods with `public final void processPayment()`. CGLIB generates subclasses at runtime and cannot override `final` methods; calls to `final` methods execute on the target instance without any warnings, silently disabling security, transactions, and metrics.
 * **The Refactoring**: Keep proxied service classes and methods non-final, or enforce automated build-time linting with ArchUnit.
 
-```java
+```java`
 // ⚠️ ANTI-PATTERN: 'final' keyword silently prevents CGLIB from overriding the method
 @Service
 public class PaymentService {

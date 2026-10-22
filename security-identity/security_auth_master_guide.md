@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🌐 Microservices & Infrastructure Guide](microservices_gateway_infrastructure_master_guide.md) | [🔬 200 Scenarios & Setup Labs](security_infra_200_scenarios_master_guide.md) | [🏛️ System Design Guide](system_design.md) | [📖 Tech Glossary](topics/glossary.md)
+| [🏠 Back to Home](README.md) | [🌐 Microservices & Infrastructure Guide](microservices_gateway_infrastructure_master_guide.md) | [🔬 200 Scenarios & Setup Labs](security_infra_200_scenarios_master_guide.md) | [🏛️ System Design Guide](system_design.md) | [📖 Tech Glossary](topics/glossary.md) |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------- |
 
 # 🛡️ Enterprise Security, Authentication & Authorization: The Architect's Zero-to-Hero Masterclass
 
@@ -98,7 +99,7 @@
 
 # 🧠 Phase 0: Foundations — Authentication (AuthN) vs. Authorization (AuthZ)
 
-Before building any secure system, you must eliminate the single most dangerous confusion in software engineering: confusing **who you are** with **what you are allowed to do**.
+Before building any secure system, you must eliminate the single most dangerous confusion in software engineering: confusing **who you are**with**what you are allowed to do**.
 
 ```
 +---------------------------------------------------------------------------------------+
@@ -116,7 +117,7 @@ Before building any secure system, you must eliminate the single most dangerous 
 |   +--------------------------+              +-------------------------------------+   |
 +---------------------------------------------------------------------------------------+
 ```
-
+## The Real-World Airport Analogy
 ### The Real-World Airport Analogy
 Imagine arriving at an international airport:
 1. **Airport Passport Control (Authentication - AuthN)**:
@@ -129,14 +130,14 @@ Imagine arriving at an international airport:
    - *Result*: Your permissions and rights for that specific flight are enforced.
 
 ### Core Comparison Matrix
-| Dimension | Authentication (AuthN) | Authorization (AuthZ) |
-| :--- | :--- | :--- |
-| **Core Question** | *"Who are you?"* | *"What are you allowed to do?"* |
-| **Execution Timing** | Always happens **first**. | Always happens **after** identity is established. |
-| **Input Data** | Passwords, OTP, Biometrics, Client Certificates, SAML Assertion, OIDC ID Token. | Roles, Scopes, Access Tokens, Group Memberships, ACLs, Policies. |
-| **Common Protocols** | SAML 2.0, OpenID Connect (OIDC), Kerberos, LDAP, FIDO2/WebAuthn. | OAuth 2.0 Scopes, XACML, OPA (Rego), AWS IAM Policies, RBAC/ABAC. |
-| **Data Artifact** | Identity Token (`id_token`), Session Cookie, Kerberos TGT. | Access Token (`access_token`), Capability List, Permissions Bitmask. |
-| **Failure Response** | `401 Unauthorized` (Properly named: "Unauthenticated"). | `403 Forbidden` (Known identity, but access denied). |
+| Dimension            | Authentication (AuthN)                                                          | Authorization (AuthZ)                                                |
+| :------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------------- |
+| **Core Question**    | *"Who are you?"*                                                                | *"What are you allowed to do?"*                                      |
+| **Execution Timing** | Always happens**first**.                                                        | Always happens**after** identity is established.                     |
+| **Input Data**       | Passwords, OTP, Biometrics, Client Certificates, SAML Assertion, OIDC ID Token. | Roles, Scopes, Access Tokens, Group Memberships, ACLs, Policies.     |
+| **Common Protocols** | SAML 2.0, OpenID Connect (OIDC), Kerberos, LDAP, FIDO2/WebAuthn.                | OAuth 2.0 Scopes, XACML, OPA (Rego), AWS IAM Policies, RBAC/ABAC.    |
+| **Data Artifact**    | Identity Token (`id_token`), Session Cookie, Kerberos TGT.                      | Access Token (`access_token`), Capability List, Permissions Bitmask. |
+| **Failure Response** | `401 Unauthorized` (Properly named: "Unauthenticated").                         | `403 Forbidden` (Known identity, but access denied).                 |
 
 ---
 
@@ -178,7 +179,7 @@ Client (Browser / App)                             Server (API / Web)
 ```
 
 ### 5. How to make it work?
-```bash
+```bash`
 # Generating the header manually via curl:
 curl -v -H "Authorization: Basic $(echo -n 'admin:secret123' | base64)" https://api.enterprise.com/orders
 
@@ -186,7 +187,7 @@ curl -v -H "Authorization: Basic $(echo -n 'admin:secret123' | base64)" https://
 curl -u admin:secret123 https://api.enterprise.com/orders
 ```
 In Java (Spring Security 6):
-```java
+```java`
 @Bean
 public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
     return http
@@ -272,7 +273,7 @@ Browser                                               Web Server & Redis
 ```
 
 ### 5. How to make it work securely?
-```http
+```http`
 Set-Cookie: SID=e83649a8b49c; Path=/; Domain=.example.com; Secure; HttpOnly; SameSite=Strict; Max-Age=3600
 ```
 - `HttpOnly`: Prevents JavaScript from reading the cookie (`document.cookie`), neutralizing **Cross-Site Scripting (XSS)** token theft.
@@ -370,7 +371,7 @@ Client (Has Secret Key "K_secret")               Server (Has Secret Key "K_secre
 ```
 
 ### 5. How to make it work (Java Production Code)
-```java
+```java`
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
@@ -398,7 +399,7 @@ public class HmacSigner {
 ## 1.6 Mutual TLS (mTLS) & X.509 Client Certificates
 
 ### 1. What is it?
-Standard TLS (HTTPS) only authenticates the **server** (your browser verifies Google's certificate). **Mutual TLS (mTLS)** forces **both sides** (Client and Server) to present, exchange, and cryptographically verify each other's X.509 digital certificates signed by a trusted Certificate Authority (CA).
+Standard TLS (HTTPS) only authenticates the **server**(your browser verifies Google's certificate).**Mutual TLS (mTLS)**forces**both sides** (Client and Server) to present, exchange, and cryptographically verify each other's X.509 digital certificates signed by a trusted Certificate Authority (CA).
 - **Analogy**: In normal HTTPS, you walk up to a bank teller and ask to see their official badge (Server Auth). In Mutual TLS, the bank teller also demands your official government-issued biometric cryptographic smartcard before unlocking the front door (Mutual Auth).
 
 ### 2. What did we have before?
@@ -530,7 +531,7 @@ To check `Can Alice view document:q3_budget?`, the engine executes a fast distri
 Decouples authorization logic completely from application code by treating **Policy as Code**. The application makes an HTTP/gRPC call to a dedicated policy engine (such as **Open Policy Agent - OPA**) passing the input context. OPA evaluates the policy written in a declarative language (**Rego**) and returns `{"allow": true}` or `{"allow": false}`.
 
 ### 2. Practical OPA Rego Policy:
-```rego
+```rego`
 package authz
 
 default allow = false
@@ -553,7 +554,7 @@ allow {
 
 ## 2.7 Coarse-Grained vs. Fine-Grained Authorization (AuthZ)
 
-One of the most frequent security design mistakes is failing to distinguish between **coarse-grained** and **fine-grained** authorization. Developers either try to force complex business rules into API Gateways (causing severe performance bottlenecks) or omit fine-grained checks entirely (causing Broken Object-Level Authorization / BOLA / IDOR vulnerabilities).
+One of the most frequent security design mistakes is failing to distinguish between **coarse-grained**and**fine-grained** authorization. Developers either try to force complex business rules into API Gateways (causing severe performance bottlenecks) or omit fine-grained checks entirely (causing Broken Object-Level Authorization / BOLA / IDOR vulnerabilities).
 
 ---
 
@@ -581,14 +582,14 @@ One of the most frequent security design mistakes is failing to distinguish betw
 
 ### 2. Architectural Comparison Matrix
 
-| Architectural Dimension | Coarse-Grained Authorization | Fine-Grained Authorization (FGA) |
-| :--- | :--- | :--- |
-| **Scope of Decision** | Role-level, HTTP method, API route endpoint. | Specific object instance, data row, attribute, relationship. |
-| **Typical Question** | *"Is Alice an `Accountant` permitted to call `POST /api/invoices`?"* | *"Can Alice approve Invoice #84920 for $45,000 given that it belongs to Team Omega and exceeds her $25,000 threshold?"* |
-| **Where Evaluated** | **Edge / API Gateway / Reverse Proxy** (Kong, Envoy, AWS API Gateway). | **Domain Microservice** / Embedded Policy Engine (OPA, Cedar, Cerbos) / DB Query. |
-| **Data Dependencies** | Stateless claims inside JWT (`iss`, `sub`, `roles`, `scopes`). | Dynamic runtime state: database records, entity owners, timestamps, relationships. |
-| **Latency Overhead** | **Negligible** (< 0.5 ms); purely cryptographic validation. | **Moderate** (5 – 30 ms); requires fetching entity records or graph traversal. |
-| **Common Vulnerability if Missing** | Unauthenticated endpoints, exposed admin panels. | **OWASP Top 10 #1: Broken Object-Level Authorization (BOLA / IDOR)**. |
+| Architectural Dimension             | Coarse-Grained Authorization                                          | Fine-Grained Authorization (FGA)                                                                                        |
+| :---------------------------------- | :-------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| **Scope of Decision**               | Role-level, HTTP method, API route endpoint.                          | Specific object instance, data row, attribute, relationship.                                                            |
+| **Typical Question**                | *"Is Alice an `Accountant` permitted to call `POST /api/invoices`?"*  | *"Can Alice approve Invoice #84920 for $45,000 given that it belongs to Team Omega and exceeds her $25,000 threshold?"* |
+| **Where Evaluated**|**Edge / API Gateway / Reverse Proxy**(Kong, Envoy, AWS API Gateway). | **Domain Microservice** / Embedded Policy Engine (OPA, Cedar, Cerbos) / DB Query.                                       |
+| **Data Dependencies**               | Stateless claims inside JWT (`iss`, `sub`, `roles`, `scopes`).        | Dynamic runtime state: database records, entity owners, timestamps, relationships.                                      |
+| **Latency Overhead**|**Negligible**(< 0.5 ms); purely cryptographic validation.            | **Moderate** (5 – 30 ms); requires fetching entity records or graph traversal.                                          |
+| **Common Vulnerability if Missing**| Unauthenticated endpoints, exposed admin panels.                      |**OWASP Top 10 #1: Broken Object-Level Authorization (BOLA / IDOR)**.                                                   |
 
 ---
 
@@ -646,7 +647,7 @@ NAIVE & DANGEROUS PATTERN (In-Memory AuthZ):
 #### The Production Solution: Query Pushdown (Partial Evaluation)
 Instead of filtering in memory, the authorization rules must be compiled into dynamic database query predicates (`WHERE` clauses):
 
-```sql
+```sql`
 -- The Policy Engine (e.g. OPA Compile API) translates ABAC rules into SQL predicates:
 SELECT id, patient_name, diagnosis_code, room_number 
 FROM patients 
@@ -692,14 +693,14 @@ The standard model for administrative authorization is **ARBAC97**, formulated b
 
 ### 2. URA97 (User-Role Assignment)
 
-URA97 controls who can assign or revoke users from roles using **prerequisite conditions** and **target role ranges**.
+URA97 controls who can assign or revoke users from roles using **prerequisite conditions**and**target role ranges**.
 
 #### Rule Structure:
 $$\text{can\_assign}(\text{AdminRole}, \text{PrerequisiteCondition}, \text{TargetRoleRange})$$
 
 - **AdminRole**: The administrative role authorized to execute the assignment.
 - **PrerequisiteCondition**: A boolean expression over roles that the target user **must already possess** before being assigned.
-- **TargetRoleRange**: A bounded set of roles $[R_{\text{min}}, R_{\text{max}}]$ that the admin is allowed to grant.
+- **TargetRoleRange**: A bounded set of roles $[R\_{\text{min}}, R\_{\text{max}}]$ that the admin is allowed to grant.
 
 #### Real-World Enterprise Example:
 ```
@@ -839,7 +840,9 @@ When multiple policies match a single request, what happens if Policy A says `Pe
 
 ## 2.10 Policy & Rules Engines Deep-Dive: OPA, Cedar, Casbin, Cerbos, Ory Keto & Drools
 
-Writing hardcoded `if (user.role == 'ADMIN' || (user.id == doc.owner && ...))` inside your application code creates catastrophic spaghetti code. Modern systems outsource authorization to dedicated **Policy and Rules Engines**.
+| -------------------------------------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ---                                          | --- | ---                                                                                                                                                                                  |
+| Writing hardcoded `if (user.role == 'ADMIN'` |     | (user.id == doc.owner && ...))` inside your application code creates catastrophic spaghetti code. Modern systems outsource authorization to dedicated **Policy and Rules Engines**.` |
 
 Below is a deep architectural analysis of the six industry-standard engines.
 
@@ -852,7 +855,7 @@ Below is a deep architectural analysis of the six industry-standard engines.
 - **Runtime Mechanics**: OPA loads JSON/YAML data and Rego policies into memory. Queries compile into an Abstract Syntax Tree (AST) evaluated entirely in RAM with sub-millisecond latency (typically 0.2ms – 1ms).
 
 #### Practical Production Rego Policy (Healthcare ABAC):
-```rego
+```rego`
 package hospital.authz
 
 default allow = false
@@ -867,10 +870,10 @@ allow {
     input.action == "READ"
     input.resource.type == "PATIENT_RECORD"
     input.user.role == "DOCTOR"
-    
+
     # Dynamic relationship match
     input.resource.assigned_doctor_id == input.user.id
-    
+
     # Environmental context check
     input.context.shift_status == "ACTIVE"
     input.context.network_location == "HOSPITAL_INTERNAL_WIFI"
@@ -886,7 +889,7 @@ allow {
 - **Key Advantage**: Extreme evaluation speed (sub-millisecond, written in Rust) with built-in schema validation and strict type checking.
 
 #### Practical AWS Cedar Policy:
-```cedar
+```cedar`
 // Permit doctors to read medical records of patients in their department
 permit (
     principal in HospitalApp::Role::"Doctor",
@@ -910,7 +913,7 @@ unless {
 - **Core Model**: The **PERM Meta-Model** (Policy, Effect, Request, Matcher) defined in a `.conf` file.
 
 #### Casbin Model Configuration (`rbac_model.conf`):
-```ini
+```ini`
 [request_definition]
 r = sub, obj, act
 
@@ -928,7 +931,7 @@ m = g(r.sub, p.sub) && r.obj == p.obj && r.act == p.act
 ```
 
 #### Casbin Policy Rules (`policy.csv`):
-```csv
+```csv`
 p, admin, /api/v1/system/*, *
 p, financial_auditor, /api/v1/ledgers, read
 g, alice, admin
@@ -944,7 +947,7 @@ g, bob, financial_auditor
 - **Key Advantage**: Zero proprietary query language to learn (no Rego or Cedar). Human-readable YAML policies can be audited directly by compliance and security officers.
 
 #### Practical Cerbos Policy (`resource_policy.yaml`):
-```yaml
+```yaml`
 ---
 apiVersion: api.cerbos.dev/v1
 resourcePolicy:
@@ -978,7 +981,7 @@ resourcePolicy:
 - **Core Query**: *"Does Subject $S$ have Relation $R$ on Object $O$?"*
 
 #### Practical OpenFGA Authorization Model:
-```dsl
+```dsl`
 model
   schema 1.1
 
@@ -1005,7 +1008,7 @@ type document
 - **Language**: **DRL (Drools Rule Language)**.
 
 #### Practical Drools Rule (`fraud_rule.drl`):
-```java
+```java`
 package com.bank.fraud
 
 import com.bank.model.Transaction;
@@ -1032,17 +1035,17 @@ end
 
 ## 2.11 Grand Master Comparison Matrix of All Authorization Rules Engines
 
-| Feature / Criteria | Open Policy Agent (OPA) | AWS Cedar | Casbin | Cerbos | OpenFGA / Ory Keto | Apache Drools |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Primary Creator** | Styra / CNCF | Amazon Web Services | Casbin Open Source | Cerbos.dev | Auth0 / Ory (Google Zanzibar) | Red Hat / Apache |
-| **Paradigm** | General-purpose Policy-as-Code (PBAC/ABAC) | Domain-specific ABAC / RBAC | Multi-model (RBAC, ABAC, ACL) via PERM | Context-aware ABAC / RBAC | Relationship-Based Access Control (ReBAC) | Business Rules Management (BRMS / Rete) |
-| **Policy DSL / Language** | **Rego** (Datalog derivative) | **Cedar** (Custom rust-based DSL) | `.conf` model + `.csv` tuples | **YAML / JSON** with Google CEL | OpenFGA DSL / Zanzibar tuples | **DRL** (Java-like DSL) |
-| **Execution Latency** | **0.2 – 1.5 ms** (In-memory AST) | **< 0.1 – 0.5 ms** (Optimized Rust core) | **< 0.05 ms** (Native in-process code) | **0.5 – 2.0 ms** (gRPC/REST sidecar) | **1.0 – 5.0 ms** (Graph traversal query) | **5 – 50 ms** (Heavy object graph pattern match) |
-| **Deployment Model** | Sidecar, Daemon, or Embedded Go library | Embedded Rust crate or AWS Managed Service | Native in-process library (Go, Java, Node, etc.) | Standalone Daemon or K8s Sidecar | Centralized Distributed Microservice Cluster | Java JVM embedded or standalone server |
-| **Formal Mathematical Proofs** | No (Relies on unit testing) | **YES** (SMT Automated Reasoning via Z3) | No | No (Schema validation only) | No (Graph consistency models) | No |
-| **Learning Curve** | **Steep** (Rego syntax is non-intuitive) | **Moderate** (Clean syntax, strict typing) | **Moderate** (PERM model requires study) | **Very Low** (Standard YAML & CEL) | **Moderate** (Graph relationship thinking) | **Very High** (Complex Rete engine semantics) |
-| **Data Filtering / DB Pushdown** | **Yes** (via OPA Compile API) | Partial (via request slicing) | Basic SQL adapters | Yes (Plan Resources API generates AST) | No (Requires reverse graph expand) | No (Pure in-memory working memory) |
-| **Best Production Use Case** | Kubernetes Admission Control, Microservice AuthZ, Cloud Security Posture. | High-performance enterprise SaaS, AWS cloud-native apps. | Monoliths wanting zero network latency, embedded desktop/mobile apps. | Engineering teams wanting simple, auditable YAML policies without learning Rego. | Google Docs-style sharing, hierarchical folder permissions, multi-tenant B2B. | Banking fraud scoring, insurance underwriting, loan approvals. |
+| Feature / Criteria               | Open Policy Agent (OPA)                                                   | AWS Cedar                                                | Casbin                                                                | Cerbos                                                                           | OpenFGA / Ory Keto                                                            | Apache Drools                                                  |
+| :------------------------------- | :------------------------------------------------------------------------ | :------------------------------------------------------- | :-------------------------------------------------------------------- | :------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- | :------------------------------------------------------------- |
+| **Primary Creator**              | Styra / CNCF                                                              | Amazon Web Services                                      | Casbin Open Source                                                    | Cerbos.dev                                                                       | Auth0 / Ory (Google Zanzibar)                                                 | Red Hat / Apache                                               |
+| **Paradigm**                     | General-purpose Policy-as-Code (PBAC/ABAC)                                | Domain-specific ABAC / RBAC                              | Multi-model (RBAC, ABAC, ACL) via PERM                                | Context-aware ABAC / RBAC                                                        | Relationship-Based Access Control (ReBAC)                                     | Business Rules Management (BRMS / Rete)                        |
+| **Policy DSL / Language**|**Rego**(Datalog derivative)                                              | **Cedar**(Custom rust-based DSL)                         | `.conf` model + `.csv` tuples                                         | **YAML / JSON**with Google CEL                                                   | OpenFGA DSL / Zanzibar tuples                                                 | **DRL** (Java-like DSL)                                        |
+| **Execution Latency**|**0.2 – 1.5 ms**(In-memory AST)                                           | **< 0.1 – 0.5 ms**(Optimized Rust core)                  | **< 0.05 ms**(Native in-process code)                                 | **0.5 – 2.0 ms**(gRPC/REST sidecar)                                              | **1.0 – 5.0 ms**(Graph traversal query)                                       | **5 – 50 ms** (Heavy object graph pattern match)               |
+| **Deployment Model**             | Sidecar, Daemon, or Embedded Go library                                   | Embedded Rust crate or AWS Managed Service               | Native in-process library (Go, Java, Node, etc.)                      | Standalone Daemon or K8s Sidecar                                                 | Centralized Distributed Microservice Cluster                                  | Java JVM embedded or standalone server                         |
+| **Formal Mathematical Proofs**| No (Relies on unit testing)                                               |**YES** (SMT Automated Reasoning via Z3)                 | No                                                                    | No (Schema validation only)                                                      | No (Graph consistency models)                                                 | No                                                             |
+| **Learning Curve**|**Steep**(Rego syntax is non-intuitive)                                   | **Moderate**(Clean syntax, strict typing)                | **Moderate**(PERM model requires study)                               | **Very Low**(Standard YAML & CEL)                                                | **Moderate**(Graph relationship thinking)                                     | **Very High** (Complex Rete engine semantics)                  |
+| **Data Filtering / DB Pushdown**|**Yes** (via OPA Compile API)                                             | Partial (via request slicing)                            | Basic SQL adapters                                                    | Yes (Plan Resources API generates AST)                                           | No (Requires reverse graph expand)                                            | No (Pure in-memory working memory)                             |
+| **Best Production Use Case**     | Kubernetes Admission Control, Microservice AuthZ, Cloud Security Posture. | High-performance enterprise SaaS, AWS cloud-native apps. | Monoliths wanting zero network latency, embedded desktop/mobile apps. | Engineering teams wanting simple, auditable YAML policies without learning Rego. | Google Docs-style sharing, hierarchical folder permissions, multi-tenant B2B. | Banking fraud scoring, insurance underwriting, loan approvals. |
 
 ---
 
@@ -1103,7 +1106,7 @@ Identity Federation bypasses the cookie boundary using standard browser redirect
 # 📜 Phase 4: SAML 2.0 (Security Assertion Markup Language)
 
 ## 4.1 What is SAML 2.0?
-SAML 2.0 (OASIS Standard, 2005) is an enterprise standard for exchanging authentication and authorization data between an IdP and an SP using **XML** documents that are cryptographically signed using **XML Digital Signatures (XMLDSig)**.
+SAML 2.0 (OASIS Standard, 2005) is an enterprise standard for exchanging authentication and authorization data between an IdP and an SP using **XML**documents that are cryptographically signed using**XML Digital Signatures (XMLDSig)**.
 
 ---
 
@@ -1156,14 +1159,14 @@ User Browser                     Service Provider (e.g., Zoom)              Iden
 
 ## 4.3 IdP-Initiated SSO Flow
 In IdP-Initiated SSO, the user does not start at Zoom. Instead, the user logs into their corporate Okta/Azure portal, sees an icon grid of 50 apps, and clicks the **"Zoom"** button. Okta immediately generates the signed `SAMLResponse` and posts it directly to Zoom without an initial `AuthnRequest`.
-- **Security Warning**: IdP-initiated SSO is vulnerable to **CSRF attacks** because the SP cannot match the response against an in-flight request nonce. Modern security architectures prefer **SP-Initiated SSO**.
+- **Security Warning**: IdP-initiated SSO is vulnerable to **CSRF attacks**because the SP cannot match the response against an in-flight request nonce. Modern security architectures prefer**SP-Initiated SSO**.
 
 ---
 
 ## 4.4 Anatomy of a SAML XML Assertion
 Below is what the base64-decoded `SAMLResponse` actually looks like under the hood:
 
-```xml
+```xml`
 <samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"
                 ID="_d3e4f5a6" Version="2.0" IssueInstant="2026-09-03T08:15:00Z"
                 Destination="https://zoom.us/saml/sso">
@@ -1173,25 +1176,25 @@ Below is what the base64-decoded `SAMLResponse` actually looks like under the ho
     <samlp:Status>
         <samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/>
     </samlp:Status>
-    
+
     <!-- THE ASSERTION (IDENTITY PROOF) -->
     <saml:Assertion ID="_a1b2c3d4" IssueInstant="2026-09-03T08:15:00Z" Version="2.0">
         <saml:Issuer>https://identity.okta.com/app/zoom/12345/sso/saml</saml:Issuer>
-        
+
         <!-- WHO IS THE USER? -->
         <saml:Subject>
             <saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress">
                 alice.smith@enterprise.com
             </saml:NameID>
         </saml:Subject>
-        
+
         <!-- TIME VALIDITY & AUDIENCE RESTRICTIONS -->
         <saml:Conditions NotBefore="2026-09-03T08:14:30Z" NotOnOrAfter="2026-09-03T08:20:00Z">
             <saml:AudienceRestriction>
                 <saml:Audience>https://zoom.us</saml:Audience>
             </saml:AudienceRestriction>
         </saml:Conditions>
-        
+
         <!-- ATTRIBUTES PASSED TO SERVICE PROVIDER -->
         <saml:AttributeStatement>
             <saml:Attribute Name="firstName"><saml:AttributeValue>Alice</saml:AttributeValue></saml:Attribute>
@@ -1225,7 +1228,7 @@ One of the most famous vulnerabilities in SAML history. Because XML allows neste
 ## 4.6 How to Configure SAML 2.0 in Production
 In modern Spring Boot 3 applications, SAML 2.0 SP integration is entirely metadata-driven:
 
-```yaml
+```yaml`
 # application.yml
 spring:
   security:
@@ -1347,7 +1350,7 @@ Client (Alice)                        KDC: AS / TGS                     Target S
 ---
 
 ## 5.3 Active Directory Domain Services (AD DS)
-Microsoft took **LDAP** (for storage/queries), **Kerberos** (for authentication), and **DNS** (for location resolution) and wrapped them into a unified, enterprise-grade operating system service: **Active Directory**.
+Microsoft took **LDAP**(for storage/queries),**Kerberos**(for authentication), and**DNS**(for location resolution) and wrapped them into a unified, enterprise-grade operating system service:**Active Directory**.
 When you log into your Windows corporate laptop in the morning with `CORP\asmith`, Windows negotiates a Kerberos ticket with the local Active Directory Domain Controller (DC).
 
 ---
@@ -1393,11 +1396,11 @@ OpenID Connect 1.0 is a simple identity layer built on top of the OAuth 2.0 prot
 ---
 
 ## 6.3 Token Trio: ID Token vs. Access Token vs. Refresh Token
-| Token | Type | Intended Audience | Purpose | Lifespan | Format |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **ID Token** | Authentication | The **Client Application** (SPA, Mobile App, Backend). | Proves the user logged in; contains user claims (`sub`, `email`, `name`). | Short (5 - 15 min). | Strictly **JWT** (JSON Web Token). |
-| **Access Token** | Authorization | The **Resource Server** (The backend microservices / API). | Grants permission to execute operations (`scope: read:orders`). | Very Short (5 - 60 min). | JWT or Opaque string. |
-| **Refresh Token** | Delegation | The **Authorization Server** (Okta, Keycloak, Auth0). | Used silently to request new Access/ID tokens when they expire. | Long (Days to Months). | Strictly Opaque string. |
+| Token             | Type           | Intended Audience                                         | Purpose                                                                   | Lifespan                 | Format                            |
+| :---------------- | :------------- | :-------------------------------------------------------- | :------------------------------------------------------------------------ | :----------------------- | :-------------------------------- |
+| **ID Token**      | Authentication | The**Client Application**(SPA, Mobile App, Backend).      | Proves the user logged in; contains user claims (`sub`, `email`, `name`). | Short (5 - 15 min).      | Strictly**JWT** (JSON Web Token). |
+| **Access Token**  | Authorization  | The**Resource Server** (The backend microservices / API). | Grants permission to execute operations (`scope: read:orders`).           | Very Short (5 - 60 min). | JWT or Opaque string.             |
+| **Refresh Token** | Delegation     | The**Authorization Server** (Okta, Keycloak, Auth0).      | Used silently to request new Access/ID tokens when they expire.           | Long (Days to Months).   | Strictly Opaque string.           |
 
 ---
 
@@ -1454,7 +1457,7 @@ Browser / Mobile App                   Authorization Server (Auth0 / Okta)      
 
 ### Flow 2: Client Credentials Flow (Machine-to-Machine)
 Used when there is **no user involved**. Microservice A (e.g., Inventory Worker) needs to talk to Microservice B (e.g., Shipping Service).
-```http
+```http`
 POST /oauth/token HTTP/1.1
 Host: auth.enterprise.com
 Content-Type: application/x-www-form-urlencoded
@@ -1485,7 +1488,7 @@ How does a backend microservice verify that an incoming JWT was genuinely signed
    `https://auth.company.com/.well-known/openid-configuration`
 3. This links to the **JWKS (JSON Web Key Set)** endpoint:
    `https://auth.company.com/.well-known/jwks.json`
-```json
+```json`
 {
   "keys": [
     {
@@ -1499,12 +1502,12 @@ How does a backend microservice verify that an incoming JWT was genuinely signed
   ]
 }
 ```
-4. Microservices cache these public keys. When a token arrives with `kid: "auth-key-2026-09"`, the service verifies the signature locally in **0.1 milliseconds** with zero network calls!
+1. Microservices cache these public keys. When a token arrives with `kid: "auth-key-2026-09"`, the service verifies the signature locally in **0.1 milliseconds** with zero network calls!
 
 ---
 
 ## 6.7 Production Spring Security 6 / OIDC Implementation
-```yaml
+```yaml`
 # application.yml
 spring:
   security:
@@ -1514,7 +1517,7 @@ spring:
           issuer-uri: "https://auth.enterprise.com"
           jwk-set-uri: "https://auth.enterprise.com/.well-known/jwks.json"
 ```
-```java
+```java`
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -1539,7 +1542,7 @@ public class SecurityConfig {
 
 When **OAuth 2.0 (RFC 6749)** was released in 2012, the web was vastly different. Single Page Applications (SPAs) were in their infancy, native mobile apps were chaotic, and attackers quickly discovered severe vulnerabilities in naive implementations. Over the following decade, the IETF published dozens of standalone Best Current Practice (BCP) RFCs to fix these security holes.
 
-**OAuth 2.1** is not a radical rewrite. It is an authoritative **security consolidation** that purges dangerous legacy mechanisms and promotes modern security defenses into mandatory requirements.
+**OAuth 2.1**is not a radical rewrite. It is an authoritative**security consolidation** that purges dangerous legacy mechanisms and promotes modern security defenses into mandatory requirements.
 
 ---
 
@@ -1622,7 +1625,7 @@ In today's ecosystem, this assumption is broken:
 Instead of redirecting the user's browser with massive query strings, a GNAP client initiates a transaction by sending an HTTP `POST` request containing its **cryptographic public key**, the **requested access details**, and **interaction capabilities**:
 
 #### Step 1: Client Requests Grant Negotiation (`POST /tx`)
-```http
+```http`
 POST /api/v1/tx HTTP/1.1
 Host: authz.enterprise-bank.com
 Content-Type: application/json
@@ -1664,7 +1667,7 @@ Content-Type: application/json
 ```
 
 #### Step 2: Authorization Server Returns Interaction URL & Transaction Handle
-```json
+```json`
 {
   "instance_id": "tx-89410-uuid",
   "interact": {
@@ -1706,14 +1709,14 @@ header.payload.signature
 eyJhbGciOiJSUzI1NiJ9 . eyJzdWIiOiJ1c3ItNDIiLCJyb2xlIjoiQURNSU4ifQ . G2B8...signature
 ```
 
-- **Purpose**: Guarantees **Integrity** (the payload has not been tampered with) and **Authenticity** (we know who created it).
+- **Purpose**: Guarantees **Integrity**(the payload has not been tampered with) and**Authenticity** (we know who created it).
 - **Confidentiality**: **ZERO**.
 
 ---
 
 ### 2. JWE (JSON Web Encryption / RFC 7516): Truly Encrypted
 
-When you **must** send confidential data through an untrusted client or intermediate proxy, you use **JWE**. The payload is encrypted using authenticated symmetric encryption (e.g., `AES-256-GCM`), and the symmetric key itself is encrypted using the recipient's public key.
+When you **must**send confidential data through an untrusted client or intermediate proxy, you use**JWE**. The payload is encrypted using authenticated symmetric encryption (e.g., `AES-256-GCM`), and the symmetric key itself is encrypted using the recipient's public key.
 
 ```
 JWE STRUCTURE: 5 PARTS (Separated by dots)
@@ -1745,7 +1748,7 @@ header . encrypted_key . iv . ciphertext . tag
 A **JWK** is a JSON object that represents a cryptographic key. It standardizes key exchange so services do not have to parse messy `.pem` or `.der` certificate files.
 
 #### Example Public JWK:
-```json
+```json`
 {
   "kty": "RSA",
   "use": "sig",
@@ -1815,7 +1818,7 @@ The JWT specification allows an algorithm called `"none"`, intended for unauthen
 #### 🛡️ Battle-Tested Defense:
 Strictly whitelist permitted algorithms during token verification. Never allow the incoming token to dictate the verification algorithm:
 
-```java
+```java`
 // Spring Security / Nimbus: Explicitly configure permitted JWS algorithms
 DefaultJWTProcessor<SecurityContext> jwtProcessor = new DefaultJWTProcessor<>();
 JWSKeySelector<SecurityContext> keySelector = new JWSVerificationKeySelector<>(
@@ -1830,8 +1833,8 @@ jwtProcessor.setJWSKeySelector(keySelector);
 ### 💥 Exploit 2: RS256 to HS256 Key Confusion (Algorithm Switching)
 
 #### The Flaw:
-- **RS256** is an **Asymmetric** algorithm: Private Key signs, Public Key verifies. The Public Key is published openly on the internet via JWKS.
-- **HS256** is a **Symmetric** HMAC algorithm: The **same secret key** signs and verifies.
+- **RS256**is an**Asymmetric** algorithm: Private Key signs, Public Key verifies. The Public Key is published openly on the internet via JWKS.
+- **HS256**is a**Symmetric**HMAC algorithm: The**same secret key** signs and verifies.
 
 If an application backend supports both algorithms without strict isolation, the attacker can execute an algorithm substitution attack:
 
@@ -1851,7 +1854,7 @@ If an application backend supports both algorithms without strict isolation, the
 #### 🛡️ Battle-Tested Defense:
 Never pass a generic key to a verification library. Strictly enforce that the algorithm configured on the server matches the expected cryptographic key type:
 
-```javascript
+```javascript`
 // Node.js jsonwebtoken defense
 jwt.verify(token, rsaPublicKey, {
   algorithms: ['RS256'] // CRITICAL: Forbid HS256!
@@ -1865,7 +1868,7 @@ jwt.verify(token, rsaPublicKey, {
 #### The Flaw:
 The `kid` (Key ID) header tells the server which key to look up in the database or filesystem. If developers interpolate `header.kid` directly into SQL queries or file system paths, attackers can inject arbitrary payloads:
 
-```javascript
+```javascript`
 // VULNERABLE CODE:
 const key = fs.readFileSync('/keys/' + header.kid); // Path traversal!
 // OR
@@ -1881,7 +1884,7 @@ const query = `SELECT key_secret FROM keys WHERE id = '${header.kid}'`; // SQLi!
 #### 🛡️ Battle-Tested Defense:
 Treat `kid` as untrusted user input. Validate with strict alphanumeric regular expressions or map exclusively against a fixed in-memory dictionary:
 
-```java
+```java`
 // Sanitize kid strictly
 if (!Pattern.matches("^[a-zA-Z0-9_-]{1,64}$", header.getKeyID())) {
     throw new BadJWTException("Invalid Key ID format");
@@ -1943,12 +1946,12 @@ THE ZERO-TRUST MODEL:
 ---
 
 ## 7.2 Stateless JWT vs. Distributed Sessions
-| Dimension | Stateless JWT Tokens | Distributed Sessions (Redis) |
-| :--- | :--- | :--- |
-| **Validation Latency** | **$0.1\text{ ms}$** (Local cryptographic signature math). | **$2 - 5\text{ ms}$** (Network round-trip to Redis cluster). |
-| **Database Scalability** | Infinite (Zero database hits on read). | Redis memory & connection pool limits under 100,000 RPS. |
-| **Revocation Speed** | **Hard**. Token remains valid until expiration. | **Instantaneous** (Delete session key from Redis). |
-| **Token Size** | Large ($1 - 2\text{ KB}$ HTTP header overhead). | Tiny ($32\text{ bytes}$ session ID). |
+| Dimension                | Stateless JWT Tokens                                     | Distributed Sessions (Redis)                                 |
+| :----------------------- | :------------------------------------------------------- | :----------------------------------------------------------- |
+| **Validation Latency**|**$0.1\text{ ms}$**(Local cryptographic signature math). | **$2 - 5\text{ ms}$** (Network round-trip to Redis cluster). |
+| **Database Scalability** | Infinite (Zero database hits on read).                   | Redis memory & connection pool limits under 100,000 RPS.     |
+| **Revocation Speed**|**Hard**. Token remains valid until expiration.          | **Instantaneous** (Delete session key from Redis).           |
+| **Token Size**           | Large ($1 - 2\text{ KB}$ HTTP header overhead).          | Tiny ($32\text{ bytes}$ session ID).                         |
 
 ---
 
@@ -1973,7 +1976,7 @@ Client -> [API Gateway] -> [Order Service] -> [Payment Service]
   - *Risk*: The Payment Service receives permissions to do things the Order Service should never have access to. If the Order Service is compromised, an attacker abuses the forwarded token.
 - **The Modern Pattern (RFC 8693 Token Exchange / On-Behalf-Of Flow)**:
   - Order Service calls the Authorization Server:
-    *"I am Order Service. I have User Alice's token. Exchange this for a down-scoped token specifically for Payment Service."*
+    * "I am Order Service. I have User Alice's token. Exchange this for a down-scoped token specifically for Payment Service."*
   - The new token has:
     `aud: payment-service`, `act: {sub: "order-service"}`, `sub: "alice"`.
 
@@ -1993,7 +1996,7 @@ In a modern Kubernetes cluster, service-to-service communication is secured via 
 # 🚪 Phase 8: API Gateway Security Architecture
 
 ## 8.1 The Gateway as Policy Enforcement Point (PEP)
-The API Gateway acts as the secure front door of the enterprise, acting as the **PEP (Policy Enforcement Point)** while internal microservices act as **Resource Servers**.
+The API Gateway acts as the secure front door of the enterprise, acting as the **PEP (Policy Enforcement Point)**while internal microservices act as**Resource Servers**.
 
 ```
                            THE ENTERPRISE PERIMETER
@@ -2043,7 +2046,7 @@ To protect against denial of service, brute force attacks, and noisy neighbors, 
 4. **Sliding Window Counter**: Hybrid algorithm tracking sub-minute timestamps. Highly accurate and memory efficient.
 
 ### Production Redis Lua Script for Atomic Sliding Window Rate Limiting:
-```lua
+```lua`
 -- KEYS[1]: Rate limit key (e.g., "rate:user_101")
 -- ARGV[1]: Current timestamp (milliseconds)
 -- ARGV[2]: Window size (milliseconds, e.g., 60000 for 1 min)
@@ -2121,66 +2124,66 @@ SAML 2.0 Azure AD /
 ```
 
 ### Comprehensive Protocol Comparison Cheat Sheet
-| Protocol / Model | Layer | Primary Use Case | Payload Format | Token Lifespan | Statefulness |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **HTTP Basic** | Transport/App | Quick debugging, legacy internal scrapers. | Base64 header | Permanent | Stateless |
-| **Session Cookie**| Application | Monolithic web apps, server-rendered HTML. | Opaque Cookie | Hours / Days | **Stateful** (Redis/DB) |
-| **SAML 2.0** | Application | Enterprise Workforce SSO (Okta to Workday).| Large XML | Minutes (Exchange) | Stateless / Federated |
-| **Kerberos** | Network/OS | Windows Domain on-premise LAN authentication.| Binary Tickets| 10 Hours | Stateful (KDC) |
-| **OAuth 2.0** | Application | Delegated API authorization (Valet key). | JSON / JWT | 15 - 60 Minutes | Stateless |
-| **OpenID Connect**| Application | Modern User Login & Mobile/SPA Authentication.| **JWT** (`id_token`)| 15 - 60 Minutes | Stateless |
-| **mTLS** | Transport (L4)| Microservice Zero-Trust & Banking gateways. | X.509 Certs | Months / Years | Stateless (TLS handshakes) |
-| **HMAC Signing**| Application | High-security financial APIs (AWS, Stripe). | SHA-256 Sig | 5 Minutes (Window) | Stateless |
-| **RBAC** | Authorization| Small to medium apps with static roles. | Roles/Groups | N/A | App Logic |
-| **ABAC / PBAC**| Authorization| Enterprise fine-grained compliance (OPA/Rego).| Context JSON | Evaluated on demand| External Policy Engine |
-| **ReBAC** | Authorization| Google Drive / Social relationship hierarchies.| Graph Tuples | Graph Traversal | Distributed Graph DB |
+| Protocol / Model   | Layer          | Primary Use Case                                | Payload Format       | Token Lifespan      | Statefulness               |
+| :----------------- | :------------- | :---------------------------------------------- | :------------------- | :------------------ | :------------------------- |
+| **HTTP Basic**     | Transport/App  | Quick debugging, legacy internal scrapers.      | Base64 header        | Permanent           | Stateless                  |
+| **Session Cookie**| Application    | Monolithic web apps, server-rendered HTML.      | Opaque Cookie        | Hours / Days        |**Stateful** (Redis/DB)    |
+| **SAML 2.0**       | Application    | Enterprise Workforce SSO (Okta to Workday).     | Large XML            | Minutes (Exchange)  | Stateless / Federated      |
+| **Kerberos**       | Network/OS     | Windows Domain on-premise LAN authentication.   | Binary Tickets       | 10 Hours            | Stateful (KDC)             |
+| **OAuth 2.0**      | Application    | Delegated API authorization (Valet key).        | JSON / JWT           | 15 - 60 Minutes     | Stateless                  |
+| **OpenID Connect**| Application    | Modern User Login & Mobile/SPA Authentication.  |**JWT** (`id_token`) | 15 - 60 Minutes     | Stateless                  |
+| **mTLS**           | Transport (L4) | Microservice Zero-Trust & Banking gateways.     | X.509 Certs          | Months / Years      | Stateless (TLS handshakes) |
+| **HMAC Signing**   | Application    | High-security financial APIs (AWS, Stripe).     | SHA-256 Sig          | 5 Minutes (Window)  | Stateless                  |
+| **RBAC**           | Authorization  | Small to medium apps with static roles.         | Roles/Groups         | N/A                 | App Logic                  |
+| **ABAC / PBAC**    | Authorization  | Enterprise fine-grained compliance (OPA/Rego).  | Context JSON         | Evaluated on demand | External Policy Engine     |
+| **ReBAC**          | Authorization  | Google Drive / Social relationship hierarchies. | Graph Tuples         | Graph Traversal     | Distributed Graph DB       |
 
 
 ---
 
 ## 9.2 Grand Master Comparison of ALL Authentication (AuthN) Mechanisms
 
-| Mechanism / Protocol | Standard / RFC | Primary Use Case | Wire Payload / Credentials | Key Security Strengths | Fatal Weaknesses & Exploits | Revocation Mechanics | Scalability & Statelessness |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **HTTP Basic Auth** | RFC 7617 | Internal legacy scrapers, curl debugging. | `Authorization: Basic <base64(user:pass)>` | Extremely simple to implement; zero dependencies. | Credentials sent on every request; easily intercepted if TLS drops; vulnerable to brute force. | Difficult; requires changing database password directly. | **Stateless**; but forces DB credential checks on every call. |
-| **HTTP Digest Auth** | RFC 7616 | Legacy embedded routers, VoIP/SIP hardware. | Challenge-response MD5/SHA-256 hash. | Never sends plaintext password over the wire. | Vulnerable to MITM downgrade attacks; weak legacy hashing algorithms. | Difficult; requires changing shared secret. | **Stateless**; but complex nonce management. |
-| **Session Cookies** | RFC 6265 | Monolithic web applications (Django, Rails, Spring MVC). | Opaque session token in `Cookie: JSESSIONID=...` | Complete server-side control; instant revocation; immune to token theft if HttpOnly. | High memory overhead; requires shared Redis session store; vulnerable to CSRF if unhardened. | **Instantaneous** (Delete key from Redis/DB). | **Stateful**; horizontal scaling requires distributed session storage. |
-| **API Keys** | Custom / Standard | Public developer APIs (Stripe, Twilio, SendGrid). | Plain string in header (`X-API-Key: sk_live_...`) | Simple integration for developer SDKs; easily rate-limited. | Stolen keys have full access; lack expiry; frequently leaked in public GitHub commits. | Medium; keys can be revoked in developer dashboard. | **Stateless** or cached in Redis lookup. |
-| **HMAC Request Signing** | AWS SigV4, RFC 2104 | Financial APIs, AWS services, high-security webhooks. | Signature over HTTP method, path, timestamp, and body. | Replay-proof (timestamp window); tamper-proof (payload signed); secret never sent over wire. | Complex client SDK implementation; timestamp clock skew errors. | Fast; rotate the symmetric secret key. | **Completely Stateless**; verified mathematically via shared secret. |
-| **Mutual TLS (mTLS)** | RFC 8705, RFC 5246 | Microservice Zero-Trust, Kubernetes Service Mesh, Open Banking. | Bidirectional X.509 cryptographic certificates. | Cryptographically unforgeable; enforced at transport layer (L4); zero application code needed. | Heavy certificate lifecycle management; difficult to terminate at reverse proxies; expensive handshakes. | Via Certificate Revocation Lists (CRL) or OCSP stapling. | **Stateless** (TLS session resumption); offloaded to Envoy/Istio. |
-| **SAML 2.0** | OASIS Standard | Enterprise Workforce Single Sign-On (Okta to Salesforce/Workday). | Base64-encoded signed XML assertion in POST body. | Universal enterprise enterprise adoption; rich user attributes and department claims. | Massive XML payload; complex XML Signature Wrapping (XSW) attacks; poor mobile/API support. | Coarse; relies on IdP Single Logout (SLO) which frequently fails. | **Stateless assertion** exchanged for local session cookie. |
-| **Kerberos** | RFC 4120 | On-premise Windows Active Directory, corporate LAN domains. | Encrypted binary tickets (TGT, Service Tickets). | Mutual authentication; passwords never cross the wire; single logon for all domain PCs. | Relies on single point of failure (KDC); strictly limited to LAN; complex time sync requirement (5 min max skew). | Tickets expire automatically (typically 10 hours). | **Stateful KDC** with cached client tickets. |
-| **OAuth 2.0 / OIDC** | RFC 6749, OpenID Connect Core | Modern Web, Mobile, SPAs, and Distributed Cloud APIs. | JSON Web Tokens (JWT) / Bearer access tokens. | Universal standard; supports delegated access; granular scopes; seamless mobile integration. | Token theft if stored in localStorage; revocation lag for stateless JWTs; token size overhead. | Revocation lists (Redis blacklist) or wait for short expiry (15m). | **Stateless** (Asymmetric RSA/EC signature verification). |
-| **Passkeys / FIDO2** | W3C WebAuthn | Modern passwordless consumer and enterprise login. | Public-key cryptography with hardware secure enclave (TouchID/YubiKey). | **100% Phishing-Proof**; mathematically bound to origin domain; no passwords to steal or leak. | Account recovery complexity if hardware device is lost without cloud sync. | Fast; revoke specific public credential ID in user profile. | **Stateless challenge-response** verified via public key. |
+| Mechanism / Protocol     | Standard / RFC                | Primary Use Case                                                  | Wire Payload / Credentials                                              | Key Security Strengths                                                                         | Fatal Weaknesses & Exploits                                                                                       | Revocation Mechanics                                               | Scalability & Statelessness                                            |
+| :----------------------- | :---------------------------- | :---------------------------------------------------------------- | :---------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| **HTTP Basic Auth**| RFC 7617                      | Internal legacy scrapers, curl debugging.                         | `Authorization: Basic <base64(user:pass)>`                              | Extremely simple to implement; zero dependencies.                                              | Credentials sent on every request; easily intercepted if TLS drops; vulnerable to brute force.                    | Difficult; requires changing database password directly.           |**Stateless**; but forces DB credential checks on every call.          |
+| **HTTP Digest Auth**| RFC 7616                      | Legacy embedded routers, VoIP/SIP hardware.                       | Challenge-response MD5/SHA-256 hash.                                    | Never sends plaintext password over the wire.                                                  | Vulnerable to MITM downgrade attacks; weak legacy hashing algorithms.                                             | Difficult; requires changing shared secret.                        |**Stateless**; but complex nonce management.                           |
+| **Session Cookies**| RFC 6265                      | Monolithic web applications (Django, Rails, Spring MVC).          | Opaque session token in `Cookie: JSESSIONID=...`                        | Complete server-side control; instant revocation; immune to token theft if HttpOnly.           | High memory overhead; requires shared Redis session store; vulnerable to CSRF if unhardened.                      |**Instantaneous**(Delete key from Redis/DB).                       | **Stateful**; horizontal scaling requires distributed session storage. |
+| **API Keys**| Custom / Standard             | Public developer APIs (Stripe, Twilio, SendGrid).                 | Plain string in header (`X-API-Key: sk_live_...`)                       | Simple integration for developer SDKs; easily rate-limited.                                    | Stolen keys have full access; lack expiry; frequently leaked in public GitHub commits.                            | Medium; keys can be revoked in developer dashboard.                |**Stateless** or cached in Redis lookup.                               |
+| **HMAC Request Signing**| AWS SigV4, RFC 2104           | Financial APIs, AWS services, high-security webhooks.             | Signature over HTTP method, path, timestamp, and body.                  | Replay-proof (timestamp window); tamper-proof (payload signed); secret never sent over wire.   | Complex client SDK implementation; timestamp clock skew errors.                                                   | Fast; rotate the symmetric secret key.                             |**Completely Stateless**; verified mathematically via shared secret.   |
+| **Mutual TLS (mTLS)**| RFC 8705, RFC 5246            | Microservice Zero-Trust, Kubernetes Service Mesh, Open Banking.   | Bidirectional X.509 cryptographic certificates.                         | Cryptographically unforgeable; enforced at transport layer (L4); zero application code needed. | Heavy certificate lifecycle management; difficult to terminate at reverse proxies; expensive handshakes.          | Via Certificate Revocation Lists (CRL) or OCSP stapling.           |**Stateless** (TLS session resumption); offloaded to Envoy/Istio.      |
+| **SAML 2.0**| OASIS Standard                | Enterprise Workforce Single Sign-On (Okta to Salesforce/Workday). | Base64-encoded signed XML assertion in POST body.                       | Universal enterprise enterprise adoption; rich user attributes and department claims.          | Massive XML payload; complex XML Signature Wrapping (XSW) attacks; poor mobile/API support.                       | Coarse; relies on IdP Single Logout (SLO) which frequently fails.  |**Stateless assertion** exchanged for local session cookie.            |
+| **Kerberos**| RFC 4120                      | On-premise Windows Active Directory, corporate LAN domains.       | Encrypted binary tickets (TGT, Service Tickets).                        | Mutual authentication; passwords never cross the wire; single logon for all domain PCs.        | Relies on single point of failure (KDC); strictly limited to LAN; complex time sync requirement (5 min max skew). | Tickets expire automatically (typically 10 hours).                 |**Stateful KDC** with cached client tickets.                           |
+| **OAuth 2.0 / OIDC**| RFC 6749, OpenID Connect Core | Modern Web, Mobile, SPAs, and Distributed Cloud APIs.             | JSON Web Tokens (JWT) / Bearer access tokens.                           | Universal standard; supports delegated access; granular scopes; seamless mobile integration.   | Token theft if stored in localStorage; revocation lag for stateless JWTs; token size overhead.                    | Revocation lists (Redis blacklist) or wait for short expiry (15m). |**Stateless** (Asymmetric RSA/EC signature verification).              |
+| **Passkeys / FIDO2**| W3C WebAuthn                  | Modern passwordless consumer and enterprise login.                | Public-key cryptography with hardware secure enclave (TouchID/YubiKey). |**100% Phishing-Proof**; mathematically bound to origin domain; no passwords to steal or leak. | Account recovery complexity if hardware device is lost without cloud sync.                                        | Fast; revoke specific public credential ID in user profile.        | **Stateless challenge-response** verified via public key.              |
 
 ---
 
 ## 9.3 Grand Master Comparison of ALL Authorization (AuthZ) Models
 
-| Authorization Model | Core Abstraction | Evaluation Logic ("Allowed if...") | Granularity | Admin Overhead | Scalability & Latency | Top Industry Implementations | Best Production Use Case |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **DAC** (Discretionary Access Control) | Resource Owner | User is the creator/owner of the resource or has been granted permission by the owner. | Low to Medium | Low (Decentralized to users) | High (< 0.1ms); file metadata check | Unix file permissions (`chmod`, `chown`), Windows NTFS. | Personal file systems, document authoring tools where creators manage sharing. |
-| **MAC** (Mandatory Access Control) | Security Classification Labels | User's clearance level is $\ge$ resource classification level, and compartmentalized categories match. | High (Rigid) | Very High (Requires government/security officer intervention) | High (< 0.5ms); integer/bitmask comparison | SELinux, AppArmor, Military / Intelligence multi-level security systems. | Defense, intelligence, highly regulated military and classified government databases. |
-| **RBAC** (Role-Based Access Control) | Roles & Permissions | User possesses a Role that is statically mapped to the requested Action. | Coarse to Medium | Low to Moderate (Role explosion at scale) | Very High (< 0.2ms); in-memory set membership check | Spring Security, AWS IAM basic roles, PostgreSQL roles. | Small to medium applications, administrative dashboards with clear static duties. |
-| **ARBAC** (Administrative RBAC / ARBAC97) | Role Ranges & Prerequisites | The administrator executing the assignment has authority within the target user's role range. | Medium | Moderate (Requires configuring administrative bounds) | High (< 1.0ms); hierarchy graph walk | Large-scale Active Directory forests, enterprise IAM suites (SailPoint, CyberArk). | Large enterprise organizations (10,000+ staff) requiring safe decentralized delegation. |
-| **ABAC** (Attribute-Based Access Control) | Attributes & Environmental Context | Dynamic boolean expression over Subject, Resource, Action, and Environment evaluates to `TRUE`. | **Ultra-Fine-Grained** | High (Requires designing and maintaining complex attribute policies) | Moderate (2 – 25ms); requires fetching dynamic runtime attributes | AWS IAM condition keys, NextLabs, Axiomatics. | Healthcare (HIPAA), banking compliance, contextual time/location-restricted operations. |
-| **ReBAC** (Relationship-Based Access Control) | Relationship Graph Tuples | A directed graph path exists connecting the Subject to the Resource via permitted relations. | **Ultra-Fine-Grained** | Low (Relationships emerge naturally from user interactions) | Very High (1 – 5ms); distributed graph index traversal | **Google Zanzibar**, OpenFGA, Ory Keto, Auth0 FGA. | Multi-tenant SaaS, Google Docs-style sharing hierarchies, social networks, nested team drives. |
-| **PBAC** (Policy-Based Access Control) | Declarative Policy as Code | The decoupled Policy Decision Point (PDP) evaluates compiled rules and returns `allow: true`. | **Ultra-Fine-Grained** | Moderate (Managed via GitOps / CI/CD pipelines) | High (0.2 – 2ms); in-memory compiled AST evaluation | **Open Policy Agent (OPA)**, AWS Cedar, Cerbos, Styra DAS. | Cloud-native microservices, Kubernetes admission control, infrastructure compliance, unified API gateways. |
+| Authorization Model                          | Core Abstraction                   | Evaluation Logic ("Allowed if...")                                                                     | Granularity            | Admin Overhead                                                       | Scalability & Latency                                             | Top Industry Implementations                                                       | Best Production Use Case                                                                                   |
+| :------------------------------------------- | :--------------------------------- | :----------------------------------------------------------------------------------------------------- | :--------------------- | :------------------------------------------------------------------- | :---------------------------------------------------------------- | :--------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| **DAC** (Discretionary Access Control)       | Resource Owner                     | User is the creator/owner of the resource or has been granted permission by the owner.                 | Low to Medium          | Low (Decentralized to users)                                         | High (< 0.1ms); file metadata check                               | Unix file permissions (`chmod`, `chown`), Windows NTFS.                            | Personal file systems, document authoring tools where creators manage sharing.                             |
+| **MAC** (Mandatory Access Control)           | Security Classification Labels     | User's clearance level is $\ge$ resource classification level, and compartmentalized categories match. | High (Rigid)           | Very High (Requires government/security officer intervention)        | High (< 0.5ms); integer/bitmask comparison                        | SELinux, AppArmor, Military / Intelligence multi-level security systems.           | Defense, intelligence, highly regulated military and classified government databases.                      |
+| **RBAC** (Role-Based Access Control)         | Roles & Permissions                | User possesses a Role that is statically mapped to the requested Action.                               | Coarse to Medium       | Low to Moderate (Role explosion at scale)                            | Very High (< 0.2ms); in-memory set membership check               | Spring Security, AWS IAM basic roles, PostgreSQL roles.                            | Small to medium applications, administrative dashboards with clear static duties.                          |
+| **ARBAC** (Administrative RBAC / ARBAC97)    | Role Ranges & Prerequisites        | The administrator executing the assignment has authority within the target user's role range.          | Medium                 | Moderate (Requires configuring administrative bounds)                | High (< 1.0ms); hierarchy graph walk                              | Large-scale Active Directory forests, enterprise IAM suites (SailPoint, CyberArk). | Large enterprise organizations (10,000+ staff) requiring safe decentralized delegation.                    |
+| **ABAC**(Attribute-Based Access Control)     | Attributes & Environmental Context | Dynamic boolean expression over Subject, Resource, Action, and Environment evaluates to `TRUE`.        | **Ultra-Fine-Grained** | High (Requires designing and maintaining complex attribute policies) | Moderate (2 – 25ms); requires fetching dynamic runtime attributes | AWS IAM condition keys, NextLabs, Axiomatics.                                      | Healthcare (HIPAA), banking compliance, contextual time/location-restricted operations.                    |
+| **ReBAC**(Relationship-Based Access Control) | Relationship Graph Tuples          | A directed graph path exists connecting the Subject to the Resource via permitted relations.           | **Ultra-Fine-Grained**| Low (Relationships emerge naturally from user interactions)          | Very High (1 – 5ms); distributed graph index traversal            |**Google Zanzibar**, OpenFGA, Ory Keto, Auth0 FGA.                                 | Multi-tenant SaaS, Google Docs-style sharing hierarchies, social networks, nested team drives.             |
+| **PBAC**(Policy-Based Access Control)        | Declarative Policy as Code         | The decoupled Policy Decision Point (PDP) evaluates compiled rules and returns `allow: true`.          | **Ultra-Fine-Grained**| Moderate (Managed via GitOps / CI/CD pipelines)                      | High (0.2 – 2ms); in-memory compiled AST evaluation               |**Open Policy Agent (OPA)**, AWS Cedar, Cerbos, Styra DAS.                         | Cloud-native microservices, Kubernetes admission control, infrastructure compliance, unified API gateways. |
 
 ---
 
 # 📖 Phase 10: Master Security & Identity Glossary: 60+ Essential Concepts
 
 An exhaustive, categorized reference encyclopedia explaining the terminology, runtime wire mechanics, everyday physical analogies, design trade-offs, beginner mistakes, and production disaster post-mortems across modern authentication, authorization, cryptography, and zero-trust identity architectures.
-
+## 1. Core Identity & Authentication Fundamentals
 ---
 
 ### 1. Core Identity & Authentication Fundamentals
 
 #### 1.1 Authentication (AuthN)
-- **Plain-English Analogy**: The **Passport Officer** at airport customs. They look at your photo, verify the biometric chip, and confirm: *"Yes, you are John Doe."* It proves **who you are**, not what you are allowed to bring onto the plane.
+- **Plain-English Analogy**: The **Passport Officer**at airport customs. They look at your photo, verify the biometric chip, and confirm: *"Yes, you are John Doe."* It proves**who you are**, not what you are allowed to bring onto the plane.
 - **Technical Definition & Runtime Mechanics**: The process of verifying the asserted digital identity of a principal (user, service, or device) using one or more credential factors: something you know (password), something you have (FIDO2 key, TOTP token), or something you are (fingerprint, FaceID). Output is a verified security context (User ID, Principal).
-- **Common Beginner Mistakes & Anti-Patterns**: Confusing AuthN with AuthZ. Storing passwords in plaintext or using outdated hashing algorithms (MD5, SHA-1, or simple SHA-256 without salt and work factor) instead of memory-hard functions like **Argon2id** or **bcrypt**.
+- **Common Beginner Mistakes & Anti-Patterns**: Confusing AuthN with AuthZ. Storing passwords in plaintext or using outdated hashing algorithms (MD5, SHA-1, or simple SHA-256 without salt and work factor) instead of memory-hard functions like **Argon2id**or**bcrypt**.
 - **Design Complexity & Architectural Trade-Offs**: High-security AuthN (hardware WebAuthn + biometrics) drastically increases registration friction and account recovery complexity when devices are lost.
 - **🔥 Real-World Production Disaster Post-Mortem**: A major social network used raw SHA-256 for password storage. A database dump leaked, and attackers used cloud GPUs to crack 85% of user passwords within 48 hours because SHA-256 is designed for extreme computational speed, allowing billions of guesses per second.
 
@@ -2278,7 +2281,7 @@ An exhaustive, categorized reference encyclopedia explaining the terminology, ru
 
 #### 2.6 The Phantom Token Pattern
 - **Plain-English Analogy**: A **Coat Check Ticket**. When you enter a high-end club, the attendant takes your heavy winter coat (large payload containing all your items) and hands you a small plastic numbered token #842. When you are inside the club, you only carry #842. Behind the scenes, the staff uses #842 to retrieve your full coat.
-- **Technical Definition & Runtime Mechanics**: An architectural security pattern where public clients (browsers, mobile apps) receive only an **opaque reference token** (random string) over the internet. At the API Gateway (perimeter), the gateway intercepts the opaque token, looks up the corresponding signed **JWT** in a low-latency cache (Redis), and swaps the header before proxying the request to internal microservices.
+- **Technical Definition & Runtime Mechanics**: An architectural security pattern where public clients (browsers, mobile apps) receive only an **opaque reference token**(random string) over the internet. At the API Gateway (perimeter), the gateway intercepts the opaque token, looks up the corresponding signed**JWT** in a low-latency cache (Redis), and swaps the header before proxying the request to internal microservices.
 - **Common Beginner Mistakes & Anti-Patterns**: Sending large, heavy JWTs with 40 claims over public mobile cellular connections, wasting bandwidth and exposing internal microservice role names to reverse engineering.
 - **Design Complexity & Architectural Trade-Offs**: Requires maintaining a high-availability, low-latency token-translation cache at the API Gateway, but completely protects internal claims and user IDs from public inspection.
 - **🔥 Real-World Production Disaster Post-Mortem**: An enterprise exposed internal Kubernetes service names, user database IDs, and authorization roles inside JWTs sent to the browser. Attackers analyzed the claims, mapped out the entire internal network topology, and discovered unpatched internal endpoints.
@@ -2420,7 +2423,7 @@ An exhaustive, categorized reference encyclopedia explaining the terminology, ru
 
 #### 5.4 Attribute-Based Access Control (ABAC)
 - **Plain-English Analogy**: A **High-Tech Smart Door**. The door doesn't care about your job title alone. It checks: *"Is your badge valid, is the current time between 9am and 5pm, are you on the emergency response team, and is your body temperature normal?"* If all conditions match, the door unlocks.
-- **Technical Definition & Runtime Mechanics**: An authorization model evaluating access based on dynamic boolean expressions over four attribute categories: **Subject** (role, clearance, department), **Resource** (owner, classification, project), **Action** (read, write, approve), and **Environment** (IP address, time, device posture, location).
+- **Technical Definition & Runtime Mechanics**: An authorization model evaluating access based on dynamic boolean expressions over four attribute categories: **Subject**(role, clearance, department),**Resource**(owner, classification, project),**Action**(read, write, approve), and**Environment** (IP address, time, device posture, location).
 - **Common Beginner Mistakes & Anti-Patterns**: Loading all attributes synchronously from multiple slow external microservices during every request, causing 200ms latency spikes.
 - **Design Complexity & Architectural Trade-Offs**: Highly expressive and eliminates role explosion, but policy debugging is difficult and evaluating complex boolean logic introduces computational overhead.
 - **🔥 Real-World Production Disaster Post-Mortem**: A defense contractor deployed ABAC rules that evaluated 15 external attributes on every file access. During an incident, the LDAP directory and Geolocation API experienced high latency, causing the ABAC engine to time out and lock 5,000 engineers out of their source code repositories for 3 hours.
@@ -2515,7 +2518,7 @@ An exhaustive, categorized reference encyclopedia explaining the terminology, ru
 
 #### 7.2 Mutual TLS (mTLS) & SPIFFE/SPIRE
 - **Plain-English Analogy**: A **Secure Meeting Between Two Secret Agents**. Both agents arrive wearing masks. Agent A demands to see Agent B's cryptographically stamped badge, AND Agent B demands to see Agent A's badge. Neither agent speaks a single word until both badges are mutually verified against the agency's master seal.
-- **Technical Definition & Runtime Mechanics**: Bidirectional cryptographic authentication at the transport layer (L4). During the TLS handshake, both the client and server present X.509 certificates to prove their identities. In modern cloud native architectures, **SPIRE** issues short-lived **SPIFFE Verifiable Identity Documents (SVIDs)** containing standardized URIs (`spiffe://domain/ns/prod/sa/payment`) encoded in the certificate SAN extension, automated via Envoy sidecar proxies.
+- **Technical Definition & Runtime Mechanics**: Bidirectional cryptographic authentication at the transport layer (L4). During the TLS handshake, both the client and server present X.509 certificates to prove their identities. In modern cloud native architectures, **SPIRE**issues short-lived**SPIFFE Verifiable Identity Documents (SVIDs)** containing standardized URIs (`spiffe://domain/ns/prod/sa/payment`) encoded in the certificate SAN extension, automated via Envoy sidecar proxies.
 - **Common Beginner Mistakes & Anti-Patterns**: Terminating mTLS at the external cloud load balancer and forwarding plain unencrypted HTTP internally to microservices, creating an internal plaintext eavesdropping risk.
 - **Design Complexity & Architectural Trade-Offs**: Guarantees unforgeable workload identity and wire encryption, but requires robust automated PKI certificate rotation and adds computational overhead during TLS handshakes.
 - **🔥 Real-World Production Disaster Post-Mortem**: A financial Kubernetes cluster experienced a certificate expiry outage. The internal CA had issued 1-year mTLS certificates that were not configured for automated renewal. When the clock struck midnight on New Year's Eve, all 40 microservices rejected each other's expired certificates, halting payment processing globally.
@@ -2543,7 +2546,7 @@ An exhaustive, categorized reference encyclopedia explaining the terminology, ru
 
 #### 7.6 Secrets Management & Dynamic Leasing (HashiCorp Vault)
 - **Plain-English Analogy**: The **Self-Destructing Spy Message**. Instead of giving every spy a permanent brass key to the embassy vault that lasts for 10 years, the mission commander generates a one-time paper key that burns to ash after 30 minutes.
-- **Technical Definition & Runtime Mechanics**: The discipline of managing, storing, and rotating API keys, database credentials, and encryption certificates. Modern systems utilize tools like **HashiCorp Vault** to provide **Dynamic Secret Leasing**: credentials (e.g. PostgreSQL username/password) are dynamically generated on-demand for a specific workload with an ephemeral Time-To-Live (TTL). When the lease expires, Vault automatically drops the user from the database.
+- **Technical Definition & Runtime Mechanics**: The discipline of managing, storing, and rotating API keys, database credentials, and encryption certificates. Modern systems utilize tools like **HashiCorp Vault**to provide**Dynamic Secret Leasing**: credentials (e.g. PostgreSQL username/password) are dynamically generated on-demand for a specific workload with an ephemeral Time-To-Live (TTL). When the lease expires, Vault automatically drops the user from the database.
 - **Common Beginner Mistakes & Anti-Patterns**: Committing static secrets, API keys, or database passwords to Git repositories. Storing passwords as unencrypted Base64 strings in standard Kubernetes `v1/Secret` manifests.
 - **Design Complexity & Architectural Trade-Offs**: Eliminates static credential sprawl and enables instant revocation, but requires operating a high-availability Vault cluster with automated lease renewal sidecars.
 - **🔥 Real-World Production Disaster Post-Mortem**: A company stored production AWS root credentials inside an unencrypted Jenkins build pipeline configuration file. An attacker breached the Jenkins server, extracted the permanent static keys, and held the company's entire cloud infrastructure for ransom.
@@ -2559,6 +2562,9 @@ An exhaustive, categorized reference encyclopedia explaining the terminology, ru
 - **Design Complexity & Architectural Trade-Offs**: IAP eliminates lateral network movement and ends VPN connection bottlenecks, but requires onboarding every internal application behind the proxy.
 - **🔥 Real-World Production Disaster Post-Mortem**: An attacker phished an employee's corporate VPN credentials. Once connected to the VPN, the attacker ran port scans across the entire `10.0.0.0/8` internal subnet, found an unpatched Jenkins server with remote code execution, and deployed ransomware across 1,200 production servers. With an IAP, the stolen credentials could not have scanned the network or accessed Jenkins without passing device health checks.
 
+| --- | --- |
+| --- | --- |
 ---
 
-[🏠 Back to Central Home Documentation Hub](../README.md) | [🎯 50 Security Scenarios Master Guide](../scenarios/security_auth_50_scenarios_master_guide.md)
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [🏠 Back to Central Home Documentation Hub](../README.md) | [🎯 50 Security Scenarios Master Guide](../scenarios/security_auth_50_scenarios_master_guide.md) |

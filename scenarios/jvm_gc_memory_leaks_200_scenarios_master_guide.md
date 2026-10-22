@@ -27,7 +27,7 @@
 
 ## 🏛️ Architectural Blueprint: JVM Memory Hierarchy, Garbage Collectors & The 7 OOM Types
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph ProcessMemory["Total OS Process Resident Memory (RSS)"]
         subgraph NativeMemory["OS Native Memory (Off-Heap)"]
@@ -95,7 +95,7 @@ flowchart TD
   - *Winning Answer:* "If the object exceeds the remaining TLAB space and the refill waste limit, or exceeds the maximum TLAB size, it completely bypasses TLAB allocation and is allocated directly in Eden using a global CAS lock on the shared heap, or directly into the Old generation as a Humongous Object if using G1 GC."
 
 #### Production Code Example - Q1: Verifying TLAB Allocation and Sizing via JFR / JVM Flags
-```java
+```java`
 // Run with: -XX:+PrintFlagsFinal -XX:+UseTLAB
 public class TlabInspection {
     public static void main(String[] args) {
@@ -124,7 +124,7 @@ public class TlabInspection {
   3. **Array Length (Arrays Only)**: 4 bytes integer storing array size.
   4. **Instance Fields**: Primitive fields packed by size (long/double 8B, int/float 4B, short/char 2B, byte/boolean 1B) followed by reference fields (4 bytes with Compressed OOPs, 8 bytes without).
   5. **Alignment Padding**: Padded to the nearest multiple of **8 bytes** (64-bit word boundary) for CPU memory alignment.
-  - **Summary**: Standard object header is **12 bytes** with Compressed OOPs (8B Mark + 4B Klass) + 4B padding = 16 bytes minimum empty object. Without Compressed OOPs: **16 bytes** header (8B Mark + 8B Klass).
+  - **Summary**: Standard object header is **12 bytes**with Compressed OOPs (8B Mark + 4B Klass) + 4B padding = 16 bytes minimum empty object. Without Compressed OOPs:**16 bytes** header (8B Mark + 8B Klass).
 
 ---
 
@@ -132,7 +132,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Bit-shift addressing mathematics, hardware memory alignment, and the 32 GB heap cliff.
 - **Standout Technical Answer:**
   - On a 64-bit OS, standard memory pointers require 64 bits (8 bytes), inflating heap consumption by 30–40% compared to 32-bit pointers.
-  - **Compressed Ordinary Object Pointers (Compressed OOPs)** store 64-bit heap addresses in a 32-bit register by exploiting the fact that HotSpot objects are **8-byte aligned** (the lowest 3 bits of every object memory address are always `000`).
+  - **Compressed Ordinary Object Pointers (Compressed OOPs)**store 64-bit heap addresses in a 32-bit register by exploiting the fact that HotSpot objects are**8-byte aligned** (the lowest 3 bits of every object memory address are always `000`).
   - **Mathematical Encoding**:
     $$\text{Actual Heap Address} = \text{Compressed Pointer} \ll 3$$
     $$\text{Compressed Pointer} = \text{Actual Heap Address} \gg 3$$
@@ -148,10 +148,10 @@ public class TlabInspection {
   - During a **Minor GC (Young Generation GC)**, the garbage collector must trace all live objects in Eden and Survivor spaces. However, an object in the Young generation might be referenced by an object residing in the Old (Tenured) generation!
   - Scanning the entire Old generation during every Minor GC would cause unacceptable latency, destroying the performance advantage of generational GC.
   - **The Solution: Card Table**:
-    - The JVM divides the entire heap into fixed-size memory blocks called **Cards** (typically **512 bytes** each).
+    - The JVM divides the entire heap into fixed-size memory blocks called **Cards**(typically**512 bytes** each).
     - The Card Table is a contiguous byte array where each byte corresponds to one 512-byte Card.
     - **Card Marking (Write Barrier)**: Whenever an application thread executes a pointer store writing an Old-gen reference to a Young-gen object (`oldObj.field = youngObj`), the JIT compiler inserts a post-write barrier:
-      ```c
+      ```c`
       CardTable[address >> 9] = 0; // Dirty the 512-byte card
       ```
     - During Minor GC, the collector scans **only the dirty cards** in the Card Table instead of scanning the entire Old generation!
@@ -184,14 +184,14 @@ public class TlabInspection {
 ### Q7: What are Humongous Objects in G1 GC, and why are they considered a major performance hazard?
 - **What the Interviewer Evaluates:** G1 internal region allocation edge cases and heap fragmentation risks.
 - **Standout Technical Answer:**
-  - In G1 GC, any object whose size exceeds **50% of the G1 Region Size** (`-XX:G1HeapRegionSize`) is classified as a **Humongous Object**.
+  - In G1 GC, any object whose size exceeds **50% of the G1 Region Size**(`-XX:G1HeapRegionSize`) is classified as a**Humongous Object**.
   - **Allocation Behavior**:
     1. Humongous objects bypass Eden and are allocated directly into a contiguous sequence of Humongous regions within the Old Generation.
     2. If an object is 1.5 regions in size, G1 allocates **2 full regions**, wasting the remaining 0.5 region as unusable slack space!
   - **Performance Hazards**:
-    1. **Premature Full GC / Allocation Failures**: If G1 cannot find contiguous free regions, it triggers an emergency Full GC.
-    2. **Eager Reclamation Overhead**: G1 must check and reclaim humongous objects during young GC pauses (`-XX:+G1EagerReclaimHumongousObjects`).
-    3. High frequency of large byte arrays (e.g., PDF generation, large JSON payloads) degrades G1 into continuous compaction cycles.
+    3. **Premature Full GC / Allocation Failures**: If G1 cannot find contiguous free regions, it triggers an emergency Full GC.
+    4. **Eager Reclamation Overhead**: G1 must check and reclaim humongous objects during young GC pauses (`-XX:+G1EagerReclaimHumongousObjects`).
+    5. High frequency of large byte arrays (e.g., PDF generation, large JSON payloads) degrades G1 into continuous compaction cycles.
   - **Tuning**: Increase `-XX:G1HeapRegionSize` (e.g., from 4MB to 16MB or 32MB) so large objects fit within standard region limits.
 
 ---
@@ -237,12 +237,12 @@ public class TlabInspection {
 ### Q11: What is the difference between Strong, Soft, Weak, and Phantom References in Java?
 - **What the Interviewer Evaluates:** `java.lang.ref` package reference lifecycle and memory reclamation semantics.
 - **Standout Technical Answer:**
-  | Reference Type | Class | GC Collection Rule | Primary Production Use Case |
-  | :--- | :--- | :--- | :--- |
-  | **Strong** | Default (`Object o = new Object()`) | Never collected while a path to GC Root exists. | Standard application object references. |
-  | **Soft** | `SoftReference<T>` | Cleared **only when the JVM runs out of memory** (before throwing OOM). | Memory-sensitive in-memory caches (e.g. image thumbnails). |
-  | **Weak** | `WeakReference<T>` | Cleared **eagerly on the very next GC cycle**, regardless of available memory. | Canonicalizing mappings (`WeakHashMap`), ThreadLocal keys. |
-  | **Phantom** | `PhantomReference<T>` | `get()` always returns `null`. Enqueued into `ReferenceQueue` **after** the object is finalized/reclaimed. | Tracking off-heap memory deallocation (`Cleaner`), zero-copy native cleanup. |
+| Reference Type | Class                               | GC Collection Rule                                                                                        | Primary Production Use Case                                                  |
+| :------------- | :---------------------------------- | :-------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| **Strong**     | Default (`Object o = new Object()`) | Never collected while a path to GC Root exists.                                                           | Standard application object references.                                      |
+| **Soft**       | `SoftReference<T>`                  | Cleared**only when the JVM runs out of memory** (before throwing OOM).                                    | Memory-sensitive in-memory caches (e.g. image thumbnails).                   |
+| **Weak**       | `WeakReference<T>`                  | Cleared**eagerly on the very next GC cycle**, regardless of available memory.                             | Canonicalizing mappings (`WeakHashMap`), ThreadLocal keys.                   |
+| **Phantom**    | `PhantomReference<T>`               | `get()` always returns `null`. Enqueued into `ReferenceQueue`**after** the object is finalized/reclaimed. | Tracking off-heap memory deallocation (`Cleaner`), zero-copy native cleanup. |
 
 - **Trap**: Do not rely on `SoftReference` for high-throughput enterprise caching: under heavy memory pressure, clearing soft references can trigger massive GC churn and sudden cache stampedes. Use Caffeine/Guava with explicit memory eviction policies instead.
 
@@ -255,8 +255,8 @@ public class TlabInspection {
   - When a key has no other strong references outside the map, the next GC cycle reclaims the key and enqueues the entry onto a `ReferenceQueue`.
   - On subsequent calls (`get()`, `put()`, `size()`), `WeakHashMap` calls `expungeStaleEntries()` to poll the queue and remove dead entries from the internal table.
   - **The Fatal Trap (Strong Value Reference)**:
-    - If the **Value** stored in the map holds a strong reference back to the **Key** (either directly or transitively through an object graph):
-      ```java
+    - If the **Value**stored in the map holds a strong reference back to the**Key** (either directly or transitively through an object graph):
+      ```java`
       class ValueWrapper { Key key; } // Strong reference to Key!
       weakMap.put(key, new ValueWrapper(key));
       ```
@@ -275,7 +275,7 @@ public class TlabInspection {
     3. Runtime Constant Pools.
     4. Annotations.
   - **What is NOT in Metaspace**:
-    - **Interned Strings** (`String.intern()`): Moved to the **standard Java Heap** in Java 7+.
+    - **Interned Strings**(`String.intern()`): Moved to the**standard Java Heap** in Java 7+.
     - **Class Static Variables**: Stored in the `java.lang.Class` instance on the **standard Java Heap** in Java 7+.
 
 ---
@@ -294,7 +294,7 @@ public class TlabInspection {
 ### Q15: What is False Sharing in hardware cache lines, and how does Java 8+ `@jdk.internal.vm.annotation.Contended` eliminate it?
 - **What the Interviewer Evaluates:** L1/L2/L3 cache line ping-pong, hardware MESI cache coherence, and ultra-low-latency optimization.
 - **Standout Technical Answer:**
-  - Modern CPU caches transfer data in fixed chunks called **Cache Lines** (typically **64 bytes**).
+  - Modern CPU caches transfer data in fixed chunks called **Cache Lines**(typically**64 bytes**).
   - **False Sharing**: Occurs when two threads on different CPU cores read and write to independent variables that happen to reside within the **same 64-byte cache line**.
   - Whenever Thread 1 modifies its variable, the CPU's hardware cache coherence protocol (e.g., MESI) invalidates the entire 64-byte cache line in Core 2's L1/L2 cache, forcing Core 2 to reload the cache line from L3/RAM even though Core 2 was accessing an untouched variable! This causes severe performance degradation known as cache line ping-pong.
   - **The Solution: `@Contended`**:
@@ -310,7 +310,7 @@ public class TlabInspection {
   - **Escape Analysis (`-XX:+DoEscapeAnalysis`)**: During C2 JIT compilation, the JVM analyzes whether an object's reference escapes the executing method (e.g., returned to caller, stored in an instance/static field, passed to an un-inlined method).
   - **Scalar Replacement (`-XX:+EliminateAllocations`)**:
     - If the JVM proves that an object **does not escape** the method, it does not allocate the object on the heap at all!
-    - Instead, it dismantles the object into its individual **scalar fields** (primitive `int`, `long`, `boolean`, or references) and maps those scalar variables directly to **CPU registers or the thread's native execution stack**.
+    - Instead, it dismantles the object into its individual **scalar fields**(primitive `int`, `long`, `boolean`, or references) and maps those scalar variables directly to**CPU registers or the thread's native execution stack**.
   - **Performance Impact**:
     1. Zero heap memory allocation.
     2. Zero Garbage Collection pressure.
@@ -370,10 +370,10 @@ public class TlabInspection {
     2. **Profiled nmethods**: C1-compiled code with profiling counters.
     3. **Non-profiled nmethods**: C2-compiled fully optimized code.
   - **What happens when CodeCache fills up**:
-    1. The JIT compiler immediately **shuts down** (`compiler disabled`).
-    2. No further bytecode can be compiled to native machine code.
-    3. The application falls back to executing newly invoked or uncompiled methods in **Interpreted Mode**!
-    4. Application throughput drops by **$10\times$ to $50\times$**, CPU usage surges, and latency spikes across all endpoints.
+    4. The JIT compiler immediately **shuts down** (`compiler disabled`).
+    5. No further bytecode can be compiled to native machine code.
+    6. The application falls back to executing newly invoked or uncompiled methods in **Interpreted Mode**!
+    7. Application throughput drops by **$10\times$ to $50\times$**, CPU usage surges, and latency spikes across all endpoints.
   - **Tuning**: Increase size via `-XX:ReservedCodeCacheSize=512m` (default is 240MB).
 
 ---
@@ -383,11 +383,11 @@ public class TlabInspection {
 ### Q21: What are the three classic GC algorithms: Mark-Sweep, Mark-Compact, and Mark-Copy? Compare their CPU and memory trade-offs.
 - **What the Interviewer Evaluates:** Foundational computer science garbage collection algorithms.
 - **Standout Technical Answer:**
-  | Algorithm | How it Works | Advantages | Disadvantages | Where Used in HotSpot |
-  | :--- | :--- | :--- | :--- | :--- |
-  | **Mark-Copy** | Divides space in two; copies live objects to target space, wiping source space completely. | Extremely fast ($O(\text{live})$); zero memory fragmentation; fast contiguous allocation. | Wastes 50% memory capacity; high memory bandwidth cost if many live objects. | Young Generation (Eden to Survivor spaces). |
-  | **Mark-Sweep** | Traverses live objects, then sweeps dead objects into a free-list. | Fast reclamation; no object moving (zero pointer updating). | Severe **memory fragmentation**; allocation requires slow free-list lookups. | CMS (Concurrent Mark Sweep) Old Gen. |
-  | **Mark-Compact** | Identifies live objects and slides/compacts them contiguously to one end of memory. | Zero fragmentation; 100% memory utilization; fast bump-the-pointer allocation. | High CPU cost; requires multiple passes over memory to update all object pointers. | Full GC in Parallel Old, G1 Full GC, Serial GC. |
+| Algorithm        | How it Works                                                                               | Advantages                                                                                | Disadvantages                                                                      | Where Used in HotSpot                           |
+| :--------------- | :----------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- | :---------------------------------------------- |
+| **Mark-Copy**    | Divides space in two; copies live objects to target space, wiping source space completely. | Extremely fast ($O(\text{live})$); zero memory fragmentation; fast contiguous allocation. | Wastes 50% memory capacity; high memory bandwidth cost if many live objects.       | Young Generation (Eden to Survivor spaces).     |
+| **Mark-Sweep**   | Traverses live objects, then sweeps dead objects into a free-list.                         | Fast reclamation; no object moving (zero pointer updating).                               | Severe**memory fragmentation**; allocation requires slow free-list lookups.        | CMS (Concurrent Mark Sweep) Old Gen.            |
+| **Mark-Compact** | Identifies live objects and slides/compacts them contiguously to one end of memory.        | Zero fragmentation; 100% memory utilization; fast bump-the-pointer allocation.            | High CPU cost; requires multiple passes over memory to update all object pointers. | Full GC in Parallel Old, G1 Full GC, Serial GC. |
 
 ---
 
@@ -412,7 +412,7 @@ public class TlabInspection {
   - **SATB Pre-Write Barrier**:
     - G1 enforces the invariant: any object that was live at the moment concurrent marking started (or allocated during marking) is considered live for this cycle.
     - Whenever an application thread executes a field overwrite (`x.f = y`), the JIT inserts a SATB pre-write barrier:
-      ```c
+      ```c`
       if (marking_active) {
           enqueue_in_satb_buffer(x.f); // Preserve previous reference before overwriting!
       }
@@ -428,7 +428,7 @@ public class TlabInspection {
   - **Catastrophic Impact**:
     1. G1 must abandon its fast parallel evacuation path.
     2. It executes an expensive in-place object self-forwarding repair pass to restore original object pointers.
-    3. Frequently degrades directly into a single-threaded (or multi-threaded) **Full Stop-The-World Garbage Collection** that can freeze a 32GB JVM for **10 to 60 seconds**!
+    3. Frequently degrades directly into a single-threaded (or multi-threaded) **Full Stop-The-World Garbage Collection**that can freeze a 32GB JVM for**10 to 60 seconds**!
   - **Root Causes**:
     - Spikes in allocation rate exceeding GC concurrent marking throughput.
     - Massive influx of Humongous objects fragmenting free regions.
@@ -440,7 +440,7 @@ public class TlabInspection {
 ### Q25: How does ZGC (Z Garbage Collector) achieve sub-millisecond pauses on terabyte-sized heaps?
 - **What the Interviewer Evaluates:** Next-generation low-latency GC architecture, colored pointers, and load barriers.
 - **Standout Technical Answer:**
-  - ZGC performs **all heavy GC phases concurrently** with application execution: Concurrent Mark, Concurrent Prepare for Relocate, and **Concurrent Relocate (Evacuation)**!
+  - ZGC performs **all heavy GC phases concurrently**with application execution: Concurrent Mark, Concurrent Prepare for Relocate, and**Concurrent Relocate (Evacuation)**!
   - Stop-the-world pauses in ZGC are restricted to brief thread handshakes (typically $<1$ ms) regardless of heap size (from 16MB to 16TB!).
   - **The Two Core Innovations**:
     1. **Colored Pointers**: ZGC stores metadata directly in the reference pointer's upper bits (42 to 46 bits for virtual address, plus bits for `Finalizable`, `Remapped`, `Marked0`, `Marked1`).
@@ -485,11 +485,11 @@ public class TlabInspection {
 ### Q28: What is the difference between `-XX:+UseParallelGC`, `-XX:+UseG1GC`, and `-XX:+UseZGC`? Which should you select for specific workloads?
 - **What the Interviewer Evaluates:** Production JVM collector selection criteria based on SLA profiles.
 - **Standout Technical Answer:**
-  | Collector | Primary Optimization Goal | Pause Time Profile | Recommended Workload |
-  | :--- | :--- | :--- | :--- |
-  | **Parallel GC (`-XX:+UseParallelGC`)** | **Throughput Maximization** (Highest operations per second). | High pauses (Hundreds of ms to several seconds). | Offline batch processing, big data ETL, machine learning model training, non-interactive CLI tools. |
-  | **G1 GC (`-XX:+UseG1GC`)** | **Balanced Throughput & Latency** (Soft pause target). | Predictable pauses (Typically 50–200 ms). | Enterprise microservices, general web APIs, heaps between 4GB and 32GB where 100ms pause is acceptable. |
-  | **Generational ZGC (`-XX:+UseZGC -XX:+ZGenerational`)** | **Ultra-Low Latency & Pause-Free Execution**. | Sub-millisecond pauses ($< 1$ ms). | Real-time trading engines, financial payment gateways, gaming servers, large heaps (32GB to multiple TBs). |
+| Collector                                               | Primary Optimization Goal                                    | Pause Time Profile                               | Recommended Workload                                                                                       |
+| :------------------------------------------------------ | :----------------------------------------------------------- | :----------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| **Parallel GC (`-XX:+UseParallelGC`)**|**Throughput Maximization** (Highest operations per second). | High pauses (Hundreds of ms to several seconds). | Offline batch processing, big data ETL, machine learning model training, non-interactive CLI tools.        |
+| **G1 GC (`-XX:+UseG1GC`)**|**Balanced Throughput & Latency** (Soft pause target).       | Predictable pauses (Typically 50–200 ms).        | Enterprise microservices, general web APIs, heaps between 4GB and 32GB where 100ms pause is acceptable.    |
+| **Generational ZGC (`-XX:+UseZGC -XX:+ZGenerational`)**|**Ultra-Low Latency & Pause-Free Execution**.                | Sub-millisecond pauses ($< 1$ ms).               | Real-time trading engines, financial payment gateways, gaming servers, large heaps (32GB to multiple TBs). |
 
 ---
 
@@ -583,7 +583,7 @@ public class TlabInspection {
 ### Q37: How does `-XX:+AlwaysPreTouch` eliminate first-request latency spikes in production services?
 - **What the Interviewer Evaluates:** Linux virtual memory page faults, kernel memory allocation, and warm-up tuning.
 - **Standout Technical Answer:**
-  - When the JVM starts with `-Xms32g -Xmx32g`, the OS kernel does **not** physically allocate 32 GB of RAM! It allocates **virtual memory addresses**.
+  - When the JVM starts with `-Xms32g -Xmx32g`, the OS kernel does **not**physically allocate 32 GB of RAM! It allocates**virtual memory addresses**.
   - Physical RAM pages (4KB or 2MB) are allocated lazily via **Page Faults** when a thread writes to an address for the very first time.
   - In production, when the first wave of user traffic hits, threads writing to newly touched heap regions trigger thousands of OS kernel page faults, causing massive latency spikes (hundreds of milliseconds).
   - **`-XX:+AlwaysPreTouch`**:
@@ -598,7 +598,7 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - The CPU Translation Lookaside Buffer (TLB) caches translations from virtual memory to physical memory.
   - Standard Linux memory pages are **4 KB**. A 32 GB heap requires $8,388,608$ page entries, easily overflowing the CPU's limited TLB cache (typically 1,500 entries) and causing frequent TLB miss stalls.
-  - **Large Pages (Huge Pages)**: Increases page size to **2 MB** or **1 GB**.
+  - **Large Pages (Huge Pages)**: Increases page size to **2 MB**or**1 GB**.
     - A 32 GB heap with 2 MB pages requires only 16,384 page entries, fitting comfortably in hardware caches.
     - Reduces TLB cache misses by **$80\%\text{--}90\%$**, speeding up GC memory traversal and application memory reads.
   - Configured with `-XX:+UseLargePages` and pre-allocated via Linux `vm.nr_hugepages`.
@@ -611,7 +611,7 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - Legacy flags (`-XX:+PrintGCDetails`, `-XX:+PrintGCDateStamps`) were completely replaced in Java 9+ by the Unified JVM Logging framework (`-Xlog`).
   - **Gold-Standard Production Syntax**:
-    ```bash
+    ```bash`
     -Xlog:gc*,gc+phases=debug,gc+age=trace,safepoint=info:file=/var/log/jvm/gc.log:time,uptime,pid:filecount=10,filesize=100M
     ```
   - **Breakdown**:
@@ -703,7 +703,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Object header array length limits and HotSpot implementation constraints.
 - **Standout Technical Answer:**
   - Occurs when an application attempts to allocate an array whose size exceeds the JVM's architectural array limit:
-    ```java
+    ```java`
     byte[] array = new byte[Integer.MAX_VALUE]; // 💥 Throws OOM: Requested array size exceeds VM limit
     ```
   - **Why?**
@@ -719,7 +719,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Fine-grained native memory debugging of class metadata vs Klass pointers.
 - **Standout Technical Answer:**
   - **Metaspace** contains all class metadata (methods, bytecodes, annotations, constant pools).
-  - **Compressed Class Space** contains **only the `Klass` structures** (the 32-bit referenced class pointers).
+  - **Compressed Class Space**contains**only the `Klass` structures** (the 32-bit referenced class pointers).
   - If `-XX:MaxMetaspaceSize=4g` and `-XX:CompressedClassSpaceSize=1g`:
     - If total class metadata exceeds 4 GB $\rightarrow$ `OutOfMemoryError: Metaspace`.
     - If total class metadata is only 1.2 GB, but there are so many classes loaded that the `Klass` structures themselves exceed 1 GB $\rightarrow$ `OutOfMemoryError: Compressed class space`!
@@ -739,7 +739,7 @@ public class TlabInspection {
     - The JVM dies **instantly** without executing shutdown hooks, without generating a heap dump, and without writing a Java stack trace!
     - Exit code is **137** ($128 + 9$).
   - **Verification**: Inspect system logs:
-    ```bash
+    ```bash`
     dmesg -T | grep -E -i "oom_reaper|killed process"
     ```
     Shows: `Memory cgroup out of memory: Killed process 1234 (java) total-vm:8456MB, anon-rss:4096MB`.
@@ -766,7 +766,7 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - An `OutOfMemoryError` is a subclass of `java.lang.VirtualMachineError`, indicating that the runtime has run out of resources necessary to continue execution reliably.
   - **What happens if you catch it**:
-    ```java
+    ```java`
     try {
         processOrder();
     } catch (Throwable t) { // 💥 ANTI-PATTERN!
@@ -819,10 +819,10 @@ public class TlabInspection {
   - **Production Use Cases**:
     1. Send high-priority PagerDuty / Slack alerts.
     2. Collect system diagnostics before termination:
-       ```bash
+       ```bash`
        -XX:OnOutOfMemoryError="jcmd %p Thread.print > /var/log/threads_%p.tdump; kill -9 %p"
        ```
-    3. Take the pod out of the Kubernetes load balancer rotation.
+    1. Take the pod out of the Kubernetes load balancer rotation.
   - Ensures diagnostic artifacts are captured before the container is destroyed.
 
 ---
@@ -883,7 +883,7 @@ public class TlabInspection {
 ### Q60: How do you configure a JVM to automatically generate a Heap Dump on OOM without performance penalty during normal operation?
 - **What the Interviewer Evaluates:** Standard production JVM flags for post-mortem forensics.
 - **Standout Technical Answer:**
-  ```bash
+  ```bash`
   -XX:+HeapDumpOnOutOfMemoryError \
   -XX:HeapDumpPath=/var/log/jvm/heapdumps/dump_%p.hprof
   ```
@@ -900,7 +900,7 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - In Java, any object referenced by a `static` field remains reachable as long as its declaring `Class` is loaded by its ClassLoader (typically for the entire application lifetime).
   - **The Leak Pattern**:
-    ```java
+    ```java`
     public class CacheManager {
         // 💥 Memory Leak: Never evicted, grows infinitely!
         private static final Map<String, UserSession> sessionCache = new HashMap<>();
@@ -914,7 +914,7 @@ public class TlabInspection {
   - **Prevention**:
     1. Never use raw `HashMap` or `ConcurrentHashMap` as long-lived caches.
     2. Use an eviction-capable cache (Caffeine or Guava) with strict bounds:
-       ```java
+       ```java`
        Cache<String, UserSession> cache = Caffeine.newBuilder()
            .maximumSize(50_000)
            .expireAfterWrite(Duration.ofMinutes(30))
@@ -933,7 +933,7 @@ public class TlabInspection {
     2. The `UserContext` remains in memory forever (or until that specific thread overwrites it).
     3. Even worse: `UserContext.class` holds a reference to its `ClassLoader`. This pins the entire application classloader, preventing all application classes and static metadata from being unloaded during rolling deployments!
   - **Mandatory Idiom**:
-    ```java
+    ```java`
     try {
         userContextThreadLocal.set(context);
         processRequest();
@@ -948,7 +948,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Hash code consistency and unreachable bucket memory retention.
 - **Standout Technical Answer:**
   - A `HashSet` stores elements inside a hash table based on the key's `hashCode()` calculated at the time of insertion:
-    ```java
+    ```java`
     Set<Employee> employees = new HashSet<>();
     Employee emp = new Employee("Alice", 1001);
     employees.add(emp); // Placed in bucket corresponding to hashCode(1001)
@@ -969,7 +969,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** The "Lapsed Listener" problem in event-driven architecture.
 - **Standout Technical Answer:**
   - When a short-lived component (e.g., a temporary UI dialog or short-lived request processor) registers itself as a listener with a long-lived publisher (e.g., a singleton `OrderService`):
-    ```java
+    ```java`
     orderService.registerListener(this); // Publisher holds strong reference to Subscriber!
     ```
   - The publisher's `List<OrderListener>` maintains a **strong reference** to the subscriber.
@@ -983,8 +983,8 @@ public class TlabInspection {
 ### Q65: How do Non-Static Inner Classes and Anonymous Classes cause memory leaks?
 - **What the Interviewer Evaluates:** Implicit `this$0` outer class reference retention in bytecode.
 - **Standout Technical Answer:**
-  - In Java, every **non-static inner class** or **anonymous class** maintains an implicit, hidden reference to its enclosing outer class instance (`OuterClass.this`, represented in bytecode as `this$0`):
-    ```java
+  - In Java, every **non-static inner class**or**anonymous class** maintains an implicit, hidden reference to its enclosing outer class instance (`OuterClass.this`, represented in bytecode as `this$0`):
+    ```java`
     public class MassiveController {
         private byte[] heavyData = new byte[100 * 1024 * 1024]; // 100 MB
 
@@ -1031,7 +1031,7 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - When libraries generate dynamic proxies, they should cache generated `Class<?>` instances keyed by interfaces and interceptor types.
   - If a custom library generates a new class definition on every request:
-    ```java
+    ```java`
     Enhancer enhancer = new Enhancer();
     enhancer.setSuperclass(OrderService.class);
     enhancer.setCallback(new CustomInterceptor()); // Unique callback per request!
@@ -1059,7 +1059,7 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - A `CompletableFuture` maintains a linked list of completion callbacks (`Completion` stages attached via `thenApply`, `whenComplete`).
   - If a long-running or never-completing `CompletableFuture` has callbacks attached to it in a loop:
-    ```java
+    ```java`
     CompletableFuture<Void> neverEndingPromise = new CompletableFuture<>();
 
     void onEvent(HeavyPayload event) {
@@ -1151,7 +1151,7 @@ public class TlabInspection {
     - The queue grows without limit.
     - Each enqueued item allocates a `Node` object on the heap.
     - Heap memory is steadily exhausted until `OOM: Java heap space`.
-  - **Remedy**: Always use a **bounded queue** (`ArrayBlockingQueue` or `LinkedBlockingQueue` with explicit capacity) to apply **backpressure** and block or reject producers when the queue is full.
+  - **Remedy**: Always use a **bounded queue**(`ArrayBlockingQueue` or `LinkedBlockingQueue` with explicit capacity) to apply**backpressure** and block or reject producers when the queue is full.
 
 ---
 
@@ -1185,13 +1185,13 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Production diagnostics CLI tooling (`jcmd`, `jmap`).
 - **Standout Technical Answer:**
   - **Recommended Tool: `jcmd`** (Standard since Java 8, minimal overhead):
-    ```bash
+    ```bash`
     jcmd <PID> GC.heap_dump /var/log/jvm/heapdump.hprof
     ```
   - **Options**:
     - Add `-all` to include unreachable objects: `jcmd <PID> GC.heap_dump -all ...` (default is live objects only, which triggers a pre-dump GC).
   - **Alternative (Legacy): `jmap`**:
-    ```bash
+    ```bash`
     jmap -dump:live,format=b,file=/var/log/jvm/heapdump.hprof <PID>
     ```
   - **Production Warning**: Dumping a 32GB heap can pause the JVM for **5 to 30 seconds** while writing to disk! In Kubernetes, remove the pod from the service load balancer before dumping to prevent request timeouts.
@@ -1216,7 +1216,7 @@ public class TlabInspection {
 ### Q83: How do you trace the "Path to GC Roots" in Eclipse MAT to find what is keeping an object alive?
 - **What the Interviewer Evaluates:** Navigating MAT reference paths to pinpoint code-level memory retention.
 - **Standout Technical Answer:**
-  - Right-click the suspicious object in MAT $\rightarrow$ Select **"Path to GC Roots"** $\rightarrow$ Select **"Exclude all phantom/weak/soft references"**!
+  - Right-click the suspicious object in MAT $\rightarrow$ Select **"Path to GC Roots"**$\rightarrow$ Select**"Exclude all phantom/weak/soft references"**!
   - **Why Exclude Weak/Soft References?**
     - You only care about **Strong references** that prevent garbage collection. If you don't exclude weak/soft references, MAT might show a harmless `WeakHashMap` path while obscuring the true strong reference keeping the object alive.
   - The resulting tree shows the exact chain:
@@ -1240,16 +1240,16 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - NMT is a built-in HotSpot feature tracking native memory allocated by internal JVM subsystems.
   - **Step 1: Enable NMT at startup**:
-    ```bash
+    ```bash`
     -XX:NativeMemoryTracking=detail
     ```
     (Note: Imposes 5–10% performance overhead; use `=summary` for production).
   - **Step 2: Establish a baseline in the running JVM**:
-    ```bash
+    ```bash`
     jcmd <PID> VM.native_memory baseline
     ```
   - **Step 3: After memory increases, capture the diff**:
-    ```bash
+    ```bash`
     jcmd <PID> VM.native_memory detail.diff
     ```
   - **Output**: Breaks down memory deltas across: `Java Heap`, `Class (Metaspace)`, `Thread`, `Code`, `GC (Card tables)`, `Compiler`, `Internal (malloc)`, and `Symbol`. Pinpoints exactly which subsystem is consuming native RAM!
@@ -1274,8 +1274,8 @@ public class TlabInspection {
   - JFR is an event-based diagnostic framework built directly into the HotSpot JVM with $<1\%$ overhead, suitable for continuous 24/7 production monitoring.
   - **Core Memory Events in JFR**:
     1. **`jdk.OldObjectSample`**: Samples objects that survive into the Old Generation, recording their allocation call path and distance to GC roots. Ideal for detecting slow memory leaks without taking a full heap dump!
-    2. **`jdk.ObjectAllocationInNewTLAB`** & **`jdk.ObjectAllocationOutsideTLAB`**: Tracks allocation rate and identifies classes causing high allocation pressure.
-    3. **`jdk.GarbageCollection`** & **`jdk.GCPhasePause`**: Tracks exact pause durations and collector phases.
+    2. **`jdk.ObjectAllocationInNewTLAB`**&**`jdk.ObjectAllocationOutsideTLAB`**: Tracks allocation rate and identifies classes causing high allocation pressure.
+    3. **`jdk.GarbageCollection`**&**`jdk.GCPhasePause`**: Tracks exact pause durations and collector phases.
   - Start via: `jcmd <PID> JFR.start name=profile settings=profile.jfc duration=60s filename=prod.jfr`.
 
 ---
@@ -1318,7 +1318,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Advanced heap dump forensics using SQL-like syntax.
 - **Standout Technical Answer:**
   - OQL allows querying objects in a heap dump using SQL-like syntax:
-    ```sql
+    ```sql`
     -- Find all byte arrays larger than 5 MB:
     SELECT * FROM byte[] b WHERE b.@length > 5242880
 
@@ -1370,7 +1370,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Modern JDK 11+ heap dump enhancements and disk I/O optimization.
 - **Standout Technical Answer:**
   - Starting in JDK 11, `jcmd` supports on-the-fly gzip compression for heap dumps via `-gz=<level>` (1 to 9):
-    ```bash
+    ```bash`
     jcmd <PID> GC.heap_dump -gz=1 /var/log/jvm/heapdump.hprof.gz
     ```
   - **Benefits**:
@@ -1394,8 +1394,8 @@ public class TlabInspection {
 ### Q96: What is a Thread Dump and how does it complement a Heap Dump during OOM triage?
 - **What the Interviewer Evaluates:** Holistic troubleshooting combining thread state with memory state.
 - **Standout Technical Answer:**
-  - A **Heap Dump** is a snapshot of **data**: what objects exist in memory and their reference relationships.
-  - A **Thread Dump** is a snapshot of **execution**: what code every thread is actively executing and what locks it holds.
+  - A **Heap Dump**is a snapshot of**data**: what objects exist in memory and their reference relationships.
+  - A **Thread Dump**is a snapshot of**execution**: what code every thread is actively executing and what locks it holds.
   - **Why both are required**:
     - A heap dump shows that 50,000 `Order` objects are stuck in a queue.
     - A thread dump shows that the consumer thread responsible for draining that queue is currently `BLOCKED` waiting on a deadlocked database connection!
@@ -1438,7 +1438,7 @@ public class TlabInspection {
   - **Should you trust it blindly? NO!**
   - **Why**:
     - In batch processing or caching services, the central cache or buffer pool is *supposed* to hold 70% of the heap by design. MAT will flag it as a leak suspect even though it is behaving completely normally!
-    - Always verify whether the accumulated objects are **legitimate working memory** or **unintended zombie objects**.
+    - Always verify whether the accumulated objects are **legitimate working memory**or**unintended zombie objects**.
 
 ---
 
@@ -1446,7 +1446,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Chaos engineering and automated resiliency testing.
 - **Standout Technical Answer:**
   - Isolate the test in a dedicated, forked JVM with a tiny heap (`-Xmx16m`):
-  ```java
+  ```java`
   @Test
   void shouldTriggerOomAndGenerateDump() {
       assertThrows(OutOfMemoryError.class, () -> {
@@ -1501,7 +1501,7 @@ public class TlabInspection {
 ### Q104: How do you tune G1's Initiating Heap Occupancy Percent (`-XX:InitiatingHeapOccupancyPercent`)?
 - **What the Interviewer Evaluates:** Triggering concurrent marking cycles in G1 before allocation exhaustion.
 - **Standout Technical Answer:**
-  - **IHOP** defines the percentage of total heap occupancy that triggers the start of a G1 **Concurrent Marking Cycle**.
+  - **IHOP**defines the percentage of total heap occupancy that triggers the start of a G1**Concurrent Marking Cycle**.
   - Default was historically **45%**. In modern JDKs, G1 uses **Adaptive IHOP** (`-XX:+G1UseAdaptiveIHOP`), predicting allocation rates and marking times automatically.
   - **Manual Tuning**:
     - If your service experiences high allocation bursts and crashes into Evacuation Failures or Full GCs, Adaptive IHOP may react too slowly.
@@ -1637,7 +1637,7 @@ public class TlabInspection {
 ### Q117: How do you format modern JVM GC log rotation to prevent filling up disk space?
 - **What the Interviewer Evaluates:** Production disk hygiene and log rotation best practices.
 - **Standout Technical Answer:**
-  ```bash
+  ```bash`
   -Xlog:gc*:file=/var/log/jvm/gc.log:time,uptime,pid:filecount=5,filesize=100M
   ```
   - `filesize=100M`: Each file caps at 100 MB.
@@ -1708,7 +1708,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Modern percentage-based container memory sizing.
 - **Standout Technical Answer:**
   - Replaces hardcoded megabyte values (`-Xms`, `-Xmx`) with dynamic percentages based on container cgroup limits:
-    ```bash
+    ```bash`
     -XX:InitialRAMPercentage=75.0 \
     -XX:MaxRAMPercentage=75.0
     ```
@@ -1808,7 +1808,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** CLI diagnostic verification of container detection.
 - **Standout Technical Answer:**
   - Run:
-    ```bash
+    ```bash`
     java -XshowSettings:system -version
     ```
   - **Output shows**:
@@ -1843,7 +1843,7 @@ public class TlabInspection {
     $$128 \times 64\text{ MB} = 8,192\text{ MB } (\mathbf{8\text{ GB of virtual RAM}})$$
   - As native threads make minor allocations, these arenas fragment, inflating native RSS by gigabytes until the container is `OOMKilled`!
   - **The Fix**: Add to container environment:
-    ```bash
+    ```bash`
     ENV MALLOC_ARENA_MAX=2
     ```
     Dramatically slashes native memory consumption with zero performance degradation.
@@ -1868,11 +1868,11 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   1. Mount a Kubernetes **PersistentVolumeClaim (PVC)** or cloud storage volume to `/dumps`.
   2. Configure JVM flags:
-     ```bash
+     ```bash`
      -XX:+HeapDumpOnOutOfMemoryError \
      -XX:HeapDumpPath=/dumps/heapdump-${HOSTNAME}-%p.hprof
      ```
-  3. Because the volume is persistent, the `.hprof` file survives when the pod is terminated and restarted by Kubernetes.
+  1. Because the volume is persistent, the `.hprof` file survives when the pod is terminated and restarted by Kubernetes.
 
 ---
 
@@ -1890,12 +1890,12 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - When Kubernetes terminates a pod, it sends **`SIGTERM`**, waits for `terminationGracePeriodSeconds` (default 30s), and then sends **`SIGKILL`**.
   - Configure:
-    ```yaml
+    ```yaml`
     spec:
       terminationGracePeriodSeconds: 60
     ```
   - In Spring Boot:
-    ```properties
+    ```properties`
     server.shutdown=graceful
     spring.lifecycle.timeout-per-shutdown-phase=30s
     ```
@@ -1926,7 +1926,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Debugging ephemeral container crashes.
 - **Standout Technical Answer:**
   - Use Kubernetes `preStop` hook or a wrapper entrypoint script:
-    ```bash
+    ```bash`
     trap 'echo "SIGTERM received, dumping threads..."; jcmd 1 Thread.print > /dumps/thread_dump.txt' SIGTERM
     ```
   - Alternatively, use an ephemeral debug container:
@@ -1966,7 +1966,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** PhantomReference mechanics and safe native memory reclamation.
 - **Standout Technical Answer:**
   - When a `DirectByteBuffer` is created, it registers a `Cleaner` (a lightweight subclass of `PhantomReference`):
-    ```java
+    ```java`
     cleaner = Cleaner.create(this, new Deallocator(base, size, cap));
     ```
   - When the `DirectByteBuffer` becomes unreachable on the heap:
@@ -1980,7 +1980,7 @@ public class TlabInspection {
 ### Q144: What is the "Direct Buffer Ghost Retention" problem and why does it cause off-heap OOM?
 - **What the Interviewer Evaluates:** Mismatch between heap garbage collection triggers and native memory exhaustion.
 - **Standout Technical Answer:**
-  - A `DirectByteBuffer` has a **tiny shallow size on the heap** (only $\approx 32\text{ bytes}$ for object header and pointers), but holds a **massive native allocation** (e.g. 50 MB) in off-heap RAM!
+  - A `DirectByteBuffer` has a **tiny shallow size on the heap**(only $\approx 32\text{ bytes}$ for object header and pointers), but holds a**massive native allocation** (e.g. 50 MB) in off-heap RAM!
   - If an application has an 8GB heap that is only 10% full, the JVM **never triggers a Garbage Collection**.
   - Thousands of abandoned 32-byte `DirectByteBuffer` objects accumulate on the heap without being collected.
   - Because they are not collected, their Cleaners never run, and **gigabytes of native direct memory remain locked**, causing `OutOfMemoryError: Direct buffer memory` even when the Java heap has 7 GB of free space!
@@ -2017,7 +2017,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Netty diagnostic flags and leak reporting.
 - **Standout Technical Answer:**
   - Configure via system property:
-    ```bash
+    ```bash`
     -Dio.netty.leakDetection.level=PARANOID
     ```
   - **Levels**:
@@ -2047,7 +2047,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Modern off-heap memory management (JEP 454).
 - **Standout Technical Answer:**
   - Replaces error-prone `sun.misc.Unsafe` and unpredictable DirectByteBuffers with safe, structured off-heap abstractions:
-  ```java
+  ```java`
   // Deterministic, zero-leak off-heap allocation:
   try (Arena arena = Arena.ofConfined()) {
       MemorySegment segment = arena.allocate(1024 * 1024); // 1 MB off-heap
@@ -2076,7 +2076,8 @@ public class TlabInspection {
 ### Q151: How do you identify native memory allocated by `malloc()` vs JVM internal memory using `pmap -x`?
 - **What the Interviewer Evaluates:** Linux low-level virtual memory mapping analysis.
 - **Standout Technical Answer:**
-  - Run `pmap -x <PID> | sort -k3 -n -r | head -n 30`.
+| - Run `pmap -x <PID>` | sort -k3 -n -r | head -n 30`.` |
+| --- | --- | --- |
   - **What to look for**:
     - A massive 32GB contiguous block with `rw-` permissions $\rightarrow$ JVM Java Heap.
     - Blocks with `r-x` permissions $\rightarrow$ CodeCache (JIT compiled code) or shared libraries (`.so`).
@@ -2136,7 +2137,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Cross-platform systems diagnostics.
 - **Standout Technical Answer:**
   - **Linux**: Use `valgrind --tool=memcheck`, `gperftools` (TCMalloc), `jemalloc` profiling, or `perf`.
-  - **Windows**: Use **VMMap** (Sysinternals) to inspect process address space, and **UMDH (User-Mode Dump Heap)** from the Windows Debugging Tools to compare process heap allocation snapshots.
+  - **Windows**: Use **VMMap**(Sysinternals) to inspect process address space, and**UMDH (User-Mode Dump Heap)** from the Windows Debugging Tools to compare process heap allocation snapshots.
 
 ---
 
@@ -2223,7 +2224,7 @@ public class TlabInspection {
 ### Q165: How do you design a reusable `ThreadLocal<StringBuilder>` without causing a memory leak?
 - **What the Interviewer Evaluates:** Safe buffer reuse patterns in high-throughput formatting loops.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class ThreadLocalBuffer {
       private static final int MAX_RETAINED_SIZE = 64 * 1024; // 64 KB cap
       private static final ThreadLocal<StringBuilder> BUFFER =
@@ -2295,22 +2296,22 @@ public class TlabInspection {
 ### Q170: What JVM flags constitute the "Ultra-Low-Latency Checklist" for $<1$ms SLA services?
 - **What the Interviewer Evaluates:** Production-tested low-latency JVM flag recipes.
 - **Standout Technical Answer:**
-  ```bash
+  ```bash`
   # Collector: Generational ZGC (Java 21+)
   -XX:+UseZGC -XX:+ZGenerational
-  
+
   # Memory: Fixed size, fully pre-faulted
   -Xms16g -Xmx16g
   -XX:+AlwaysPreTouch
   -XX:+UseLargePages
-  
+
   # Latency: Eliminate OS disk sync and safepoint stalls
   -XX:+PerfDisableSharedMem
   -XX:+UseCountedLoopSafepoints
-  
+
   # Off-heap: Non-blocking explicit GC
   -XX:+ExplicitGCInvokesConcurrent
-  
+
   # Metaspace: Prevent startup resize pauses
   -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=512m
   ```
@@ -2331,7 +2332,7 @@ public class TlabInspection {
 ### Q182: The Black Friday G1 GC Evacuation Failure Freeze
 - **Interviewer Evaluation:** G1 region exhaustion under unexpected burst traffic.
 - **Outage Incident:** During flash-sale traffic, an e-commerce checkout service experienced 45-second Stop-The-World pauses, causing upstream gateway timeouts and dropping 70% of orders.
-- **Root Cause:** A surge in concurrent shopping cart payloads triggered massive allocation rates, filling Eden faster than G1 could mark regions. G1 encountered **To-Space Exhaustion (Evacuation Failure)**, degrading into a single-threaded Full GC.
+- **Root Cause:**A surge in concurrent shopping cart payloads triggered massive allocation rates, filling Eden faster than G1 could mark regions. G1 encountered**To-Space Exhaustion (Evacuation Failure)**, degrading into a single-threaded Full GC.
 - **Immediate Fix:** Increased `-XX:G1ReservePercent=20` and lowered `-XX:InitiatingHeapOccupancyPercent=35`.
 - **Permanent Prevention:** Upgraded to Java 21 Generational ZGC for pause-free execution.
 
@@ -2448,9 +2449,9 @@ public class TlabInspection {
 ### Q195: The Single-Gen ZGC Allocation Stall Under Flash Sale Traffic
 - **Interviewer Evaluation:** Single-generation concurrent collector throughput limits.
 - **Outage Incident:** Running single-generation ZGC on Java 17, an inventory service suffered 10-second latency spikes under 100,000 req/sec flash sale traffic.
-- **Root Cause:** The massive allocation rate of short-lived request objects outpaced ZGC's single concurrent marking thread. Application threads were forced into **Allocation Stalls**, pausing while waiting for GC to free memory.
+- **Root Cause:**The massive allocation rate of short-lived request objects outpaced ZGC's single concurrent marking thread. Application threads were forced into**Allocation Stalls**, pausing while waiting for GC to free memory.
 - **Immediate Fix:** Allocated more concurrent GC threads via `-XX:ConcGCThreads=8`.
-- **Permanent Prevention:** Upgraded to Java 21 **Generational ZGC** (`-XX:+ZGenerational`), which easily absorbs high young generation allocation bursts without stalls.
+- **Permanent Prevention:**Upgraded to Java 21**Generational ZGC** (`-XX:+ZGenerational`), which easily absorbs high young generation allocation bursts without stalls.
 
 ---
 
@@ -2475,7 +2476,7 @@ public class TlabInspection {
 ### Q198: The 32GB Compressed OOPs Performance Cliff Debacle
 - **Interviewer Evaluation:** Compressed OOPs threshold awareness in production capacity planning.
 - **Outage Incident:** An engineer upgraded a cluster heap from `-Xmx31g` to `-Xmx32g` to provide "more headroom". Service throughput immediately dropped by 25% and GC pause times increased by 40%!
-- **Root Cause:** At 32 GB, the JVM silently disabled Compressed OOPs (`-XX:-UseCompressedOops`). Pointers expanded from 4 bytes to 8 bytes, inflating total memory consumption so that the 32GB heap held **less actual business data** than the 31GB heap, while destroying CPU cache hit ratios!
+- **Root Cause:**At 32 GB, the JVM silently disabled Compressed OOPs (`-XX:-UseCompressedOops`). Pointers expanded from 4 bytes to 8 bytes, inflating total memory consumption so that the 32GB heap held**less actual business data** than the 31GB heap, while destroying CPU cache hit ratios!
 - **Immediate Fix:** Reduced heap back to `-Xmx31g`.
 - **Permanent Prevention:** Documented 31GB ceiling in team infrastructure standards.
 
@@ -2503,20 +2504,20 @@ public class TlabInspection {
 
 ### HotSpot Production Flag Reference Matrix
 
-| Flag | Default | Recommended Production Value | Architectural Purpose |
-| :--- | :--- | :--- | :--- |
-| **`-Xms` / `-Xmx`** | Ergonomic ($25\%$ host) | Fixed: Identical values (e.g. `8g`) | Prevents dynamic heap resizing pauses and stabilizes container memory. |
-| **`-XX:+UseContainerSupport`** | `true` (JDK 8u191+) | `true` | Enforces container cgroup RAM and CPU limit detection. |
-| **`-XX:MaxRAMPercentage`** | $25\%$ | `75.0` | Reserves 25% container RAM for off-heap, stacks, and OS buffers. |
-| **`-XX:+AlwaysPreTouch`** | `false` | `true` | Pre-faults all heap pages at startup, eliminating runtime page-fault latency spikes. |
-| **`-XX:+UseStringDeduplication`** | `false` | `true` (G1 / ZGC) | Reclaims 15–30% heap by deduplicating identical `byte[]` string payloads. |
-| **`-XX:+ExplicitGCInvokesConcurrent`** | `false` | `true` | Converts Stop-The-World `System.gc()` into concurrent, non-blocking collections. |
-| **`-XX:+ExitOnOutOfMemoryError`** | `false` | `true` (Kubernetes) | Fast-fails corrupted JVM pods so Kubernetes can restart healthy instances. |
-| **`-XX:+HeapDumpOnOutOfMemoryError`** | `false` | `true` | Automatically dumps `.hprof` heap image before process termination. |
-| **`-XX:HeapDumpPath`** | Working Dir | `/var/log/jvm/heapdump-%p.hprof` | Directs heap dump to persistent storage volume. |
-| **`-XX:ReservedCodeCacheSize`** | `240m` | `512m` | Prevents JIT compiler shutdown and catastrophic interpreter fallback. |
-| **`-XX:MetaspaceSize`** | $\approx 21\text{ MB}$ | `256m` | Prevents multiple Full GC pause cycles during application boot. |
-| **`-XX:MaxMetaspaceSize`** | Unlimited | `512m` | Caps Metaspace growth to prevent runaway native memory consumption. |
+| Flag                                   | Default                 | Recommended Production Value        | Architectural Purpose                                                                |
+| :------------------------------------- | :---------------------- | :---------------------------------- | :----------------------------------------------------------------------------------- |
+| **`-Xms` / `-Xmx`**                    | Ergonomic ($25\%$ host) | Fixed: Identical values (e.g. `8g`) | Prevents dynamic heap resizing pauses and stabilizes container memory.               |
+| **`-XX:+UseContainerSupport`**         | `true` (JDK 8u191+)     | `true`                              | Enforces container cgroup RAM and CPU limit detection.                               |
+| **`-XX:MaxRAMPercentage`**             | $25\%$                  | `75.0`                              | Reserves 25% container RAM for off-heap, stacks, and OS buffers.                     |
+| **`-XX:+AlwaysPreTouch`**              | `false`                 | `true`                              | Pre-faults all heap pages at startup, eliminating runtime page-fault latency spikes. |
+| **`-XX:+UseStringDeduplication`**      | `false`                 | `true` (G1 / ZGC)                   | Reclaims 15–30% heap by deduplicating identical `byte[]` string payloads.            |
+| **`-XX:+ExplicitGCInvokesConcurrent`** | `false`                 | `true`                              | Converts Stop-The-World `System.gc()` into concurrent, non-blocking collections.     |
+| **`-XX:+ExitOnOutOfMemoryError`**      | `false`                 | `true` (Kubernetes)                 | Fast-fails corrupted JVM pods so Kubernetes can restart healthy instances.           |
+| **`-XX:+HeapDumpOnOutOfMemoryError`**  | `false`                 | `true`                              | Automatically dumps `.hprof` heap image before process termination.                  |
+| **`-XX:HeapDumpPath`**                 | Working Dir             | `/var/log/jvm/heapdump-%p.hprof`    | Directs heap dump to persistent storage volume.                                      |
+| **`-XX:ReservedCodeCacheSize`**        | `240m`                  | `512m`                              | Prevents JIT compiler shutdown and catastrophic interpreter fallback.                |
+| **`-XX:MetaspaceSize`**                | $\approx 21\text{ MB}$  | `256m`                              | Prevents multiple Full GC pause cycles during application boot.                      |
+| **`-XX:MaxMetaspaceSize`**             | Unlimited               | `512m`                              | Caps Metaspace growth to prevent runaway native memory consumption.                  |
 
 ---
 
@@ -2539,7 +2540,7 @@ public class TlabInspection {
 ```
 
 #### Step-by-Step Triage Commands:
-```bash
+```bash`
 # 1. Check if Linux Kernel killed the process:
 dmesg -T | grep -E -i "oom_reaper|killed process"
 

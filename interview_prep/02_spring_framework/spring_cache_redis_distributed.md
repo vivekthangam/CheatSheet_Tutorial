@@ -43,14 +43,14 @@ Distributed caching encompasses software design patterns, concurrent memory mode
 
 ---
 
-### Cluster A: Spring Cache Core & Annotation Abstractions
+## Cluster A: Spring Cache Core & Annotation Abstractions
 
-#### 1. CacheManager Abstraction
+### 1. CacheManager Abstraction
 * **ELI5**: The universal remote control for caching. Your business code only presses the "store" or "retrieve" button, while the `CacheManager` decides whether that button operates an in-memory box (Caffeine) or a remote warehouse (Redis).
 * **Low-Level Mechanics**: The central SPI `org.springframework.cache.CacheManager` manages named collections of `org.springframework.cache.Cache` instances. Implementations include `ConcurrentMapCacheManager`, `CaffeineCacheManager`, `RedisCacheManager`, and composite decorators like `CompositeCacheManager`. Each `Cache` implementation delegates read/write mutations (`get(Object)`, `put(Object, Object)`, `evict(Object)`) to native driver primitives.
 * **Failure Mode**: When unconfigured or misconfigured, Spring falls back to `NoOpCacheManager`, silently running queries directly against the database on every invocation while returning HTTP 200s, masking total cache bypass until database thread pools exhaust.
 * **Micro-Code Proof**:
-```java
+```java`
 @Bean
 public CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
     return RedisCacheManager.builder(connectionFactory)
@@ -64,7 +64,7 @@ public CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
 * **Low-Level Mechanics**: `CacheInterceptor` extends `CacheAspectSupport` and implements AOP Alliance's `MethodInterceptor`. When a method annotated with `@Cacheable` is intercepted by a CGLIB or JDK Dynamic Proxy, `CacheInterceptor.invoke()` executes `execute(CacheOperationInvoker, Object, Method, Object[])`. It inspects the method signature, resolves cache instances via `CacheResolver`, evaluates keys via `KeyGenerator`, and coordinates cache lookup and fallback execution.
 * **Failure Mode**: If a cached method is called internally from within the same Spring bean (`this.myMethod()`), the call bypasses the Spring AOP proxy wrapper completely. `CacheInterceptor` is never invoked, resulting in silent cache misses on 100% of internal calls.
 * **Micro-Code Proof**:
-```java
+```java`
 // Spring internals (simplified trace)
 public class CacheInterceptor extends CacheAspectSupport implements MethodInterceptor {
     @Override
@@ -79,7 +79,7 @@ public class CacheInterceptor extends CacheAspectSupport implements MethodInterc
 * **Low-Level Mechanics**: `condition` is evaluated *prior* to cache lookup using method arguments (`#arg`). If false, caching is bypassed entirely. `unless` is evaluated *after* method execution and has access to the returned object via `#result`. If `unless` evaluates to true, the return value is not committed to the cache.
 * **Failure Mode**: Using `#result` inside `condition` throws `VariableNotAvailableException` at runtime because the method has not executed yet when `condition` is evaluated.
 * **Micro-Code Proof**:
-```java
+```java`
 @Cacheable(
     cacheNames = "users",
     key = "#userId",
@@ -94,7 +94,7 @@ public UserDto findUser(long userId) { return userRepo.findById(userId); }
 * **Low-Level Mechanics**: Unlike `@Cacheable`, `@CachePut` never bypasses method invocation. The target method is unconditionally executed. Upon successful completion, `CacheAspectSupport` extracts the return value and invokes `cache.put(evaluatedKey, result)`.
 * **Failure Mode**: Declaring `void` as the return type on a `@CachePut` method writes `null` into the cache key, corrupting subsequent `@Cacheable` reads with empty values or triggering deserialization errors.
 * **Micro-Code Proof**:
-```java
+```java`
 @CachePut(cacheNames = "users", key = "#user.id")
 public UserDto updateUser(UserDto user) {
     return userRepo.save(user); // Return value MUST be the object to cache
@@ -106,7 +106,7 @@ public UserDto updateUser(UserDto user) {
 * **Low-Level Mechanics**: Triggers `cache.evict(key)` or `cache.clear()` (if `allEntries = true`). By default, `beforeInvocation = false`, meaning eviction occurs *after* the method returns without throwing an exception. Setting `beforeInvocation = true` executes eviction in a `finally` block before the method body runs.
 * **Failure Mode**: If `beforeInvocation = false` and the method throws an unhandled database `DataIntegrityViolationException`, eviction is skipped, leaving corrupted, out-of-sync stale data in Redis indefinitely.
 * **Micro-Code Proof**:
-```java
+```java`
 @CacheEvict(cacheNames = "users", key = "#userId", beforeInvocation = true)
 public void deleteUser(long userId) {
     userRepo.deleteById(userId);
@@ -118,7 +118,7 @@ public void deleteUser(long userId) {
 * **Low-Level Mechanics**: `@CacheConfig` provides class-level metadata defaults (`cacheNames`, `keyGenerator`, `cacheManager`, `cacheResolver`). `@Caching` allows aggregate declarations of multiple `@Cacheable`, `@CachePut`, or `@CacheEvict` annotations processed sequentially by `CacheAspectSupport`.
 * **Failure Mode**: Placing contradictory operations in `@Caching` (such as `@CacheEvict(key = "#id")` and `@CachePut(key = "#id")`) can result in race conditions depending on annotation processing ordering inside Spring's aspect advisor.
 * **Micro-Code Proof**:
-```java
+```java`
 @Caching(
     put = { @CachePut(cacheNames = "userById", key = "#user.id") },
     evict = { @CacheEvict(cacheNames = "allUsers", allEntries = true) }
@@ -131,7 +131,7 @@ public UserDto saveAndRefresh(UserDto user) { return userRepo.save(user); }
 * **Low-Level Mechanics**: Spring evaluates cache keys using Spring Expression Language (SpEL) within a `CacheEvaluationContext`. Available root variables include `#root.method`, `#root.target`, `#root.caches`, `#root.args[0]`, and named parameter bindings `#paramName`. If no key is declared, `SimpleKeyGenerator` generates keys based on hash codes of all method parameters.
 * **Failure Mode**: Using `SimpleKeyGenerator` with multi-argument methods where arguments lack well-defined `equals()` and `hashCode()` contracts results in duplicate cache entries or key collisions across unrelated methods.
 * **Micro-Code Proof**:
-```java
+```java`
 @Component("customKeyGenerator")
 public class SafeTenantKeyGenerator implements KeyGenerator {
     @Override
@@ -147,7 +147,7 @@ public class SafeTenantKeyGenerator implements KeyGenerator {
 * **Low-Level Mechanics**: Declaring `@Cacheable(..., sync = true)` switches execution from `CacheAspectSupport.execute()` to `cache.get(key, Callable)`. For Caffeine or ConcurrentMap, this uses internal bucket locks (`ConcurrentHashMap.computeIfAbsent`). Only one thread invokes the underlying database query; all other threads on that specific JVM block until the value is populated.
 * **Failure Mode**: `sync = true` is strictly local to the running JVM instance! In a Kubernetes cluster with 50 replicas, 50 simultaneous database queries still execute concurrently. Furthermore, `sync = true` cannot be combined with `unless` clauses.
 * **Micro-Code Proof**:
-```java
+```java`
 @Cacheable(cacheNames = "marketRates", key = "#symbol", sync = true)
 public BigDecimal getLiveRate(String symbol) {
     return forexService.queryExternalBloombergApi(symbol); // Only 1 thread per JVM executes
@@ -176,7 +176,7 @@ Result: Database CPU hits 100%, HikariCP pool connection timeout after 30,000ms.
   where $\beta > 0$ is aggressiveness, $\delta$ is computation time to recompute the value, $\text{random}() \in (0, 1]$, and $\text{remaining\_ttl} = \text{expiry} - \text{now}$. As $\text{remaining\_ttl} \to 0$, probability of trigger approaches 1.0. A single asynchronous worker refreshes the cache before hard expiration occurs.
 * **Failure Mode**: If computation duration $\delta$ is grossly underestimated, early expiration triggers too late, resulting in traditional stampedes.
 * **Micro-Code Proof**:
-```java
+```java`
 public boolean shouldEarlyRefresh(long remainingTtlMs, long computeTimeMs, double beta) {
     if (remainingTtlMs <= 0) return true;
     double random = ThreadLocalRandom.current().nextDouble(0.0001, 1.0);
@@ -189,7 +189,7 @@ public boolean shouldEarlyRefresh(long remainingTtlMs, long computeTimeMs, doubl
 * **Low-Level Mechanics**: An application pattern where concurrent requests for the exact same missing cache key register into a shared future map (`ConcurrentHashMap<Key, CompletableFuture<Value>>`). The first thread initiates the remote fetch and publishes the future; subsequent callers attach `thenApply()` to the in-flight future without issuing duplicate network calls.
 * **Failure Mode**: If the primary fetch thread encounters an unhandled deadlock or hangs indefinitely without a timeout, all attached waiting threads hang indefinitely, exhausting JVM worker threads.
 * **Micro-Code Proof**:
-```java
+```java`
 private final ConcurrentHashMap<String, CompletableFuture<Product>> flightMap = new ConcurrentHashMap<>();
 
 public CompletableFuture<Product> getSingleFlight(String id) {
@@ -205,7 +205,7 @@ public CompletableFuture<Product> getSingleFlight(String id) {
 * **Low-Level Mechanics**: Occurs when hundreds of thousands of distinct cache keys are inserted with the exact same Time-To-Live (e.g., exactly 3,600 seconds). When the TTL expires, millions of keys evaporate from memory simultaneously, dumping a massive wall of traffic directly onto backend databases.
 * **Failure Mode**: Database CPU spikes from 5% to 100% in a 200ms window, triggering replica lag spikes, connection drops, and service health-check failures.
 * **Micro-Code Proof**:
-```java
+```java`
 public Duration calculateJitteredTtl(Duration baseTtl, double jitterPercent) {
     long baseMs = baseTtl.toMillis();
     long jitterRange = (long) (baseMs * jitterPercent);
@@ -219,7 +219,7 @@ public Duration calculateJitteredTtl(Duration baseTtl, double jitterPercent) {
 * **Low-Level Mechanics**: Occurs when clients continuously request keys that *never exist* in the database (e.g., negative IDs, random UUIDs). Since the database finds nothing, no value is cached, meaning every subsequent request penetrates directly to the database. Mitigated by: (1) Caching empty/null sentinel values with short TTLs (e.g., 60 seconds), or (2) Placing a probabilistic Bloom Filter in front of the cache.
 * **Failure Mode**: Attacker issues 50,000 queries per second for non-existent IDs, bypassing Redis completely and knocking offline the primary PostgreSQL database.
 * **Micro-Code Proof**:
-```java
+```java`
 // Null Sentinel Caching Pattern
 public Product getWithPenetrationProtection(String id) {
     Product cached = redis.get(id);
@@ -239,7 +239,7 @@ public Product getWithPenetrationProtection(String id) {
 * **Low-Level Mechanics**: Distinct from Cache Avalanche (where *many* keys expire at once), Cache Breakdown occurs when a *single, ultra-high-throughput* key expires under massive concurrency. Mitigated by mutual exclusion locks (Redisson `RLock`), asynchronous pre-warming, or never-expiring keys refreshed by scheduled background workers.
 * **Failure Mode**: Redis instance CPU is healthy, but the database thread pool handling that single record's query maxes out, starving other unrelated transactional queries.
 * **Micro-Code Proof**:
-```java
+```java`
 // Double-Checked Distributed Locking for Breakdown Prevention
 RLock lock = redisson.getLock("lock:" + hotKey);
 if (redis.get(hotKey) == null) {
@@ -270,7 +270,7 @@ redis-cli -p 6379 --hotkeys
 * **Low-Level Mechanics**: In a Cache-Aside pattern, application updates write to DB and evict from Cache. If Thread A updates DB, then Thread B reads stale cache before eviction, consistency breaks. Delayed Double Deletion pattern: (1) Evict cache, (2) Update DB, (3) Sleep $N$ milliseconds (longer than DB replica lag + read query duration), (4) Evict cache a second time asynchronously.
 * **Failure Mode**: Race condition where a slow concurrent read populates Redis with pre-update database snapshot data *after* the update thread's eviction has completed, causing permanent data staleness until TTL expires.
 * **Micro-Code Proof**:
-```java
+```java`
 public void updateWithDelayedDoubleDeletion(User user) {
     redis.delete(user.getId()); // 1. First Eviction
     db.update(user);            // 2. Database Write
@@ -289,7 +289,7 @@ public void updateWithDelayedDoubleDeletion(User user) {
 * **Low-Level Mechanics**: Redis executes commands using a single-threaded event loop based on OS I/O multiplexing primitives (`epoll` on Linux, `kqueue` on macOS). Because all data commands run sequentially on this single thread, operations like `INCR`, `HSET`, and Lua scripts are strictly atomic without requiring mutexes. (Note: Redis 6.0+ introduced multi-threaded network I/O for socket read/write, but command execution remains strictly single-threaded).
 * **Failure Mode**: Any $O(N)$ command executed on a large dataset (e.g., `KEYS *`, `SMEMBERS large_set`, `HGETALL big_hash`) blocks the single event loop, halting all heartbeats and client requests across the entire server.
 * **Micro-Code Proof**:
-```c
+```c`
 // Redis ae.c event loop dispatch cycle (conceptual C)
 void aeMain(aeEventLoop *eventLoop) {
     eventLoop->stop = 0;
@@ -322,7 +322,7 @@ Redis server replies: +OK\r\n
   If the key contains `{...}`, only the text inside the curly braces is hashed. Multi-key operations (`MGET`, `MSET`, transactions, Lua scripts) require all keys to hash to the *exact same slot*, otherwise Redis returns a `CROSSSLOT Keys in request don't hash to the same slot` error.
 * **Failure Mode**: Executing multi-key Spring Data Redis commands without Hash Tags across a clustered environment fails with `RedisSystemException: CROSSSLOT`.
 * **Micro-Code Proof**:
-```java
+```java`
 // Keys that will cause CROSSSLOT error:
 redisTemplate.opsForValue().multiGet(List.of("user:101:profile", "user:101:orders")); // ❌ Different slots!
 
@@ -335,7 +335,7 @@ redisTemplate.opsForValue().multiGet(List.of("{user:101}:profile", "{user:101}:o
 * **Low-Level Mechanics**: Redisson acquires distributed locks via an atomic Lua script running `HSET` with a thread identifier and a 30-second TTL. If acquired without an explicit `leaseTime`, Redisson starts an internal Netty `Timeout` task—the **Lock Watchdog**—which runs every 10 seconds ($\text{lockWatchdogTimeout} / 3$) and executes an atomic Lua script to reset the lock TTL back to 30 seconds.
 * **Failure Mode**: If an engineer passes an explicit lease time: `lock.lock(10, TimeUnit.SECONDS)`, the Watchdog is **completely disabled**. If the business transaction takes 11 seconds, the lock silently releases, allowing a concurrent worker to enter the critical section.
 * **Micro-Code Proof**:
-```java
+```java`
 RLock lock = redissonClient.getLock("order:lock:" + orderId);
 // ✅ Watchdog ACTIVE: Renews lock every 10s until unlock() is called
 lock.lock(); 
@@ -351,7 +351,7 @@ try {
 * **Low-Level Mechanics**: Application reads L1 (local JVM in-memory Caffeine) in $< 100\text{ns}$. On L1 miss, reads L2 (remote Redis) in $1\text{ms}$ and populates L1. When any node updates or evicts a record, it writes to L2 and publishes an invalidation event over a Redis Pub/Sub topic. All cluster instances subscribed to the topic receive the message and evict the corresponding key from their local L1 Caffeine cache.
 * **Failure Mode**: Redis Pub/Sub offers "at-most-once" delivery with zero persistence. If a network blip disconnects Node C during an invalidation broadcast, Node C's L1 cache will serve stale data until its local TTL expires.
 * **Micro-Code Proof**:
-```java
+```java`
 // Publisher node
 redisTemplate.convertAndSend("cache:invalidate:topic", "users:" + userId);
 
@@ -388,7 +388,7 @@ mem_fragmentation_ratio:1.80    # Severe fragmentation! Run 'CONFIG SET activede
   - **AOF**: Appends commands to an append-only log. Under `appendfsync everysec`, a background thread flushes to disk every second. If disk I/O bottlenecks, the main event loop blocks on `write()` for more than 2 seconds to prevent buffer bloat.
 * **Failure Mode**: Heavy disk I/O freezes the Redis main thread for multiple seconds, triggering client read timeouts and cluster failovers.
 * **Micro-Code Proof**:
-```properties
+```properties`
 # Optimal enterprise latency config in redis.conf
 save 900 1
 appendonly yes
@@ -402,7 +402,7 @@ auto-aof-rewrite-percentage 100
 * **Low-Level Mechanics**: Lettuce is built on Netty and is fully non-blocking and reactive. Unlike Jedis (which requires a thread-per-connection pool), Lettuce shares a single multiplexed TCP connection across hundreds of concurrent application threads via Netty's `ChannelPipeline` using event loops. Requests are pipelined asynchronously and matched to responses using an internal FIFO command queue.
 * **Failure Mode**: Executing blocking code (e.g., `Thread.sleep()` or synchronous JDBC queries) inside a Lettuce reactive callback or Netty event loop thread freezes all Redis communication across the entire application.
 * **Micro-Code Proof**:
-```java
+```java`
 @Bean
 public ReactiveRedisTemplate<String, Product> reactiveRedisTemplate(ReactiveRedisConnectionFactory factory) {
     RedisSerializationContext<String, Product> context = RedisSerializationContext
@@ -422,7 +422,7 @@ public ReactiveRedisTemplate<String, Product> reactiveRedisTemplate(ReactiveRedi
 * **Low-Level Mechanics**: `GenericJackson2JsonRedisSerializer` embeds full Java class metadata into the JSON payload via `@class` property (e.g., `"@class": "com.corp.dto.UserDto"`). This enables polymorphic deserialization back into concrete Java types without needing explicit type parameters.
 * **Failure Mode**: (1) Major payload bloat from fully qualified class names. (2) Remote Code Execution (RCE) vulnerabilities if malicious JSON injects gadget chains into unvalidated polymorphic deserializers. (3) Refactoring a Java package breaks deserialization of all existing cached keys, throwing `ClassNotFoundException`.
 * **Micro-Code Proof**:
-```java
+```java`
 // JSON stored in Redis:
 {
   "@class": "com.corp.dto.UserDto",
@@ -446,7 +446,7 @@ public ReactiveRedisTemplate<String, Product> reactiveRedisTemplate(ReactiveRedi
 * **Low-Level Mechanics**: Redis Hashes store field-value mappings under a single top-level key. Small hashes ($< 512$ entries and $< 64$ bytes per value) are encoded in memory as a contiguous `listpack` (or legacy `ziplist`), saving substantial RAM by eliminating pointer overhead. When limits are exceeded, Redis converts the hash into an internal hash table (`dict`).
 * **Failure Mode**: Calling `HGETALL` on a hash with 50,000 fields blocks the Redis main thread for 100ms+. Always use `HMGET` with specific fields or iterate using `HSCAN`.
 * **Micro-Code Proof**:
-```java
+```java`
 // Optimal memory access for entity fields:
 redisTemplate.opsForHash().put("user:100", "email", "user@corp.com");
 Object email = redisTemplate.opsForHash().get("user:100", "email"); // O(1) time
@@ -457,7 +457,7 @@ Object email = redisTemplate.opsForHash().get("user:100", "email"); // O(1) time
 * **Low-Level Mechanics**: A ZSET maps unique members to floating-point numeric scores. Internally, Redis represents large ZSETs using two data structures simultaneously: a hash table (`dict`) for $O(1)$ member lookups and a SkipList for $O(\log N)$ score-range queries (`ZRANGEBYSCORE`, `ZREVRANGE`).
 * **Failure Mode**: Storing unbounded time-series data without pruning causes memory exhaustion; running `ZRANGE 0 -1` on a 10-million-element ZSET triggers out-of-memory errors on both Redis and the client.
 * **Micro-Code Proof**:
-```java
+```java`
 // High-performance sliding window rate limiter tracking
 long now = System.currentTimeMillis();
 redisTemplate.opsForZSet().add("rate:user:100", String.valueOf(now), now);
@@ -470,7 +470,7 @@ Long count = redisTemplate.opsForZSet().zCard("rate:user:100");
 * **Low-Level Mechanics**: HyperLogLog approximates the cardinality of distinct elements based on the observation that the maximum number of leading zeros in the binary hash of elements follows a predictable probability distribution. Redis HyperLogLog uses exactly 16,384 registers (6 bits each), consuming a fixed $16384 \times 6 / 8 = 12,288\text{ bytes}$ (12 KB).
 * **Failure Mode**: Attempting to retrieve individual member identities from HyperLogLog is mathematically impossible; it provides *only* cardinality estimation via `PFCOUNT`.
 * **Micro-Code Proof**:
-```java
+```java`
 redisTemplate.opsForHyperLogLog().add("uv:2026-10-10", userId);
 Long uniqueVisitors = redisTemplate.opsForHyperLogLog().size("uv:2026-10-10");
 ```
@@ -480,7 +480,7 @@ Long uniqueVisitors = redisTemplate.opsForHyperLogLog().size("uv:2026-10-10");
 * **Low-Level Mechanics**: Bitmaps are not a distinct data type; they operate directly on Redis Strings using bit-level operations (`SETBIT`, `GETBIT`, `BITCOUNT`, `BITOP`). Strings can grow up to 512 MB ($2^{32}$ bits). `BITOP AND/OR/XOR` runs hardware-accelerated bitwise operations across millions of users in microseconds.
 * **Failure Mode**: Calling `SETBIT mykey 4000000000 1` on an uninitialized key forces Redis to allocate a contiguous 500 MB string in a single blocking memory allocation, causing latency spikes.
 * **Micro-Code Proof**:
-```java
+```java`
 // Mark user logged in on day 15
 redisTemplate.opsForValue().setBit("login:active:user:500", 15, true);
 Boolean active = redisTemplate.opsForValue().getBit("login:active:user:500", 15);
@@ -491,7 +491,7 @@ Boolean active = redisTemplate.opsForValue().getBit("login:active:user:500", 15)
 * **Low-Level Mechanics**: Bloom filters use an array of $M$ bits and $K$ independent cryptographic hash functions. Adding an item sets $K$ bits to 1. Querying verifies if all $K$ bits are 1. False negatives are mathematically impossible ($P(\text{false negative}) = 0$). False positives occur with probability $P \approx (1 - e^{-kn/m})^k$.
 * **Failure Mode**: Standard Bloom filters cannot delete elements. Setting the error rate too low or exceeding anticipated element capacity causes the bit array to saturate with 1s, resulting in a false-positive rate approaching 100%.
 * **Micro-Code Proof**:
-```java
+```java`
 // Using Redisson RBloomFilter
 RBloomFilter<String> bloom = redissonClient.getBloomFilter("user:exists:bloom");
 bloom.tryInit(10_000_000L, 0.01); // 10M elements, 1% false positive probability
@@ -518,9 +518,9 @@ CLIENT TRACKING ON BCAST PREFIX product:
 
 ---
 
-### Physical Analogy: The Executive Secretary, The Sticky Notes, and The Remote Salt Mines
+## Physical Analogy: The Executive Secretary, The Sticky Notes, and The Remote Salt Mines
 
-Imagine an Executive (the CPU/Application) making high-stakes decisions. 
+Imagine an Executive (the CPU/Application) making high-stakes decisions.
 
 1. **The System of Record (PostgreSQL/Database)**: The remote salt mines 50 miles away. Every time the executive needs a document, a courier must get on a horse, ride 50 miles through muddy roads, unlock a vault, copy the document by hand, and ride 50 miles back. **Round trip time: 50 milliseconds**.
 2. **The L2 Distributed Cache (Redis Cluster)**: The filing cabinet in the hallway. It's shared by all 50 executives on the floor. A courier walks down the hall, opens the drawer, and grabs the sheet. **Round trip time: 1 millisecond**.
@@ -533,7 +533,7 @@ Imagine an Executive (the CPU/Application) making high-stakes decisions.
 
 #### The Bad Old Way: The Naive Static `ConcurrentHashMap`
 In early Java architectures, engineers cached objects using a static map:
-```java
+```java`
 public class NaiveUserService {
     // ❌ FATAL ANTI-PATTERN: Heap OOM & Cluster Drift
     private static final Map<String, User> CACHE = new ConcurrentHashMap<>();
@@ -556,7 +556,7 @@ Modern architectures decouple memory storage from application compute nodes usin
 ### Step 1-to-N Code Runway: From Zero to Production-Ready Caching
 
 #### Step 1: Enable Caching and Basic Annotation
-```java
+```java`
 package com.enterprise.cache.config;
 
 import org.springframework.cache.annotation.EnableCaching;
@@ -570,7 +570,7 @@ public class CacheBootstrapConfig {
 ```
 
 #### Step 2: Service-Layer `@Cacheable` with Safe SpEL Keys and Null Protection
-```java
+```java`
 package com.enterprise.cache.service;
 
 import com.enterprise.cache.dto.ProductDto;
@@ -618,7 +618,7 @@ public class ProductCatalogService {
 ```
 
 #### Step 5: Production Redis Configuration with Non-Vulnerable Polymorphic Jackson Serializer
-```java
+```java`
 package com.enterprise.cache.config;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
@@ -675,9 +675,9 @@ public class EnterpriseRedisCacheConfig {
 
 ---
 
-### Architectural Blueprint: Two-Tier Reactive Caching Flow
+## Architectural Blueprint: Two-Tier Reactive Caching Flow
 
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client as HTTP Client
@@ -723,7 +723,7 @@ sequenceDiagram
 ### Engine 1: `TieredL1L2HybridCacheEngine`
 **Purpose**: High-throughput two-tier cache combining local JVM sub-microsecond latency (Caffeine) with cluster-wide durability (Redis), keeping all nodes synchronized via a Redis Pub/Sub invalidation bus.
 
-```java
+```java`
 package com.enterprise.cache.engine;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -897,7 +897,7 @@ public class TieredL1L2HybridCacheEngine extends AbstractValueAdaptingCache {
 ### Engine 2: `ProbabilisticEarlyExpirationXFetchEngine`
 **Purpose**: Production implementation of the Vattani/XFetch algorithm. Calculates dynamic probabilistic triggers to asynchronously refresh hot items before hard TTL expires, completely neutralizing cache stampedes.
 
-```java
+```java`
 package com.enterprise.cache.engine;
 
 import org.slf4j.Logger;
@@ -1005,7 +1005,7 @@ public class ProbabilisticEarlyExpirationXFetchEngine {
 ### Engine 3: `RedissonDistributedLockWatchdogEngine`
 **Purpose**: Production distributed locking engine utilizing Redisson's atomic Lua scripts, Netty Watchdog renewal, circuit-breaking, and graceful degradation under Redis split-brain.
 
-```java
+```java`
 package com.enterprise.cache.engine;
 
 import org.redisson.api.RLock;
@@ -1074,7 +1074,7 @@ public class RedissonDistributedLockWatchdogEngine {
 ### Engine 4: `BloomFilterAntiPenetrationEngine`
 **Purpose**: High-scale anti-penetration engine combining a memory-efficient Bloom Filter with Redis null-sentinel short-TTL caching to prevent database starvation from non-existent key enumeration attacks.
 
-```java
+```java`
 package com.enterprise.cache.engine;
 
 import org.redisson.api.RBloomFilter;
@@ -1159,7 +1159,7 @@ public class BloomFilterAntiPenetrationEngine<K, V extends Serializable> {
 ### Engine 5: `DynamicTtlJitteredCacheManagerEngine`
 **Purpose**: Production `CacheManager` implementation applying Gaussian randomized jitter to TTL expirations, preventing synchronized mass eviction (Cache Avalanche) across large datasets.
 
-```java
+```java`
 package com.enterprise.cache.engine;
 
 import org.springframework.data.redis.cache.RedisCache;
@@ -1210,7 +1210,7 @@ public class DynamicTtlJitteredCacheManagerEngine extends RedisCacheManager {
 ### Engine 6: `RedisClusterHashTagRoutingEngine`
 **Purpose**: Safely conducts atomic multi-key batch operations across distributed Redis Cluster partitions by enforcing RFC-compliant Hash Tag (`{...}`) prefix hashing, eliminating `CROSSSLOT` exceptions.
 
-```java
+```java`
 package com.enterprise.cache.engine;
 
 import org.springframework.data.redis.core.RedisTemplate;
@@ -1271,7 +1271,7 @@ public class RedisClusterHashTagRoutingEngine {
 ### Engine 7: `SlidingWindowRateLimiterZSetEngine`
 **Purpose**: High-performance distributed sliding window rate limiter implemented via atomic Redis Lua script and Sorted Sets (ZSET), delivering sub-millisecond execution with microsecond window accuracy.
 
-```java
+```java`
 package com.enterprise.cache.engine;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -1292,13 +1292,13 @@ public class SlidingWindowRateLimiterZSetEngine {
         local windowMs = tonumber(ARGV[2])
         local limit = tonumber(ARGV[3])
         local clearBefore = now - windowMs
-        
+
         -- 1. Remove expired timestamps outside the sliding window
         redis.call('ZREMRANGEBYSCORE', key, 0, clearBefore)
-        
+
         -- 2. Count current elements in window
         local currentRequests = redis.call('ZCARD', key)
-        
+
         -- 3. Check rate limit threshold
         if currentRequests < limit then
             -- 4. Record current request with timestamp as both member and score
@@ -1340,7 +1340,7 @@ public class SlidingWindowRateLimiterZSetEngine {
 ### Engine 8: `ReactiveLettuceDistributedCacheEngine`
 **Purpose**: Non-blocking reactive distributed caching engine built on `ReactiveRedisTemplate` and Project Reactor. Guarantees zero thread-blocking and handles reactive backpressure seamlessly.
 
-```java
+```java`
 package com.enterprise.cache.engine;
 
 import org.slf4j.Logger;
@@ -1399,15 +1399,15 @@ public class ReactiveLettuceDistributedCacheEngine {
 
 ### Pros/Cons/Hard Limits Architectural Matrix across Caching Topologies
 
-| Dimension | In-Memory (Caffeine) | Distributed Standalone (Redis) | Distributed Cluster (Redis 16k) | Tiered Near-Cache (L1+L2) |
-|---|---|---|---|---|
-| **P99 Read Latency** | $< 100\text{ ns}$ | $0.5\text{ ms} - 1.5\text{ ms}$ | $1.0\text{ ms} - 2.5\text{ ms}$ | $< 100\text{ ns}$ (L1 Hit) / $1.5\text{ ms}$ (Miss) |
-| **P99 Write Latency** | $< 200\text{ ns}$ | $1.0\text{ ms} - 2.0\text{ ms}$ | $1.5\text{ ms} - 3.0\text{ ms}$ | $2.0\text{ ms} - 5.0\text{ ms}$ (L2 + Pub/Sub) |
-| **Max Capacity Limit** | Bound by JVM Heap ($< 32\text{GB}$) | Bound by Single Node RAM ($< 128\text{GB}$) | Petabytes (Horizontal sharding) | L1: JVM Heap; L2: Terabytes |
-| **Consistency Guarantee** | Local node only (Drift across nodes) | Strong eventual consistency | Eventual consistency across replicas | Weak eventual (Pub/Sub window drift) |
-| **Network Overhead** | Zero NIC utilization | High Gigabit saturation | High East-West cluster chatter | Minimal (95%+ reads hit L1 memory) |
-| **Failure Blast Radius** | Single pod restart | Single point of failure (if no Sentinel) | Isolated to specific 16k slot master | Resilient (L1 keeps serving if L2 drops) |
-| **Implementation Complexity** | Trivial (`@EnableCaching`) | Low (Standard RedisTemplate) | Moderate (Hash tags, topology refresh) | High (Invalidation bus, race conditions) |
+| Dimension                     | In-Memory (Caffeine)                 | Distributed Standalone (Redis)              | Distributed Cluster (Redis 16k)        | Tiered Near-Cache (L1+L2)                           |
+| ----------------------------- | ------------------------------------ | ------------------------------------------- | -------------------------------------- | --------------------------------------------------- |
+| **P99 Read Latency**          | $< 100\text{ ns}$                    | $0.5\text{ ms} - 1.5\text{ ms}$             | $1.0\text{ ms} - 2.5\text{ ms}$        | $< 100\text{ ns}$ (L1 Hit) / $1.5\text{ ms}$ (Miss) |
+| **P99 Write Latency**         | $< 200\text{ ns}$                    | $1.0\text{ ms} - 2.0\text{ ms}$             | $1.5\text{ ms} - 3.0\text{ ms}$        | $2.0\text{ ms} - 5.0\text{ ms}$ (L2 + Pub/Sub)      |
+| **Max Capacity Limit**        | Bound by JVM Heap ($< 32\text{GB}$)  | Bound by Single Node RAM ($< 128\text{GB}$) | Petabytes (Horizontal sharding)        | L1: JVM Heap; L2: Terabytes                         |
+| **Consistency Guarantee**     | Local node only (Drift across nodes) | Strong eventual consistency                 | Eventual consistency across replicas   | Weak eventual (Pub/Sub window drift)                |
+| **Network Overhead**          | Zero NIC utilization                 | High Gigabit saturation                     | High East-West cluster chatter         | Minimal (95%+ reads hit L1 memory)                  |
+| **Failure Blast Radius**      | Single pod restart                   | Single point of failure (if no Sentinel)    | Isolated to specific 16k slot master   | Resilient (L1 keeps serving if L2 drops)            |
+| **Implementation Complexity** | Trivial (`@EnableCaching`)           | Low (Standard RedisTemplate)                | Moderate (Hash tags, topology refresh) | High (Invalidation bus, race conditions)            |
 
 ---
 
@@ -1415,9 +1415,9 @@ public class ReactiveLettuceDistributedCacheEngine {
 
 ---
 
-### HotSpot C2, Bytecode & Kernel Socket Physics
+## HotSpot C2, Bytecode & Kernel Socket Physics
 
-#### 1. HotSpot C2 Inlining & `CacheAspectSupport` Stack Overhead
+### 1. HotSpot C2 Inlining & `CacheAspectSupport` Stack Overhead
 When `@Cacheable` is compiled by HotSpot C2, the method call passes through:
 `ReflectiveMethodInvocation.proceed()` $\to$ `CacheInterceptor.invoke()` $\to$ `CacheAspectSupport.execute()`.
 - Standard C2 bytecode inlining threshold is governed by `-XX:MaxInlineLevel=9` and `-XX:MaxInlineSize=35`.
@@ -1445,7 +1445,7 @@ Bytecode trace of Cacheable proxy invocation:
 
 #### 3. Linux Kernel Socket Tuning for High-Volume Redis Clients
 To achieve 200,000+ QPS from a Spring Boot instance to a Redis Cluster, the following kernel socket flags must be tuned:
-```ini
+```ini`
 # /etc/sysctl.conf
 net.core.somaxconn = 65535
 net.ipv4.tcp_max_syn_backlog = 65535
@@ -1454,7 +1454,7 @@ net.ipv4.tcp_fin_timeout = 15
 net.ipv4.ip_local_port_range = 1024 65535
 ```
 Inside Lettuce configuration:
-```java
+```java`
 SocketOptions socketOptions = SocketOptions.builder()
     .keepAlive(SocketOptions.KeepAliveOptions.builder().enable().idle(Duration.ofSeconds(15)).build())
     .tcpNoDelay(true) // Disables Nagle's algorithm to eliminate 40ms ACK delays
@@ -1467,9 +1467,9 @@ SocketOptions socketOptions = SocketOptions.builder()
 
 ---
 
-### Tier 1: Junior to Mid (Scenarios 1–12)
+## Tier 1: Junior to Mid (Scenarios 1–12)
 
-#### Scenario 1: Why does `@Cacheable` fail when called from within the same class?
+### Scenario 1: Why does `@Cacheable` fail when called from within the same class?
 * **Answer**: Spring Cache relies on Spring AOP dynamic proxies (CGLIB or JDK Dynamic). When a method inside a bean calls another method within the same bean via `this.method()`, the invocation targets the raw target instance, bypassing the proxy wrapper. Consequently, `CacheInterceptor` is never triggered.
 * **Remedies**: (1) Refactor to a separate service bean, (2) Self-inject the bean via `@Autowired @Lazy`, or (3) Enable AspectJ compile-time weaving (`mode = AdviceMode.ASPECTJ`).
 
@@ -1619,7 +1619,7 @@ SocketOptions socketOptions = SocketOptions.builder()
 
 #### Scenario 46: What causes Lettuce Netty channel reconnections to fail during Redis failovers?
 * **Answer**: Static IP configurations without cluster topology refresh. Fix: Enable periodic and adaptive topology refreshes in `ClusterClientOptions`:
-```java
+```java`
 ClusterTopologyRefreshOptions refreshOptions = ClusterTopologyRefreshOptions.builder()
     .enablePeriodicRefresh(Duration.ofMinutes(5))
     .enableAllAdaptiveRefreshTriggers() // Refreshes on MOVED, ASK, connection drops
@@ -1644,12 +1644,12 @@ ClusterTopologyRefreshOptions refreshOptions = ClusterTopologyRefreshOptions.bui
 
 ---
 
-### Incident 1: The Midnight Black Friday Stampede
+## Incident 1: The Midnight Black Friday Stampede
 * **Outage Summary**: At 00:00:00 on Black Friday, the home page catalog went dark across all mobile and web clients, throwing HTTP 504 Gateway Timeouts.
 * **Symptoms**: Redis CPU dropped to 2%, but PostgreSQL primary CPU hit 100%. HikariCP connection pool exhausted across all 80 microservice pods within 4 seconds.
 * **Root Cause**: The catalog cache key was configured with a fixed 24-hour TTL set during midnight pre-warming. At exactly 00:00:00, the key expired. 85,000 incoming requests per second experienced a simultaneous cache miss and flooded the database.
 * **Immediate Fix**:
-```java
+```java`
 // ❌ BUG: Fixed TTL allows simultaneous expiration of high-traffic hot key
 redisTemplate.opsForValue().set("catalog:home", catalogJson, Duration.ofHours(24));
 
@@ -1674,7 +1674,7 @@ public Catalog getCatalogSafe() {
 * **Symptoms**: Database showed updated balances, but API responses returned stale data intermittently depending on which Kubernetes pod handled the request.
 * **Root Cause**: Engineers deployed a local Caffeine L1 cache in front of Redis without an invalidation bus. When Pod A updated an order, it wrote to Redis, but Pods B through J continued serving stale data from their local JVM memory.
 * **Immediate Fix**:
-```java
+```java`
 // ❌ BUG: Local L1 updated without notifying peer JVMs
 caffeineCache.put(userId, newBalance);
 redisTemplate.opsForValue().set("bal:" + userId, newBalance);
@@ -1692,7 +1692,7 @@ redisTemplate.convertAndSend("cache:invalidation:channel", "bal:" + userId);
 * **Outage Summary**: Entire Spring WebFlux application froze, failing Kubernetes liveness probes and triggering continuous pod restarts.
 * **Symptoms**: Zero HTTP throughput, thread dumps showed 100% utilization on `lettuce-eventLoop-4-1`.
 * **Root Cause**: A developer placed a blocking JDBC database call and a `Thread.sleep()` inside a reactive Redis pipeline transformation:
-```java
+```java`
 // ❌ BUG: Blocking operation executed on Netty EventLoop thread!
 reactiveRedisTemplate.opsForValue().get("key")
     .map(val -> blockingJdbcService.enrich(val)) // Blocks Netty loop!
@@ -1713,7 +1713,7 @@ reactiveRedisTemplate.opsForValue().get("key")
 * **Symptoms**: Pod memory climbed steadily until OOM-killed; heap dumps showed millions of `JavaType` instances in `ObjectMapper` internal caches.
 * **Root Cause**: `GenericJackson2JsonRedisSerializer` was instantiated dynamically inside a request-scoped bean instead of as a singleton, creating new type validation caches on every request.
 * **Immediate Fix**:
-```java
+```java`
 // ❌ BUG: Recreating serializer and ObjectMapper per request
 public void cacheItem(String key, Object item) {
     GenericJackson2JsonRedisSerializer serializer = new GenericJackson2JsonRedisSerializer();
@@ -1736,7 +1736,7 @@ public RedisSerializer<Object> springSessionDefaultRedisSerializer(ObjectMapper 
 * **Symptoms**: All API calls timed out; Redis Sentinel flagged master nodes as down and initiated unnecessary failovers.
 * **Root Cause**: Redis has a single-threaded event loop. Running `KEYS *` across 80,000,000 keys blocked the main thread for 45 seconds.
 * **Immediate Fix**:
-```bash
+```bash`
 # ❌ NEVER RUN IN PRODUCTION:
 KEYS *
 
@@ -1744,7 +1744,7 @@ KEYS *
 SCAN 0 MATCH user:* COUNT 1000
 ```
 * **Permanent Prevention**: Disabled dangerous commands in `redis.conf`:
-```ini
+```ini`
 rename-command KEYS ""
 rename-command FLUSHALL ""
 rename-command FLUSHDB ""
@@ -1757,7 +1757,7 @@ rename-command FLUSHDB ""
 * **Symptoms**: Redisson distributed lock stayed in Redis permanently with no active owner.
 * **Root Cause**: Code acquired a lock with an explicit lease time: `lock.lock(30, TimeUnit.SECONDS)`. An unexpected garbage collection pause or thread stall caused the task to run past 30 seconds. The lock was released automatically, acquired by another thread, and then the original thread unlocked it or corrupted the state.
 * **Immediate Fix**:
-```java
+```java`
 // ❌ BUG: Explicit leaseTime disables Lock Watchdog auto-renewal!
 lock.lock(30, TimeUnit.SECONDS);
 
@@ -1780,7 +1780,7 @@ try {
 * **Symptoms**: Logs flooded with `RedisSystemException: Error in execution; nested exception is io.lettuce.core.RedisCommandExecutionException: CROSSSLOT Keys in request don't hash to the same slot`.
 * **Root Cause**: Code executed `mget(List.of("user:" + id, "cart:" + id))` across keys mapped to different hash slots in the new Redis Cluster.
 * **Immediate Fix**:
-```java
+```java`
 // ❌ BUG: Keys hash to different slots in Redis Cluster
 List<String> keys = List.of("user:" + id, "cart:" + id);
 redisTemplate.opsForValue().multiGet(keys);
@@ -1798,7 +1798,7 @@ redisTemplate.opsForValue().multiGet(keys);
 * **Symptoms**: OS syslog showed: `Out of memory: Kill process 12450 (redis-server) score 850 or sacrifice child`.
 * **Root Cause**: Redis was consuming 50GB on a 64GB machine. During `BGSAVE`, heavy write traffic triggered extensive Linux Copy-On-Write page duplication, pushing total memory consumption over 64GB.
 * **Immediate Fix**:
-```bash
+```bash`
 # 1. Enable Linux memory overcommit
 sysctl vm.overcommit_memory=1
 
@@ -1815,7 +1815,7 @@ maxmemory-policy allkeys-lfu
 * **Symptoms**: Cache hit rate plummeted from 98% to 4%; database connection pool exhausted by queries searching for random alphanumeric UUIDs.
 * **Root Cause**: Attackers generated requests for non-existent product IDs. Since these IDs didn't exist in the database, nothing was cached, allowing every single request to reach the database directly.
 * **Immediate Fix**:
-```java
+```java`
 // ❌ BUG: Missing records are not cached, allowing repeated DB hits
 Product p = db.find(id);
 if (p != null) redis.set(id, p);
@@ -1846,7 +1846,7 @@ if (p == null) {
   2. Thread 2 updates address in DB and deletes Redis key.
   3. Thread 1 writes old address back to Redis.
 * **Immediate Fix**:
-```java
+```java`
 // ❌ BUG: Simple update then evict allows stale read repopulation
 db.update(user);
 redis.delete(user.getId());
@@ -1868,25 +1868,25 @@ public void updateUser(User user) {
 
 ---
 
-### Anti-Pattern Reference Matrix
+## Anti-Pattern Reference Matrix
 
-| # | Anti-Pattern | Immediate Symptom | Production Impact | Architectural Antidote |
-|---|---|---|---|---|
-| **1** | Self-Invocation Proxy Bypass | Zero cache hits on internal calls | Unexpected database query load | Self-injection or dedicated QueryService |
-| **2** | Caching Mutable Objects in L1 | Data corruption across threads | Inconsistent user sessions | Defensive copying / Immutability |
-| **3** | Default JDK Serialization | Payload bloat, RCE vulnerability | High memory usage & security risk | GenericJackson2Json with strict PTV |
-| **4** | Unbounded Cache Without TTL | Memory growth until crash | JVM heap / Redis memory exhaustion | Strict max-size bounds and TTLs |
-| **5** | Running `KEYS *` in Production | Redis latency spikes | Complete system-wide lockup | Cursor-based `SCAN` commands |
-| **6** | Synchronous Dual-Writes in DB Tx | Long transactions, stale data | DB connection starvation | Post-commit eviction or CDC pipeline |
-| **7** | Shared Redis Without Key Prefixes | Key collisions across services | Silent data overwrites | Domain and environment key prefixing |
-| **8** | Distributed Locks on Every Read | High latency, Redis CPU load | Throughput collapse | Optimistic caching with single-flight locks |
+| #     | Anti-Pattern                      | Immediate Symptom                 | Production Impact                  | Architectural Antidote                      |
+| ----- | --------------------------------- | --------------------------------- | ---------------------------------- | ------------------------------------------- |
+| **1** | Self-Invocation Proxy Bypass      | Zero cache hits on internal calls | Unexpected database query load     | Self-injection or dedicated QueryService    |
+| **2** | Caching Mutable Objects in L1     | Data corruption across threads    | Inconsistent user sessions         | Defensive copying / Immutability            |
+| **3** | Default JDK Serialization         | Payload bloat, RCE vulnerability  | High memory usage & security risk  | GenericJackson2Json with strict PTV         |
+| **4** | Unbounded Cache Without TTL       | Memory growth until crash         | JVM heap / Redis memory exhaustion | Strict max-size bounds and TTLs             |
+| **5** | Running `KEYS *` in Production    | Redis latency spikes              | Complete system-wide lockup        | Cursor-based `SCAN` commands                |
+| **6** | Synchronous Dual-Writes in DB Tx  | Long transactions, stale data     | DB connection starvation           | Post-commit eviction or CDC pipeline        |
+| **7** | Shared Redis Without Key Prefixes | Key collisions across services    | Silent data overwrites             | Domain and environment key prefixing        |
+| **8** | Distributed Locks on Every Read   | High latency, Redis CPU load      | Throughput collapse                | Optimistic caching with single-flight locks |
 
 ---
 
 ### Deep Dives with Code
 
 #### Anti-Pattern 1: Self-Invocation Bypassing Cache Proxy
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN
 @Service
 public class OrderService {
@@ -1916,7 +1916,7 @@ public class OrderService {
 ```
 
 #### Anti-Pattern 2: Caching Mutable Objects in Local JVM Memory
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN
 @Cacheable("configs")
 public TenantConfig getConfig(String tenantId) {
@@ -1931,7 +1931,7 @@ public record TenantConfig(String tenantId, int maxUsers) implements Serializabl
 ```
 
 #### Anti-Pattern 3: Default JDK Serialization in Redis
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN
 RedisTemplate<String, Object> template = new RedisTemplate<>();
 // Defaults to JdkSerializationRedisSerializer: high memory usage, vulnerable to gadget exploits!
@@ -1943,7 +1943,7 @@ template.setValueSerializer(new GenericJackson2JsonRedisSerializer(secureMapper)
 ```
 
 #### Anti-Pattern 4: Unbounded Cache Without Limits or TTL
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN
 @Bean
 public CacheManager cacheManager() {
@@ -1962,7 +1962,7 @@ public CacheManager cacheManager() {
 ```
 
 #### Anti-Pattern 5: Executing `KEYS *` for Pattern Invalidation
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN
 Set<String> keys = redisTemplate.keys("user:*"); // Blocks Redis completely!
 redisTemplate.delete(keys);
@@ -1978,7 +1978,7 @@ redisTemplate.execute((RedisCallback<Void>) connection -> {
 ```
 
 #### Anti-Pattern 6: Synchronous Cache Eviction Inside Database Transaction
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN
 @Transactional
 public void update(User user) {
@@ -2000,7 +2000,7 @@ public void update(User user) {
 ```
 
 #### Anti-Pattern 7: Omitting Key Prefixes in Shared Redis
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Ambiguous key names
 redisTemplate.opsForValue().set("100", userData); // Conflicts with Order "100" or Payment "100"!
 
@@ -2009,7 +2009,7 @@ redisTemplate.opsForValue().set("app:user:profile:100", userData);
 ```
 
 #### Anti-Pattern 8: Acquiring Distributed Locks on Every Read Operation
-```java
+```java`
 // ❌ FATAL ANTI-PATTERN: Lock contention on read path
 public Product get(String id) {
     RLock lock = redisson.getLock("lock:" + id);
@@ -2037,29 +2037,29 @@ if (p == null) {
 
 ---
 
-### Comparison Matrix 1: Serialization Protocols in Redis
+## Comparison Matrix 1: Serialization Protocols in Redis
 
-| Metric | JDK Serialization | GenericJackson2Json | Protobuf | Kryo |
-|---|---|---|---|---|
-| **Payload Size** | Huge ($4\times - 8\times$) | Moderate ($1.5\times - 2\times$) | Minimal ($1.0\times$) | Very Low ($1.1\times$) |
-| **Serialization Latency** | High | Moderate | Sub-millisecond | Sub-millisecond |
-| **Human Readable** | No (Binary) | Yes (JSON) | No (Binary) | No (Binary) |
-| **Cross-Language** | Java only | Universal | Universal | Java/JVM only |
-| **Polymorphism Support** | Automatic | Via `@class` metadata | Requires Schema Union | Requires Registration |
-| **Vulnerability Risk** | Critical (Gadgets) | Moderate (Gadgets) | Low | Moderate |
+| Metric                    | JDK Serialization          | GenericJackson2Json              | Protobuf              | Kryo                   |
+| ------------------------- | -------------------------- | -------------------------------- | --------------------- | ---------------------- |
+| **Payload Size**          | Huge ($4\times - 8\times$) | Moderate ($1.5\times - 2\times$) | Minimal ($1.0\times$) | Very Low ($1.1\times$) |
+| **Serialization Latency** | High                       | Moderate                         | Sub-millisecond       | Sub-millisecond        |
+| **Human Readable**        | No (Binary)                | Yes (JSON)                       | No (Binary)           | No (Binary)            |
+| **Cross-Language**        | Java only                  | Universal                        | Universal             | Java/JVM only          |
+| **Polymorphism Support**  | Automatic                  | Via `@class` metadata            | Requires Schema Union | Requires Registration  |
+| **Vulnerability Risk**    | Critical (Gadgets)         | Moderate (Gadgets)               | Low                   | Moderate               |
 
 ---
 
 ### Comparison Matrix 2: Java Redis Client Libraries
 
-| Metric | Jedis | Lettuce | Redisson |
-|---|---|---|---|
-| **Architecture** | Synchronous, blocking | Asynchronous, reactive | Asynchronous, reactive |
-| **Concurrency Model** | Thread-per-connection pool | Multiplexed Netty event loops | Multiplexed Netty event loops |
-| **Reactive Support** | None | Native (Project Reactor) | Native (RxJava, Reactor) |
-| **Distributed Locks** | Manual Lua scripts | Manual Lua scripts | Production-grade `RLock` |
-| **Spring Boot Default** | Legacy | Default since Boot 2.0 | Optional starter |
-| **Cluster Topology Refresh** | Manual | Automatic / Adaptive | Automatic |
+| Metric                       | Jedis                      | Lettuce                       | Redisson                      |
+| ---------------------------- | -------------------------- | ----------------------------- | ----------------------------- |
+| **Architecture**             | Synchronous, blocking      | Asynchronous, reactive        | Asynchronous, reactive        |
+| **Concurrency Model**        | Thread-per-connection pool | Multiplexed Netty event loops | Multiplexed Netty event loops |
+| **Reactive Support**         | None                       | Native (Project Reactor)      | Native (RxJava, Reactor)      |
+| **Distributed Locks**        | Manual Lua scripts         | Manual Lua scripts            | Production-grade `RLock`      |
+| **Spring Boot Default**      | Legacy                     | Default since Boot 2.0        | Optional starter              |
+| **Cluster Topology Refresh** | Manual                     | Automatic / Adaptive          | Automatic                     |
 
 ---
 
@@ -2106,9 +2106,9 @@ if (p == null) {
 
 ---
 
-### Q1: How do you design an active-active, multi-region distributed caching topology that ensures read-your-own-writes consistency across continents?
+## Q1: How do you design an active-active, multi-region distributed caching topology that ensures read-your-own-writes consistency across continents?
 
-#### Architectural Design
+### Architectural Design
 In a multi-region deployment across US-East, EU-Central, and AP-Southeast:
 1. **Local-Read Topology**: Each region reads from a local Redis Cluster ($< 1\text{ ms}$ latency). Cross-region reads are strictly prohibited.
 2. **Global System of Record with CDC Replication**: Database writes route to the primary region or write to a distributed multi-region database (e.g., CockroachDB / Google Spanner).

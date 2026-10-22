@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: ActiveMQ Classic vs Next-Generation ActiveMQ Artemis
+## Scenario 1: ActiveMQ Classic vs Next-Generation ActiveMQ Artemis
 **Interviewer Evaluation:** Assesses understanding of legacy thread-per-client architectures vs modern non-blocking asynchronous Netty engines.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **ActiveMQ Classic (5.x)**:
    - Built on traditional Java threading and blocking I/O.
    - Sizing: Spawns one or two JVM threads per active client connection.
@@ -56,10 +56,10 @@ ActiveMQ Evolution:
 
 ---
 
-### Scenario 2: KahaDB Storage Architecture: Data Logs, B-Tree Index & Redo Log
+## Scenario 2: KahaDB Storage Architecture: Data Logs, B-Tree Index & Redo Log
 **Interviewer Evaluation:** Assesses deep knowledge of ActiveMQ Classic's default persistence store, index checkpoints, and disk recovery.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 KahaDB is a file-based transactional persistence engine optimized for high-throughput message storage:
 1. **Data Logs (`db-<number>.log` - 32MB chunks)**:
    - Append-only transactional log files storing serialized JMS messages, acknowledgments, and subscription state sequentially.
@@ -89,10 +89,10 @@ Incoming JMS Message ---> Appends to [ db-1.log ] (Append-Only Sequential Write)
 
 ---
 
-### Scenario 3: Producer Flow Control (PFC) & The Silent Broker Freeze Trap
+## Scenario 3: Producer Flow Control (PFC) & The Silent Broker Freeze Trap
 **Interviewer Evaluation:** Tests diagnosing hung message producers when ActiveMQ broker memory thresholds are reached.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 To protect the broker JVM from crashing with `OutOfMemoryError`:
 - **Producer Flow Control (PFC)**:
   Configured via `<systemUsage>` in `activemq.xml` (`memoryUsage`, `storeUsage`, `tempUsage`).
@@ -103,7 +103,7 @@ To protect the broker JVM from crashing with `OutOfMemoryError`:
   1. Set `sendFailIfNoSpace="true"` on the `<systemUsage>` block: forces the broker to throw a `javax.jms.ResourceAllocationException` back to the producer so applications can fail-fast or back off gracefully.
   2. Offload non-persistent queue memory to disk using cursor storage.
 
-```xml
+```xml`
 <!-- activemq.xml: Hardened System Usage with Fail-Fast PFC -->
 <systemUsage>
     <systemUsage sendFailIfNoSpace="true" sendFailIfNoSpaceAfterTimeout="3000">
@@ -151,15 +151,15 @@ Virtual Topics Architecture:
 
 ---
 
-### Critical ActiveMQ Operational Directives
+## Critical ActiveMQ Operational Directives
 
-| Parameter / Pattern | Configuration Scope | Production Best Practice |
-| :--- | :--- | :--- |
-| `sendFailIfNoSpace="true"` | `<systemUsage>` | Eliminates silent hanging of producer threads |
-| `VirtualTopic.<Name>` | Destination Naming | Enables competing consumers on broadcast topics |
-| `concurrentStoreAndDispatchQueues="false"` | KahaDB Engine | Eliminates out-of-order message dispatch |
-| `useExponentialBackOff="true"` | Redelivery Policy | Prevents consumer retry storms on transient errors |
-| `ActiveMQ Artemis` | Modern Deployments | Mandatory for high-concurrency cloud workloads |
+| Parameter / Pattern                        | Configuration Scope | Production Best Practice                           |
+| :----------------------------------------- | :------------------ | :------------------------------------------------- |
+| `sendFailIfNoSpace="true"`                 | `<systemUsage>`     | Eliminates silent hanging of producer threads      |
+| `VirtualTopic.<Name>`                      | Destination Naming  | Enables competing consumers on broadcast topics    |
+| `concurrentStoreAndDispatchQueues="false"` | KahaDB Engine       | Eliminates out-of-order message dispatch           |
+| `useExponentialBackOff="true"`             | Redelivery Policy   | Prevents consumer retry storms on transient errors |
+| `ActiveMQ Artemis`                         | Modern Deployments  | Mandatory for high-concurrency cloud workloads     |
 
 ---
 

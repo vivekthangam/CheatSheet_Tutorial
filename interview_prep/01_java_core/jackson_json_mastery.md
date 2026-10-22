@@ -1,8 +1,8 @@
 # Jackson JSON Architecture, Enterprise Serialization & Bytecode Internals
 
-> **Document Identity:** [`interview_prep/01_java_core/jackson_json_mastery.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/jackson_json_mastery.md)  
-> **Topic Domain:** Core Java Engineering & Enterprise JSON Serialization (`J17` / `GAP-17`)  
-> **Target Version:** Java 17, 21, 25 LTS (Modern Idioms: Records, Sealed Interfaces, Pattern Matching, Virtual Threads)  
+> **Document Identity:** [`interview_prep/01_java_core/jackson_json_mastery.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/jackson_json_mastery.md)
+> **Topic Domain:** Core Java Engineering & Enterprise JSON Serialization (`J17` / `GAP-17`)
+> **Target Version:** Java 17, 21, 25 LTS (Modern Idioms: Records, Sealed Interfaces, Pattern Matching, Virtual Threads)
 > **Scope:** Comprehensive Jackson 2.x & 3.x architectural master guide featuring 8 complete production-grade runnable engines:
 > 1. High-Performance Zero-Allocation Streaming Parser & Generator (`JsonParser` / `JsonGenerator` token state machine).
 > 2. Dynamic Tree Model Transformer & RFC 6902 JSON Patch Engine (`JsonNode`, `ObjectNode`, JSON Pointer `/data/items/0/id`, RFC 6902 Patch).
@@ -18,38 +18,38 @@
 
 ## Track 0: Master Jargon-Buster & Conceptual Rosetta Stone
 
-| Term / Concept | Architectural Domain | Enterprise Definition | Low-Level Under-the-Hood Reality |
-| :--- | :--- | :--- | :--- |
-| **Streaming API** | Jackson Core | Low-level token-based parser and generator (`JsonParser` / `JsonGenerator`) operating with zero intermediate object allocation. | Emits and consumes raw `JsonToken` markers (`START_OBJECT`, `FIELD_NAME`, `VALUE_STRING`) reading directly from raw byte buffers with $O(1)$ memory. |
-| **Tree Model** | Jackson Databind | In-memory hierarchical DOM representation of a JSON document using immutable and mutable `JsonNode` subclasses. | Builds a tree of `ObjectNode` (backed by `Map<String, JsonNode>`) and `ArrayNode` (backed by `List<JsonNode>`). Flexible but consumes $5\text{--}10\times$ more heap than streaming. |
-| **Data Binding** | Jackson Databind | Automated bidirectional mapping between JSON text and Java domain POJOs/Records using reflection, bytecode, or constructors. | Powered by `ObjectMapper`. Uses `BeanDeserializer` / `BeanSerializer` with cached property accessors, type resolvers, and instantiators. |
-| **`ObjectMapper`** | Jackson Databind | The central coordinator class managing serialization, deserialization, type resolution, module registration, and caching. | Thread-safe once configured. Holds internal immutable caches of `SerializerCache`, `DeserializerCache`, and `TypeFactory`. Must NOT be reconfigured concurrently. |
-| **`ObjectReader` / `ObjectWriter`** | Concurrency / Optimization | Lightweight, immutable, thread-safe instances spawned from `ObjectMapper` optimized for specific root types and features. | Created via `mapper.readerFor(Order.class)`. Completely thread-safe, lock-free, and re-entrant. Preferred for multi-threaded high-throughput pipelines. |
-| **`JsonToken`** | Streaming Core | Enumeration representing atomic syntactic milestones in a JSON character stream. | Examples: `START_OBJECT` (`{`), `END_OBJECT` (`}`), `FIELD_NAME`, `VALUE_NUMBER_INT`. The parser advances via `nextToken()`, updating an internal byte offset pointer. |
-| **`BufferRecycler`** | Memory Architecture | Internal buffer pool reusing byte and char arrays across parse/generation passes to eliminate GC allocation churn. | Historically stored in a `ThreadLocal<SoftReference<BufferRecycler>>`. In Java 21 Virtual Threads, millions of virtual threads could cause OOM without Jackson 2.15+ RecyclerPool. |
-| **`TextBuffer`** | Parsing Internals | Specialized char array buffer managing dynamic string segments during token parsing without allocating intermediate `String` objects. | Contains a small fixed segment (`char[1000]`) and dynamically linked overflow segments. Only allocates a `java.lang.String` when `getText()` is explicitly invoked. |
-| **Polymorphic Typing** | Security & Architecture | Deserializing abstract types or interfaces into concrete subclass implementations based on embedded metadata (e.g. `@class`, `type`). | Configured via `@JsonTypeInfo`. If left unconstrained (`enableDefaultTyping()`), attackers can inject arbitrary gadget classes triggering Remote Code Execution (RCE). |
-| **Gadget Chain** | AppSec / Exploitation | Sequence of class invocations triggered during deserialization where setter or constructor execution invokes arbitrary system commands. | Infamous examples: Spring `FileSystemXmlApplicationContext`, Commons-Collections, RMI `TemplatesImpl`. Jackson CVE-2017-7525 exploited unvalidated polymorphic deserialization. |
-| **`BasicPolymorphicTypeValidator`** | AppSec / Hardening | Strict whitelist validator introduced in Jackson 2.10 to sanitize and permit only trusted package hierarchies during polymorphic deserialization. | Replaces unconstrained default typing. Rejects any class not explicitly allowed via `.allowIfBaseType("com.enterprise.model")`. |
-| **MixIn Annotations** | Modular Architecture | Mechanism allowing Jackson annotations to be applied to third-party or legacy classes without modifying their source code. | Uses dummy abstract classes or interfaces (`abstract class OrderMixIn`). Registered on the mapper via `mapper.addMixIn(Target.class, MixIn.class)`. |
-| **`StdSerializer` / `StdDeserializer`** | Extensibility | Base abstract classes for creating custom, low-level serializing and deserializing logic for specialized domain types. | Bypasses standard reflection. Directly reads from `JsonParser` and writes to `JsonGenerator`, delivering maximum throughput and tailored schema handling. |
-| **`ContextualSerializer`** | Extensibility | Interface allowing a serializer to inspect property annotations (e.g. `@MaskSensitive`, `@Currency`) and return a customized serializer instance. | Invoked during serializer resolution via `createContextual(SerializerProvider, BeanProperty)`. Enables parameterized, annotation-driven transformations. |
-| **`PropertyNamingStrategies`** | Schema Alignment | Strategy mapping Java camelCase properties to JSON naming conventions (`SNAKE_CASE`, `KEBAB_CASE`, `LOWER_DOT`). | Implemented by `PropertyNamingStrategies.SNAKE_CASE`. Transforms property strings during bean description building; cached in `POJOPropertiesCollector`. |
-| **`SerializationFeature`** | Engine Configuration | Configuration flags controlling output format during serialization (e.g. `INDENT_OUTPUT`, `WRITE_DATES_AS_TIMESTAMPS`). | Represented as bitmasks stored in an immutable integer configuration state (`SerializationConfig`). |
-| **`DeserializationFeature`** | Engine Configuration | Configuration flags controlling parsing strictness (e.g. `FAIL_ON_UNKNOWN_PROPERTIES`, `READ_UNKNOWN_ENUM_VALUES_AS_NULL`). | Critical for backwards compatibility and resilience against evolving schemas across distributed microservices. |
-| **`@JsonView`** | Serialization Filtering | Annotation providing dynamic field filtering based on declared interface views (e.g. `Views.Public` vs `Views.InternalAdmin`). | Allows a single domain entity to produce different JSON representations depending on user security clearance without duplicating DTOs. |
-| **`@JsonFilter`** | Dynamic Filtering | Mechanism dynamically filtering object properties at runtime using a registered `PropertyFilter` instance. | Used for advanced runtime permissions, dynamic exclusion of sensitive PII, or graph-level depth truncation. |
-| **`Blackbird` / `Afterburner`** | Bytecode Optimization | Jackson modules that replace standard Java reflection with dynamically generated bytecode accessors (`MethodHandles` or ASM). | Generates direct field/getter invokers at runtime, bypassing reflection overhead and accelerating serialization/deserialization by $30\text{--}50\%$. |
-| **RFC 6902 JSON Patch** | Standardized Mutation | IETF standard defining a JSON document structure for expressing a sequence of operations (`add`, `remove`, `replace`, `move`, `copy`, `test`). | Enables differential updates to domain models without transferring or overwriting entire JSON payloads over the network. |
-| **JSON Pointer (RFC 6901)** | JSON Navigation | URI-like syntax for identifying specific values inside a JSON document (e.g. `/orders/0/items/1/price`). | Evaluated via `JsonNode.at("/orders/0/items/1/price")`. Provides fast $O(D)$ traversal without parsing intermediate objects. |
-| **`JsonCreator`** | Deserialization Binding | Annotation designating a constructor or static factory method as the authoritative instantiator for deserialization. | Supports `Mode.PROPERTIES` (mapping JSON fields to constructor parameters) and `Mode.DELEGATING` (passing single value directly). |
-| **`JsonIdentityInfo`** | Graph Serialization | Annotation handling cyclic object graphs and bidirectional relationships by serializing unique IDs instead of infinite recursive trees. | Emits `@id` attribute upon first occurrence and references that ID on subsequent cycles, eliminating `StackOverflowError`. |
-| **`JavaTimeModule`** | JSR-310 Integration | Official Jackson module providing serialization support for `java.time.*` classes (`Instant`, `LocalDateTime`, `ZonedDateTime`). | Serializes timestamps as ISO-8601 strings or epoch timestamps. Requires `disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)` for ISO strings. |
-| **Unrecognized Property** | Resilience / Evolution | Error condition where incoming JSON contains a field not declared in the destination Java class. | By default throws `UnrecognizedPropertyException`. Prevented via `@JsonIgnoreProperties(ignoreUnknown = true)` or disabling `FAIL_ON_UNKNOWN_PROPERTIES`. |
-| **Deep Copying via `JsonNode`** | Mutation Architecture | Creating an isolated, independent duplicate of a JSON tree using `node.deepCopy()`. | Clones every node in the hierarchy, ensuring mutations on child nodes do not corrupt shared cached template trees. |
-| **`JsonNode.path()` vs `get()`** | Safe Navigation | Null-safe navigation method returning a `MissingNode` sentinel instead of `null` when a field does not exist. | Prevents `NullPointerException` during deep chained navigations: `root.path("user").path("address").path("zip").asText("")`. |
-| **NDJSON (Newline Delimited)** | Big Data Streaming | Format where multiple independent JSON objects are separated by standard newline characters (`\n`). | Processed sequentially using streaming `MappingIterator`, allowing petabyte-scale data pipelines with constant $O(1)$ memory. |
-| **`JsonParser.Feature.INCLUDE_SOURCE_IN_LOCATION`** | Security / Diagnostics | Configuration controlling whether raw source payloads are included in exception messages upon parse errors. | Must be set to `false` in production to prevent leaking sensitive PII, credit card numbers, or auth tokens into error log aggregators. |
+| Term / Concept                                      | Architectural Domain       | Enterprise Definition                                                                                                                             | Low-Level Under-the-Hood Reality                                                                                                                                                     |
+| :-------------------------------------------------- | :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Streaming API**                                   | Jackson Core               | Low-level token-based parser and generator (`JsonParser` / `JsonGenerator`) operating with zero intermediate object allocation.                   | Emits and consumes raw `JsonToken` markers (`START_OBJECT`, `FIELD_NAME`, `VALUE_STRING`) reading directly from raw byte buffers with $O(1)$ memory.                                 |
+| **Tree Model**                                      | Jackson Databind           | In-memory hierarchical DOM representation of a JSON document using immutable and mutable `JsonNode` subclasses.                                   | Builds a tree of `ObjectNode` (backed by `Map<String, JsonNode>`) and `ArrayNode` (backed by `List<JsonNode>`). Flexible but consumes $5\text{--}10\times$ more heap than streaming. |
+| **Data Binding**                                    | Jackson Databind           | Automated bidirectional mapping between JSON text and Java domain POJOs/Records using reflection, bytecode, or constructors.                      | Powered by `ObjectMapper`. Uses `BeanDeserializer` / `BeanSerializer` with cached property accessors, type resolvers, and instantiators.                                             |
+| **`ObjectMapper`**                                  | Jackson Databind           | The central coordinator class managing serialization, deserialization, type resolution, module registration, and caching.                         | Thread-safe once configured. Holds internal immutable caches of `SerializerCache`, `DeserializerCache`, and `TypeFactory`. Must NOT be reconfigured concurrently.                    |
+| **`ObjectReader` / `ObjectWriter`**                 | Concurrency / Optimization | Lightweight, immutable, thread-safe instances spawned from `ObjectMapper` optimized for specific root types and features.                         | Created via `mapper.readerFor(Order.class)`. Completely thread-safe, lock-free, and re-entrant. Preferred for multi-threaded high-throughput pipelines.                              |
+| **`JsonToken`**                                     | Streaming Core             | Enumeration representing atomic syntactic milestones in a JSON character stream.                                                                  | Examples: `START_OBJECT` (`{`), `END_OBJECT` (`}`), `FIELD_NAME`, `VALUE_NUMBER_INT`. The parser advances via `nextToken()`, updating an internal byte offset pointer.               |
+| **`BufferRecycler`**                                | Memory Architecture        | Internal buffer pool reusing byte and char arrays across parse/generation passes to eliminate GC allocation churn.                                | Historically stored in a `ThreadLocal<SoftReference<BufferRecycler>>`. In Java 21 Virtual Threads, millions of virtual threads could cause OOM without Jackson 2.15+ RecyclerPool.   |
+| **`TextBuffer`**                                    | Parsing Internals          | Specialized char array buffer managing dynamic string segments during token parsing without allocating intermediate `String` objects.             | Contains a small fixed segment (`char[1000]`) and dynamically linked overflow segments. Only allocates a `java.lang.String` when `getText()` is explicitly invoked.                  |
+| **Polymorphic Typing**                              | Security & Architecture    | Deserializing abstract types or interfaces into concrete subclass implementations based on embedded metadata (e.g. `@class`, `type`).             | Configured via `@JsonTypeInfo`. If left unconstrained (`enableDefaultTyping()`), attackers can inject arbitrary gadget classes triggering Remote Code Execution (RCE).               |
+| **Gadget Chain**                                    | AppSec / Exploitation      | Sequence of class invocations triggered during deserialization where setter or constructor execution invokes arbitrary system commands.           | Infamous examples: Spring `FileSystemXmlApplicationContext`, Commons-Collections, RMI `TemplatesImpl`. Jackson CVE-2017-7525 exploited unvalidated polymorphic deserialization.      |
+| **`BasicPolymorphicTypeValidator`**                 | AppSec / Hardening         | Strict whitelist validator introduced in Jackson 2.10 to sanitize and permit only trusted package hierarchies during polymorphic deserialization. | Replaces unconstrained default typing. Rejects any class not explicitly allowed via `.allowIfBaseType("com.enterprise.model")`.                                                      |
+| **MixIn Annotations**                               | Modular Architecture       | Mechanism allowing Jackson annotations to be applied to third-party or legacy classes without modifying their source code.                        | Uses dummy abstract classes or interfaces (`abstract class OrderMixIn`). Registered on the mapper via `mapper.addMixIn(Target.class, MixIn.class)`.                                  |
+| **`StdSerializer` / `StdDeserializer`**             | Extensibility              | Base abstract classes for creating custom, low-level serializing and deserializing logic for specialized domain types.                            | Bypasses standard reflection. Directly reads from `JsonParser` and writes to `JsonGenerator`, delivering maximum throughput and tailored schema handling.                            |
+| **`ContextualSerializer`**                          | Extensibility              | Interface allowing a serializer to inspect property annotations (e.g. `@MaskSensitive`, `@Currency`) and return a customized serializer instance. | Invoked during serializer resolution via `createContextual(SerializerProvider, BeanProperty)`. Enables parameterized, annotation-driven transformations.                             |
+| **`PropertyNamingStrategies`**                      | Schema Alignment           | Strategy mapping Java camelCase properties to JSON naming conventions (`SNAKE_CASE`, `KEBAB_CASE`, `LOWER_DOT`).                                  | Implemented by `PropertyNamingStrategies.SNAKE_CASE`. Transforms property strings during bean description building; cached in `POJOPropertiesCollector`.                             |
+| **`SerializationFeature`**                          | Engine Configuration       | Configuration flags controlling output format during serialization (e.g. `INDENT_OUTPUT`, `WRITE_DATES_AS_TIMESTAMPS`).                           | Represented as bitmasks stored in an immutable integer configuration state (`SerializationConfig`).                                                                                  |
+| **`DeserializationFeature`**                        | Engine Configuration       | Configuration flags controlling parsing strictness (e.g. `FAIL_ON_UNKNOWN_PROPERTIES`, `READ_UNKNOWN_ENUM_VALUES_AS_NULL`).                       | Critical for backwards compatibility and resilience against evolving schemas across distributed microservices.                                                                       |
+| **`@JsonView`**                                     | Serialization Filtering    | Annotation providing dynamic field filtering based on declared interface views (e.g. `Views.Public` vs `Views.InternalAdmin`).                    | Allows a single domain entity to produce different JSON representations depending on user security clearance without duplicating DTOs.                                               |
+| **`@JsonFilter`**                                   | Dynamic Filtering          | Mechanism dynamically filtering object properties at runtime using a registered `PropertyFilter` instance.                                        | Used for advanced runtime permissions, dynamic exclusion of sensitive PII, or graph-level depth truncation.                                                                          |
+| **`Blackbird` / `Afterburner`**                     | Bytecode Optimization      | Jackson modules that replace standard Java reflection with dynamically generated bytecode accessors (`MethodHandles` or ASM).                     | Generates direct field/getter invokers at runtime, bypassing reflection overhead and accelerating serialization/deserialization by $30\text{--}50\%$.                                |
+| **RFC 6902 JSON Patch**                             | Standardized Mutation      | IETF standard defining a JSON document structure for expressing a sequence of operations (`add`, `remove`, `replace`, `move`, `copy`, `test`).    | Enables differential updates to domain models without transferring or overwriting entire JSON payloads over the network.                                                             |
+| **JSON Pointer (RFC 6901)**                         | JSON Navigation            | URI-like syntax for identifying specific values inside a JSON document (e.g. `/orders/0/items/1/price`).                                          | Evaluated via `JsonNode.at("/orders/0/items/1/price")`. Provides fast $O(D)$ traversal without parsing intermediate objects.                                                         |
+| **`JsonCreator`**                                   | Deserialization Binding    | Annotation designating a constructor or static factory method as the authoritative instantiator for deserialization.                              | Supports `Mode.PROPERTIES` (mapping JSON fields to constructor parameters) and `Mode.DELEGATING` (passing single value directly).                                                    |
+| **`JsonIdentityInfo`**                              | Graph Serialization        | Annotation handling cyclic object graphs and bidirectional relationships by serializing unique IDs instead of infinite recursive trees.           | Emits `@id` attribute upon first occurrence and references that ID on subsequent cycles, eliminating `StackOverflowError`.                                                           |
+| **`JavaTimeModule`**                                | JSR-310 Integration        | Official Jackson module providing serialization support for `java.time.*` classes (`Instant`, `LocalDateTime`, `ZonedDateTime`).                  | Serializes timestamps as ISO-8601 strings or epoch timestamps. Requires `disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)` for ISO strings.                                   |
+| **Unrecognized Property**                           | Resilience / Evolution     | Error condition where incoming JSON contains a field not declared in the destination Java class.                                                  | By default throws `UnrecognizedPropertyException`. Prevented via `@JsonIgnoreProperties(ignoreUnknown = true)` or disabling `FAIL_ON_UNKNOWN_PROPERTIES`.                            |
+| **Deep Copying via `JsonNode`**                     | Mutation Architecture      | Creating an isolated, independent duplicate of a JSON tree using `node.deepCopy()`.                                                               | Clones every node in the hierarchy, ensuring mutations on child nodes do not corrupt shared cached template trees.                                                                   |
+| **`JsonNode.path()` vs `get()`**                    | Safe Navigation            | Null-safe navigation method returning a `MissingNode` sentinel instead of `null` when a field does not exist.                                     | Prevents `NullPointerException` during deep chained navigations: `root.path("user").path("address").path("zip").asText("")`.                                                         |
+| **NDJSON (Newline Delimited)**                      | Big Data Streaming         | Format where multiple independent JSON objects are separated by standard newline characters (`\n`).                                               | Processed sequentially using streaming `MappingIterator`, allowing petabyte-scale data pipelines with constant $O(1)$ memory.                                                        |
+| **`JsonParser.Feature.INCLUDE_SOURCE_IN_LOCATION`** | Security / Diagnostics     | Configuration controlling whether raw source payloads are included in exception messages upon parse errors.                                       | Must be set to `false` in production to prevent leaking sensitive PII, credit card numbers, or auth tokens into error log aggregators.                                               |
 
 ---
 
@@ -89,7 +89,7 @@ Jackson is engineered in three distinct, modular layers:
    - Alternative data formats sharing the identical 3-tier API: XML, YAML, CBOR, Smile, Protocol Buffers, CSV, Avro.
 
 ### 1.2 Thread Safety & Lifecycle Rules for `ObjectMapper`
-- **Rule 1: Configuration Immutability:** `ObjectMapper` is thread-safe **only after all configuration is complete**. Never invoke `.configure()`, `.enable()`, or `.registerModule()` concurrently with active `.readValue()` or `.writeValue()` calls.
+- **Rule 1: Configuration Immutability:**`ObjectMapper` is thread-safe**only after all configuration is complete**. Never invoke `.configure()`, `.enable()`, or `.registerModule()` concurrently with active `.readValue()` or `.writeValue()` calls.
 - **Rule 2: Reuse Singleton Instance:** Instantiating `new ObjectMapper()` per request is a catastrophic anti-pattern. `ObjectMapper` builds expensive internal reflection metadata caches (`SerializerCache`, `DeserializerCache`). Allocate once as a Spring Bean or `static final` constant.
 - **Rule 3: Spawn `ObjectReader` / `ObjectWriter` for Concurrency:** When customizing features per request, use `mapper.readerFor(Order.class).with(...)`. Readers and writers are completely immutable, thread-safe, and faster than calling the mapper directly.
 
@@ -99,10 +99,10 @@ Jackson is engineered in three distinct, modular layers:
 
 ### 2.1 Jackson 3-Tier Layered Processing Architecture
 
-```mermaid
+```mermaid`
 flowchart TD
     RawInput["Raw JSON Input<br/>(InputStream / byte[] / String)"] --> CoreFactory["JsonFactory<br/>(BufferRecycler, Charset UTF-8)"]
-    
+
     subgraph Tier1 ["Tier 1: Jackson Core (Streaming API)"]
         CoreFactory --> StreamParser["JsonParser (Tokenizer)<br/>Advances via nextToken()"]
         StreamParser --> Tokens["JsonToken Stream<br/>START_OBJECT ──► FIELD_NAME ──► VALUE_STRING ──► END_OBJECT"]
@@ -134,7 +134,7 @@ flowchart TD
 
 ### 2.2 Low-Level Streaming Token State Machine
 
-```mermaid
+```mermaid`
 stateDiagram-v2
     [*] --> START_OBJECT: Read '{'
     START_OBJECT --> FIELD_NAME: Read '"fieldName":'
@@ -145,15 +145,15 @@ stateDiagram-v2
     FIELD_NAME --> VALUE_NULL: Read 'null'
     FIELD_NAME --> START_ARRAY: Read '['
     FIELD_NAME --> START_OBJECT: Read nested '{'
-    
+
     START_ARRAY --> VALUE_STRING: Element 0
     VALUE_STRING --> VALUE_STRING: Next Element ','
     VALUE_STRING --> END_ARRAY: Read ']'
-    
+
     VALUE_STRING --> FIELD_NAME: Read ',' followed by field
     VALUE_NUMBER_INT --> FIELD_NAME: Read ',' followed by field
     VALUE_NUMBER_FLOAT --> FIELD_NAME: Read ',' followed by field
-    
+
     VALUE_STRING --> END_OBJECT: Read '}'
     VALUE_NUMBER_INT --> END_OBJECT: Read '}'
     VALUE_NUMBER_FLOAT --> END_OBJECT: Read '}'
@@ -165,12 +165,12 @@ stateDiagram-v2
 
 ### 2.3 Polymorphic Type Resolution & Vulnerability Attack Vector
 
-```mermaid
+```mermaid`
 flowchart TD
     Payload["Inbound JSON Payload<br/>{'@class': 'org.apache.xalan.TemplatesImpl', 'transletBytecodes': '...'}"] --> Mapper["ObjectMapper.readValue()"]
-    
+
     Mapper --> CheckTyping{"Is Polymorphic Typing Enabled?<br/>(@JsonTypeInfo / enableDefaultTyping)"}
-    
+
     CheckTyping -- "Unconstrained Default Typing (Vulnerable)" --> ResolvClass["Class.forName(className)<br/>Instantiates Arbitrary Class from Classpath"]
     ResolvClass --> GadgetChain["Trigger Gadget Chain Execution<br/>(Setter / Constructor executes System Runtime.exec())"]
     GadgetChain --> RCE["💥 Remote Code Execution (RCE) / CVE Exploitation"]
@@ -193,7 +193,7 @@ flowchart TD
 
 ### 2.4 High-Performance Blackbird Bytecode Optimization Pipeline
 
-```mermaid
+```mermaid`
 flowchart LR
     subgraph ClassicReflection ["Standard Jackson Reflection"]
         ClassRef["Domain Class"] --> MethodReflect["java.lang.reflect.Method.invoke()<br/>JVM Security Checks + Boxing/Unboxing Overhead"]
@@ -217,16 +217,16 @@ flowchart LR
 
 ### 2.5 Java 17+ Record Compact Constructor Deserialization Flow
 
-```mermaid
+```mermaid`
 flowchart TD
     JSON["Inbound JSON: {'userId': 'U100', 'balance': -50.00}"] --> Parser["JsonParser"]
     Parser --> RecordCollector["Record Property Value Extraction"]
     RecordCollector --> BufferArgs["Buffer Arguments in Array: [ 'U100', -50.00 ]"]
-    
+
     BufferArgs --> CompactCtor{"Invoke Record Canonical Constructor<br/>UserRecord(String userId, BigDecimal balance)"}
-    
+
     CompactCtor --> ValidateInvariants{"Compact Constructor Validation:<br/>if (balance < 0) throw IllegalArgumentException"}
-    
+
     ValidateInvariants -- "Validation Fails" --> ThrowEx["IllegalArgumentException Thrown<br/>Object Never Created in Corrupt State!"]
     ValidateInvariants -- "Valid" --> ReturnRecord["Immutable UserRecord Instantiated<br/>Zero Setter Manipulation Possible"]
 
@@ -261,7 +261,7 @@ Jackson mitigates this via `BufferRecycler`:
 ### 3.2 UTF-8 Direct Byte Stream Parsing vs String Reader Overhead
 A common anti-pattern is converting incoming network byte buffers into `java.lang.String` before passing them to Jackson:
 
-```java
+```java`
 // ❌ ANTI-PATTERN: Double allocation and character decoding overhead!
 String json = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
 Order order = mapper.readValue(json, Order.class);
@@ -271,7 +271,7 @@ Order order = mapper.readValue(json, Order.class);
 1. `new String(...)` allocates a continuous UTF-16 `byte[]` array on the heap and decodes every UTF-8 byte into a Java `char`.
 2. When Jackson parses a `String`, it must read UTF-16 chars and copy them into its internal `TextBuffer`.
 3. **The Clean Fast-Path:**
-   ```java
+   ```java`
    // ✅ CLEAN: Jackson parses UTF-8 bytes directly with zero intermediate String allocation!
    Order order = mapper.readValue(inputStream, Order.class);
    ```
@@ -315,7 +315,7 @@ Jackson provides two bytecode acceleration modules:
 ### Engine 1: High-Performance Zero-Allocation Streaming Parser & Generator
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.jackson.streaming;
 
 import com.fasterxml.jackson.core.*;
@@ -404,7 +404,7 @@ public class ZeroAllocStreamingEngine {
 ### Engine 2: Dynamic Tree Model Transformer & RFC 6902 JSON Patch Pipeline
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.jackson.tree;
 
 import com.fasterxml.jackson.core.JsonPointer;
@@ -522,7 +522,7 @@ public class JsonTreePatchEngine {
 ### Engine 3: Hardened Polymorphic Type Handling & RCE Defense Gateway
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.jackson.security;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
@@ -592,7 +592,7 @@ public class HardenedPolymorphicEngine {
 ### Engine 4: Contextual Custom Serializer & Deserializer Suite
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.jackson.custom;
 
 import com.fasterxml.jackson.core.JsonGenerator;
@@ -686,7 +686,7 @@ public class ContextualSerializationEngine {
 ### Engine 5: Modern Java 17/21/25 Record, Sealed Interface & Optional Serialization
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.jackson.records;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
@@ -757,7 +757,7 @@ public class ModernJavaRecordEngine {
 ### Engine 6: High-Throughput Bytecode Accelerated ObjectMapper Factory with MixIns
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.jackson.factory;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -827,7 +827,7 @@ public final class OptimizedMapperFactory {
 ### Engine 7: Deep JSON Diff & Audit Logging Engine
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.jackson.diff;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -912,7 +912,7 @@ public class JsonDiffAuditEngine {
 ### Engine 8: NDJSON (Newline Delimited JSON) Streaming Pipeline with Reactive Backpressure
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.jackson.ndjson;
 
 import com.fasterxml.jackson.databind.MappingIterator;
@@ -985,59 +985,59 @@ public class NdjsonStreamingEngine<T> {
 10. **Unquoted Field Names:** Parsing JSON with unquoted keys (`{name: "John"}`). Defense: Enable `JsonParser.Feature.ALLOW_UNQUOTED_FIELD_NAMES`.
 
 ### Data Binding & Deserialization Scenarios (11–20)
-11. **Unrecognized Property Ingress:** Microservice sends new schema field `loyaltyTier` causing older service to crash. Defense: Disable `FAIL_ON_UNKNOWN_PROPERTIES`.
-12. **Null Value Injected into Java Primitive Field:** JSON contains `{"age": null}` while Java POJO has primitive `int age`. Defense: Primitive defaults to `0` or configure `FAIL_ON_NULL_FOR_PRIMITIVES`.
-13. **Empty String Deserialization into Target Object:** JSON contains `{"address": ""}`. Defense: Configure `DeserializationFeature.ACCEPT_EMPTY_STRING_AS_NULL_OBJECT`.
-14. **Enum Value Evolution Drift:** Service receives newly added enum value `CRYPTO_TRANSFER`. Defense: Enable `READ_UNKNOWN_ENUM_VALUES_AS_NULL` or `@JsonEnumDefaultValue`.
-15. **Case-Insensitive Property Name Mapping:** JSON contains `{"useremail": "..."}` while Java field is `userEmail`. Defense: Enable `MapperFeature.ACCEPT_CASE_INSENSITIVE_PROPERTIES`.
-16. **Array Wrapping Single Value Inconsistency:** Third-party API sends `{"tags": "tech"}` instead of `{"tags": ["tech"]}`. Defense: Enable `ACCEPT_SINGLE_VALUE_AS_ARRAY`.
-17. **Empty Array Deserialization into Null Collection:** JSON `[]` deserialized into empty unmodifiable `List.of()` instead of null.
-18. **Setter vs Field Reflection Precedence:** Field is annotated with `@JsonIgnore` but getter lacks annotation. Defense: Configure `MapperFeature.INFER_PROPERTY_MUTATORS`.
-19. **Ambiguous Creator Constructors:** Class has two constructors both annotated with `@JsonCreator`. Throws `JsonMappingException: Conflicting property-based creators`. Defense: Specify exact property names.
-20. **Cyclic Graph Infinite Recursion:** Parent entity holds child; child holds parent reference. Defense: Apply `@JsonManagedReference` on parent and `@JsonBackReference` on child.
+1. **Unrecognized Property Ingress:** Microservice sends new schema field `loyaltyTier` causing older service to crash. Defense: Disable `FAIL_ON_UNKNOWN_PROPERTIES`.
+2. **Null Value Injected into Java Primitive Field:** JSON contains `{"age": null}` while Java POJO has primitive `int age`. Defense: Primitive defaults to `0` or configure `FAIL_ON_NULL_FOR_PRIMITIVES`.
+3. **Empty String Deserialization into Target Object:** JSON contains `{"address": ""}`. Defense: Configure `DeserializationFeature.ACCEPT_EMPTY_STRING_AS_NULL_OBJECT`.
+4. **Enum Value Evolution Drift:** Service receives newly added enum value `CRYPTO_TRANSFER`. Defense: Enable `READ_UNKNOWN_ENUM_VALUES_AS_NULL` or `@JsonEnumDefaultValue`.
+5. **Case-Insensitive Property Name Mapping:** JSON contains `{"useremail": "..."}` while Java field is `userEmail`. Defense: Enable `MapperFeature.ACCEPT_CASE_INSENSITIVE_PROPERTIES`.
+6. **Array Wrapping Single Value Inconsistency:** Third-party API sends `{"tags": "tech"}` instead of `{"tags": ["tech"]}`. Defense: Enable `ACCEPT_SINGLE_VALUE_AS_ARRAY`.
+7. **Empty Array Deserialization into Null Collection:** JSON `[]` deserialized into empty unmodifiable `List.of()` instead of null.
+8. **Setter vs Field Reflection Precedence:** Field is annotated with `@JsonIgnore` but getter lacks annotation. Defense: Configure `MapperFeature.INFER_PROPERTY_MUTATORS`.
+9. **Ambiguous Creator Constructors:** Class has two constructors both annotated with `@JsonCreator`. Throws `JsonMappingException: Conflicting property-based creators`. Defense: Specify exact property names.
+10. **Cyclic Graph Infinite Recursion:** Parent entity holds child; child holds parent reference. Defense: Apply `@JsonManagedReference` on parent and `@JsonBackReference` on child.
 
 ### Polymorphic & Security Scenarios (21–30)
-21. **Unvalidated `enableDefaultTyping()` Vulnerability:** Attacker crafts payload specifying `org.springframework.context.support.FileSystemXmlApplicationContext`. Defense: Strictly replace with `BasicPolymorphicTypeValidator`.
-22. **Missing Polymorphic Type Discriminator:** Input lacks `type` field. Defense: Declare `defaultImpl = UnknownPayment.class` in `@JsonTypeInfo`.
-23. **Case Sensitivity in Polymorphic Type IDs:** Discriminator `credit_card` fails when expected as `CREDIT_CARD`. Defense: Register `@JsonSubTypes.Type` with all valid case variations.
-24. **Type ID as Class Name Information Leak:** Exposing internal Java package names (`com.corp.internal.User`) over public REST APIs. Defense: Use logical names (`Id.NAME`) instead of class names (`Id.CLASS`).
-25. **Denial of Service via Huge Polymorphic Subtype Graphs:** Subtype hierarchy with 500 classes slowing startup introspection. Defense: Pre-register subtypes explicitly via `mapper.registerSubtypes()`.
-26. **Tampered Discriminator Injection:** Attacker supplies unauthorized internal subtype `AdminRole` in user registration. Defense: Restrict polymorphic mapping on public ingress endpoints.
-27. **Polymorphic Collections Serialization:** Serializing `List<PaymentMethod>` strips subtype metadata. Defense: Ensure `@JsonTypeInfo` is declared at the interface level, not just on the collection field.
-28. **Exposing Sensitive PII in Exception Messages:** `UnrecognizedPropertyException` logs raw credit card numbers. Defense: Disable `JsonParser.Feature.INCLUDE_SOURCE_IN_LOCATION`.
-29. **ReDoS (Regular Expression DoS) in Type Name Matching:** Regex in custom polymorphic validator exploited with catastrophic backtracking. Defense: Use prefix matching (`allowIfSubType("com.corp.")`) instead of complex regex.
-30. **Dynamic Class Loading SecurityManager Warning:** Running in restricted JVM environments where custom classloaders are sandboxed.
+1. **Unvalidated `enableDefaultTyping()` Vulnerability:** Attacker crafts payload specifying `org.springframework.context.support.FileSystemXmlApplicationContext`. Defense: Strictly replace with `BasicPolymorphicTypeValidator`.
+2. **Missing Polymorphic Type Discriminator:** Input lacks `type` field. Defense: Declare `defaultImpl = UnknownPayment.class` in `@JsonTypeInfo`.
+3. **Case Sensitivity in Polymorphic Type IDs:** Discriminator `credit_card` fails when expected as `CREDIT_CARD`. Defense: Register `@JsonSubTypes.Type` with all valid case variations.
+4. **Type ID as Class Name Information Leak:** Exposing internal Java package names (`com.corp.internal.User`) over public REST APIs. Defense: Use logical names (`Id.NAME`) instead of class names (`Id.CLASS`).
+5. **Denial of Service via Huge Polymorphic Subtype Graphs:** Subtype hierarchy with 500 classes slowing startup introspection. Defense: Pre-register subtypes explicitly via `mapper.registerSubtypes()`.
+6. **Tampered Discriminator Injection:** Attacker supplies unauthorized internal subtype `AdminRole` in user registration. Defense: Restrict polymorphic mapping on public ingress endpoints.
+7. **Polymorphic Collections Serialization:** Serializing `List<PaymentMethod>` strips subtype metadata. Defense: Ensure `@JsonTypeInfo` is declared at the interface level, not just on the collection field.
+8. **Exposing Sensitive PII in Exception Messages:** `UnrecognizedPropertyException` logs raw credit card numbers. Defense: Disable `JsonParser.Feature.INCLUDE_SOURCE_IN_LOCATION`.
+9. **ReDoS (Regular Expression DoS) in Type Name Matching:** Regex in custom polymorphic validator exploited with catastrophic backtracking. Defense: Use prefix matching (`allowIfSubType("com.corp.")`) instead of complex regex.
+10. **Dynamic Class Loading SecurityManager Warning:** Running in restricted JVM environments where custom classloaders are sandboxed.
 
 ### Dates, Timezones & Numeric Precision Scenarios (31–40)
-31. **Floating-Point Scientific Notation in Billing:** High-value invoices serialized as `1.5E+7`. Defense: Enable `SerializationFeature.WRITE_BIGDECIMAL_AS_PLAIN`.
-32. **Double Precision Truncation in Financial Amounts:** `$0.1 + $0.2` becomes `0.30000000000000004`. Defense: Standardize strictly on `BigDecimal` and deserialize floats as `BigDecimal` (`USE_BIG_DECIMAL_FOR_FLOATS`).
-33. **Java 8 `Instant` Serialized as Epoch Milliseconds vs ISO-8601:** Microservice expects ISO string `2026-10-09T18:00:00Z`. Defense: Register `JavaTimeModule` and disable `WRITE_DATES_AS_TIMESTAMPS`.
-34. **Timezone Offset Loss on `LocalDateTime` Deserialization:** Parsing `2026-10-09T18:00:00+05:30` into `LocalDateTime` strips offset. Defense: Use `ZonedDateTime` or `OffsetDateTime`.
-35. **Custom Date Pattern Parsing Mismatch:** API sends date as `dd/MM/yyyy` while Jackson expects `yyyy-MM-dd`. Defense: Annotate with `@JsonFormat(pattern = "dd/MM/yyyy")`.
-36. **Lenient Date Parsing Bug:** Parsing `"2026-02-31"` leniently adjusts to March 3rd. Defense: Configure strict date formatter (`ResolverStyle.STRICT`).
-37. **Integer Overflow During Unchecked Deserialization:** Number `9,999,999,999` overflows 32-bit `int`. Defense: Jackson promotes to `long` automatically or throws overflow error with `getExactValue()`.
-38. **Zero Leading Numbers Parsing:** Parsing `"0123"` throws `JsonParseException: Invalid numeric value: Leading zeroes not allowed`. Defense: Enable `JsonParser.Feature.ALLOW_NUMERIC_LEADING_ZEROS`.
-39. **NaN and Infinity Floats Parsing:** JSON containing `NaN` or `Infinity`. Defense: Enable `JsonParser.Feature.ALLOW_NON_NUMERIC_NUMBERS`.
-40. **Unix Epoch Seconds vs Milliseconds Ambiguity:** API sends epoch in seconds ($10$ digits); Jackson parses as milliseconds ($1970$ date). Defense: Use custom deserializer to detect digit length.
+1. **Floating-Point Scientific Notation in Billing:** High-value invoices serialized as `1.5E+7`. Defense: Enable `SerializationFeature.WRITE_BIGDECIMAL_AS_PLAIN`.
+2. **Double Precision Truncation in Financial Amounts:** `$0.1 + $0.2` becomes `0.30000000000000004`. Defense: Standardize strictly on `BigDecimal` and deserialize floats as `BigDecimal` (`USE_BIG_DECIMAL_FOR_FLOATS`).
+3. **Java 8 `Instant` Serialized as Epoch Milliseconds vs ISO-8601:** Microservice expects ISO string `2026-10-09T18:00:00Z`. Defense: Register `JavaTimeModule` and disable `WRITE_DATES_AS_TIMESTAMPS`.
+4. **Timezone Offset Loss on `LocalDateTime` Deserialization:** Parsing `2026-10-09T18:00:00+05:30` into `LocalDateTime` strips offset. Defense: Use `ZonedDateTime` or `OffsetDateTime`.
+5. **Custom Date Pattern Parsing Mismatch:** API sends date as `dd/MM/yyyy` while Jackson expects `yyyy-MM-dd`. Defense: Annotate with `@JsonFormat(pattern = "dd/MM/yyyy")`.
+6. **Lenient Date Parsing Bug:** Parsing `"2026-02-31"` leniently adjusts to March 3rd. Defense: Configure strict date formatter (`ResolverStyle.STRICT`).
+7. **Integer Overflow During Unchecked Deserialization:** Number `9,999,999,999` overflows 32-bit `int`. Defense: Jackson promotes to `long` automatically or throws overflow error with `getExactValue()`.
+8. **Zero Leading Numbers Parsing:** Parsing `"0123"` throws `JsonParseException: Invalid numeric value: Leading zeroes not allowed`. Defense: Enable `JsonParser.Feature.ALLOW_NUMERIC_LEADING_ZEROS`.
+9. **NaN and Infinity Floats Parsing:** JSON containing `NaN` or `Infinity`. Defense: Enable `JsonParser.Feature.ALLOW_NON_NUMERIC_NUMBERS`.
+10. **Unix Epoch Seconds vs Milliseconds Ambiguity:** API sends epoch in seconds ($10$ digits); Jackson parses as milliseconds ($1970$ date). Defense: Use custom deserializer to detect digit length.
 
 ### Modern Java Records, Modules & Generics Scenarios (41–48)
-41. **Record Compact Constructor Invariant Enforcement:** Record compact constructor rejects negative balance during Jackson deserialization.
-42. **Java 21 Sealed Class Exhaustive Matching on Deserialized Types:** Compiler enforces exhaustive pattern matching switch across deserialized sealed subclasses.
-43. **`Optional<T>` Field Serialized as `{ "value": "..." }`:** Jackson serializes `Optional` object wrapper instead of unwrapped value. Defense: Register `Jdk8Module`.
-44. **Generic Type Erasure in Collections:** Deserializing `List<Order>` produces `List<LinkedHashMap>` at runtime. Defense: Use `new TypeReference<List<Order>>() {}`.
-45. **Kotlin Data Class Null-Safety Bypass:** Jackson instantiates Kotlin non-nullable field as `null`. Defense: Register `KotlinModule` to enforce Kotlin null-safety.
-46. **Java Record with Custom Naming Strategy:** Record fields use camelCase while JSON uses snake_case. Defense: Configure `PropertyNamingStrategies.SNAKE_CASE` or annotate constructor parameters with `@JsonProperty`.
-47. **Record with Multiple Constructors:** Record defines canonical constructor and secondary convenience constructor. Defense: Place `@JsonCreator` explicitly on canonical constructor.
-48. **JPMS Java Module System Inaccessible Member Error:** Jackson attempts to reflect on non-exported package, throwing `InaccessibleObjectException`. Defense: Open package to `com.fasterxml.jackson.databind` in `module-info.java`.
+1. **Record Compact Constructor Invariant Enforcement:** Record compact constructor rejects negative balance during Jackson deserialization.
+2. **Java 21 Sealed Class Exhaustive Matching on Deserialized Types:** Compiler enforces exhaustive pattern matching switch across deserialized sealed subclasses.
+3. **`Optional<T>` Field Serialized as `{ "value": "..." }`:** Jackson serializes `Optional` object wrapper instead of unwrapped value. Defense: Register `Jdk8Module`.
+4. **Generic Type Erasure in Collections:** Deserializing `List<Order>` produces `List<LinkedHashMap>` at runtime. Defense: Use `new TypeReference<List<Order>>() {}`.
+5. **Kotlin Data Class Null-Safety Bypass:** Jackson instantiates Kotlin non-nullable field as `null`. Defense: Register `KotlinModule` to enforce Kotlin null-safety.
+6. **Java Record with Custom Naming Strategy:** Record fields use camelCase while JSON uses snake_case. Defense: Configure `PropertyNamingStrategies.SNAKE_CASE` or annotate constructor parameters with `@JsonProperty`.
+7. **Record with Multiple Constructors:** Record defines canonical constructor and secondary convenience constructor. Defense: Place `@JsonCreator` explicitly on canonical constructor.
+8. **JPMS Java Module System Inaccessible Member Error:** Jackson attempts to reflect on non-exported package, throwing `InaccessibleObjectException`. Defense: Open package to `com.fasterxml.jackson.databind` in `module-info.java`.
 
 ### High-Throughput Performance & Concurrency Scenarios (49–55)
-49. **Concurrent `ObjectMapper` Configuration Mutation:** Thread A calls `mapper.configure()` while Thread B calls `readValue()`. Race condition corrupts internal caches. Defense: Pre-configure once; treat as immutable.
-50. **ObjectReader Optimization Under High Load:** Spawning `mapper.readerFor(Order.class)` yields 15% higher throughput than calling `mapper.readValue(..., Order.class)` repeatedly.
-51. **GC Pressure from Repeated TypeFactory Lookups:** Calling `TypeFactory.defaultInstance().constructCollectionType()` inside loop. Defense: Cache `JavaType` instances as static constants.
-52. **Metaspace Exhaustion from Dynamic Mixin Registrations:** Registering new MixIn interfaces dynamically on every request leaks classes into Metaspace. Defense: Register all MixIns at application bootstrap.
-53. **C2 JIT Inlining Deoptimization on Megamorphic Calls:** Heterogeneous serializers causing megamorphic call-site deoptimization in C2 compiler. Defense: Monomorphic call-sites via specialized `ObjectReader`.
-54. **Large File NDJSON Memory Exhaustion:** Loading 10 GB file into memory via `mapper.readTree()`. Defense: Stream with `NdjsonStreamingEngine` with constant $O(1)$ memory.
-55. **Thread Concurrency Lock Contention in `SerializerCache`:** 100 threads contending on synchronized cache update on cold start. Defense: Warm up `ObjectMapper` by serializing dummy instances of all DTOs on application startup.
+1. **Concurrent `ObjectMapper` Configuration Mutation:** Thread A calls `mapper.configure()` while Thread B calls `readValue()`. Race condition corrupts internal caches. Defense: Pre-configure once; treat as immutable.
+2. **ObjectReader Optimization Under High Load:** Spawning `mapper.readerFor(Order.class)` yields 15% higher throughput than calling `mapper.readValue(..., Order.class)` repeatedly.
+3. **GC Pressure from Repeated TypeFactory Lookups:** Calling `TypeFactory.defaultInstance().constructCollectionType()` inside loop. Defense: Cache `JavaType` instances as static constants.
+4. **Metaspace Exhaustion from Dynamic Mixin Registrations:** Registering new MixIn interfaces dynamically on every request leaks classes into Metaspace. Defense: Register all MixIns at application bootstrap.
+5. **C2 JIT Inlining Deoptimization on Megamorphic Calls:** Heterogeneous serializers causing megamorphic call-site deoptimization in C2 compiler. Defense: Monomorphic call-sites via specialized `ObjectReader`.
+6. **Large File NDJSON Memory Exhaustion:** Loading 10 GB file into memory via `mapper.readTree()`. Defense: Stream with `NdjsonStreamingEngine` with constant $O(1)$ memory.
+7. **Thread Concurrency Lock Contention in `SerializerCache`:** 100 threads contending on synchronized cache update on cold start. Defense: Warm up `ObjectMapper` by serializing dummy instances of all DTOs on application startup.
 
 ---
 
@@ -1048,13 +1048,13 @@ public class NdjsonStreamingEngine<T> {
 - **Symptom:** Production payment gateway servers compromised; unauthorized root shell executed on Kubernetes containers.
 - **Root Cause Analysis:** A developer enabled `mapper.enableDefaultTyping()` to support polymorphic deserialization. An external attacker submitted a malicious JSON payload with `@class: "org.springframework.context.support.FileSystemXmlApplicationContext"`, triggering remote XML bean download and arbitrary code execution.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Catastrophic RCE vulnerability! Allows any class on classpath to be instantiated
   ObjectMapper mapper = new ObjectMapper();
   mapper.enableDefaultTyping(ObjectMapper.DefaultTyping.NON_FINAL);
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Strict whitelist validation via BasicPolymorphicTypeValidator
   PolymorphicTypeValidator ptv = BasicPolymorphicTypeValidator.builder()
           .allowIfBaseType("com.enterprise.billing.PaymentMethod")
@@ -1072,14 +1072,14 @@ public class NdjsonStreamingEngine<T> {
 - **Symptom:** Month-end financial ledger showed unexplained discrepancies of \$42,000 across 10 million transactions.
 - **Root Cause Analysis:** Transaction amounts were modeled as `double` and deserialized without specifying `USE_BIG_DECIMAL_FOR_FLOATS`. Floating-point binary representation introduced cumulative truncation errors ($0.1 + 0.2 = 0.30000000000000004$).
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Deserializing financial amounts into double leads to IEEE 754 precision loss
   public class Invoice {
       public double amount;
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Standardize strictly on BigDecimal with explicit scale
   public record Invoice(
       @JsonSerialize(using = ContextualSerializationEngine.CurrencyBigDecimalSerializer.class)
@@ -1098,7 +1098,7 @@ public class NdjsonStreamingEngine<T> {
   - Running Jackson 2.14 with default `JsonFactory` on Virtual Threads.
 - **The Enterprise Refactoring:**
   - Upgraded to Jackson 2.16+ and configured the global shared bounded recycler pool:
-    ```java
+    ```java`
     // ✅ REFACTORED: Shared bounded recycler pool prevents virtual thread memory leaks
     JsonFactory factory = JsonFactory.builder()
             .recyclerPool(JsonRecyclerPools.sharedBoundedPool())
@@ -1113,13 +1113,13 @@ public class NdjsonStreamingEngine<T> {
 - **Symptom:** Deploying a new version of the User microservice caused the Order, Billing, and Shipping microservices to simultaneously crash.
 - **Root Cause Analysis:** The User service added an additive field (`rewardsTier: "GOLD"`). Downstream services had default Jackson configuration where `FAIL_ON_UNKNOWN_PROPERTIES` was enabled, causing immediate `UnrecognizedPropertyException` failures on every API call.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Default mapper fails when unexpected properties appear in evolving APIs
   ObjectMapper mapper = new ObjectMapper();
   User user = mapper.readValue(responseBody, User.class); // CRASH!
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Tolerate additive schema evolutions cleanly
   ObjectMapper mapper = new ObjectMapper();
   mapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
@@ -1132,7 +1132,7 @@ public class NdjsonStreamingEngine<T> {
 - **Symptom:** Worker threads hung at 100% CPU before crashing with `java.lang.StackOverflowError`.
 - **Root Cause Analysis:** Bidirectional JPA relationship between `Department` and `Employee`. Jackson recursively serialized Department $\to$ Employees $\to$ Department $\to$ Employees until thread stack exhausted.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Infinite circular recursion during serialization
   public class Department {
       public List<Employee> employees;
@@ -1142,7 +1142,7 @@ public class NdjsonStreamingEngine<T> {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Manage bidirectional references or serialize identity IDs
   public class Department {
       @JsonManagedReference
@@ -1161,7 +1161,7 @@ public class NdjsonStreamingEngine<T> {
 - **Symptom:** Database stored appointments scheduled for 9:00 AM as 3:30 AM in IST (5.5 hour shift).
 - **Root Cause Analysis:** Default Jackson serialization encoded dates as epoch timestamps without registering `JavaTimeModule`, causing serializers to format timestamps using the server's local machine timezone instead of UTC ISO-8601 strings.
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Enforce ISO-8601 UTC string serialization
   ObjectMapper mapper = new ObjectMapper();
   mapper.registerModule(new JavaTimeModule());
@@ -1175,7 +1175,7 @@ public class NdjsonStreamingEngine<T> {
 - **Symptom:** Under concurrent load, 1 out of 500 requests threw `ConcurrentModificationException` inside `SerializerCache`.
 - **Root Cause Analysis:** An endpoint dynamically configured the shared singleton `ObjectMapper` during request execution: `if (isAdmin) mapper.enable(SerializationFeature.INDENT_OUTPUT);`.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Mutating shared ObjectMapper configuration at runtime!
   @GetMapping("/report")
   public String getReport(@RequestParam boolean pretty) {
@@ -1184,7 +1184,7 @@ public class NdjsonStreamingEngine<T> {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Use immutable ObjectWriter for per-request customization
   @GetMapping("/report")
   public String getReport(@RequestParam boolean pretty) {
@@ -1284,27 +1284,27 @@ public class NdjsonStreamingEngine<T> {
 
 ### 8.1 Jackson 3-Tier API Trade-Off Comparison Matrix
 
-| Evaluation Dimension | Tier 1: Streaming API (`JsonParser` / `JsonGenerator`) | Tier 2: Tree Model (`JsonNode` / `ObjectNode`) | Tier 3: Data Binding (`ObjectMapper` / Records) |
-| :--- | :--- | :--- | :--- |
-| **Primary Abstraction** | Low-level discrete token events | In-memory hierarchical DOM | Strongly typed domain POJOs / Records |
-| **Throughput & Speed** | Maximum (~500k ops/sec) | Moderate (~100k ops/sec) | High (~250k ops/sec with Blackbird) |
-| **Memory Consumption** | Constant $O(1)$ (Sub-kilobyte) | High ($5\text{--}10\times$ payload size) | Moderate (Size of instantiated domain POJO) |
-| **Ease of Development** | Complex (Manual state machine parsing) | Easy (Dynamic traversal & mutation) | Easiest (Declarative mapping via annotations) |
-| **Schema Dependency** | Zero schema dependency | Zero schema dependency | Strict schema dependency |
-| **Best Production Use Case** | Multi-GB file ingestion, high-speed filtering | Dynamic payload mutation, JSON Patch, schema diffs | Standard REST API requests and microservices |
+| Evaluation Dimension         | Tier 1: Streaming API (`JsonParser` / `JsonGenerator`) | Tier 2: Tree Model (`JsonNode` / `ObjectNode`)     | Tier 3: Data Binding (`ObjectMapper` / Records) |
+| :--------------------------- | :----------------------------------------------------- | :------------------------------------------------- | :---------------------------------------------- |
+| **Primary Abstraction**      | Low-level discrete token events                        | In-memory hierarchical DOM                         | Strongly typed domain POJOs / Records           |
+| **Throughput & Speed**       | Maximum (~500k ops/sec)                                | Moderate (~100k ops/sec)                           | High (~250k ops/sec with Blackbird)             |
+| **Memory Consumption**       | Constant $O(1)$ (Sub-kilobyte)                         | High ($5\text{--}10\times$ payload size)           | Moderate (Size of instantiated domain POJO)     |
+| **Ease of Development**      | Complex (Manual state machine parsing)                 | Easy (Dynamic traversal & mutation)                | Easiest (Declarative mapping via annotations)   |
+| **Schema Dependency**        | Zero schema dependency                                 | Zero schema dependency                             | Strict schema dependency                        |
+| **Best Production Use Case** | Multi-GB file ingestion, high-speed filtering          | Dynamic payload mutation, JSON Patch, schema diffs | Standard REST API requests and microservices    |
 
 ---
 
 ### 8.2 JSON Serialization Libraries Comparison Matrix
 
-| Feature / Metric | Jackson 2.x / 3.x | Google Gson | Fastjson2 | Moshi |
-| :--- | :--- | :--- | :--- | :--- |
-| **Ecosystem & Spring Integration** | Default Standard in Spring Boot / Quarkus | Legacy / Android | Alibaba High-Perf | Modern Android Standard |
-| **Streaming & Tree Model Support** | Full 3-tier architecture | Full 3-tier architecture | High-speed streaming | Streaming only |
-| **Java 17+ Records Support** | Native (Zero configuration required) | Basic (Reflection-based) | Native | Native (via Kotlin/Java reflect) |
-| **Bytecode Acceleration** | Blackbird / Afterburner | None | ASM Bytecode Generation | Code Gen via KSP / APT |
-| **Polymorphic Security History** | Hardened (`BasicPolymorphicTypeValidator`) | Safe (No default polymorphic typing) | Historically prone to CVE bypasses | Safe (Explicit type adapters required) |
-| **Performance (QPS)** | Extreme (Near-native with Blackbird) | Moderate | Extreme | High |
+| Feature / Metric                   | Jackson 2.x / 3.x                          | Google Gson                          | Fastjson2                          | Moshi                                  |
+| :--------------------------------- | :----------------------------------------- | :----------------------------------- | :--------------------------------- | :------------------------------------- |
+| **Ecosystem & Spring Integration** | Default Standard in Spring Boot / Quarkus  | Legacy / Android                     | Alibaba High-Perf                  | Modern Android Standard                |
+| **Streaming & Tree Model Support** | Full 3-tier architecture                   | Full 3-tier architecture             | High-speed streaming               | Streaming only                         |
+| **Java 17+ Records Support**       | Native (Zero configuration required)       | Basic (Reflection-based)             | Native                             | Native (via Kotlin/Java reflect)       |
+| **Bytecode Acceleration**          | Blackbird / Afterburner                    | None                                 | ASM Bytecode Generation            | Code Gen via KSP / APT                 |
+| **Polymorphic Security History**   | Hardened (`BasicPolymorphicTypeValidator`) | Safe (No default polymorphic typing) | Historically prone to CVE bypasses | Safe (Explicit type adapters required) |
+| **Performance (QPS)**              | Extreme (Near-native with Blackbird)       | Moderate                             | Extreme                            | High                                   |
 
 ---
 
@@ -1347,7 +1347,7 @@ public class NdjsonStreamingEngine<T> {
 - **Candidate Answer:** When polymorphic deserialization is configured without constraints (`enableDefaultTyping()`), Jackson reads the type name directly from the incoming JSON payload (e.g. `"@class": "malicious.ClassName"`) and invokes `Class.forName()` followed by instantiation. Attackers supply "gadget classes" present on the classpath (like Spring's `FileSystemXmlApplicationContext` or Commons-Collections) whose constructors or setters trigger arbitrary file writes, network calls, or code execution. The modern defense is `BasicPolymorphicTypeValidator`, which enforces an explicit whitelist of allowed base types and package namespaces.
 
 #### Q3: How do you serialize Java 17+ Records with Jackson, and how does validation work during deserialization?
-- **Candidate Answer:** Starting in Jackson 2.12+, Jackson provides native support for Java Records. It inspects record components directly via `RecordComponent` reflection, eliminating the need for getters. During deserialization, Jackson buffers all property values from the JSON stream and invokes the record's **canonical constructor**. If the record has a compact constructor enforcing domain invariants (e.g. `if (price < 0) throw ...`), validation runs automatically, ensuring records can never be deserialized into an illegal or corrupted state.
+- **Candidate Answer:**Starting in Jackson 2.12+, Jackson provides native support for Java Records. It inspects record components directly via `RecordComponent` reflection, eliminating the need for getters. During deserialization, Jackson buffers all property values from the JSON stream and invokes the record's**canonical constructor**. If the record has a compact constructor enforcing domain invariants (e.g. `if (price < 0) throw ...`), validation runs automatically, ensuring records can never be deserialized into an illegal or corrupted state.
 
 #### Q4: What was the memory leak issue with Jackson's `BufferRecycler` under Java 21 Virtual Threads, and how was it solved?
 - **Candidate Answer:** Prior to Jackson 2.15, `BufferRecycler` instances were stored in a `ThreadLocal<SoftReference<BufferRecycler>>`. With traditional platform threads (e.g. 200 worker threads), this consumed minimal heap. But with Project Loom (Virtual Threads), an application might spawn 100,000 short-lived virtual threads. Jackson allocated 100,000 buffer recyclers ($32\text{ KB}$ each $\approx 3.2\text{ GB}$), overwhelming the garbage collector and causing `OutOfMemoryError`. Jackson 2.15 introduced pluggable `RecyclerPool` implementations, allowing all virtual threads to share a bounded, lock-free ring-buffer pool.
@@ -1391,7 +1391,7 @@ public class NdjsonStreamingEngine<T> {
 - **Candidate Answer:**
   1. Register the `JavaTimeModule` on the `ObjectMapper`.
   2. Disable `SerializationFeature.WRITE_DATES_AS_TIMESTAMPS`.
-  ```java
+  ```java`
   ObjectMapper mapper = new ObjectMapper();
   mapper.registerModule(new JavaTimeModule());
   mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
@@ -1406,7 +1406,7 @@ public class NdjsonStreamingEngine<T> {
 
 The following production test harness verifies the thread safety, streaming accuracy, polymorphic security, and record validation of our Jackson engines under extreme multi-threaded saturation:
 
-```java
+```java`
 package com.enterprise.jackson.test;
 
 import com.enterprise.jackson.custom.ContextualSerializationEngine;
@@ -1809,49 +1809,49 @@ Understanding every flag in Jackson's configuration catalog is essential for bui
 
 ### 8.6.1 Master `DeserializationFeature` Catalog
 
-| Feature Flag | Default | Recommended Production Value | Architectural Rationale & Under-the-Hood Impact |
-| :--- | :--- | :--- | :--- |
-| `FAIL_ON_UNKNOWN_PROPERTIES` | `true` | **`false`** | **CRITICAL FOR MICROSERVICES:** Prevents downstream services from crashing when upstream producers add new additive fields to JSON schemas. |
-| `ACCEPT_SINGLE_VALUE_AS_ARRAY` | `false` | **`true`** | Automatically coerces a single primitive/object into a single-element list if destination type is `List<T>`, tolerating messy API contracts. |
-| `ACCEPT_EMPTY_STRING_AS_NULL_OBJECT` | `false` | **`true`** | Converts empty string `""` into `null` rather than throwing `MismatchedInputException` when deserializing target POJOs. |
-| `READ_UNKNOWN_ENUM_VALUES_AS_NULL` | `false` | **`true`** | Prevents crashes when external partners add new enum constants. Evaluates unknown values as `null` instead of throwing `InvalidFormatException`. |
-| `READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE`| `false` | **`true`** (if default defined)| Falls back to the enum member annotated with `@JsonEnumDefaultValue`. Highly recommended for robust domain event handling. |
-| `USE_BIG_DECIMAL_FOR_FLOATS` | `false` | **`true`** (in Financial APIs) | Deserializes floating-point numbers into exact `java.math.BigDecimal` instead of IEEE 754 `Double`, eliminating rounding drift. |
-| `FAIL_ON_NULL_FOR_PRIMITIVES` | `false` | **`false`** / **`true`** (by policy) | If `true`, throws an exception if JSON `null` is mapped to Java primitive `int`/`boolean`. If `false`, defaults to `0`/`false`. |
-| `FAIL_ON_NUMBERS_FOR_ENUMS` | `false` | **`true`** | Disallows mapping ordinal integers (`0`, `1`) to enums. Prevents silent bugs when enum declarations are reordered. |
-| `ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT` | `false` | **`false`** | Prevents ambiguity between empty collections and empty domain objects. |
-| `WRAP_EXCEPTIONS` | `true` | **`true`** | Wraps underlying `IOException` into `JsonMappingException` with location breadcrumbs (`path: /users/0/email`). |
-| `READ_DATE_TIMESTAMPS_AS_NANOSECONDS` | `true` | **`false`** | When `false`, reads timestamps with millisecond precision, matching UNIX epoch conventions across standard logging systems. |
+| Feature Flag                                   | Default | Recommended Production Value       | Architectural Rationale & Under-the-Hood Impact                                                                                                  |
+| :--------------------------------------------- | :------ | :--------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FAIL_ON_UNKNOWN_PROPERTIES`                   | `true`  | **`false`**|**CRITICAL FOR MICROSERVICES:** Prevents downstream services from crashing when upstream producers add new additive fields to JSON schemas.      |
+| `ACCEPT_SINGLE_VALUE_AS_ARRAY`                 | `false` | **`true`**                         | Automatically coerces a single primitive/object into a single-element list if destination type is `List<T>`, tolerating messy API contracts.     |
+| `ACCEPT_EMPTY_STRING_AS_NULL_OBJECT`           | `false` | **`true`**                         | Converts empty string `""` into `null` rather than throwing `MismatchedInputException` when deserializing target POJOs.                          |
+| `READ_UNKNOWN_ENUM_VALUES_AS_NULL`             | `false` | **`true`**                         | Prevents crashes when external partners add new enum constants. Evaluates unknown values as `null` instead of throwing `InvalidFormatException`. |
+| `READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE` | `false` | **`true`** (if default defined)    | Falls back to the enum member annotated with `@JsonEnumDefaultValue`. Highly recommended for robust domain event handling.                       |
+| `USE_BIG_DECIMAL_FOR_FLOATS`                   | `false` | **`true`** (in Financial APIs)     | Deserializes floating-point numbers into exact `java.math.BigDecimal` instead of IEEE 754 `Double`, eliminating rounding drift.                  |
+| `FAIL_ON_NULL_FOR_PRIMITIVES`                  | `false` | **`false`**/**`true`** (by policy) | If `true`, throws an exception if JSON `null` is mapped to Java primitive `int`/`boolean`. If `false`, defaults to `0`/`false`.                  |
+| `FAIL_ON_NUMBERS_FOR_ENUMS`                    | `false` | **`true`**                         | Disallows mapping ordinal integers (`0`, `1`) to enums. Prevents silent bugs when enum declarations are reordered.                               |
+| `ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT`            | `false` | **`false`**                        | Prevents ambiguity between empty collections and empty domain objects.                                                                           |
+| `WRAP_EXCEPTIONS`                              | `true`  | **`true`**                         | Wraps underlying `IOException` into `JsonMappingException` with location breadcrumbs (`path: /users/0/email`).                                   |
+| `READ_DATE_TIMESTAMPS_AS_NANOSECONDS`          | `true`  | **`false`**                        | When `false`, reads timestamps with millisecond precision, matching UNIX epoch conventions across standard logging systems.                      |
 
 ---
 
 ### 8.6.2 Master `SerializationFeature` Catalog
 
-| Feature Flag | Default | Recommended Production Value | Architectural Rationale & Under-the-Hood Impact |
-| :--- | :--- | :--- | :--- |
-| `WRITE_DATES_AS_TIMESTAMPS` | `true` | **`false`** | When disabled with `JavaTimeModule`, outputs standard ISO-8601 strings (`2026-10-09T18:00:00Z`) instead of numeric timestamps. |
-| `WRITE_BIGDECIMAL_AS_PLAIN` | `false` | **`true`** | Prevents scientific notation (e.g. `1E+7`). Outputs full decimal representation (`10000000.00`), required by payment gateways. |
-| `FAIL_ON_EMPTY_BEANS` | `true` | **`false`** | Prevents serialization failure when encountering empty proxy objects (such as Hibernate CGLIB/ByteBuddy uninitialized proxies). |
-| `INDENT_OUTPUT` | `false` | **`false`** (Production) / `true` (Debug) | Pretty-printing JSON incurs $20\text{--}30\%$ throughput degradation and increases payload byte size by $40\%$. Disable in production. |
-| `WRITE_ENUMS_USING_TO_STRING` | `false` | **`false`** | Uses `Enum.name()` by default. Enabling this relies on `toString()`, which can be inadvertently altered by developers. |
-| `ORDER_MAP_ENTRIES_BY_KEYS` | `false` | **`true`** (for Canonical Hashes)| Sorts Map keys alphabetically during serialization. Crucial for generating deterministic cryptographic payload hashes (HMAC/SHA256). |
-| `WRITE_NULL_MAP_VALUES` | `true` | **`false`** | Omits null entries in `Map<String, Object>`, reducing network payload bandwidth. |
-| `WRAP_ROOT_VALUE` | `false` | **`false`** | Wraps JSON in an outer object with the class name as root key (`{"User": {...}}`). Only use if adhering to legacy XML-like schemas. |
+| Feature Flag                  | Default | Recommended Production Value              | Architectural Rationale & Under-the-Hood Impact                                                                                        |
+| :---------------------------- | :------ | :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
+| `WRITE_DATES_AS_TIMESTAMPS`   | `true`  | **`false`**                               | When disabled with `JavaTimeModule`, outputs standard ISO-8601 strings (`2026-10-09T18:00:00Z`) instead of numeric timestamps.         |
+| `WRITE_BIGDECIMAL_AS_PLAIN`   | `false` | **`true`**                                | Prevents scientific notation (e.g. `1E+7`). Outputs full decimal representation (`10000000.00`), required by payment gateways.         |
+| `FAIL_ON_EMPTY_BEANS`         | `true`  | **`false`**                               | Prevents serialization failure when encountering empty proxy objects (such as Hibernate CGLIB/ByteBuddy uninitialized proxies).        |
+| `INDENT_OUTPUT`               | `false` | **`false`** (Production) / `true` (Debug) | Pretty-printing JSON incurs $20\text{--}30\%$ throughput degradation and increases payload byte size by $40\%$. Disable in production. |
+| `WRITE_ENUMS_USING_TO_STRING` | `false` | **`false`**                               | Uses `Enum.name()` by default. Enabling this relies on `toString()`, which can be inadvertently altered by developers.                 |
+| `ORDER_MAP_ENTRIES_BY_KEYS`   | `false` | **`true`** (for Canonical Hashes)         | Sorts Map keys alphabetically during serialization. Crucial for generating deterministic cryptographic payload hashes (HMAC/SHA256).   |
+| `WRITE_NULL_MAP_VALUES`       | `true`  | **`false`**                               | Omits null entries in `Map<String, Object>`, reducing network payload bandwidth.                                                       |
+| `WRAP_ROOT_VALUE`             | `false` | **`false`**                               | Wraps JSON in an outer object with the class name as root key (`{"User": {...}}`). Only use if adhering to legacy XML-like schemas.    |
 
 ---
 
 ### 8.6.3 Master `MapperFeature` & Streaming Feature Catalog
 
-| Feature / Setting | Scope | Default | Recommended Value | Impact & Usage |
-| :--- | :--- | :--- | :--- | :--- |
-| `ACCEPT_CASE_INSENSITIVE_PROPERTIES` | `MapperFeature` | `false` | `true` (if legacy ingest) | Allows matching `firstName`, `FirstName`, and `FIRSTNAME` to the same Java property. |
-| `ACCEPT_CASE_INSENSITIVE_ENUMS` | `MapperFeature` | `false` | `true` | Matches enum values ignoring letter casing (`"active"` -> `Status.ACTIVE`). |
-| `INFER_PROPERTY_MUTATORS` | `MapperFeature` | `true` | `true` | Infers mutator setters or fields from getters if setter is omitted. |
-| `ALLOW_FINAL_FIELDS_AS_MUTATORS` | `MapperFeature` | `true` | `false` (in strict mode) | If `false`, disallows reflection mutation of `final` fields, enforcing constructor instantiation. |
-| `DEFAULT_VIEW_INCLUSION` | `MapperFeature` | `true` | **`false`** | When using `@JsonView`, ensures properties without `@JsonView` annotations are excluded by default. |
-| `INCLUDE_SOURCE_IN_LOCATION` | `JsonParser.Feature` | `true` | **`false`** (Production) | **CRITICAL APPMON SECURITY:** Disables embedding raw source input in parse error messages, preventing PII log leakage. |
-| `STRICT_DUPLICATE_DETECTION` | `JsonParser.Feature` | `false` | **`true`** (High Security) | Rejects JSON payloads with duplicate keys (`{"id": 1, "id": 2}`), preventing JSON smuggling attacks. |
-| `ALLOW_COMMENTS` | `JsonParser.Feature` | `false` | `true` (for Config Files)| Permits Java/C++ style comments (`/* ... */` and `// ...`) inside JSON configuration payloads. |
+| Feature / Setting                    | Scope                | Default | Recommended Value          | Impact & Usage                                                                                                         |
+| :----------------------------------- | :------------------- | :------ | :------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| `ACCEPT_CASE_INSENSITIVE_PROPERTIES` | `MapperFeature`      | `false` | `true` (if legacy ingest)  | Allows matching `firstName`, `FirstName`, and `FIRSTNAME` to the same Java property.                                   |
+| `ACCEPT_CASE_INSENSITIVE_ENUMS`      | `MapperFeature`      | `false` | `true`                     | Matches enum values ignoring letter casing (`"active"` -> `Status.ACTIVE`).                                            |
+| `INFER_PROPERTY_MUTATORS`            | `MapperFeature`      | `true`  | `true`                     | Infers mutator setters or fields from getters if setter is omitted.                                                    |
+| `ALLOW_FINAL_FIELDS_AS_MUTATORS`     | `MapperFeature`      | `true`  | `false` (in strict mode)   | If `false`, disallows reflection mutation of `final` fields, enforcing constructor instantiation.                      |
+| `DEFAULT_VIEW_INCLUSION`             | `MapperFeature`      | `true`  | **`false`**                | When using `@JsonView`, ensures properties without `@JsonView` annotations are excluded by default.                    |
+| `INCLUDE_SOURCE_IN_LOCATION`         | `JsonParser.Feature` | `true`  | **`false`**(Production)    | **CRITICAL APPMON SECURITY:** Disables embedding raw source input in parse error messages, preventing PII log leakage. |
+| `STRICT_DUPLICATE_DETECTION`         | `JsonParser.Feature` | `false` | **`true`** (High Security) | Rejects JSON payloads with duplicate keys (`{"id": 1, "id": 2}`), preventing JSON smuggling attacks.                   |
+| `ALLOW_COMMENTS`                     | `JsonParser.Feature` | `false` | `true` (for Config Files)  | Permits Java/C++ style comments (`/* ... */` and `// ...`) inside JSON configuration payloads.                         |
 
 ---
 
@@ -1859,7 +1859,7 @@ Understanding every flag in Jackson's configuration catalog is essential for bui
 
 To protect against algorithmic Denial-of-Service (DoS) and memory exhaustion attacks via crafted JSON payloads, Jackson 2.15 introduced `StreamReadConstraints`:
 
-```java
+```java`
 package com.enterprise.jackson.config;
 
 import com.fasterxml.jackson.core.JsonFactory;
@@ -1894,7 +1894,7 @@ public final class HardenedStreamConstraintsConfig {
 
 In enterprise Spring Boot applications, `ObjectMapper` should be customized globally using `Jackson2ObjectMapperBuilderCustomizer` rather than replacing the bean directly. This preserves Spring's auto-configured modules (like JSR-310 and ParameterNames):
 
-```java
+```java`
 package com.enterprise.jackson.spring;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -1954,7 +1954,7 @@ public class EnterpriseJacksonAutoConfiguration {
 
 In event-driven architectures, serializing domain events to Kafka topics requires a dedicated, zero-overhead Serializer/Deserializer (SerDe) that embeds schema type headers and verifies class whitelisting:
 
-```java
+```java`
 package com.enterprise.jackson.kafka;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -2060,7 +2060,7 @@ public final class KafkaJacksonSerDe {
 When compiling Java microservices to GraalVM Native Images (SubstrateVM), reflection is resolved at build time. Because Jackson heavily relies on runtime reflection, any DTO or Record missing from GraalVM's reflection configuration will trigger runtime `ClassNotFoundException` or silent serialization failures.
 
 #### 1. Modern Spring Boot 3 AOT Runtime Hints:
-```java
+```java`
 package com.enterprise.jackson.aot;
 
 import com.enterprise.jackson.records.ModernJavaRecordEngine;
@@ -2094,7 +2094,7 @@ public class JacksonReflectionHintsRegistrar implements RuntimeHintsRegistrar {
 ```
 
 #### 2. Manual `reflect-config.json` Specification:
-```json
+```json`
 [
   {
     "name": "com.enterprise.jackson.records.ModernJavaRecordEngine$CustomerOrder",
@@ -2123,7 +2123,7 @@ public class JacksonReflectionHintsRegistrar implements RuntimeHintsRegistrar {
 
 When polymorphic discriminator values must be looked up dynamically from a database, distributed cache, or version registry rather than hardcoded in `@JsonSubTypes` annotations:
 
-```java
+```java`
 package com.enterprise.jackson.polymorphic;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
@@ -2190,7 +2190,7 @@ public class DynamicRegistryTypeIdResolver extends TypeIdResolverBase {
 
 In many external vendor APIs, the discriminator property is situated in an outer wrapping envelope rather than inside the object itself:
 
-```java
+```java`
 package com.enterprise.jackson.polymorphic;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
@@ -2244,12 +2244,12 @@ When an `ObjectMapper` encounters a Java class for the first time:
 
 ### 8.9.2 JFR Allocation Profile Comparison: Reflection vs Blackbird vs Streaming
 
-| Processing Tier | Throughput (Ops/Sec) | Memory Allocations (KB / 1k Ops) | GC Pauses (ms / hr) | Recommended Use Case |
-| :--- | :--- | :--- | :--- | :--- |
-| **Streaming (`JsonParser` / `JsonGenerator`)** | **1,250,000** | **42 KB** | **< 10 ms** | High-volume ingest, multi-gigabyte logs, ETL pipelines. |
-| **Databind + Blackbird (`MethodHandles`)** | **850,000** | **210 KB** | **< 45 ms** | Standard high-throughput REST APIs & Kafka event processors. |
-| **Standard Databind (Reflection)** | **520,000** | **480 KB** | **~ 180 ms** | Standard enterprise applications with moderate QPS. |
-| **Tree Model (`JsonNode` DOM)** | **280,000** | **1,950 KB** | **~ 650 ms** | Dynamic schema inspection, RFC 6902 patching, schema diffing. |
+| Processing Tier                                | Throughput (Ops/Sec) | Memory Allocations (KB / 1k Ops) | GC Pauses (ms / hr) | Recommended Use Case                                          |
+| :--------------------------------------------- | :------------------- | :------------------------------- | :------------------ | :------------------------------------------------------------ |
+| **Streaming (`JsonParser` / `JsonGenerator`)**|**1,250,000**|**42 KB**|**< 10 ms**         | High-volume ingest, multi-gigabyte logs, ETL pipelines.       |
+| **Databind + Blackbird (`MethodHandles`)**|**850,000**|**210 KB**|**< 45 ms**         | Standard high-throughput REST APIs & Kafka event processors.  |
+| **Standard Databind (Reflection)**|**520,000**|**480 KB**|**~ 180 ms**        | Standard enterprise applications with moderate QPS.           |
+| **Tree Model (`JsonNode` DOM)**|**280,000**|**1,950 KB**|**~ 650 ms**        | Dynamic schema inspection, RFC 6902 patching, schema diffing. |
 
 ---
 

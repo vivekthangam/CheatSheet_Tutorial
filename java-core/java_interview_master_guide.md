@@ -44,7 +44,7 @@
 
 ---
 
-### Q1: How does Java `HashMap` work internally under the hood in JDK 8+? Explain bucket arrays, hashing, and treeification.
+## Q1: How does Java `HashMap` work internally under the hood in JDK 8+? Explain bucket arrays, hashing, and treeification.
 * **Internal Mechanics & Problem Context**:
   * In Java, a `HashMap` is an array-backed hash table implementing the `Map` interface using **Separate Chaining**.
   * The internal storage is a `Node<K,V>[] table` array initialized with a default capacity of $16$ (`1 << 4`) and a load factor of $0.75$.
@@ -64,9 +64,9 @@
 * **Low-Level Explanation & Proof**:
   * In computer architecture, hardware integer division (`%`) is an expensive CPU instruction requiring $15\text{--}30$ clock cycles, whereas bitwise AND (`&`) is a single-cycle instruction ($< 1$ nanosecond).
   * Mathematically, if and only if $n$ is an exact power of $2$ ($n = 2^k$), the bitwise representation of $(n - 1)$ consists of exactly $k$ consecutive $1$s:
-    $$\text{Example: } n = 16 = 00010000_2 \implies (n - 1) = 15 = 00001111_2$$
+    $$\text{Example: } n = 16 = 00010000\_2 \implies (n - 1) = 15 = 00001111\_2$$
   * When any 32-bit hash is ANDed with `00001111_2`, all bits higher than bit 3 are zeroed out, retaining only the lowest 4 bits, which is strictly equivalent to `hash % 16` in the range $[0, 15]$.
-  * If $n$ is **not** a power of 2 (e.g., $n = 15 \implies n-1 = 14 = 00001110_2$), the lowest bit is $0$. Any `(14 & hash)` operation will always produce an even index, meaning odd bucket indices (1, 3, 5, 7, 9, 11, 13) would NEVER receive elements, causing $50\%$ bucket waste and catastrophic collision spikes!
+  * If $n$ is **not** a power of 2 (e.g., $n = 15 \implies n-1 = 14 = 00001110\_2$), the lowest bit is $0$. Any `(14 & hash)` operation will always produce an even index, meaning odd bucket indices (1, 3, 5, 7, 9, 11, 13) would NEVER receive elements, causing $50\%$ bucket waste and catastrophic collision spikes!
 
 ---
 
@@ -115,7 +115,7 @@ Invariants:
     2. **Access-Order (`accessOrder = true`, LRU Mode)**: When `get(key)` or `put(key, val)` is invoked on an existing key, the internal callback `afterNodeAccess(node)` unlinks the accessed node from its current position in the doubly-linked list and splices it to the very tail.
   * **LRU Cache Hook (`removeEldestEntry`)**:
     * By overriding `protected boolean removeEldestEntry(Map.Entry<K,V> eldest)`, developers can implement a production-grade $O(1)$ LRU cache in 5 lines of code:
-    ```java
+    ```java`
     public class SimpleLRUCache<K, V> extends LinkedHashMap<K, V> {
         private final int maxCapacity;
         public SimpleLRUCache(int maxCapacity) {
@@ -176,7 +176,7 @@ Invariants:
 ### Q9: How does `HashSet` work internally, and why is inserting an existing key an $O(1)$ operation?
 * **Internal Architecture**:
   * In the JDK, `HashSet<E>` is a lightweight wrapper that delegates directly to an internal `HashMap<E, Object>` instance:
-    ```java
+    ```java`
     public class HashSet<E> implements Set<E> {
         private transient HashMap<E, Object> map;
         private static final Object PRESENT = new Object(); // Dummy value
@@ -248,7 +248,8 @@ Invariants:
   * **`EnumMap<K, V>`**: Internally backed by a simple 1D array `Object[] vals` sized exactly to the number of enum constants. Lookups and insertions are direct array index access: `vals[key.ordinal()] = value`, executing in strict **$O(1)$ with zero hash collisions**.
   * **`EnumSet<E>`**:
     * For enums with $\le 64$ constants, it is implemented as `RegularEnumSet`, backed by a single primitive **64-bit `long elements` bit-vector**.
-    * Operations like `add()`, `contains()`, `remove()` are single-cycle bitwise shifts: `elements |= (1L << e.ordinal())`.
+| * Operations like `add()`, `contains()`, `remove()` are single-cycle bitwise shifts: `elements` | = (1L << e.ordinal())`.` |
+| --- | --- |
     * Bulk set operations (`containsAll`, `retainAll`) execute in a single CPU bitwise AND/OR instruction (`elements & other.elements`), running hundreds of times faster than standard `HashSet`!
 
 ---
@@ -257,9 +258,10 @@ Invariants:
 * **Hash Collision Resolution Mechanics**:
   1. Both objects hash to the same bucket index via `(n - 1) & hash`.
   2. The `HashMap` enters the bucket and iterates through the existing chain.
-  3. For each existing node, it checks: `if (node.hash == hash && (node.key == key || key.equals(node.key)))`.
-  4. Since the objects have the same hash but are distinct (`equals()` returns `false`), the new object does NOT overwrite the existing node; instead, it is appended to the chain as a collision.
-  5. If collisions in this bucket exceed 8, the bucket converts to a Red-Black Tree. If the keys implement `Comparable<K>`, they are sorted using `compareTo()`; otherwise, ties are broken using `System.identityHashCode(key)`.
+| 3. For each existing node, it checks: `if (node.hash == hash && (node.key == key` |     | key.equals(node.key)))`.` |
+| --- | --- | --- |
+  1. Since the objects have the same hash but are distinct (`equals()` returns `false`), the new object does NOT overwrite the existing node; instead, it is appended to the chain as a collision.
+  2. If collisions in this bucket exceed 8, the bucket converts to a Red-Black Tree. If the keys implement `Comparable<K>`, they are sorted using `compareTo()`; otherwise, ties are broken using `System.identityHashCode(key)`.
 
 ---
 
@@ -308,7 +310,7 @@ Invariants:
 * **Internal Architecture**:
   * `LinkedHashSet<E>` extends `HashSet<E>` and implements `Set<E>`.
   * Internally, its constructor calls a package-private `HashSet` constructor:
-    ```java
+    ```java`
     HashSet(int initialCapacity, float loadFactor, boolean dummy) {
         map = new LinkedHashMap<>(initialCapacity, loadFactor);
     }
@@ -440,22 +442,22 @@ Invariants:
 
 ### Q35: Summary Table: Java Collections Master Big-O Matrix
 
-| Collection Class | Backing Data Structure | `get()` | `add()` | `remove()` | Thread-Safe | Ordering Guarantee |
-|---|---|---|---|---|---|---|
-| **`ArrayList`** | Contiguous Dynamic Array | $O(1)$ | Amortized $O(1)$ | $O(N)$ | ❌ No | Insertion Order |
-| **`LinkedList`** | Doubly-Linked List | $O(N)$ | $O(1)$ (Ends) | $O(1)$ (Known node) | ❌ No | Insertion Order |
-| **`ArrayDeque`** | Contiguous Circular Array | $O(1)$ (Ends) | Amortized $O(1)$ | $O(1)$ (Ends) | ❌ No | Insertion Order |
-| **`HashMap`** | Array + LinkedList / Red-Black Tree | $O(1)$ | $O(1)$ | $O(1)$ | ❌ No | None |
-| **`LinkedHashMap`** | Hash Table + Doubly-Linked List | $O(1)$ | $O(1)$ | $O(1)$ | ❌ No | Insertion or Access Order |
-| **`TreeMap`** | Red-Black Tree | $O(\log N)$ | $O(\log N)$ | $O(\log N)$ | ❌ No | Sorted Natural / Custom |
-| **`ConcurrentHashMap`** | Array + CAS + synchronized Bucket | $O(1)$ (Lock-Free) | $O(1)$ (Bucket Lock) | $O(1)$ | ✅ Yes | None |
-| **`CopyOnWriteArrayList`**| Re-allocated Array Copy | $O(1)$ (Lock-Free) | $O(N)$ | $O(N)$ | ✅ Yes | Insertion Order |
-| **`PriorityQueue`** | Array-Backed Min Binary Heap | $O(1)$ (`peek`) | $O(\log N)$ | $O(\log N)$ (`poll`) | ❌ No | Priority Order |
+| Collection Class           | Backing Data Structure              | `get()`            | `add()`              | `remove()`           | Thread-Safe | Ordering Guarantee        |
+| -------------------------- | ----------------------------------- | ------------------ | -------------------- | -------------------- | ----------- | ------------------------- |
+| **`ArrayList`**            | Contiguous Dynamic Array            | $O(1)$             | Amortized $O(1)$     | $O(N)$               | ❌ No        | Insertion Order           |
+| **`LinkedList`**           | Doubly-Linked List                  | $O(N)$             | $O(1)$ (Ends)        | $O(1)$ (Known node)  | ❌ No        | Insertion Order           |
+| **`ArrayDeque`**           | Contiguous Circular Array           | $O(1)$ (Ends)      | Amortized $O(1)$     | $O(1)$ (Ends)        | ❌ No        | Insertion Order           |
+| **`HashMap`**              | Array + LinkedList / Red-Black Tree | $O(1)$             | $O(1)$               | $O(1)$               | ❌ No        | None                      |
+| **`LinkedHashMap`**        | Hash Table + Doubly-Linked List     | $O(1)$             | $O(1)$               | $O(1)$               | ❌ No        | Insertion or Access Order |
+| **`TreeMap`**              | Red-Black Tree                      | $O(\log N)$        | $O(\log N)$          | $O(\log N)$          | ❌ No        | Sorted Natural / Custom   |
+| **`ConcurrentHashMap`**    | Array + CAS + synchronized Bucket   | $O(1)$ (Lock-Free) | $O(1)$ (Bucket Lock) | $O(1)$               | ✅ Yes       | None                      |
+| **`CopyOnWriteArrayList`** | Re-allocated Array Copy             | $O(1)$ (Lock-Free) | $O(N)$               | $O(N)$               | ✅ Yes       | Insertion Order           |
+| **`PriorityQueue`**        | Array-Backed Min Binary Heap        | $O(1)$ (`peek`)    | $O(\log N)$          | $O(\log N)$ (`poll`) | ❌ No        | Priority Order            |
 
 ---
 
 # ⚡ Module 2: Java Multithreading, Concurrency & Java Memory Model (JMM)
-
+## Q36: What is the Java Memory Model (JMM), and why do multi-threaded programs suffer from visibility and instruction reordering issues?
 ---
 
 ### Q36: What is the Java Memory Model (JMM), and why do multi-threaded programs suffer from visibility and instruction reordering issues?
@@ -480,7 +482,7 @@ Invariants:
 
 ### Q37: How does `volatile` work under the hood in Java? Explain Memory Barriers and Happens-Before rules.
 * **Low-Level Assembly & Hardware Mechanics**:
-  * Declaring a variable `volatile` guarantees two distinct properties: **Visibility** and **Ordering (Prevents Reordering)**.
+  * Declaring a variable `volatile` guarantees two distinct properties: **Visibility**and**Ordering (Prevents Reordering)**.
   * **1. Visibility Guarantee**:
     * When a thread writes to a `volatile` variable, the JVM emits a hardware memory barrier instruction (e.g., `lock addl` on x86 or `dmb` on ARM) that immediately flushes the CPU store buffer out to Main Memory (L3/RAM).
     * When a thread reads a `volatile` variable, the CPU invalidates its local L1/L2 cache line, forcing an authoritative read directly from Main Memory.
@@ -501,9 +503,9 @@ Invariants:
   * **Bytecode Level**:
     * Synchronized code blocks compile into `monitorenter` and `monitorexit` bytecode instructions with an automated exception table to ensure `monitorexit` is executed even if runtime exceptions are thrown.
   * **Lock Escalation (Biased $\to$ Lightweight $\to$ Heavyweight)**:
-    1. **Biased Locking (Deprecated in JDK 15+)**: Assumes a lock is accessed by only 1 thread. Sets thread ID in Mark Word via CAS with zero synchronization overhead.
-    2. **Lightweight (Thin) Locking**: If another thread contends, the lock escalates. The contending thread uses **CAS** to store a pointer to its own execution stack frame (Lock Record) in the object's Mark Word.
-    3. **Heavyweight Locking (OS Mutex)**: If CAS spinning fails under high contention, the JVM allocates an `ObjectMonitor` structure (C++ level) containing `_EntryList`, `_WaitSet`, and `_owner`. Contending threads are suspended at the OS kernel level (`pthread_mutex`), incurring context switch costs (~1-5 microseconds).
+    3. **Biased Locking (Deprecated in JDK 15+)**: Assumes a lock is accessed by only 1 thread. Sets thread ID in Mark Word via CAS with zero synchronization overhead.
+    4. **Lightweight (Thin) Locking**: If another thread contends, the lock escalates. The contending thread uses **CAS** to store a pointer to its own execution stack frame (Lock Record) in the object's Mark Word.
+    5. **Heavyweight Locking (OS Mutex)**: If CAS spinning fails under high contention, the JVM allocates an `ObjectMonitor` structure (C++ level) containing `_EntryList`, `_WaitSet`, and `_owner`. Contending threads are suspended at the OS kernel level (`pthread_mutex`), incurring context switch costs (~1-5 microseconds).
 
 ```
 ====================== HOTSPOT OBJECT MARK WORD LOCK STATES ======================
@@ -532,12 +534,12 @@ Invariants:
 ### Q40: What is the internal difference between `Thread.sleep()` and `Object.wait()`?
 * **Comparison Table**:
 
-| Feature | `Thread.sleep(ms)` | `Object.wait()` |
-|---|---|---|
-| **Class Origin** | Static method of `java.lang.Thread` | Instance method of `java.lang.Object` |
-| **Lock Release** | **Does NOT release locks** held in current synchronized block | **Releases the object monitor lock** so other threads can enter |
-| **Wakeup Mechanism**| Wakes automatically after timer expires | Wakes via `notify()`, `notifyAll()`, or timeout |
-| **Prerequisites** | Can be called from anywhere | Must be called inside a `synchronized` block on that object |
+| Feature              | `Thread.sleep(ms)`                                           | `Object.wait()`                                                 |
+| -------------------- | ------------------------------------------------------------ | --------------------------------------------------------------- |
+| **Class Origin**     | Static method of `java.lang.Thread`                          | Instance method of `java.lang.Object`                           |
+| **Lock Release**|**Does NOT release locks**held in current synchronized block | **Releases the object monitor lock** so other threads can enter |
+| **Wakeup Mechanism** | Wakes automatically after timer expires                      | Wakes via `notify()`, `notifyAll()`, or timeout                 |
+| **Prerequisites**    | Can be called from anywhere                                  | Must be called inside a `synchronized` block on that object     |
 
 ---
 
@@ -568,7 +570,7 @@ Invariants:
 ### Q42: What is `StampedLock`, and how does its Optimistic Reading mode outperform `ReentrantReadWriteLock`?
 * **Optimistic Concurrency Control**:
   * In standard `ReentrantReadWriteLock`, a read lock blocks all write locks, and write locks block all read locks. Under heavy read traffic, writers experience **Write Starvation**.
-  * `StampedLock` introduces an **Optimistic Read Mode** (`tryOptimisticRead()`) that acquires **zero locks**:
+  * `StampedLock` introduces an **Optimistic Read Mode**(`tryOptimisticRead()`) that acquires**zero locks**:
     1. The reader acquires a version stamp: `long stamp = lock.tryOptimisticRead()`.
     2. The reader reads data from shared memory into local variables.
     3. The reader validates whether a writer modified the state during reading: `if (!lock.validate(stamp))`.
@@ -586,10 +588,10 @@ Invariants:
     3. If `workQueue` is full AND `activeThreads < maximumPoolSize`: Spawns a new temporary non-core `Worker` thread to execute the task.
     4. If `workQueue` is full AND `activeThreads == maximumPoolSize`: Triggers the configured **`RejectedExecutionHandler`**.
   * **The 4 Rejection Policies**:
-    1. **`AbortPolicy` (Default)**: Throws `RejectedExecutionException`.
-    2. **`CallerRunsPolicy`**: The thread calling `execute()` executes the task itself, applying natural backpressure and slowing down submission rate.
-    3. **`DiscardPolicy`**: Silently drops the rejected task without error.
-    4. **`DiscardOldestPolicy`**: Evicts the oldest unhandled task from the head of the queue and retries task submission.
+    5. **`AbortPolicy` (Default)**: Throws `RejectedExecutionException`.
+    6. **`CallerRunsPolicy`**: The thread calling `execute()` executes the task itself, applying natural backpressure and slowing down submission rate.
+    7. **`DiscardPolicy`**: Silently drops the rejected task without error.
+    8. **`DiscardOldestPolicy`**: Evicts the oldest unhandled task from the head of the queue and retries task submission.
 
 ---
 
@@ -608,14 +610,14 @@ Invariants:
 ### Q45: How does `ThreadLocal` work internally, and why does it cause catastrophic memory leaks in web servers with thread pools?
 * **Internal Structure & Root Cause**:
   * Every `Thread` object maintains its own private `ThreadLocal.ThreadLocalMap threadLocals` hash table.
-  * `ThreadLocalMap` entries extend `WeakReference<ThreadLocal<?>>`, where the **Key** is a weak reference to the `ThreadLocal` instance, but the **Value** is a **Strong Reference** to the user data object.
+  * `ThreadLocalMap` entries extend `WeakReference<ThreadLocal<?>>`, where the **Key**is a weak reference to the `ThreadLocal` instance, but the**Value**is a**Strong Reference** to the user data object.
   * **The Memory Leak Mechanism**:
     1. In container thread pools (Tomcat, Jetty, Netty), worker threads are reused indefinitely and never terminate.
     2. If a web request sets a value in `ThreadLocal` and the `ThreadLocal` variable is garbage collected, the Entry's weak key becomes `null`.
     3. However, because the worker thread is still alive in the pool, its `threadLocals` map maintains a strong reference chain: `Thread -> ThreadLocalMap -> Entry -> Value (UserData / ClassLoader)`.
     4. This prevents the large value object (and associated ClassLoaders) from ever being garbage collected, causing a progressive **Metaspace / Heap Memory Leak**!
   * **Mandatory Solution**: Always clean up `ThreadLocal` inside a `finally` block:
-    ```java
+    ```java`
     try {
         userContext.set(currentUser);
         processRequest();
@@ -875,14 +877,14 @@ Invariants:
   * Backed by a specialized `DelayedWorkQueue` (array-based binary min-heap sorted by task execution timestamp).
   * Worker threads sleep until the timestamp of the earliest scheduled task.
   * **Fixed Rate (`scheduleAtFixedRate`)**: Calculates next execution time based on initial scheduled start time ($T, T+P, T+2P$), catching up if delayed.
-  * **Fixed Delay (`scheduleWithFixedDelay`)**: Calculates next execution time only *after* the previous execution completes ($T_{\text{finish}} + P$).
+  * **Fixed Delay (`scheduleWithFixedDelay`)**: Calculates next execution time only *after* the previous execution completes ($T\_{\text{finish}} + P$).
 
 ---
 
 ### Q71: What is a Thread-Safe Singleton without locks? Explain the Bill Pugh Static Holder Pattern.
 * **JVM Class Initialization Guarantees**:
   * The **Bill Pugh Singleton** leverages the JVM's class-loading mechanism (JLS 12.4.2) which guarantees thread-safe class initialization:
-    ```java
+    ```java`
     public class BillPughSingleton {
         private BillPughSingleton() {}
         private static class Holder {
@@ -958,24 +960,24 @@ Invariants:
 
 ### Q80: Concurrency CheatSheet: Synchronization Primitives Quick Matrix
 
-| Primitive | Mechanism | Reentrant | Fair Option | Non-blocking Try | Typical Use Case |
-|---|---|---|---|---|---|
-| **`synchronized`** | JVM Object Monitor | ✅ Yes | ❌ No | ❌ No | Simple block synchronization |
-| **`ReentrantLock`** | AQS CLH Queue | ✅ Yes | ✅ Yes | ✅ Yes (`tryLock`) | Advanced lock control |
-| **`CountDownLatch`** | AQS State Countdown | ❌ No | ❌ No | ✅ Yes (`await(time)`) | Service startup barrier |
-| **`CyclicBarrier`** | ReentrantLock + Condition | ❌ No | ❌ No | ❌ No | Iterative multi-thread compute |
+| Primitive            | Mechanism                 | Reentrant | Fair Option | Non-blocking Try      | Typical Use Case               |
+| -------------------- | ------------------------- | --------- | ----------- | --------------------- | ------------------------------ |
+| **`synchronized`**   | JVM Object Monitor        | ✅ Yes     | ❌ No        | ❌ No                  | Simple block synchronization   |
+| **`ReentrantLock`**  | AQS CLH Queue             | ✅ Yes     | ✅ Yes       | ✅ Yes (`tryLock`)     | Advanced lock control          |
+| **`CountDownLatch`** | AQS State Countdown       | ❌ No      | ❌ No        | ✅ Yes (`await(time)`) | Service startup barrier        |
+| **`CyclicBarrier`**  | ReentrantLock + Condition | ❌ No      | ❌ No        | ❌ No                  | Iterative multi-thread compute |
 
 ---
 
 # 🛡️ Module 3: Design Patterns & The Singleton Pattern Masterclass
-
+## Q81: What is the Singleton Design Pattern, and what are the 6 standard implementation strategies in Java?
 ---
 
 ### Q81: What is the Singleton Design Pattern, and what are the 6 standard implementation strategies in Java?
 * **Core Design Intent & Implementations**:
-  * The **Singleton Pattern** ensures that a class has **only one active instance** in JVM memory and provides a global access point to it.
+  * The **Singleton Pattern**ensures that a class has**only one active instance** in JVM memory and provides a global access point to it.
   * **1. Eager Initialization**: Instance is created at class-loading time:
-    ```java
+    ```java`
     public class EagerSingleton {
         private static final EagerSingleton INSTANCE = new EagerSingleton();
         private EagerSingleton() {}
@@ -985,7 +987,7 @@ Invariants:
     * *Trade-off*: Thread-safe, but wastes memory if the instance is heavy and never used.
   * **2. Static Block Initialization**: Similar to eager, but allows error handling during instantiation.
   * **3. Lazy Initialization (Thread-Unsafe)**:
-    ```java
+    ```java`
     public class LazySingleton {
         private static LazySingleton instance;
         private LazySingleton() {}
@@ -1006,7 +1008,7 @@ Invariants:
 ### Q82: How does Double-Checked Locking (DCL) Singleton work? Why does it CRITICALLY BREAK without `volatile`?
 * **JVM Bytecode Instruction Reordering Breakdown**:
   * Double-Checked Locking attempts to minimize synchronization overhead by checking `instance == null` twice:
-    ```java
+    ```java`
     public class DclSingleton {
         private static volatile DclSingleton instance; // MUST BE VOLATILE!
 
@@ -1031,10 +1033,10 @@ Invariants:
       3. `instance = mem` $\to$ Assign memory address to the reference variable `instance`.
     * The JIT Compiler and CPU out-of-order execution pipelines can reorder independent instructions **from `1 -> 2 -> 3` to `1 -> 3 -> 2`**!
     * **The Disaster Scenario**:
-      1. Thread A enters synchronized block and executes Step 1 (memory allocated) and Step 3 (`instance` pointer assigned). `instance` is now **non-null**, but Step 2 (constructor execution) has NOT yet run!
-      2. Thread B calls `getInstance()`. It executes the First Check: `if (instance == null)`.
-      3. Since `instance != null` (due to Step 3), Thread B skips the synchronized block entirely and immediately returns the **half-initialized, corrupted object**!
-      4. Thread B accesses fields on this phantom instance, triggering `NullPointerException`s, corrupted application state, or crashes.
+      4. Thread A enters synchronized block and executes Step 1 (memory allocated) and Step 3 (`instance` pointer assigned). `instance` is now **non-null**, but Step 2 (constructor execution) has NOT yet run!
+      5. Thread B calls `getInstance()`. It executes the First Check: `if (instance == null)`.
+      6. Since `instance != null` (due to Step 3), Thread B skips the synchronized block entirely and immediately returns the **half-initialized, corrupted object**!
+      7. Thread B accesses fields on this phantom instance, triggering `NullPointerException`s, corrupted application state, or crashes.
     * **How `volatile` fixes it**: The `volatile` keyword inserts a **StoreStore memory barrier** before Step 3, strictly forbidding the JVM/hardware from publishing the reference until the constructor (Step 2) has completely finished.
 
 ```
@@ -1052,7 +1054,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 ### Q83: How does the Bill Pugh Singleton (Static Inner Class) achieve thread safety without locks or `volatile`?
 * **JLS Class Loading Invariants (JLS 12.4.2)**:
   * In Java, an inner static class is NOT loaded into memory when the outer class is loaded by the ClassLoader. It is loaded **lazily on-demand** only when its static members are explicitly referenced for the first time:
-    ```java
+    ```java`
     public class BillPughSingleton {
         private BillPughSingleton() {}
 
@@ -1075,7 +1077,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 ### Q84: How to BREAK Singleton via Java Reflection, and how to defend against it?
 * **Attack & Defensive Coding**:
   * **The Reflection Attack**: Java Reflection can bypass `private` access modifiers using `Constructor.setAccessible(true)`:
-    ```java
+    ```java`
     // ATTACK CODE:
     BillPughSingleton instance1 = BillPughSingleton.getInstance();
     Constructor<BillPughSingleton> constructor = BillPughSingleton.class.getDeclaredConstructor();
@@ -1084,7 +1086,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
     System.out.println(instance1 == instance2); // false (Singleton BROKEN!)
     ```
   * **The Solution (Constructor Guard)**: Throw an exception inside the private constructor if the singleton instance has already been instantiated:
-    ```java
+    ```java`
     public class SecureSingleton {
         private static boolean isInstantiated = false;
 
@@ -1104,7 +1106,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 ### Q85: How to BREAK Singleton via Serialization/Deserialization, and how to defend against it?
 * **Attack & `readResolve()` Solution**:
   * **The Serialization Attack**: When a Singleton implementing `Serializable` is serialized to a byte stream and deserialized back via `ObjectInputStream.readObject()`, Java creates an **entirely new object in heap memory**, completely bypassing all constructors:
-    ```java
+    ```java`
     // ATTACK CODE:
     ByteArrayOutputStream baos = new ByteArrayOutputStream();
     new ObjectOutputStream(baos).writeObject(BillPughSingleton.getInstance());
@@ -1114,7 +1116,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
     System.out.println(BillPughSingleton.getInstance() == instance2); // false (BROKEN!)
     ```
   * **The Solution (`readResolve`)**: Implement the special hook method `protected Object readResolve()`:
-    ```java
+    ```java`
     public class SerializableSingleton implements Serializable {
         private static final long serialVersionUID = 1L;
         private static final SerializableSingleton INSTANCE = new SerializableSingleton();
@@ -1134,12 +1136,12 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 ### Q86: How to BREAK Singleton via Cloning, and how to defend against it?
 * **Attack & `clone()` Defense**:
   * **The Cloning Attack**: If a singleton class extends a base class implementing `Cloneable`, calling `super.clone()` creates a shallow bitwise copy of the instance in heap memory without calling any constructor:
-    ```java
+    ```java`
     // ATTACK CODE:
     Singleton instance2 = (Singleton) instance1.clone(); // Creates 2nd instance!
     ```
   * **The Solution**: Explicitly override `clone()` to either throw `CloneNotSupportedException` or return the singleton instance directly:
-    ```java
+    ```java`
     @Override
     protected Object clone() throws CloneNotSupportedException {
         throw new CloneNotSupportedException("Cloning of Singleton instances is forbidden!");
@@ -1152,7 +1154,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 ### Q87: Why is the **Enum Singleton** (Joshua Bloch) considered the most bulletproof Singleton in Java?
 * **Comprehensive JVM Immunity**:
   * In *Effective Java*, Joshua Bloch recommends a single-element Enum as the gold-standard Singleton:
-    ```java
+    ```java`
     public enum EnumSingleton {
         INSTANCE;
 
@@ -1219,7 +1221,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 * **Dynamic Behavior Composition**:
   * The **Decorator Pattern** attaches additional responsibilities and behavior to an object dynamically at runtime using composition instead of rigid subclassing.
   * **Java I/O Standard Example**:
-    ```java
+    ```java`
     InputStream in = new GZIPInputStream(
                         new BufferedInputStream(
                             new FileInputStream("data.gz")));
@@ -1249,7 +1251,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 * **Behavioral Algorithm Encapsulation**:
   * The **Strategy Pattern** defines a family of interchangeable algorithms, encapsulates each one in a separate class, and makes them interchangeable at runtime (e.g., `PaymentStrategy` with `CreditCardPayment`, `PayPalPayment`, `CryptoPayment`).
   * **Java 8 Simplification**: Because strategies are single-method functional interfaces, developers can pass lambdas directly without writing concrete strategy classes:
-    ```java
+    ```java`
     Collections.sort(users, (u1, u2) -> u1.getSalary() - u2.getSalary());
     ```
 
@@ -1324,7 +1326,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 ### Q104: What is the Memento Pattern, and how does it implement Undo/Redo?
 * **State Capture without Encapsulation Breach**:
   * The **Memento Pattern** captures and externalizes an object's internal state so that the object can be restored to this state later (undo functionality), without violating encapsulation (private fields remain hidden).
-  * Consists of: **Originator** (creates memento), **Memento** (immutable state snapshot), and **Caretaker** (manages history stack).
+  * Consists of: **Originator**(creates memento),**Memento**(immutable state snapshot), and**Caretaker** (manages history stack).
 
 ---
 
@@ -1337,7 +1339,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 
 ### Q106: What is the Bridge Pattern?
 * **Decoupling Abstraction from Implementation**:
-  * The **Bridge Pattern** splits a large class into two separate hierarchies: **Abstraction** (high-level control) and **Implementation** (low-level platform workers) that can be developed independently without combinatorial explosion of subclasses (e.g., `RemoteControl` abstraction bridged to `Device` implementation like `TV`, `Radio`).
+  * The **Bridge Pattern**splits a large class into two separate hierarchies:**Abstraction**(high-level control) and**Implementation** (low-level platform workers) that can be developed independently without combinatorial explosion of subclasses (e.g., `RemoteControl` abstraction bridged to `Device` implementation like `TV`, `Radio`).
 
 ---
 
@@ -1364,16 +1366,16 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 
 ### Q110: Design Patterns Master Classification Table
 
-| Category | Patterns Included | Core Objective |
-|---|---|---|
-| **Creational** | Singleton, Factory Method, Abstract Factory, Builder, Prototype | Abstract the object instantiation process |
-| **Structural** | Adapter, Bridge, Composite, Decorator, Facade, Flyweight, Proxy | Assemble classes and objects into larger structures |
+| Category       | Patterns Included                                                                                                  | Core Objective                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| **Creational** | Singleton, Factory Method, Abstract Factory, Builder, Prototype                                                    | Abstract the object instantiation process                              |
+| **Structural** | Adapter, Bridge, Composite, Decorator, Facade, Flyweight, Proxy                                                    | Assemble classes and objects into larger structures                    |
 | **Behavioral** | Chain of Responsibility, Command, Iterator, Mediator, Memento, Observer, State, Strategy, Template Method, Visitor | Manage algorithms, relationships, and responsibilities between objects |
 
 ---
 
 # 🔬 Module 4: JVM Architecture, Memory Management & Garbage Collection
-
+## Q111: Describe the JVM Runtime Data Areas. Differentiate between Thread-Shared and Thread-Private memory regions.
 ---
 
 ### Q111: Describe the JVM Runtime Data Areas. Differentiate between Thread-Shared and Thread-Private memory regions.
@@ -1419,7 +1421,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
   * **How Heap is Divided**:
     * **Young Generation ($1/3$ of Heap)**: Optimized for ultra-fast allocation and cleanup of short-lived objects. Divided into:
       * **Eden Space ($80\%$)**: Where all new objects are born.
-      * **Survivor From (`S0`, $10\%$)** & **Survivor To (`S1`, $10\%$)**: Copying buffers for survivors.
+      * **Survivor From (`S0`, $10\%$)**&**Survivor To (`S1`, $10\%$)**: Copying buffers for survivors.
     * **Old (Tenured) Generation ($2/3$ of Heap)**: Stores long-lived survivors promoted from Young Gen, avoiding the overhead of repeatedly scanning them during Minor GCs.
 
 ---
@@ -1516,10 +1518,10 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
     2. **Undersized Heap**: Application legitimate memory requirements exceed `-Xmx`.
     3. **Sudden Spike**: A single endpoint queries 10 million database records into memory at once.
   * **Step-by-Step Production Diagnosis**:
-    1. Enable JVM flags: `-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/var/dumps/heap.hprof`.
-    2. Open the `.hprof` dump file in **Eclipse Memory Analyzer Tool (MAT)** or **IntelliJ Profiler**.
-    3. Run the **Leak Suspects Report** and inspect the **Dominator Tree**.
-    4. Identify the class consuming the largest **Retained Heap** and trace its **Shortest Paths to GC Roots** to find the offending static variable or leak source.
+    4. Enable JVM flags: `-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/var/dumps/heap.hprof`.
+    5. Open the `.hprof` dump file in **Eclipse Memory Analyzer Tool (MAT)**or**IntelliJ Profiler**.
+    6. Run the **Leak Suspects Report**and inspect the**Dominator Tree**.
+    7. Identify the class consuming the largest **Retained Heap**and trace its**Shortest Paths to GC Roots** to find the offending static variable or leak source.
 
 ---
 
@@ -1675,19 +1677,19 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 
 ### Q135: JVM Essential Tuning Flags Quick Reference Matrix
 
-| JVM Flag | Purpose | Recommended Production Setting |
-|---|---|---|
-| **`-Xms` / `-Xmx`** | Set Initial and Maximum Heap Size | Set equal: `-Xms8g -Xmx8g` |
-| **`-XX:+UseG1GC`** | Enable G1 Garbage Collector | Default in Java 9–21 |
-| **`-XX:+UseZGC`** | Enable Low-Latency Z Garbage Collector | For sub-ms pause SLAs: `-XX:+UseZGC` |
-| **`-XX:MaxGCPauseMillis`** | Target GC pause time SLA | `-XX:MaxGCPauseMillis=200` |
-| **`-XX:+HeapDumpOnOutOfMemoryError`** | Automatically dump heap on OOM | Mandatory for production debugging |
-| **`-Xlog:gc*`** | Unified GC logging in Java 9+ | `-Xlog:gc*:file=/var/log/gc.log:time,uptime,pid:filecount=5,filesize=100M` |
+| JVM Flag                              | Purpose                                | Recommended Production Setting                                             |
+| ------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------- |
+| **`-Xms` / `-Xmx`**                   | Set Initial and Maximum Heap Size      | Set equal: `-Xms8g -Xmx8g`                                                 |
+| **`-XX:+UseG1GC`**                    | Enable G1 Garbage Collector            | Default in Java 9–21                                                       |
+| **`-XX:+UseZGC`**                     | Enable Low-Latency Z Garbage Collector | For sub-ms pause SLAs: `-XX:+UseZGC`                                       |
+| **`-XX:MaxGCPauseMillis`**            | Target GC pause time SLA               | `-XX:MaxGCPauseMillis=200`                                                 |
+| **`-XX:+HeapDumpOnOutOfMemoryError`** | Automatically dump heap on OOM         | Mandatory for production debugging                                         |
+| **`-Xlog:gc*`**                       | Unified GC logging in Java 9+          | `-Xlog:gc*:file=/var/log/gc.log:time,uptime,pid:filecount=5,filesize=100M` |
 
 ---
 
 # 🚀 Module 5: Modern Java (8–21), Streams, Generics & SOLID Principles
-
+## Q136: How does the Java 8 Stream API work internally under the hood? Explain Pipeline Fusing and the `Sink` Chaining Model.
 ---
 
 ### Q136: How does the Java 8 Stream API work internally under the hood? Explain Pipeline Fusing and the `Sink` Chaining Model.
@@ -1761,13 +1763,13 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 ### Q141: What are the 4 core Functional Interfaces in Java 8, and what are their method signatures?
 * **Core Functional Interface Matrix**:
 
-| Interface | Method Signature | Input Parameters | Return Type | Typical Use Case |
-|---|---|---|---|---|
-| **`Function<T, R>`** | `R apply(T t)` | 1 (`T`) | `R` | Transformation (`map(user -> user.getName())`) |
-| **`Predicate<T>`** | `boolean test(T t)` | 1 (`T`) | `boolean` | Filtering (`filter(user -> user.isActive())`) |
-| **`Consumer<T>`** | `void accept(T t)` | 1 (`T`) | `void` | Side effects (`forEach(System.out::println)`) |
-| **`Supplier<T>`** | `T get()` | 0 | `T` | Factory instantiation / Lazy evaluation |
-| **`BiFunction<T, U, R>`** | `R apply(T t, U u)`| 2 (`T, U`) | `R` | Combining two inputs into a result |
+| Interface                 | Method Signature    | Input Parameters | Return Type | Typical Use Case                               |
+| ------------------------- | ------------------- | ---------------- | ----------- | ---------------------------------------------- |
+| **`Function<T, R>`**      | `R apply(T t)`      | 1 (`T`)          | `R`         | Transformation (`map(user -> user.getName())`) |
+| **`Predicate<T>`**        | `boolean test(T t)` | 1 (`T`)          | `boolean`   | Filtering (`filter(user -> user.isActive())`)  |
+| **`Consumer<T>`**         | `void accept(T t)`  | 1 (`T`)          | `void`      | Side effects (`forEach(System.out::println)`)  |
+| **`Supplier<T>`**         | `T get()`           | 0                | `T`         | Factory instantiation / Lazy evaluation        |
+| **`BiFunction<T, U, R>`** | `R apply(T t, U u)` | 2 (`T, U`)       | `R`         | Combining two inputs into a result             |
 
 ---
 
@@ -1777,7 +1779,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
   * **Type Erasure**: At compile time, the Java compiler strips all generic type parameters (`<T>`) and replaces them with their bounding type (e.g., `Object` for `<T>`, or `Comparable` for `<T extends Comparable>`), inserting explicit type casts at call sites.
   * **Synthetic Bridge Methods**:
     * When a subclass overrides a generic method from a parent class with a concrete type:
-    ```java
+    ```java`
     public class Node<T> { public void set(T data) {} }
     public class StringNode extends Node<String> {
         @Override public void set(String data) {}
@@ -1800,7 +1802,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
        * Use when you only **WRITE** data into a collection (`list.add(item)`).
        * You can safely add instances of `T` (or subtypes) into `List<? super Integer>`.
   * **Classic Example (`Collections.copy`)**:
-    ```java
+    ```java`
     public static <T> void copy(List<? super T> dest, List<? extends T> src) {
         for (int i = 0; i < src.size(); i++) dest.set(i, src.get(i));
     }
@@ -1811,7 +1813,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 ### Q144: What are Java Records (Java 14–16 LTS), and how do they differ from standard classes?
 * **Immutable Data Carrier Mechanics**:
   * A `record` is a compact, transparent, immutable data carrier:
-    ```java
+    ```java`
     public record UserDto(Long id, String username, String email) {}
     ```
   * **Compiler-Generated Invariants**:
@@ -1819,7 +1821,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
     2. Generates canonical constructor, public accessor methods (`id()`, `username()`), `equals()`, `hashCode()`, and `toString()`.
     3. The class is implicitly `final` and extends `java.lang.Record` (cannot extend any other class).
     4. Supports **Compact Constructors** for parameter validation:
-       ```java
+       ```java`
        public record UserDto {
            public UserDto {
                Objects.requireNonNull(username, "Username cannot be null");
@@ -1832,7 +1834,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 ### Q145: What are Sealed Classes and Interfaces (Java 17 LTS)?
 * **Exhaustive Domain Hierarchy Control**:
   * **Sealed Classes (`sealed`, `permits`)** restrict which other classes or interfaces can extend or implement them:
-    ```java
+    ```java`
     public sealed interface PaymentStatus permits Success, Failed, Pending {}
     public final class Success implements PaymentStatus {}
     public final class Failed implements PaymentStatus {}
@@ -1840,7 +1842,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
     ```
   * **Permitted Subclasses MUST be**: `final`, `sealed`, or `non-sealed`.
   * **Compiler Exhaustiveness in Pattern Matching**: Enables exhaustive `switch` expressions without needing a dummy `default:` branch:
-    ```java
+    ```java`
     String message = switch (status) {
         case Success s -> "Payment successful";
         case Failed f -> "Payment failed";
@@ -1853,7 +1855,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 ### Q146: What is Pattern Matching for `switch` and `instanceof` (Java 17–21 LTS)?
 * **Type-Testing & Destructuring**:
   * Eliminates verbose explicit type casting:
-    ```java
+    ```java`
     // Java 17 Pattern Matching for instanceof:
     if (obj instanceof String s && s.length() > 5) {
         System.out.println(s.toUpperCase());
@@ -1905,7 +1907,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
     * If class `C` implements interfaces `A` and `B` which both define the exact same `default void foo()`:
     * The compiler flags a compilation error.
     * Class `C` **MUST explicitly override** the method and resolve the conflict manually:
-      ```java
+      ```java`
       public class C implements A, B {
           @Override
           public void foo() {
@@ -1921,7 +1923,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
   * `ThreadLocal` has severe overhead when used with millions of Virtual Threads (mutability, memory leaks if `remove()` is omitted, inheritance cloning costs).
   * **Scoped Values (`ScopedValue<T>`)**:
     * Immutable and bound to a specific lexical execution scope:
-      ```java
+      ```java`
       private static final ScopedValue<UserContext> USER = ScopedValue.newInstance();
 
       ScopedValue.where(USER, loggedInUser).run(() -> {
@@ -1960,7 +1962,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 ### Q154: What is the Java Module System (JPMS / Project Jigsaw) introduced in Java 9?
 * **Strong Encapsulation & Reliable Configuration**:
   * Encapsulates packages inside named modules declared in `module-info.java`:
-    ```java
+    ```java`
     module com.app.orders {
         requires com.app.payments;
         exports com.app.orders.api; // Internal implementation packages remain hidden!
@@ -1975,18 +1977,18 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 
 ### Q155: Summary Matrix: Java 8 to 21 Evolution
 
-| Java Version | Release Year | Flagship Features |
-|---|---|---|
-| **Java 8 LTS** | 2014 | Lambdas, Stream API, Functional Interfaces, CompletableFuture, Optional |
-| **Java 9** | 2017 | JPMS Modules (Project Jigsaw), JShell REPL, Private interface methods |
-| **Java 11 LTS** | 2018 | `var` in lambdas, HttpClient (HTTP/2), ZGC (Experimental), String methods |
-| **Java 17 LTS** | 2021 | Sealed Classes, Records, Pattern Matching for `switch`, Mac/AArch64 port |
-| **Java 21 LTS** | 2023 | **Virtual Threads (Project Loom)**, Sequenced Collections, Record Patterns |
+| Java Version    | Release Year | Flagship Features                                                          |
+| --------------- | ------------ | -------------------------------------------------------------------------- |
+| **Java 8 LTS**  | 2014         | Lambdas, Stream API, Functional Interfaces, CompletableFuture, Optional    |
+| **Java 9**      | 2017         | JPMS Modules (Project Jigsaw), JShell REPL, Private interface methods      |
+| **Java 11 LTS** | 2018         | `var` in lambdas, HttpClient (HTTP/2), ZGC (Experimental), String methods  |
+| **Java 17 LTS** | 2021         | Sealed Classes, Records, Pattern Matching for `switch`, Mac/AArch64 port   |
+| **Java 21 LTS**| 2023         |**Virtual Threads (Project Loom)**, Sequenced Collections, Record Patterns |
 
 ---
 
 # 🏭 Module 6: Real-World Scenario-Based System & Production Debugging
-
+## Q156: Scenario: How do you design an Idempotent Payment Processing System in Java to prevent duplicate customer charges during network timeouts?
 ---
 
 ### Q156: Scenario: How do you design an Idempotent Payment Processing System in Java to prevent duplicate customer charges during network timeouts?
@@ -2024,7 +2026,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
     3. **Redis Atomic Lua Script (Recommended - 100k+ req/sec)**:
        * Pre-load inventory into Redis (`stock:item:101 = 1000`).
        * Execute atomic Lua script on Redis single-threaded engine:
-         ```lua
+         ```lua`
          local stock = tonumber(redis.call('get', KEYS[1]))
          if stock and stock > 0 then
              redis.call('decr', KEYS[1])
@@ -2045,11 +2047,11 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
     2. Connection leaks: Code opening connections without `try-with-resources`.
     3. Thread pool size ($T$) vastly exceeding DB connection pool size ($C$).
   * **Resolution Steps**:
-    1. Enable HikariCP connection leak detection: `spring.datasource.hikari.leak-detection-threshold=2000` (logs stack trace if a connection is held $> 2\text{ seconds}$).
-    2. Move all external HTTP calls and slow calculations **OUTSIDE** of `@Transactional` boundaries.
-    3. Sizing Formula (PostgreSQL / MySQL):
+    4. Enable HikariCP connection leak detection: `spring.datasource.hikari.leak-detection-threshold=2000` (logs stack trace if a connection is held $> 2\text{ seconds}$).
+    5. Move all external HTTP calls and slow calculations **OUTSIDE** of `@Transactional` boundaries.
+    6. Sizing Formula (PostgreSQL / MySQL):
        $$\text{Connections} = (\text{CPU Cores} \times 2) + \text{Effective Spindle Count}$$
-       *For an 8-core DB server, a pool size of 16–32 connections delivers higher throughput than 500 connections due to OS thread context switching and disk I/O lock contention.*
+       * For an 8-core DB server, a pool size of 16–32 connections delivers higher throughput than 500 connections due to OS thread context switching and disk I/O lock contention.*
 
 ---
 
@@ -2061,13 +2063,13 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
     2. Stop accepting new incoming HTTP requests (return 503 to readiness probes).
     3. Allow existing inflight HTTP requests up to 20 seconds to complete.
     4. Shutdown worker thread pools cleanly:
-       ```java
+       ```java`
        executor.shutdown(); // Stop accepting new tasks
        if (!executor.awaitTermination(15, TimeUnit.SECONDS)) {
            executor.shutdownNow(); // Cancel active tasks
        }
        ```
-    5. Flush pending Kafka producer buffers and close DB connection pools.
+    1. Flush pending Kafka producer buffers and close DB connection pools.
 
 ---
 
@@ -2076,12 +2078,12 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
   * **The Mistake**: Calling `Files.readAllLines(path)` or `ObjectMapper.readValue(file)` loads all 10GB into JVM heap, triggering instant `OutOfMemoryError: Java heap space`.
   * **The Solution**: Use **Streaming Parsers**:
     1. **CSV Streaming**: Use `BufferedReader` with `Files.lines(path)`:
-       ```java
+       ```java`
        try (Stream<String> lines = Files.lines(Path.of("large.csv"))) {
            lines.forEach(this::processRecord); // Processes 1 line at a time (O(1) memory!)
        }
        ```
-    2. **JSON Streaming**: Use Jackson `JsonParser` (token-based streaming parser) or Jackson `MappingIterator`, reading one JSON token/object at a time without building an in-memory tree.
+    1. **JSON Streaming**: Use Jackson `JsonParser` (token-based streaming parser) or Jackson `MappingIterator`, reading one JSON token/object at a time without building an in-memory tree.
 
 ---
 
@@ -2099,7 +2101,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 ### Q163: Scenario: Why must `BigDecimal` ALWAYS be constructed with `String` instead of `double` in Financial Systems?
 * **IEEE 754 Floating-Point Inaccuracy**:
   * Primitives `double` and `float` use binary floating-point representation (IEEE 754), which cannot represent fractions like $0.1$ or $0.01$ accurately:
-    ```java
+    ```java`
     double a = 0.02;
     double b = 0.03;
     System.out.println(b - a); // Prints 0.009999999999999998 (CORRUPT CENTS!)
@@ -2116,7 +2118,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 * **String Immutability & Memory Footprint**:
   * **`String` is Immutable & Interned**: When a password is stored as a `String`, it resides in the JVM Heap and String Pool until garbage collected. If the JVM generates a heap dump or an attacker inspects process memory, the cleartext password remains visible in plain memory for hours!
   * **`char[]` Can Be Overwritten**: With a `char[]`, the developer can immediately overwrite the memory with zeros as soon as authentication finishes:
-    ```java
+    ```java`
     char[] password = getPasswordFromUser();
     authenticate(password);
     Arrays.fill(password, '\0'); // Memory wiped immediately!
@@ -2215,23 +2217,23 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 
 ### Q175: Summary Matrix: Real-World Production Architecture Scenarios
 
-| Scenario | Primary Bottleneck / Risk | Architectural Java Solution |
-|---|---|---|
-| **Payment Idempotency** | Double charges on network retry | Unique Idempotency Key + Redis `SETNX` + DB Unique Index |
-| **Flash Sale Inventory** | Overselling race conditions | Redis Atomic Lua Script + Kafka Async DB Persistence |
-| **Connection Starvation**| Leaked DB connections / timeouts | HikariCP Leak Detection + Short `@Transactional` scopes |
-| **Large File Parsing** | `OutOfMemoryError: Java heap space` | Streaming parsers (`Files.lines()`, Jackson `JsonParser`) |
-| **Hotspot Cache Miss** | Cache Avalanche / Breakdown | Jittered TTL + Distributed Lock on Cache Miss |
-| **Slow P99 Latency** | Thread contention / GC pauses | OpenTelemetry tracing + ZGC + Non-blocking `ReentrantLock` |
+| Scenario                  | Primary Bottleneck / Risk           | Architectural Java Solution                                |
+| ------------------------- | ----------------------------------- | ---------------------------------------------------------- |
+| **Payment Idempotency**   | Double charges on network retry     | Unique Idempotency Key + Redis `SETNX` + DB Unique Index   |
+| **Flash Sale Inventory**  | Overselling race conditions         | Redis Atomic Lua Script + Kafka Async DB Persistence       |
+| **Connection Starvation** | Leaked DB connections / timeouts    | HikariCP Leak Detection + Short `@Transactional` scopes    |
+| **Large File Parsing**    | `OutOfMemoryError: Java heap space` | Streaming parsers (`Files.lines()`, Jackson `JsonParser`)  |
+| **Hotspot Cache Miss**    | Cache Avalanche / Breakdown         | Jittered TTL + Distributed Lock on Cache Miss              |
+| **Slow P99 Latency**      | Thread contention / GC pauses       | OpenTelemetry tracing + ZGC + Non-blocking `ReentrantLock` |
 
 ---
 
 # 💻 Module 7: Flagship Java Coding Interview Challenges & Multi-Threaded Implementations
-
+## Challenge 1: Custom Thread-Safe Concurrent LRU Cache ($O(1)$ Operations)
 ---
 
 ### Challenge 1: Custom Thread-Safe Concurrent LRU Cache ($O(1)$ Operations)
-```java
+```java`
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -2348,7 +2350,7 @@ public class ConcurrentLruCache<K, V> {
 ---
 
 ### Challenge 2: Custom Bounded Blocking Queue using `ReentrantLock` & Dual `Condition`
-```java
+```java`
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -2418,7 +2420,7 @@ public class CustomBlockingQueue<T> {
 ---
 
 ### Challenge 3: Custom Thread Pool Implementation from Scratch
-```java
+```java`
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -2487,7 +2489,7 @@ public class CustomThreadPool {
 ---
 
 ### Challenge 4: Multi-Threaded Sequential Number Printing (3 Threads printing 1 to 100)
-```java
+```java`
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -2548,7 +2550,7 @@ public class SequentialNumberPrinter {
 ---
 
 ### Challenge 5: Producer-Consumer with Poison Pill Graceful Shutdown
-```java
+```java`
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 
@@ -2607,7 +2609,7 @@ public class PoisonPillPipeline {
 ---
 
 ### Challenge 6: Token Bucket Rate Limiter with Atomic Operations
-```java
+```java`
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -2664,7 +2666,7 @@ public class TokenBucketRateLimiter {
 ---
 
 ### Challenge 7: Deadlock Simulation & Programmatic Deadlock Detector using `ThreadMXBean`
-```java
+```java`
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;
 import java.lang.management.ThreadMXBean;
@@ -2715,12 +2717,12 @@ public class DeadlockDetectorDemo {
 }
 ```
 * **Internal Mechanics**:
-  * **JMX Diagnostics**: `ThreadMXBean.findDeadlockedThreads()` traverses the JVM object monitor dependency graph to detect circular wait cycles ($T_1 \to L_B \to T_2 \to L_A \to T_1$) in $O(V + E)$ time.
+  * **JMX Diagnostics**: `ThreadMXBean.findDeadlockedThreads()` traverses the JVM object monitor dependency graph to detect circular wait cycles ($T\_1 \to L\_B \to T\_2 \to L\_A \to T\_1$) in $O(V + E)$ time.
 
 ---
 
 ### Challenge 8: Asynchronous Multi-API Data Aggregator with `CompletableFuture`
-```java
+```java`
 import java.util.concurrent.*;
 
 /**
@@ -2766,12 +2768,12 @@ public class AsyncDataAggregator {
 }
 ```
 * **Internal Mechanics**:
-  * **Non-blocking Fan-Out / Fan-In**: `CompletableFuture.allOf()` non-blockingly combines independent asynchronous futures. Total latency equals $\max(t_1, t_2, t_3)$ instead of sequential $t_1 + t_2 + t_3$.
+  * **Non-blocking Fan-Out / Fan-In**: `CompletableFuture.allOf()` non-blockingly combines independent asynchronous futures. Total latency equals $\max(t\_1, t\_2, t\_3)$ instead of sequential $t\_1 + t\_2 + t\_3$.
 
 ---
 
 ### Challenge 9: Custom Read-Write Lock from Scratch using `wait()` & `notifyAll()`
-```java
+```java`
 /**
  * Custom Read-Write Lock allowing concurrent reads or exclusive writes.
  */
@@ -2815,7 +2817,7 @@ public class CustomReadWriteLock {
 ---
 
 ### Challenge 10: Custom `HashMap` with Bitwise Buckets, Perturbation Hash & Rehashing
-```java
+```java`
 import java.util.Objects;
 
 /**
@@ -2915,7 +2917,7 @@ public class CustomHashMap<K, V> {
 ---
 
 ### Challenge 11: Top-K Frequent Elements in Real-Time Stream (Min-Heap)
-```java
+```java`
 import java.util.*;
 
 /**
@@ -2954,7 +2956,7 @@ public class TopKFrequentElements {
 ---
 
 ### Challenge 12: Distributed Idempotent Request Deduplicator with Sliding TTL
-```java
+```java`
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.DelayQueue;
 import java.util.concurrent.Delayed;
@@ -3017,7 +3019,7 @@ public class IdempotencyDeduplicator {
 ---
 
 ### Challenge 13: Parallel Multi-Threaded Chunk Downloader with `CountDownLatch`
-```java
+```java`
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -3057,7 +3059,7 @@ public class ParallelChunkProcessor {
 ---
 
 ### Challenge 14: Custom Lock-Free Spin-Lock using `AtomicBoolean`
-```java
+```java`
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -3083,7 +3085,7 @@ public class SpinLock {
 ---
 
 ### Challenge 15: Thread-Safe Generic Object Pool with `Semaphore`
-```java
+```java`
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.Semaphore;
@@ -3123,7 +3125,7 @@ public class ObjectPool<T> {
 ---
 
 # 🧬 Module 8: Java Generics Deep Internals, Advanced Design & Interview Q&As
-
+## Q176: How do Java Generics work internally under the hood? What is Type Erasure and why was it chosen?
 ---
 
 ### Q176: How do Java Generics work internally under the hood? What is Type Erasure and why was it chosen?
@@ -3134,7 +3136,7 @@ public class ObjectPool<T> {
     2. **Type Erasure**: Once validation succeeds, the compiler **erases all generic type parameters (`<T>`)** from class and method signatures.
     3. **Bounding Replacement**: Unbounded type parameters `<T>` are replaced with `java.lang.Object`. Bounded type parameters `<T extends Comparable<T>>` are replaced with their first upper bound (`Comparable`).
     4. **Synthetic Cast Insertion**: The compiler automatically inserts explicit `checkcast` bytecode instructions at call sites where generic return values are consumed:
-       ```java
+       ```java`
        // Source Code:
        List<String> list = new ArrayList<>();
        list.add("hello");
@@ -3153,7 +3155,7 @@ public class ObjectPool<T> {
 ### Q177: What are Synthetic Bridge Methods in Java Generics? Why does polymorphism break without them?
 * **Dynamic Method Dispatch & Method Signature Preservation**:
   * When a subclass extends a generic parent class and specifies a concrete type parameter, Type Erasure creates a signature mismatch:
-    ```java
+    ```java`
     public class Node<T> {
         public void setData(T data) { ... }
     }
@@ -3169,7 +3171,7 @@ public class ObjectPool<T> {
     * If a caller invokes `Node node = new StringNode(); node.setData("text");`, dynamic method dispatch would bypass `StringNode.setData(String)` because the parameter types differ!
   * **The Compiler's Solution (Synthetic Bridge Method)**:
     * The compiler automatically generates a hidden **Synthetic Bridge Method** in `StringNode` bytecode:
-      ```java
+      ```java`
       // Generated by javac (ACC_BRIDGE, ACC_SYNTHETIC):
       public void setData(Object data) {
           setData((String) data); // Casts and delegates to the concrete method!
@@ -3183,7 +3185,7 @@ public class ObjectPool<T> {
 * **Runtime Reification Limitations & Defensive Workarounds**:
   * **1. `new T()` is Illegal**: Because `T` is erased to `Object` at runtime, the JVM does not know what constructor to invoke or how much memory to allocate.
     * *Solution*: Pass a `Class<T>` token or `Supplier<T>` factory:
-      ```java
+      ```java`
       public <T> T createInstance(Class<T> clazz) throws Exception {
           return clazz.getDeclaredConstructor().newInstance();
       }
@@ -3191,7 +3193,7 @@ public class ObjectPool<T> {
       ```
   * **2. `new T[]` is Illegal**: Java arrays are **reified** (they store their concrete component type in memory at runtime to enforce type safety during `a[0] = obj`). Because `T` is erased, the JVM cannot create a typed array.
     * *Solution*: Use `Array.newInstance(Class<T>, int capacity)`:
-      ```java
+      ```java`
       @SuppressWarnings("unchecked")
       public <T> T[] createArray(Class<T> clazz, int capacity) {
           return (T[]) java.lang.reflect.Array.newInstance(clazz, capacity);
@@ -3205,7 +3207,7 @@ public class ObjectPool<T> {
 ### Q179: What is Heap Pollution in Java Generics? What is `@SafeVarargs`?
 * **Type Safety Breach & Varargs Arrays**:
   * **Heap Pollution**: Occurs when a variable of a parameterized type refers to an object that is not of that parameterized type, leading to unexpected `ClassCastException`s at runtime:
-    ```java
+    ```java`
     List<String> stringList = new ArrayList<>();
     List rawList = stringList; // Warning: unchecked assignment
     rawList.add(Integer.valueOf(42)); // Heap Pollution!
@@ -3234,7 +3236,7 @@ public class ObjectPool<T> {
        * You can safely add elements of type `T` (and subtypes): `list.add(new Integer(5))`.
        * When reading, elements return as `Object` (loss of concrete type).
   * **The Gold Standard: `Collections.copy()`**:
-    ```java
+    ```java`
     public static <T> void copy(List<? super T> dest, List<? extends T> src) {
         // src PRODUCES elements (read via get) -> ? extends T
         // dest CONSUMES elements (written via set) -> ? super T
@@ -3249,14 +3251,14 @@ public class ObjectPool<T> {
 ### Q181: What are Multiple Bounds (`<T extends Class & Interface1 & Interface2>`) in Java Generics?
 * **Intersection Types & Rule Constraints**:
   * Java allows a generic type parameter to have multiple bounds using the `&` operator:
-    ```java
+    ```java`
     public <T extends Number & Comparable<T> & Serializable> void process(T value) {
         int val = value.intValue(); // Accessible from Number
         value.compareTo(value);     // Accessible from Comparable
     }
     ```
   * **Rules**:
-    1. Only **ONE class** can be specified, and it **MUST be listed FIRST** in the bounds (`<T extends MyClass & Interface1>` is valid; `<T extends Interface1 & MyClass>` is a syntax error!).
+    1. Only **ONE class**can be specified, and it**MUST be listed FIRST** in the bounds (`<T extends MyClass & Interface1>` is valid; `<T extends Interface1 & MyClass>` is a syntax error!).
     2. Any number of interfaces can follow the class bound.
 
 ---
@@ -3266,7 +3268,7 @@ public class ObjectPool<T> {
   * A **Recursive Type Bound** is a type parameter that references itself in its own bound: `<T extends Comparable<T>>` or `<T extends Builder<T>>`.
   * **The Subclass Builder Problem**: When subclassing a fluent Builder, methods in the parent builder return `ParentBuilder`, breaking method chaining on subclass methods!
   * **The Recursive Generics Solution**:
-    ```java
+    ```java`
     public abstract class BaseEntityBuilder<T extends BaseEntityBuilder<T>> {
         protected Long id;
 
@@ -3297,7 +3299,7 @@ public class ObjectPool<T> {
 ### Q183: How do you implement a Type-Safe Heterogeneous Container in Java?
 * **Dynamic Type Keying (`Map<Class<?>, Object>`)**:
   * Standard collections have fixed type parameters (`Map<String, Integer>`). A **Type-Safe Heterogeneous Container** allows storing and retrieving values of *different* types safely without unchecked casting:
-    ```java
+    ```java`
     import java.util.HashMap;
     import java.util.Map;
     import java.util.Objects;
@@ -3328,7 +3330,7 @@ public class ObjectPool<T> {
 
 ### Q184: How do you design a Generic Repository Pattern with Generic DAO in Java?
 * **Clean Architecture Abstraction**:
-  ```java
+  ```java`
   import java.io.Serializable;
   import java.util.List;
   import java.util.Optional;
@@ -3357,7 +3359,7 @@ public class ObjectPool<T> {
 
 ### Q185: How do you design a Generic Result / Response Envelope wrapper in Java for REST APIs?
 * **Type-Safe API Envelopes**:
-  ```java
+  ```java`
   import java.time.Instant;
 
   public record ApiResponse<T>(
@@ -3380,7 +3382,7 @@ public class ObjectPool<T> {
 ---
 
 # 🔍 Module 9: Java Reflection Deep Dive & Spring Framework Architecture
-
+## Q186: How does Java Reflection work under the hood? Explain JVM `MethodAccessorImpl` and Bytecode Inflation.
 ---
 
 ### Q186: How does Java Reflection work under the hood? Explain JVM `MethodAccessorImpl` and Bytecode Inflation.
@@ -3439,7 +3441,7 @@ public class ObjectPool<T> {
 ### Q189: How does Spring Data JPA dynamically implement Repositories from interfaces using Reflection and Proxies?
 * **Dynamic Query Generation without Concrete Classes**:
   * In Spring Data JPA, developers define interfaces without writing any implementation code:
-    ```java
+    ```java`
     public interface UserRepository extends JpaRepository<User, Long> {
         List<User> findByLastNameAndAgeGreaterThan(String lastName, int age);
     }
@@ -3467,7 +3469,7 @@ public class ObjectPool<T> {
 ---
 
 # 🎭 Module 10: Aspect-Oriented Programming (AOP) Masterclass & Spring AOP
-
+## Q191: What is Aspect-Oriented Programming (AOP)? Define the 6 Core AOP Concepts.
 ---
 
 ### Q191: What is Aspect-Oriented Programming (AOP)? Define the 6 Core AOP Concepts.
@@ -3493,7 +3495,7 @@ public class ObjectPool<T> {
     * Surrounds the target method invocation.
     * Takes `ProceedingJoinPoint` as a parameter.
     * Can modify input arguments, intercept execution, measure execution time, catch/swallow exceptions, or replace return values:
-      ```java
+      ```java`
       @Around("@annotation(LogExecutionTime)")
       public Object logTime(ProceedingJoinPoint joinPoint) throws Throwable {
           long start = System.currentTimeMillis();
@@ -3512,13 +3514,13 @@ public class ObjectPool<T> {
 ### Q193: Compare Spring AOP vs AspectJ. When should each be used?
 * **Architectural Comparison**:
 
-| Feature | Spring AOP | AspectJ |
-|---|---|---|
-| **Mechanism** | Runtime Dynamic Proxies | Bytecode Weaving (Compile / Load-Time) |
-| **JoinPoint Support** | Method execution on Spring beans only | Method calls, constructors, field get/set, static init |
-| **Performance** | Slight proxy overhead on first call | Zero runtime proxy overhead (native bytecode) |
-| **Dependencies** | Spring Context only | Requires AspectJ compiler (`ajc`) or Java Agent |
-| **Use Case** | 99% of Enterprise Spring apps (`@Transactional`) | Ultra-fine-grained auditing / non-Spring POJOs |
+| Feature               | Spring AOP                                       | AspectJ                                                |
+| --------------------- | ------------------------------------------------ | ------------------------------------------------------ |
+| **Mechanism**         | Runtime Dynamic Proxies                          | Bytecode Weaving (Compile / Load-Time)                 |
+| **JoinPoint Support** | Method execution on Spring beans only            | Method calls, constructors, field get/set, static init |
+| **Performance**       | Slight proxy overhead on first call              | Zero runtime proxy overhead (native bytecode)          |
+| **Dependencies**      | Spring Context only                              | Requires AspectJ compiler (`ajc`) or Java Agent        |
+| **Use Case**          | 99% of Enterprise Spring apps (`@Transactional`) | Ultra-fine-grained auditing / non-Spring POJOs         |
 
 ---
 
@@ -3538,7 +3540,7 @@ public class ObjectPool<T> {
 ### Q195: What is the "Self-Invocation" Trap in Spring AOP (e.g., `@Transactional` failing)? How do you solve it?
 * **Proxy Bypass Hazard & Solutions**:
   * **The Problem**: A caller calls `service.publicMethodA()`. Inside `methodA()`, it calls `this.methodB()` (which is annotated with `@Transactional`):
-    ```java
+    ```java`
     @Service
     public class OrderService {
         public void placeOrder() {
@@ -3552,20 +3554,20 @@ public class ObjectPool<T> {
   * **Why It Fails**: In Java, `this` refers to the **underlying target instance**, NOT the Spring AOP Proxy wrapper. The method call `this.processPayment()` completely bypasses the proxy, and no transaction is opened!
   * **3 Production Solutions**:
     1. **Self-Injection (Recommended)**: Inject the bean into itself:
-       ```java
+       ```java`
        @Service
        public class OrderService {
            @Autowired @Lazy private OrderService self;
            public void placeOrder() { self.processPayment(); } // Routes through proxy!
        }
        ```
-    2. **Refactoring (Best Practice)**: Move `processPayment()` to a separate service (`PaymentService`).
-    3. **`AopContext.currentProxy()`**: `((OrderService) AopContext.currentProxy()).processPayment();` (requires `@EnableAspectJAutoProxy(exposeProxy = true)`).
+    1. **Refactoring (Best Practice)**: Move `processPayment()` to a separate service (`PaymentService`).
+    2. **`AopContext.currentProxy()`**: `((OrderService) AopContext.currentProxy()).processPayment();` (requires `@EnableAspectJAutoProxy(exposeProxy = true)`).
 
 ---
 
 # 🔒 Module 11: Thread-Safe Class Design & Concurrency Strategy Matrix
-
+## Q196: What is the formal definition of a Thread-Safe Class in Java?
 ---
 
 ### Q196: What is the formal definition of a Thread-Safe Class in Java?
@@ -3597,7 +3599,7 @@ public class ObjectPool<T> {
   4. Ensure exclusive access to any mutable components (perform **defensive copying** in constructors and getters).
   5. Prevent `this` reference escape during construction.
 
-```java
+```java`
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
@@ -3626,19 +3628,19 @@ public final class ImmutableUser {
 
 ### Q199: Concurrency Strategy Decision Matrix: When and where to use each approach?
 
-| Scenario / Workload | Optimal Concurrency Strategy | Recommended Java Primitive | Rationale |
-|---|---|---|---|
-| **Constant / Configuration State** | Immutability | `record` or `final` class | Zero synchronization cost, thread-safe by design |
-| **Single-Thread Isolation (Per-Request)** | Thread Confinement | `ThreadLocal` / `ScopedValue` | Eliminates contention entirely |
-| **High Contention Counters (Metrics)** | Lock-Free Cell Striping | `LongAdder` / `LongAccumulator` | Eliminates CPU cache-line bouncing |
-| **High Read, Low Write Caching** | Optimistic Locking | `StampedLock` / `ReadWriteLock` | Lock-free reads with version stamps |
-| **Complex Multi-Field State Invariants**| Lock Synchronization | `ReentrantLock` with Conditions | Atomic multi-step coordination |
-| **Producer-Consumer Queues** | Bounded Concurrent Queue | `ArrayBlockingQueue` / `Disruptor` | Backpressure with thread wakeups |
+| Scenario / Workload                       | Optimal Concurrency Strategy | Recommended Java Primitive         | Rationale                                        |
+| ----------------------------------------- | ---------------------------- | ---------------------------------- | ------------------------------------------------ |
+| **Constant / Configuration State**        | Immutability                 | `record` or `final` class          | Zero synchronization cost, thread-safe by design |
+| **Single-Thread Isolation (Per-Request)** | Thread Confinement           | `ThreadLocal` / `ScopedValue`      | Eliminates contention entirely                   |
+| **High Contention Counters (Metrics)**    | Lock-Free Cell Striping      | `LongAdder` / `LongAccumulator`    | Eliminates CPU cache-line bouncing               |
+| **High Read, Low Write Caching**          | Optimistic Locking           | `StampedLock` / `ReadWriteLock`    | Lock-free reads with version stamps              |
+| **Complex Multi-Field State Invariants**  | Lock Synchronization         | `ReentrantLock` with Conditions    | Atomic multi-step coordination                   |
+| **Producer-Consumer Queues**              | Bounded Concurrent Queue     | `ArrayBlockingQueue` / `Disruptor` | Backpressure with thread wakeups                 |
 
 ---
 
 ### Q200: Master Thread-Safe Class Implementation: High-Performance Concurrent Event Counter
-```java
+```java`
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
 
@@ -3686,10 +3688,4 @@ public class ConcurrentEventCounter {
 * **JVM**: G1 regions, ZGC colored pointers/load barriers, Metaspace, and diagnosing 100% CPU thread dumps.
 * **Thread-Safe Design**: Immutability, Thread Confinement, Locking, Lock-Free Atomics.
 * **Deep Concurrency Reference**: Explore the dedicated 100+ scenario guide in **[`java_thread.md`](file:///d:/project/github/1/CheatSheet_Tutorial/java_thread.md)**.
-
-
-
-
-
-
 

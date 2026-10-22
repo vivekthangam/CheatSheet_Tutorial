@@ -4,7 +4,8 @@
 > **Topic Coverage**: Pod Lifecycle, Deployments vs StatefulSets vs DaemonSets, Services (ClusterIP/NodePort/LoadBalancer/ExternalName), Kube-Proxy (iptables vs IPVS vs eBPF), ConfigMaps & Secrets, Resource Requests/Limits & CFS Bandwidth Quotas, HPA/KEDA/VPA/Karpenter, PodDisruptionBudgets, RBAC & ServiceAccount Tokens, Ingress vs Gateway API, Health Probes (Liveness/Readiness/Startup), `kube-scheduler` Extender Framework, etcd Architecture & Raft Consensus, CNI Plugins (Calico, Flannel, Cilium), PersistentVolumes/CSI, NetworkPolicies, Operators/CRDs, and Zero-Downtime Rolling Updates.
 > **Target Audience**: Senior Software Engineers, Lead Architects, DevOps/Platform/SRE Engineers.
 > **Target Depth**: 50 Comprehensive Scenario-Based Q&As (Tiers 1–4), 7 Fatal Beginner Anti-Patterns, 4 Real-World Outage Post-Mortems, and Rapid-Fire Interview Matrix.
-> 🛠️ **Real-World Project Cheatsheet:** [Jump to Attached Production Kubernetes Cheatsheet](#-real-world-production-project--code-cheatsheet-zero-downtime-kubernetes-orchestrator) | [Companion IDE Project](file:///d:/project/github/1/CheatSheet_Tutorial/code/03_cloud_infrastructure/kubernetes_orchestration/)
+| > 🛠️ **Real-World Project Cheatsheet:** [Jump to Attached Production Kubernetes Cheatsheet](#-real-world-production-project--code-cheatsheet-zero-downtime-kubernetes-orchestrator) | [Companion IDE Project](file:///d:/project/github/1/CheatSheet_Tutorial/code/03_cloud_infrastructure/kubernetes_orchestration/) |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 
 ---
 
@@ -47,9 +48,12 @@
 
 ## 🛠️ Real-World Production Project & Code Cheatsheet: Zero-Downtime Kubernetes Orchestrator
 
-> **Attached Domain Project:** `Production Kubernetes Zero-Downtime Canary Reconciler & Manifest Suite` (`com.cheatsheet.k8s`)  
-> **Target Tooling:** Kubernetes v1.28–v1.31+ | Fabric8 Kubernetes Client 6.13+ | Kube-Proxy eBPF / iptables  
-> **Companion Code Mirror:** [`code/03_cloud_infrastructure/kubernetes_orchestration/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/03_cloud_infrastructure/kubernetes_orchestration/)  
+| --- | --- | --- |
+| --- | --- | --- |
+> **Attached Domain Project:** `Production Kubernetes Zero-Downtime Canary Reconciler & Manifest Suite` (`com.cheatsheet.k8s`)
+| > **Target Tooling:** Kubernetes v1.28–v1.31+ | Fabric8 Kubernetes Client 6.13+ | Kube-Proxy eBPF / iptables |
+| --- | --- | --- |
+> **Companion Code Mirror:** [`code/03_cloud_infrastructure/kubernetes_orchestration/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/03_cloud_infrastructure/kubernetes_orchestration/)
 > **Key Technologies Demonstrated:** Zero-Downtime Rolling Deployments, PreStop Hook (`sleep 15`), PodDisruptionBudget (`maxUnavailable: 1`), TopologySpreadConstraints across AZs, Startup/Readiness/Liveness Probes, Restricted Pod Security Standards (`runAsNonRoot`, `readOnlyRootFilesystem`), Default-Deny Egress/Ingress NetworkPolicies, Fabric8 Canary Rollout Watch Controller.
 
 ---
@@ -58,7 +62,7 @@
 
 The following runnable Fabric8 Java controller continuously inspects canary deployments, evaluates replica health against PodDisruptionBudgets, and executes automated rollbacks when container readiness probes fail:
 
-```java
+```java`
 package com.cheatsheet.k8s.engine;
 
 import io.fabric8.kubernetes.api.model.Pod;
@@ -148,7 +152,7 @@ public class KubernetesCanaryReconciler implements CommandLineRunner {
 
 #### Production-Grade Hardened Kubernetes Manifest (`hardened-production-deployment.yaml`)
 
-```yaml
+```yaml`
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -289,13 +293,13 @@ spec:
 
 ### 2. Positive vs Negative Execution Paths (Failure Boundaries)
 
-| Phase | Positive Path (Staff-Grade Standard) | Negative Path (Chaos & Failure Invariants) | Detection & Automated Recovery Mechanism |
-| :--- | :--- | :--- | :--- |
-| **Rolling Deployment** | `maxUnavailable: 0` spins up new replica first; `readinessProbe` passes; traffic seamlessly routes. | New replica starts taking traffic immediately without warmup; client gets `502 Bad Gateway`. | `startupProbe` buffers JVM startup; `preStop: sleep 15` ensures kube-proxy flushes iptables before `SIGTERM`. |
-| **CFS CPU Quota Throttling** | Container runs with properly sized CPU requests and generous limits. | Strict CPU limit (`cpu: 200m`) hits CFS quota period ($100\text{ms}$); thread stalls 80ms per tick. | Monitored via `container_cpu_cfs_throttled_periods_total`; eliminate artificial CPU limits or increase allocation. |
-| **Node Maintenance Drain** | `kubectl drain node-1` respects PodDisruptionBudget (`minAvailable: 3`); pods migrate cleanly. | `minAvailable: 100%` configured on single-replica service; drain command hangs indefinitely. | PDB eviction API rejects eviction with `429 Too Many Requests`; alert platform SRE on persistent drain locks. |
-| **Database Network Outage** | Downstream Postgres DB drops; `readinessProbe` fails on `/actuator/health/readiness`. | Pod fails `livenessProbe` on DB failure; kubelet restarts all 100 pods simultaneously (Thundering Herd). | Separate Liveness (process health) from Readiness (traffic availability); endpoints removed without crash loop. |
-| **Metadata SSRF Exfiltration** | Web application has SSRF vulnerability; egress NetworkPolicy blocks `169.254.169.254`. | Workload fetches IAM role credentials from Cloud Metadata endpoint; cluster hijacked. | NetworkPolicy drops metadata IP egress; IMDSv2 requires PUT hop-limit tokens. |
+| Phase                          | Positive Path (Staff-Grade Standard)                                                                | Negative Path (Chaos & Failure Invariants)                                                               | Detection & Automated Recovery Mechanism                                                                           |
+| :----------------------------- | :-------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| **Rolling Deployment**         | `maxUnavailable: 0` spins up new replica first; `readinessProbe` passes; traffic seamlessly routes. | New replica starts taking traffic immediately without warmup; client gets `502 Bad Gateway`.             | `startupProbe` buffers JVM startup; `preStop: sleep 15` ensures kube-proxy flushes iptables before `SIGTERM`.      |
+| **CFS CPU Quota Throttling**   | Container runs with properly sized CPU requests and generous limits.                                | Strict CPU limit (`cpu: 200m`) hits CFS quota period ($100\text{ms}$); thread stalls 80ms per tick.      | Monitored via `container_cpu_cfs_throttled_periods_total`; eliminate artificial CPU limits or increase allocation. |
+| **Node Maintenance Drain**     | `kubectl drain node-1` respects PodDisruptionBudget (`minAvailable: 3`); pods migrate cleanly.      | `minAvailable: 100%` configured on single-replica service; drain command hangs indefinitely.             | PDB eviction API rejects eviction with `429 Too Many Requests`; alert platform SRE on persistent drain locks.      |
+| **Database Network Outage**    | Downstream Postgres DB drops; `readinessProbe` fails on `/actuator/health/readiness`.               | Pod fails `livenessProbe` on DB failure; kubelet restarts all 100 pods simultaneously (Thundering Herd). | Separate Liveness (process health) from Readiness (traffic availability); endpoints removed without crash loop.    |
+| **Metadata SSRF Exfiltration** | Web application has SSRF vulnerability; egress NetworkPolicy blocks `169.254.169.254`.              | Workload fetches IAM role credentials from Cloud Metadata endpoint; cluster hijacked.                    | NetworkPolicy drops metadata IP egress; IMDSv2 requires PUT hop-limit tokens.                                      |
 
 ---
 
@@ -305,7 +309,7 @@ spec:
 * **Outage Incident**: Every deployment of the shopping cart service produced a 30-second spike of $502\text{ Bad Gateway}$ and $504\text{ Gateway Timeout}$ errors on the API Gateway, impacting $4.2\%$ of checkout requests.
 * **Root Cause**: When a Pod is terminated, `kubelet` sends `SIGTERM` concurrently while `kube-apiserver` notifies endpoints controllers. In distributed nodes, `kube-proxy` takes 2 to 5 seconds to update Linux `iptables`/IPVS rules across the cluster. The container shut down immediately, dropping incoming connections that were still being routed to its IP.
 
-```yaml
+```yaml`
 # ❌ BUG: Container terminates immediately upon SIGTERM while iptables still routes traffic to it
 containers:
   - name: api
@@ -325,7 +329,7 @@ containers:
 * **Outage Incident**: An automated security patching pipeline attempting to drain an EKS node pool hung for 14 hours, blocking critical CVE kernel patches.
 * **Root Cause**: A team configured `minAvailable: 2` on a Deployment that only had `replicas: 2`. When the cluster autoscaler or node drain attempted to evict pod 1, the eviction API refused ($1 < 2$), resulting in an unresolvable PDB deadlock.
 
-```yaml
+```yaml`
 # ❌ BUG: minAvailable equals replicas; node drain CANNOT evict ANY pod without breaching PDB!
 spec:
   minAvailable: 2 # deployment only has 2 replicas!
@@ -338,7 +342,7 @@ spec:
 #### Bug 3: Coupling Liveness Probe to Downstream Database Health
 * **Outage Incident**: When the primary PostgreSQL database slowed down under heavy write load, all 50 microservice pods failed their liveness probes, causing `kubelet` to restart every pod simultaneously. The simultaneous restart stampeded the database, causing a 3-hour cascade outage.
 
-```yaml
+```yaml`
 # ❌ BUG: Liveness probe checks external database; causes cascading restart storm
 livenessProbe:
   httpGet:
@@ -363,7 +367,7 @@ readinessProbe:
 #### Sec 1: Root Container Breakout & Host Filesystem Compromise
 * **Vulnerability Vector**: An attacker exploits a Remote Code Execution (RCE) flaw in a public API running as UID 0 (root). The container filesystem is writable, allowing the attacker to mount host devices or overwrite container binaries.
 
-```yaml
+```yaml`
 # 🚨 VULNERABILITY: Default securityContext permits root execution and filesystem modifications
 spec:
   containers:
@@ -390,7 +394,7 @@ spec:
 #### Sec 2: SSRF Token Theft via AWS Instance Metadata Service (IMDS)
 * **Vulnerability Vector**: An application with an SSRF vulnerability queries `http://169.254.169.254/latest/meta-data/iam/security-credentials/` and extracts the node's IAM credentials, gaining full control over AWS VPC, S3, and RDS resources.
 
-```yaml
+```yaml`
 # 🛡️ MITIGATION: Default-Deny Egress NetworkPolicy with Metadata Exclusion
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -415,7 +419,7 @@ spec:
 #### Arch 1: Missing Resource Requests Leading to Node-Wide Cascading OOMKills
 * **Anti-Pattern**: Omitting `resources.requests` allows the Kubernetes scheduler to place 100 memory-hungry pods on a single 32GB node based purely on initial footprint. When all pods ramp up memory under load, the Linux kernel OOM Killer terminates critical node processes.
 
-```yaml
+```yaml`
 # ⚠️ ANTI-PATTERN: No requests specified; scheduler blindly overcommits node
 resources: {}
 
@@ -432,7 +436,7 @@ resources:
 #### Arch 2: StatefulSets with Ephemeral Node-Pinned Storage
 * **Anti-Pattern**: Running a distributed database on StatefulSets using `hostPath` without node affinity or CSI provisioners. If the node fails, Kubernetes cannot reschedule the pod because its data is trapped on the dead host.
 
-```yaml
+```yaml`
 # ⚠️ ANTI-PATTERN: hostPath volume traps stateful workload on single physical machine
 volumes:
   - name: data
@@ -470,7 +474,7 @@ You execute `kubectl apply -f order-deployment.yaml`. Walk through the exact int
 ##### 3. Standout Technical Answer
 When `kubectl apply` is issued, the following sequence occurs:
 1. **API Admission**: `kube-apiserver` authenticates the client (TLS certificate or Bearer token), authorizes via RBAC, passes the payload through Mutating Admission Webhooks (e.g., injecting Istio sidecars), validates against schema and Validating Admission Webhooks, and commits the object to `etcd` with status `Pending` (`spec.nodeName` is empty).
-2. **Scheduling**: `kube-scheduler` detects the unbound Pod via watch stream. In the **Filter** phase, it eliminates non-viable nodes (predicate checks: resource capacity, port conflicts, taints, affinity). In the **Score** phase, it ranks surviving nodes (e.g., spreading pods across failure domains). It assigns the winner by writing `spec.nodeName` back to the API server in a `Binding` object.
+2. **Scheduling**: `kube-scheduler` detects the unbound Pod via watch stream. In the **Filter**phase, it eliminates non-viable nodes (predicate checks: resource capacity, port conflicts, taints, affinity). In the**Score** phase, it ranks surviving nodes (e.g., spreading pods across failure domains). It assigns the winner by writing `spec.nodeName` back to the API server in a `Binding` object.
 3. **Node Execution**: The `kubelet` on the assigned node observes the Pod via its watch channel:
    - Invokes CSI plugin to stage and mount required PersistentVolumes.
    - Calls CRI (`containerd`) via gRPC to construct the Pod sandbox (pause container creating network/IPC namespaces).
@@ -479,7 +483,7 @@ When `kubectl apply` is issued, the following sequence occurs:
    - Starts containers sequentially: init containers to completion, then app containers.
    - Executes Startup and Readiness probes before adding the Pod IP to Service Endpoints.
 
-```bash
+```bash`
 # Diagnostic Runbook for "Pending" Pods:
 # 1. Inspect exact scheduling failure message
 kubectl describe pod order-service-7f8d9b-4k2x1 -n prod | grep -A 8 Events:
@@ -494,11 +498,11 @@ kubectl get pvc -n prod -o wide
 kubectl get nodes -o custom-columns=NAME:.metadata.name,TAINTS:.spec.taints
 ```
 
-| State | Primary Root Causes | Resolution |
-|---|---|---|
-| `Pending` (Scheduling) | Insufficient CPU/Memory, Node Taint, PodAntiAffinity | Scale node pool, add toleration, adjust requests |
-| `Pending` (Volume) | PVC unbound, EBS volume in different AZ than node | Check StorageClass, match node selector to PV zone |
-| `ContainerCreating` | Image pull timeout, CNI IP exhaustion, Secret missing | Check image registry auth, CIDR block size, Secret name |
+| State                  | Primary Root Causes                                   | Resolution                                              |
+| ---------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
+| `Pending` (Scheduling) | Insufficient CPU/Memory, Node Taint, PodAntiAffinity  | Scale node pool, add toleration, adjust requests        |
+| `Pending` (Volume)     | PVC unbound, EBS volume in different AZ than node     | Check StorageClass, match node selector to PV zone      |
+| `ContainerCreating`    | Image pull timeout, CNI IP exhaustion, Secret missing | Check image registry auth, CIDR block size, Secret name |
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "If `kube-scheduler` crashes or is killed, what happens to already running Pods in the cluster?"
@@ -523,7 +527,7 @@ Coupling liveness probes to external dependencies (database, Redis) or slow star
 2. Use `livenessProbe` strictly for fatal internal deadlocks (JVM thread deadlocks, fatal memory leaks) — verify local process health only (`/actuator/health/liveness`).
 3. Use `readinessProbe` for temporary traffic shed (`/actuator/health/readiness`). If the DB pool fills, readiness fails, removing the Pod from endpoints to shed load while keeping the process alive.
 
-```yaml
+```yaml`
 spec:
   containers:
     - name: order-api
@@ -581,7 +585,7 @@ You are tasked with deploying: (1) A stateless REST API, (2) A 3-node Apache Kaf
   - Uses `volumeClaimTemplates` to allocate an independent PersistentVolume per ordinal index that survives pod recreation.
 - **OpenTelemetry Collector -> `DaemonSet`**: Guarantees exactly one replica runs per eligible node. When a new worker node joins the cluster, the DaemonSet controller automatically schedules a collector pod onto it.
 
-```yaml
+```yaml`
 # Kafka StatefulSet Excerpt
 apiVersion: apps/v1
 kind: StatefulSet
@@ -609,11 +613,11 @@ spec:
             storage: 200Gi
 ```
 
-| Controller | Naming Identity | Storage Lifecycle | Node Failure Behavior |
-|---|---|---|---|
-| **Deployment** | Random hash (`api-5fd6-abc`) | Shared or ephemeral | Pod rescheduled immediately on healthy node with new IP |
+| Controller      | Naming Identity                | Storage Lifecycle                        | Node Failure Behavior                                               |
+| --------------- | ------------------------------ | ---------------------------------------- | ------------------------------------------------------------------- |
+| **Deployment**  | Random hash (`api-5fd6-abc`)   | Shared or ephemeral                      | Pod rescheduled immediately on healthy node with new IP             |
 | **StatefulSet** | Deterministic (`db-0`, `db-1`) | Bound to PV; persists across pod deletes | Recreated on new node with *same name* and re-attached to *same PV* |
-| **DaemonSet** | Node-associated hash | Ephemeral/HostPath | One replica per node; not rescheduled to other nodes on failure |
+| **DaemonSet**   | Node-associated hash           | Ephemeral/HostPath                       | One replica per node; not rescheduled to other nodes on failure     |
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "If a node hosting `kafka-1` encounters a hardware network partition and goes `NotReady`, why does Kubernetes NOT automatically spin up `kafka-1` on another node by default?"
@@ -644,7 +648,7 @@ A high-throughput Golang microservice with `limits: {cpu: "1", memory: "512Mi"}`
    - Developers often set `-Xmx512m` assuming that fits inside a 512Mi limit. However, total JVM memory footprint = `Heap (Xmx) + Metaspace + DirectByteBuffers + Thread Stacks (Xss * count) + JVM Code Cache + GC overhead`.
    - When total resident set size (RSS) hits 512MiB, the kernel terminates the container immediately.
 
-```yaml
+```yaml`
 # Correct Production Configuration for 1GB Pod
 spec:
   containers:
@@ -664,7 +668,7 @@ spec:
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "What is the Kubernetes QoS class of a Pod with `requests: {cpu: 500m, memory: 512Mi}` and `limits: {cpu: 2, memory: 1024Mi}`, and what are the eviction implications?"
-- **Winning Answer**: "The QoS class is **Burstable** (requests < limits). If the node encounters memory pressure, the kubelet calculates an `oom_score_adj` based on the percentage of memory requested vs consumed. Pods in the **BestEffort** class (no requests/limits) are evicted first, followed by **Burstable** pods exceeding their requests. Only **Guaranteed** pods (requests == limits for all resources) have maximum eviction immunity."
+- **Winning Answer**: "The QoS class is **Burstable**(requests < limits). If the node encounters memory pressure, the kubelet calculates an `oom_score_adj` based on the percentage of memory requested vs consumed. Pods in the**BestEffort**class (no requests/limits) are evicted first, followed by**Burstable**pods exceeding their requests. Only**Guaranteed** pods (requests == limits for all resources) have maximum eviction immunity."
 
 ---
 
@@ -686,7 +690,7 @@ Your checkout deployment has 10 replicas. You need to roll out version 2.0 witho
 - **Blue-Green**: Runs 10 v1 Pods (Blue) and 10 v2 Pods (Green) in parallel. Instant cutover by editing the Service selector `app: checkout, version: green`. Instant rollback if validation fails. Downside: 2x compute infrastructure cost.
 - **Canary (Argo Rollouts / Istio)**: Routes 5% of real traffic to v2, evaluates Prometheus error rates / latency, then automatically promotes or aborts.
 
-```yaml
+```yaml`
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -773,7 +777,7 @@ When `clusterIP: None` is specified:
 1. CoreDNS creates an `A` record for every healthy backing Pod directly pointing to its Pod IP.
 2. CoreDNS creates individual SRV and A records for each StatefulSet pod: `<pod-name>.<service-name>.<namespace>.svc.cluster.local`.
 
-```bash
+```bash`
 # Standard ClusterIP Query (Returns Virtual IP):
 $ dig order-svc.prod.svc.cluster.local +short
 172.20.145.88 # Single VIP
@@ -819,7 +823,7 @@ Your service needs to consume database credentials and feature flags. You can in
     ```
   - An application using a file-watcher library (e.g., Spring Cloud Kubernetes or Go `fsnotify`) receives file-modification events and reloads configuration dynamically with zero downtime.
 
-```yaml
+```yaml`
 spec:
   volumes:
     - name: dynamic-config
@@ -864,7 +868,7 @@ Contrast the execution lifecycle and failure behavior of Init Containers, Epheme
    - Remains running for the entire Pod lifecycle.
    - In batch `Job` workloads, when the main app container completes, native sidecars are automatically sent `SIGTERM`, finally allowing the Job to reach `Completed` status.
 
-```yaml
+```yaml`
 # K8s 1.28+ Native Sidecar (e.g., Envoy or Cloud SQL Proxy)
 spec:
   initContainers:
@@ -893,11 +897,11 @@ A platform engineer runs `kubectl drain node-04 --ignore-daemonsets --delete-emp
 - Mechanism of the Eviction API and cooperation with PDBs.
 
 ##### 3. Standout Technical Answer
-`kubectl drain` marks the node as unschedulable (`cordon`) and calls the Kubernetes **Eviction API** for every non-DaemonSet pod on that node. Unlike an immediate delete, the Eviction API is subject to authorization and respects active **PodDisruptionBudgets (PDB)**.
+`kubectl drain` marks the node as unschedulable (`cordon`) and calls the Kubernetes **Eviction API**for every non-DaemonSet pod on that node. Unlike an immediate delete, the Eviction API is subject to authorization and respects active**PodDisruptionBudgets (PDB)**.
 
 If a service has 3 replicas and two happen to reside on `node-04`, draining `node-04` without a PDB evicts both pods concurrently. If the third pod is overwhelmed or still warming up, requests fail.
 
-```yaml
+```yaml`
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -929,7 +933,7 @@ spec:
 You operate a hybrid cluster containing general-purpose CPU nodes and expensive NVIDIA A100 GPU nodes. Design a scheduling policy ensuring: (1) Only machine learning pods can run on GPU nodes, (2) ML pods *must* run on GPU nodes, and (3) Production ML pods must be evenly spread across AWS Availability Zones to survive a data center outage.
 
 ##### 2. What the Interviewer Evaluates
-- Understanding that **Taints/Tolerations** repel unauthorized pods, while **Node Affinity** attracts specific pods.
+- Understanding that **Taints/Tolerations**repel unauthorized pods, while**Node Affinity** attracts specific pods.
 - Mastery of `topologySpreadConstraints` over older, binary `podAntiAffinity`.
 
 ##### 3. Standout Technical Answer
@@ -939,7 +943,7 @@ To guarantee exclusivity in both directions:
 3. **Add NodeAffinity to ML Pods**: Forces them to select only GPU nodes (otherwise they could land on general nodes).
 4. **Apply `topologySpreadConstraints`**: Spreads the ML pods across AZs (`topology.kubernetes.io/zone`) with a maximum skew of 1.
 
-```yaml
+```yaml`
 # 1. Node Taint Command:
 # kubectl taint nodes gpu-node-01 dedicated=gpu:NoSchedule
 # Node Label: gpu=nvidia-a100
@@ -1013,12 +1017,12 @@ Explain the complete lifecycle when a database Pod requests storage via a Persis
    - Calls CSI Node Plugin via gRPC `NodeStageVolume`: formats the raw disk with filesystem (ext4/xfs) and mounts it to a global directory: `/var/lib/kubelet/plugins/kubernetes.io/csi/...`.
    - Calls `NodePublishVolume`: bind-mounts the directory into the container's private rootfs (`/var/lib/postgresql/data`).
 
-| Access Mode | Full Name | Real-World Storage Backing |
-|---|---|---|
-| `RWO` | ReadWriteOnce | Block storage (AWS EBS, GCP Persistent Disk) — 1 Node only |
-| `ROX` | ReadOnlyMany | NFS, Ceph, Read-only block snapshots — Multiple nodes |
-| `RWX` | ReadWriteMany | File storage (AWS EFS, Azure Files, NFS, GlusterFS) |
-| `RWOP` | ReadWriteOncePod | Block storage attached exclusively to exactly *one Pod* (K8s 1.22+) |
+| Access Mode | Full Name        | Real-World Storage Backing                                          |
+| ----------- | ---------------- | ------------------------------------------------------------------- |
+| `RWO`       | ReadWriteOnce    | Block storage (AWS EBS, GCP Persistent Disk) — 1 Node only          |
+| `ROX`       | ReadOnlyMany     | NFS, Ceph, Read-only block snapshots — Multiple nodes               |
+| `RWX`       | ReadWriteMany    | File storage (AWS EFS, Azure Files, NFS, GlusterFS)                 |
+| `RWOP`      | ReadWriteOncePod | Block storage attached exclusively to exactly *one Pod* (K8s 1.22+) |
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "If an AWS EBS volume is provisioned in Availability Zone `us-east-1a`, what prevents the Kubernetes scheduler from scheduling its consumer Pod onto a node in `us-east-1b`?"
@@ -1043,7 +1047,7 @@ To solve this:
 2. Set `startingDeadlineSeconds`: Defines the time window to start a Job if it missed its schedule.
 3. Set `ttlSecondsAfterFinished`: Automatically garbage-collects completed pods and jobs, preventing thousands of dead pods from overwhelming the `kube-apiserver` etcd memory.
 
-```yaml
+```yaml`
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -1090,7 +1094,7 @@ Implementing enterprise multi-tenancy requires a three-layer boundary:
 3. **Aggregate Resource Quota (`ResourceQuota`)**: Caps the total sum of compute and storage consumed by all active pods in that namespace.
 4. **Network Policy**: Denies cross-namespace pod communication by default.
 
-```yaml
+```yaml`
 # 1. LimitRange: Enforces defaults and limits per pod
 apiVersion: v1
 kind: LimitRange
@@ -1144,7 +1148,7 @@ Your microservices in Kubernetes make thousands of outbound HTTPS calls per minu
 
 ##### 3. Standout Technical Answer
 By default, Kubernetes configures container DNS with `ndots:5`:
-```text
+```text`
 nameserver 10.96.0.10
 search my-ns.svc.cluster.local svc.cluster.local cluster.local us-east-1.compute.internal
 options ndots:5
@@ -1165,7 +1169,7 @@ Every external API call causes **5 sequential DNS queries** (amplified 10x if bo
 2. **Pod-Level `dnsConfig`**: Lower `ndots` to 2 for external-heavy microservices.
 3. **Deploy NodeLocal DNSCache**: Runs a DaemonSet caching DNS resolver on each node, terminating UDP queries locally via loopback and avoiding cross-node CoreDNS saturation.
 
-```yaml
+```yaml`
 spec:
   containers:
     - name: payment-worker
@@ -1188,7 +1192,7 @@ spec:
 #### Q16: Ingress Controllers — NGINX Ingress vs AWS ALB Controller
 
 ##### 1. Exact Scenario & Question
-Compare the traffic routing architecture of an Ingress implemented via the **NGINX Ingress Controller** versus the **AWS Load Balancer Controller (TargetGroupBinding)**. How do they handle network hops, TLS termination, and WebSockets?
+Compare the traffic routing architecture of an Ingress implemented via the **NGINX Ingress Controller**versus the**AWS Load Balancer Controller (TargetGroupBinding)**. How do they handle network hops, TLS termination, and WebSockets?
 
 ##### 2. What the Interviewer Evaluates
 - Reverse proxy in-cluster (NGINX pod) vs managed cloud load balancer (ALB pointing directly to Pod IPs via AWS VPC CNI).
@@ -1204,7 +1208,7 @@ Compare the traffic routing architecture of an Ingress implemented via the **NGI
   - The controller monitors Kubernetes `Ingress` resources and directly registers **Pod IPs** as target group members in the AWS Application Load Balancer using AWS VPC CNI.
   - Traffic: `Client -> AWS ALB (AWS infrastructure) -> directly to Pod IP (Single hop)`.
 
-```yaml
+```yaml`
 # AWS ALB Controller IP-mode Ingress
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -1229,11 +1233,11 @@ spec:
                 port: { number: 8080 }
 ```
 
-| Dimension | NGINX Ingress | AWS Load Balancer Controller (ALB) |
-|---|---|---|
-| **Architecture** | In-cluster proxy pods | Out-of-cluster managed cloud service |
-| **Hops** | 2 hops (NLB -> NGINX -> Pod) | 1 hop (ALB -> Pod IP directly) |
-| **Cost** | Cluster compute nodes for NGINX | Charged per ALB + LCU usage by AWS |
+| Dimension         | NGINX Ingress                            | AWS Load Balancer Controller (ALB)    |
+| ----------------- | ---------------------------------------- | ------------------------------------- |
+| **Architecture**  | In-cluster proxy pods                    | Out-of-cluster managed cloud service  |
+| **Hops**          | 2 hops (NLB -> NGINX -> Pod)             | 1 hop (ALB -> Pod IP directly)        |
+| **Cost**          | Cluster compute nodes for NGINX          | Charged per ALB + LCU usage by AWS    |
 | **Customization** | Massive (raw nginx snippets, custom Lua) | Limited to native AWS ALB feature set |
 
 ##### 4. Follow-Up Trap Question & Winning Answer
@@ -1259,7 +1263,7 @@ The legacy `Ingress` spec was oversimplified. To support advanced routing (canar
 2. **`Gateway` (Cluster Operator)**: Defines listening ports, TLS termination certs, and IP allocation. Deployed by the platform team once.
 3. **`HTTPRoute` / `GRPCRoute` (App Developer)**: Defines path matches, header rules, and backend service weights. Developers create HTTPRoutes in their own namespaces and bind them to the shared Gateway via label selectors.
 
-```yaml
+```yaml`
 # Developer-owned HTTPRoute with Canary Traffic Split
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -1338,7 +1342,7 @@ By default, any Pod in a Kubernetes cluster can send network packets to any othe
 
 ##### 3. Standout Technical Answer
 
-```yaml
+```yaml`
 # 1. Default Deny All Ingress and Egress
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -1428,7 +1432,7 @@ A microservice processes messages from an Apache Kafka topic. When a producer pu
    - Traditional Cluster Autoscaler increases AWS Auto Scaling Groups one-by-one (takes 3–7 minutes).
    - **Karpenter** bypasses ASGs completely. It evaluates pending Pod constraints (compute, AZ, architecture), calls AWS EC2 Fleet API directly, provisions the optimal bare instance type (e.g., spot `c6i.4xlarge`), and launches it in under 45 seconds.
 
-```yaml
+```yaml`
 # KEDA ScaledObject for Kafka Consumer Lag
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
@@ -1468,7 +1472,7 @@ A Pod needs to watch and list Secrets inside its own namespace. An intern create
 ##### 3. Standout Technical Answer
 - **The Vulnerability**: Granting `verbs: ["*"]` across a `ClusterRole` bound to `default` allows any container running in that namespace to escalate privileges, access secrets across all namespaces (including `kube-system`), delete nodes, or compromise the entire cluster.
 
-```yaml
+```yaml`
 # Least Privilege RBAC in 'finance' namespace
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -1523,7 +1527,7 @@ Admission webhooks are HTTP callbacks invoked synchronously by the `kube-apiserv
 **Root Cause of Cluster Lockout:**
 The webhook was configured with `failurePolicy: Fail` without excluding critical system namespaces. When the webhook pod crashed, the API server could not reach the webhook endpoint over HTTPS. Because `failurePolicy: Fail` was set, the API server aborted all write requests across the cluster.
 
-```yaml
+```yaml`
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingWebhookConfiguration
 metadata:
@@ -1571,7 +1575,7 @@ PSA evaluates Pod specs against three hardened levels:
 2. **Baseline**: Minimally restrictive. Prevents known privilege escalations (blocks host network, host ports, host paths).
 3. **Restricted**: Hardened enterprise standard. Enforces non-root execution (`runAsNonRoot: true`), drops all Linux capabilities except `NET_BIND_SERVICE`, forbids privilege escalation, and restricts volume types.
 
-```yaml
+```yaml`
 # Safe Migration Strategy Using Namespace Labels
 apiVersion: v1
 kind: Namespace
@@ -1598,7 +1602,7 @@ metadata:
 #### Q24: Secrets Management: External Secrets Operator (ESO) vs Vault CSI
 
 ##### 1. Exact Scenario & Question
-Explain how to manage secrets securely in Kubernetes without committing plain-text base64 tokens to Git. Compare the **External Secrets Operator (ESO)** with the **Secrets Store CSI Driver** regarding memory usage, API server storage, and secret rotation.
+Explain how to manage secrets securely in Kubernetes without committing plain-text base64 tokens to Git. Compare the **External Secrets Operator (ESO)**with the**Secrets Store CSI Driver** regarding memory usage, API server storage, and secret rotation.
 
 ##### 2. What the Interviewer Evaluates
 - GitOps secrets management patterns.
@@ -1617,7 +1621,7 @@ Explain how to manage secrets securely in Kubernetes without committing plain-te
   - *Advantage*: The secret **never touches etcd**. Zero footprint in the Kubernetes control plane.
   - *Trade-off*: Pod creation fails if the external Vault is down. Cannot easily inject secrets into environment variables without enabling K8s Secret synthesis.
 
-```yaml
+```yaml`
 # External Secrets Operator (ESO) Definition
 apiVersion: external-secrets.io/v1beta1
 kind: ExternalSecret
@@ -1674,7 +1678,7 @@ You are running a 3-replica PostgreSQL cluster via a StatefulSet (`pg-0`, `pg-1`
 #### Q26: Service Mesh Architecture — Istio vs Linkerd (mTLS & Sidecars)
 
 ##### 1. Exact Scenario & Question
-An enterprise mandates Mutual TLS (mTLS) with strict certificate rotation and traffic shadowing across 200 microservices. Compare the control plane and data plane architecture of **Istio** (Envoy sidecars) versus **Linkerd** (Rust micro-proxy). Explain how ambient mesh (sidecarless) changes this paradigm.
+An enterprise mandates Mutual TLS (mTLS) with strict certificate rotation and traffic shadowing across 200 microservices. Compare the control plane and data plane architecture of **Istio**(Envoy sidecars) versus**Linkerd** (Rust micro-proxy). Explain how ambient mesh (sidecarless) changes this paradigm.
 
 ##### 2. What the Interviewer Evaluates
 - Service Mesh primitives: mTLS, L7 traffic routing, telemetry collection.
@@ -1715,7 +1719,7 @@ Yes, online volume expansion is supported in modern Kubernetes (CSI spec 1.1+) w
 
 **Execution Steps:**
 1. **Prerequisite**: Ensure the StorageClass has `allowVolumeExpansion: true`:
-   ```yaml
+   ```yaml`
    apiVersion: storage.k8s.io/v1
    kind: StorageClass
    metadata:
@@ -1723,11 +1727,11 @@ Yes, online volume expansion is supported in modern Kubernetes (CSI spec 1.1+) w
    provisioner: ebs.csi.aws.com
    allowVolumeExpansion: true # Mandatory!
    ```
-2. **Edit the PVC**: Increase the requested storage size from `100Gi` to `200Gi` (PVCs can only be grown, never shrunk):
-   ```bash
+1. **Edit the PVC**: Increase the requested storage size from `100Gi` to `200Gi` (PVCs can only be grown, never shrunk):
+   ```bash`
    kubectl patch pvc data-cassandra-0 -p '{"spec":{"resources":{"requests":{"storage":"200Gi"}}}}'
    ```
-3. **Internal Mechanics**:
+1. **Internal Mechanics**:
    - The CSI `external-resizer` controller detects the PVC change and calls cloud APIs (`ec2:ModifyVolume`) to expand the underlying EBS block device.
    - The node `kubelet` detects the increased block volume and calls the CSI Node plugin to perform an **online filesystem resize** (`resize2fs` for ext4 or `xfs_growfs` for XFS) while the container is actively reading and writing.
    - The PVC status transitions to `200Gi` without a single second of container downtime.
@@ -1757,7 +1761,7 @@ An application writes temporary video processing files to disk. A junior enginee
   - Deleted permanently when the Pod is removed.
   - **RAM-backed `emptyDir`**: Setting `medium: Memory` mounts a Linux `tmpfs` directly from RAM. Ideal for ultra-low latency caches or sensitive temporary keys that must never touch physical persistent disk.
 
-```yaml
+```yaml`
 spec:
   volumes:
     - name: ram-cache
@@ -1791,7 +1795,7 @@ A production microservice packaged inside a `distroless` (scratch) image has no 
 `distroless` images eliminate shells and package managers to reduce attack surface. To debug without altering the running container:
 
 **Solution: Attach an Ephemeral Debug Container to the Pod's Network Namespace:**
-```bash
+```bash`
 # Launch a debug container with full networking tools that joins the target pod's netns
 kubectl debug -it order-api-7d4f-x1y2z \
   --image=nicolaka/netshoot \
@@ -1874,7 +1878,7 @@ Your 3-node `etcd` cluster experiences a network partition where Node 3 is isola
   - The cluster enters read-only emergency state (if configured) or rejects all operations. `kube-apiserver` crashes or rejects all mutating API requests.
 - **Quorum Loss Recovery**:
   1. If nodes are permanently lost, you must create a new cluster from a snapshot:
-  ```bash
+  ```bash`
   # Take consistent snapshot
   ETCDCTL_API=3 etcdctl --cacert=/etc/kubernetes/pki/etcd/ca.crt \
     --cert=/etc/kubernetes/pki/etcd/server.crt \
@@ -1982,7 +1986,7 @@ T0: Kubelet sends SIGTERM -> App closes socket immediately! ──► 502 ERRORS
 ```
 
 **The Solution: Synchronize with a `preStop` Sleep Hook:**
-```yaml
+```yaml`
 spec:
   terminationGracePeriodSeconds: 60 # Give generous time for full drain
   containers:
@@ -1997,7 +2001,7 @@ spec:
             command: ["/bin/sh", "-c", "sleep 15"]
 ```
 
-```properties
+```properties`
 # Spring Boot application.properties:
 server.shutdown=graceful
 spring.lifecycle.timeout-per-shutdown-phase=30s
@@ -2028,7 +2032,7 @@ You are managing 50 microservices across staging and production using **ArgoCD**
    - ArgoCD orders resources by `sync-wave` integer (lowest to highest, e.g., -1, 0, 1, 2).
    - It waits for all resources in wave $N$ to achieve a **Healthy** status before starting wave $N+1$.
 
-```yaml
+```yaml`
 # Step 1: Run Database Migration BEFORE code deploys (Wave 0)
 apiVersion: batch/v1
 kind: Job
@@ -2084,7 +2088,7 @@ Explain how the **Prometheus Operator** discovers new applications to scrape. Co
   - The Prometheus Operator watches for `ServiceMonitor` objects across all namespaces.
   - Dynamically compiles matching Service endpoints into Prometheus scrape targets and reloads Prometheus via its lifecycle API without dropping historical metrics.
 
-```yaml
+```yaml`
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -2181,7 +2185,7 @@ A rogue engineer executed `kubectl exec` into a production payment database pod 
 ##### 3. Standout Technical Answer
 The `kube-apiserver` audit policy evaluates rules from top to bottom. Once a rule matches, processing stops.
 
-```yaml
+```yaml`
 # /etc/kubernetes/audit-policy.yaml
 apiVersion: audit.k8s.io/v1
 kind: Policy
@@ -2237,7 +2241,7 @@ Velero works by deploying a controller and custom resource definitions into the 
    - Provision a fresh Kubernetes cluster in `us-west-2`.
    - Install Velero pointing to the same S3 backup bucket.
    - Run restore with storage mapping:
-   ```bash
+   ```bash`
    velero restore create --from-backup prod-full-backup-2026-09-10 \
      --namespace-mappings prod:prod \
      --restore-volumes=true
@@ -2271,7 +2275,7 @@ Show how `cert-manager` automates SSL/TLS certificate issuance and renewal via L
    - `cert-manager` uses IAM credentials to programmatically create the TXT record in your DNS provider (e.g., AWS Route53).
    - Let's Encrypt verifies authoritative nameservers and issues the wildcard certificate.
 
-```yaml
+```yaml`
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
@@ -2307,7 +2311,7 @@ You are architecting a Helm chart for an enterprise platform consisting of a Fro
 ##### 3. Standout Technical Answer
 An **Umbrella Chart** coordinates complex multi-service architectures by declaring dependencies in `Chart.yaml`:
 
-```yaml
+```yaml`
 # Chart.yaml
 apiVersion: v2
 name: enterprise-platform
@@ -2324,7 +2328,7 @@ dependencies:
 
 **Preventing Bad Deployments with `values.schema.json`:**
 By placing a JSON Schema file alongside `values.yaml`, Helm validates all parameters **client-side** before touching the cluster:
-```json
+```json`
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "properties": {
@@ -2355,12 +2359,12 @@ Compare `Strategic Merge Patch` and `JSON 6902 Patch` in Kustomize. When does a 
 - **Strategic Merge Patch (SMP)**:
   - Reads like native Kubernetes YAML.
   - Relies on the Kubernetes OpenAPI schema to know how to merge lists. For example, in `containers`, it knows to match items by the `name` key (`patchStrategy: merge`, `patchMergeKey: name`).
-  - *Failure Case*: **SMP fails on Custom Resource Definitions (CRDs)** unless structural OpenAPI schemas are explicitly compiled into Kustomize. Furthermore, SMP **cannot delete or reorder specific list items** reliably.
+  - *Failure Case*: **SMP fails on Custom Resource Definitions (CRDs)**unless structural OpenAPI schemas are explicitly compiled into Kustomize. Furthermore, SMP**cannot delete or reorder specific list items** reliably.
 - **JSON 6902 Patch**:
   - Uses standard RFC 6902 operations (`add`, `remove`, `replace`, `move`, `copy`, `test`).
   - Completely deterministic. Works universally across all core resources and third-party CRDs.
 
-```yaml
+```yaml`
 # kustomization.yaml using JSON 6902 to remove a sidecar container
 patches:
   - target:
@@ -2383,7 +2387,7 @@ patches:
 #### Q44: Open Policy Agent (OPA) Gatekeeper vs Kyverno
 
 ##### 1. Exact Scenario & Question
-Your enterprise must enforce two security mandates: (1) Block all images that do not come from `company.azurecr.io`, and (2) Automatically inject a `cost-center` label into all new namespaces. Compare implementing this in **Gatekeeper (Rego)** versus **Kyverno (YAML)**.
+Your enterprise must enforce two security mandates: (1) Block all images that do not come from `company.azurecr.io`, and (2) Automatically inject a `cost-center` label into all new namespaces. Compare implementing this in **Gatekeeper (Rego)**versus**Kyverno (YAML)**.
 
 ##### 2. What the Interviewer Evaluates
 - Kubernetes-native policy engines.
@@ -2399,7 +2403,7 @@ Your enterprise must enforce two security mandates: (1) Block all images that do
   - 100% Kubernetes-native. Policies are written entirely in **pure YAML**.
   - Excels at both validation, mutation (injecting labels/sidecars), and generation (generating default NetworkPolicies whenever a namespace is created).
 
-```yaml
+```yaml`
 # Kyverno Policy: Restrict Image Registries (Pure YAML!)
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
@@ -2439,20 +2443,20 @@ Explain how the **OpenTelemetry Operator** uses a mutating webhook to auto-instr
 ##### 3. Standout Technical Answer
 The OpenTelemetry Operator eliminates manual Dockerfile modifications through automated injection:
 1. **Annotation Detection**: Developer annotates their deployment:
-   ```yaml
+   ```yaml`
    instrumentation.opentelemetry.io/inject-java: "true"
    ```
-2. **Mutating Webhook Injection**:
+1. **Mutating Webhook Injection**:
    - The Operator's mutating webhook intercepts the Pod creation request.
    - Automatically injects an **Init Container** containing the pre-compiled `opentelemetry-javaagent.jar`.
    - Mounts an in-memory `emptyDir` volume shared between the init container and the app container.
    - The init container copies the jar file into the shared volume.
    - Injects the `JAVA_TOOL_OPTIONS` environment variable:
-     ```bash
+     ```bash`
      JAVA_TOOL_OPTIONS="-javaagent:/otel/opentelemetry-javaagent.jar"
      OTEL_EXPORTER_OTLP_ENDPOINT="http://otel-collector.monitoring:4317"
      ```
-3. When the application container starts, the JVM automatically loads the agent and ships traces via OTLP gRPC.
+1. When the application container starts, the JVM automatically loads the agent and ships traces via OTLP gRPC.
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "Should you deploy the OpenTelemetry Collector as a Sidecar in every pod or as a DaemonSet on every node?"
@@ -2522,7 +2526,7 @@ Every object in Kubernetes contains a `metadata.resourceVersion` assigned by etc
 **Solution: Retry on Conflict Pattern:**
 Never send blind updates in high-concurrency controllers. Wrap status and spec mutations in `k8s.io/client-go/util/retry`:
 
-```go
+```go`
 import "k8s.io/client-go/util/retry"
 
 err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
@@ -2531,11 +2535,11 @@ err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
     if err := r.Get(ctx, req.NamespacedName, latest); err != nil {
         return err
     }
-    
+
     // 2. Apply modifications
     latest.Status.Phase = "Ready"
     latest.Status.ActiveConnections = count
-    
+
     // 3. Attempt update with newest resourceVersion
     return r.Status().Update(ctx, latest)
 })
@@ -2566,7 +2570,7 @@ During a Black Friday spike, a 500-node cluster experiences 90% packet loss. Nod
 If applications use short-lived HTTP connections (closing connection per request), connections linger in `TIME_WAIT` for 120 seconds. Under 50,000 requests/second, the number of tracked entries exceeds `nf_conntrack_max`. When the table fills:
 $$\text{Kernel Action} \longrightarrow \text{Silently DROP all new incoming TCP/UDP packets!}$$
 
-```bash
+```bash`
 # Diagnostic Commands:
 # Check current table usage vs maximum:
 sysctl net.netfilter.nf_conntrack_count
@@ -2578,15 +2582,15 @@ cat /proc/net/stat/nf_conntrack
 
 **Fixes:**
 1. **Increase Conntrack Table Capacity**:
-   ```bash
+   ```bash`
    # sysctl.conf tuning on all worker nodes
    net.netfilter.nf_conntrack_max = 1048576
    net.netfilter.nf_conntrack_buckets = 262144
    # Lower TIME_WAIT timeout from default 120s to 30s
    net.netfilter.nf_conntrack_tcp_timeout_time_wait = 30
    ```
-2. **Switch to Cilium eBPF**: Cilium bypasses `netfilter` and `conntrack` for pod-to-pod routing, entirely eliminating conntrack table exhaustion.
-3. **Application Layer**: Enable HTTP Keep-Alive connection pooling across all microservices.
+1. **Switch to Cilium eBPF**: Cilium bypasses `netfilter` and `conntrack` for pod-to-pod routing, entirely eliminating conntrack table exhaustion.
+2. **Application Layer**: Enable HTTP Keep-Alive connection pooling across all microservices.
 
 ##### 4. Follow-Up Trap Question & Winning Answer
 - **Trap Question**: "Why does DNS over UDP exacerbate conntrack table exhaustion compared to TCP?"
@@ -2641,7 +2645,7 @@ Design an enterprise multi-region, multi-zone Kubernetes Control Plane architect
 
 ```
                       Multi-Zone HA Control Plane Topology
-                  
+
                                [ AWS Route 53 ]
                                       │
                          [ Internal Network LB ]
@@ -2678,7 +2682,7 @@ Design an enterprise multi-region, multi-zone Kubernetes Control Plane architect
 
 ### ❌ Mistake 1: Running Containers as Root without SecurityContext
 
-```yaml
+```yaml`
 # ❌ FATAL ANTI-PATTERN: Default container runs as root (UID 0)
 spec:
   containers:
@@ -2689,7 +2693,7 @@ spec:
 
 💥 **Why It Fails**: If an attacker exploits a Remote Code Execution (RCE) vulnerability in your Node.js or Java code, they inherit UID 0. If any host volume or socket is mounted, they can escape the container and achieve full root control of the underlying physical host node.
 
-```yaml
+```yaml`
 # ✅ PRODUCTION HARDENED: Run as non-root, drop all Linux capabilities
 spec:
   securityContext:
@@ -2714,7 +2718,7 @@ spec:
 
 ### ❌ Mistake 2: Using the `latest` Image Tag in Production
 
-```yaml
+```yaml`
 # ❌ FATAL ANTI-PATTERN: Mutable image tag
 containers:
   - name: order-api
@@ -2724,7 +2728,7 @@ containers:
 
 💥 **Why It Fails**: `latest` is non-deterministic. If a broken commit is pushed to the registry, a new Pod spawned by HPA or a node drain pulls the broken image while existing pods run the old one. `kubectl rollout undo` becomes completely impossible because the tag points to the broken binary.
 
-```yaml
+```yaml`
 # ✅ PRODUCTION HARDENED: Immutable Git SHA or SemVer digest
 containers:
   - name: order-api
@@ -2737,7 +2741,7 @@ containers:
 
 ### ❌ Mistake 3: Setting Rigid CPU Limits and Triggering CFS Throttling
 
-```yaml
+```yaml`
 # ❌ DANGEROUS ANTI-PATTERN: Hard CPU limit equals CPU request
 resources:
   requests:
@@ -2750,7 +2754,7 @@ resources:
 
 💥 **Why It Fails**: Linux Completely Fair Scheduler (CFS) enforces CPU limits over a 100ms window. Multi-threaded applications (Java, Go, Node.js) burst across multiple cores, exhaust their 50ms allotment within the first 10ms of the window, and are completely throttled for the next 90ms, causing massive P99 latency spikes.
 
-```yaml
+```yaml`
 # ✅ PRODUCTION BEST PRACTICE: Omit CPU limits or allow high headroom
 resources:
   requests:
@@ -2768,14 +2772,14 @@ resources:
 
 ### ❌ Mistake 4: Missing PodDisruptionBudgets on Clustered Services
 
-```bash
+```bash`
 # ❌ DANGEROUS COMMAND: Draining a node without PDB protection
 kubectl drain ip-10-0-1-45.ec2.internal --ignore-daemonsets --delete-emptydir-data
 ```
 
 💥 **Why It Fails**: If your service has 2 replicas and both happen to be scheduled on that worker node, `kubectl drain` evicts both simultaneously. The service experiences 100% downtime during routine node patching.
 
-```yaml
+```yaml`
 # ✅ PRODUCTION FIX: PodDisruptionBudget guarantees quorum
 apiVersion: policy/v1
 kind: PodDisruptionBudget
@@ -2792,7 +2796,7 @@ spec:
 
 ### ❌ Mistake 5: Coupling Liveness Probes to Downstream Databases
 
-```yaml
+```yaml`
 # ❌ FATAL ANTI-PATTERN: Liveness probe checks database connectivity
 livenessProbe:
   httpGet:
@@ -2802,7 +2806,7 @@ livenessProbe:
 
 💥 **Why It Fails**: If your PostgreSQL database slows down or hits connection limits, the `/actuator/health` endpoint returns HTTP 503. Kubernetes assumes the container is dead and restarts it. Hundreds of containers restart concurrently, slamming the struggling database with initial connection bursts, causing a total cluster death spiral.
 
-```yaml
+```yaml`
 # ✅ PRODUCTION FIX: Isolate Liveness from Readiness
 livenessProbe:
   httpGet:
@@ -2819,7 +2823,7 @@ readinessProbe:
 
 ### ❌ Mistake 6: Missing `preStop` Sleep Hook Causing 502 Errors
 
-```yaml
+```yaml`
 # ❌ ANTI-PATTERN: Container terminates immediately on SIGTERM
 spec:
   containers:
@@ -2830,7 +2834,7 @@ spec:
 
 💥 **Why It Fails**: When a Pod is terminated, endpoint removal across all worker nodes takes 1–3 seconds. Because the container closes its socket immediately upon `SIGTERM`, ingress load balancers continue routing active requests to it, returning 502 Bad Gateway.
 
-```yaml
+```yaml`
 # ✅ PRODUCTION FIX: Synchronize termination with preStop sleep
 lifecycle:
   preStop:
@@ -2843,7 +2847,7 @@ lifecycle:
 
 ### ❌ Mistake 7: Storing Passwords in Plaintext ConfigMaps Instead of SealedSecrets/Vault
 
-```yaml
+```yaml`
 # ❌ SECURITY ANTI-PATTERN: Committing database credentials to Git
 apiVersion: v1
 kind: ConfigMap
@@ -2854,7 +2858,7 @@ data:
 
 💥 **Why It Fails**: Anyone with read access to the Git repository or cluster ConfigMaps can harvest plaintext enterprise credentials.
 
-```yaml
+```yaml`
 # ✅ PRODUCTION FIX: External Secrets Operator (ESO) integration
 apiVersion: external-secrets.io/v1beta1
 kind: ExternalSecret
@@ -2926,21 +2930,21 @@ spec:
 
 ## Section 4: Rapid-Fire Cheat Sheet & Interview Summary Matrix
 
-| Concept | Golden Rule / Critical Syntax | Fatal Trap to Avoid |
-|---|---|---|
-| **Pod Lifecycle** | `Pending` = Scheduler; `CrashLoop` = App error | Never assume `Pending` is an image pull issue |
-| **Health Probes** | Liveness = deadlock only; Readiness = traffic shed | Never check database in a `livenessProbe` |
-| **QoS Classes** | `Guaranteed` (req == limit); `Burstable` (req < limit) | `BestEffort` pods are killed first during memory pressure |
-| **CPU Limits** | Omit or set high limit to prevent CFS throttling | Never set CPU limit equal to CPU request |
-| **Rolling Updates** | `maxSurge: 1`, `maxUnavailable: 0` | Forgetting `preStop: sleep 15` causes 502 errors |
-| **Headless Service** | `clusterIP: None` returns direct Pod IPs via DNS | App caching DNS forever sends traffic to dead pods |
-| **ConfigMaps** | Mounted as directory = auto-updates via symlinks | Mounting with `subPath` disables dynamic updates |
-| **StatefulSet** | Stable network ID (`pod-0`) + dedicated PV per ordinal | Draining a node without PDB can break DB quorum |
-| **PDB** | `minAvailable: 2` protects against `kubectl drain` | Setting `minAvailable: 100%` on 1 replica locks node forever |
-| **NetworkPolicy** | Default state is ALLOW ALL; must create default deny | Flannel CNI silently ignores NetworkPolicies |
-| **HPA Scaling** | CPU HPA fails on I/O-bound Kafka consumers; use KEDA | Scaling consumers beyond topic partition count wastes pods |
-| **DNS Resolution** | `ndots:5` causes 5x query amplification for external APIs | Querying `api.stripe.com` instead of `api.stripe.com.` |
-| **etcd Quorum** | Majority needed: $\lfloor N/2 \rfloor + 1$ (2 of 3, 3 of 5) | Even number of nodes (4 nodes still only tolerates 1 failure!) |
-| **Admission Webhooks** | Use `failurePolicy: Fail` with namespace exclusions | Unprotected webhooks lock the cluster if webhook pod crashes |
-| **ServiceAccount** | Projected bound tokens expire in 1 hr (K8s 1.22+) | Legacy permanent Secret tokens expose cluster to theft |
-| **Graceful Drain** | `kubectl drain --ignore-daemonsets --delete-emptydir-data` | Forgetting `--delete-emptydir-data` blocks drain |
+| Concept                | Golden Rule / Critical Syntax                               | Fatal Trap to Avoid                                            |
+| ---------------------- | ----------------------------------------------------------- | -------------------------------------------------------------- |
+| **Pod Lifecycle**      | `Pending` = Scheduler; `CrashLoop` = App error              | Never assume `Pending` is an image pull issue                  |
+| **Health Probes**      | Liveness = deadlock only; Readiness = traffic shed          | Never check database in a `livenessProbe`                      |
+| **QoS Classes**        | `Guaranteed` (req == limit); `Burstable` (req < limit)      | `BestEffort` pods are killed first during memory pressure      |
+| **CPU Limits**         | Omit or set high limit to prevent CFS throttling            | Never set CPU limit equal to CPU request                       |
+| **Rolling Updates**    | `maxSurge: 1`, `maxUnavailable: 0`                          | Forgetting `preStop: sleep 15` causes 502 errors               |
+| **Headless Service**   | `clusterIP: None` returns direct Pod IPs via DNS            | App caching DNS forever sends traffic to dead pods             |
+| **ConfigMaps**         | Mounted as directory = auto-updates via symlinks            | Mounting with `subPath` disables dynamic updates               |
+| **StatefulSet**        | Stable network ID (`pod-0`) + dedicated PV per ordinal      | Draining a node without PDB can break DB quorum                |
+| **PDB**                | `minAvailable: 2` protects against `kubectl drain`          | Setting `minAvailable: 100%` on 1 replica locks node forever   |
+| **NetworkPolicy**      | Default state is ALLOW ALL; must create default deny        | Flannel CNI silently ignores NetworkPolicies                   |
+| **HPA Scaling**        | CPU HPA fails on I/O-bound Kafka consumers; use KEDA        | Scaling consumers beyond topic partition count wastes pods     |
+| **DNS Resolution**     | `ndots:5` causes 5x query amplification for external APIs   | Querying `api.stripe.com` instead of `api.stripe.com.`         |
+| **etcd Quorum**        | Majority needed: $\lfloor N/2 \rfloor + 1$ (2 of 3, 3 of 5) | Even number of nodes (4 nodes still only tolerates 1 failure!) |
+| **Admission Webhooks** | Use `failurePolicy: Fail` with namespace exclusions         | Unprotected webhooks lock the cluster if webhook pod crashes   |
+| **ServiceAccount**     | Projected bound tokens expire in 1 hr (K8s 1.22+)           | Legacy permanent Secret tokens expose cluster to theft         |
+| **Graceful Drain**     | `kubectl drain --ignore-daemonsets --delete-emptydir-data`  | Forgetting `--delete-emptydir-data` blocks drain               |

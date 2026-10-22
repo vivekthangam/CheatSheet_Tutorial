@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: Why Redis is Single-Threaded for Command Execution: The Event Loop
+## Scenario 1: Why Redis is Single-Threaded for Command Execution: The Event Loop
 **Interviewer Evaluation:** Assesses mechanical understanding of CPU cache line efficiency, eliminating thread contention, and Redis 6.0+ threaded I/O.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **The Single-Threaded Command Loop**:
    - Redis processes all database commands (`GET`, `SET`, `HSET`) sequentially on a **single main thread**.
    - **Why?**: Memory access latencies are nanoseconds. CPU is almost never the bottleneck in Redis; network I/O and memory bandwidth are.
@@ -80,10 +80,10 @@ Level 0: [ Head ] -> [1] -> [2] -> [3] -> [4] -> [5] -> [6] -> [7] -> [8] -> NUL
 
 ---
 
-### Scenario 3: RDB Snapshots via `BGSAVE`: The Copy-On-Write (COW) Memory Spike
+## Scenario 3: RDB Snapshots via `BGSAVE`: The Copy-On-Write (COW) Memory Spike
 **Interviewer Evaluation:** Assesses understanding of Linux `fork()`, OS memory paging, memory exhaustion, and configuring Linux swap/overcommit.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 When Redis executes `BGSAVE` to create an RDB disk snapshot:
 1. The main Redis process calls `fork()` to spawn a child process.
 2. `fork()` duplicates only the page tables via **Copy-On-Write (COW)**; child process shares physical memory pages with the parent.
@@ -101,10 +101,10 @@ When Redis executes `BGSAVE` to create an RDB disk snapshot:
 
 ---
 
-### Scenario 4: Cache Penetration vs Cache Breakdown vs Cache Avalanche
+## Scenario 4: Cache Penetration vs Cache Breakdown vs Cache Avalanche
 **Interviewer Evaluation:** Tests diagnosing and architecting defenses against the three classic caching collapse scenarios.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **Cache Penetration (Querying Non-Existent Keys)**:
    - An attacker queries millions of non-existent keys (e.g., `user_id = -9999`).
    - Requests miss Redis, bypass the cache, and flood the backend relational database, crashing it under load.
@@ -114,7 +114,7 @@ When Redis executes `BGSAVE` to create an RDB disk snapshot:
 2. **Cache Breakdown (Hotspot Key Expiration)**:
    - A super-hot key (e.g., Black Friday homepage deal receiving 100,000 QPS) suddenly expires.
    - All 100,000 concurrent threads miss the cache simultaneously and slam the database.
-   - **Defense**: **Mutex Locking (`SET NX`)** or **Probabilistic Early Expiration (XFetch)**:
+   - **Defense**: **Mutex Locking (`SET NX`)**or**Probabilistic Early Expiration (XFetch)**:
      $$\Delta t - \beta \times \ln(\text{rand}()) > \text{TTL}$$
      A single worker asynchronously refreshes the cache *before* it physically expires.
 3. **Cache Avalanche (Mass Simultaneous Key Expiration)**:
@@ -139,15 +139,15 @@ Cache Failure Matrix & Architectural Defenses:
 
 ---
 
-### Critical Redis Operational Commands & Directives
+## Critical Redis Operational Commands & Directives
 
-| Command / Directive | Purpose | Production Best Practice |
-| :--- | :--- | :--- |
-| `maxmemory-policy` | Memory eviction strategy | `allkeys-lru` or `volatile-lfu` |
-| `SCAN` vs `KEYS *` | Safe iteration vs blocking scan | **NEVER run `KEYS *` in production!** |
-| `appendfsync everysec`| AOF write durability policy | Best balance: max 1-second data loss |
-| `MEMORY USAGE <key>`| Computes exact bytes allocated | Identify Bigkeys degrading latency |
-| `CLUSTER NODES` | Displays cluster topology & slots | Verify 16,384 slots are fully covered |
+| Command / Directive    | Purpose                           | Production Best Practice              |
+| :--------------------- | :-------------------------------- | :------------------------------------ |
+| `maxmemory-policy`     | Memory eviction strategy          | `allkeys-lru` or `volatile-lfu`       |
+| `SCAN` vs `KEYS *`     | Safe iteration vs blocking scan   | **NEVER run `KEYS *` in production!** |
+| `appendfsync everysec` | AOF write durability policy       | Best balance: max 1-second data loss  |
+| `MEMORY USAGE <key>`   | Computes exact bytes allocated    | Identify Bigkeys degrading latency    |
+| `CLUSTER NODES`        | Displays cluster topology & slots | Verify 16,384 slots are fully covered |
 
 ---
 

@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: The PostgreSQL Multi-Process Architecture vs Threading
+## Scenario 1: The PostgreSQL Multi-Process Architecture vs Threading
 **Interviewer Evaluation:** Assesses understanding of process isolation, memory protection, IPC shared memory, and why connection pooling is strictly mandatory for PostgreSQL.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Unlike MySQL (single multi-threaded process) or SQL Server:
 1. **The Postmaster (Parent Process)**:
    - Listens on TCP port 5432.
@@ -66,10 +66,10 @@ Client Connection ---> [ Postmaster (Port 5432) ] ---(forks)---> [ Dedicated Bac
 
 ---
 
-### Scenario 2: Physical Page Layout: 8KB Blocks, Line Pointers & Heap Tuples
+## Scenario 2: Physical Page Layout: 8KB Blocks, Line Pointers & Heap Tuples
 **Interviewer Evaluation:** Assesses hardware-level knowledge of disk layout, `ctid` addressing, and slotted-page storage architecture.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 PostgreSQL stores tables and indexes in 1GB segment files divided into contiguous **8KB Disk Pages**:
 1. **Page Layout (Slotted Page Architecture)**:
    - **Page Header (24 bytes)**: Contains LSN (Log Sequence Number), checksum, and free space offsets.
@@ -101,10 +101,10 @@ PostgreSQL 8KB Page Layout:
 
 ---
 
-### Scenario 3: Non-Overwriting MVCC, Dead Tuples & The XID Wraparound Emergency
+## Scenario 3: Non-Overwriting MVCC, Dead Tuples & The XID Wraparound Emergency
 **Interviewer Evaluation:** Tests deep understanding of PostgreSQL's update mechanics, table bloat, autovacuum cost models, and emergency recovery from 32-bit transaction wraparound.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 - **Non-Overwriting Storage**:
   When you execute `UPDATE users SET name = 'Bob' WHERE id = 1`:
   PostgreSQL **NEVER overwrites the existing row on disk**. It marks the old row's `t_xmax` with the current XID, and inserts a **brand new tuple** at a new physical `ctid` location with `t_xmin` set to the current XID!
@@ -117,7 +117,7 @@ PostgreSQL 8KB Page Layout:
   - If a database executes $> 2.1\text{ billion}$ transactions without freezing old tuples, **historical data suddenly appears to be in the future, rendering all tables instantly invisible!**
   - To prevent catastrophic data loss, when unvacuumed transactions hit 2 billion (`autovacuum_freeze_max_age`), PostgreSQL **refuses to accept any new write commands** and forces emergency single-user autovacuum maintenance!
 
-```sql
+```sql`
 -- Query to detect impending XID Wraparound Horizon across all databases:
 SELECT datname, age(datfrozenxid), 2147483648 - age(datfrozenxid) AS tx_until_shutdown
 FROM pg_database
@@ -130,15 +130,15 @@ ORDER BY age(datfrozenxid) DESC;
 
 ---
 
-### Essential PostgreSQL Tuning Parameters (`postgresql.conf`)
+## Essential PostgreSQL Tuning Parameters (`postgresql.conf`)
 
-| Parameter | Recommended Setting | Production Function |
-| :--- | :--- | :--- |
-| `shared_buffers` | 25% of Total RAM | Primary caching layer for 8KB pages |
-| `work_mem` | 16MB to 64MB | Per-sort memory; prevents spilling to temp disk |
-| `maintenance_work_mem` | 1GB to 2GB | Speeds up autovacuum and index creation |
-| `wal_buffers` | 16MB | Buffers WAL records before disk flush |
-| `max_connections` | 100 to 200 | Never set to 1000; use PgBouncer in front! |
+| Parameter              | Recommended Setting | Production Function                             |
+| :--------------------- | :------------------ | :---------------------------------------------- |
+| `shared_buffers`       | 25% of Total RAM    | Primary caching layer for 8KB pages             |
+| `work_mem`             | 16MB to 64MB        | Per-sort memory; prevents spilling to temp disk |
+| `maintenance_work_mem` | 1GB to 2GB          | Speeds up autovacuum and index creation         |
+| `wal_buffers`          | 16MB                | Buffers WAL records before disk flush           |
+| `max_connections`      | 100 to 200          | Never set to 1000; use PgBouncer in front!      |
 
 ---
 

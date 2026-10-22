@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [🛡️ Spring Security Guide](spring_security.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [🛡️ Spring Security Guide](spring_security.md) |
+| ---------------------------- | ----------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
 
 # ☁️ Spring Cloud & Microservices Architecture Master Guide
 
@@ -33,7 +34,7 @@ Before decomposing architectures into distributed microservices, engineers must 
 6. There is one administrator.
 7. Transport cost is zero.
 8. The network is homogeneous.
-*Takeaway*: Every network hop can and will fail, timeout, or experience latency spikes. Code must be written with timeouts, retries, and fallback circuit breakers.
+* Takeaway*: Every network hop can and will fail, timeout, or experience latency spikes. Code must be written with timeouts, retries, and fallback circuit breakers.
 
 ### 2. The CAP & PACELC Theorems
 - **CAP Theorem**: In a network partition ($P$), a distributed system must choose between Consistency ($C$) or Availability ($A$).
@@ -67,45 +68,45 @@ Before decomposing architectures into distributed microservices, engineers must 
 
 ### Distributed Systems Architecture: Core Subsystems Breakdown
 
-| Subsystem Layer | Core Component | Underlying Technology | Engineering Responsibilities & Wire Protocols |
-| :--- | :--- | :--- | :--- |
-| **1. Edge Ingress & Gateway** | API Gateway Service | Spring Cloud Gateway (Netty / Project Reactor) | Non-blocking reverse proxy routing, SSL termination, Redis token-bucket rate limiting, JWT token relay, CORS enforcement. |
-| **2. Service Registry & Discovery**| Service Directory | Netflix Eureka / HashiCorp Consul / Spring Cloud K8s | Dynamic instance registration, ephemeral IP/port cataloging, 30s heartbeat health checks, self-preservation mode during network partitions. |
-| **3. Client-Side Load Balancing** | Smart Routing Client | Spring Cloud LoadBalancer | Decoupled client-side instance selection (Round-Robin, Weighted Random), reactive health ping caching, eliminates intermediate proxy latency hops. |
-| **4. Declarative RPC / HTTP** | Inter-Service Invocation | Spring Cloud OpenFeign / RestClient / WebClient | Contract-first declarative REST interface mapping, automated JSON serialization/deserialization, connection pooling, header propagation. |
-| **5. Resilience & Fault Isolation**| Fault Tolerance Engine | Resilience4j (CircuitBreaker, RateLimiter, Bulkhead) | Sliding-window failure rate tracking, fast-failing open state, graceful fallback execution, bulkhead thread/semaphore isolation. |
-| **6. Distributed Tracing & Telemetry**| Observability Plane | Micrometer Tracing + Brave / OpenTelemetry | W3C `traceparent` context propagation, Span creation, distributed log correlation, OTLP telemetry push to Tempo / Zipkin / Prometheus. |
-| **7. Centralized Configuration** | Config Management | Spring Cloud Config Server + Git / Vault / Spring Cloud Bus | Externalized property management, encrypted secrets handling, Kafka/RabbitMQ event bus for runtime zero-downtime `@RefreshScope` updates. |
+| Subsystem Layer                        | Core Component           | Underlying Technology                                       | Engineering Responsibilities & Wire Protocols                                                                                                      |
+| :------------------------------------- | :----------------------- | :---------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Edge Ingress & Gateway**          | API Gateway Service      | Spring Cloud Gateway (Netty / Project Reactor)              | Non-blocking reverse proxy routing, SSL termination, Redis token-bucket rate limiting, JWT token relay, CORS enforcement.                          |
+| **2. Service Registry & Discovery**    | Service Directory        | Netflix Eureka / HashiCorp Consul / Spring Cloud K8s        | Dynamic instance registration, ephemeral IP/port cataloging, 30s heartbeat health checks, self-preservation mode during network partitions.        |
+| **3. Client-Side Load Balancing**      | Smart Routing Client     | Spring Cloud LoadBalancer                                   | Decoupled client-side instance selection (Round-Robin, Weighted Random), reactive health ping caching, eliminates intermediate proxy latency hops. |
+| **4. Declarative RPC / HTTP**          | Inter-Service Invocation | Spring Cloud OpenFeign / RestClient / WebClient             | Contract-first declarative REST interface mapping, automated JSON serialization/deserialization, connection pooling, header propagation.           |
+| **5. Resilience & Fault Isolation**    | Fault Tolerance Engine   | Resilience4j (CircuitBreaker, RateLimiter, Bulkhead)        | Sliding-window failure rate tracking, fast-failing open state, graceful fallback execution, bulkhead thread/semaphore isolation.                   |
+| **6. Distributed Tracing & Telemetry** | Observability Plane      | Micrometer Tracing + Brave / OpenTelemetry                  | W3C `traceparent` context propagation, Span creation, distributed log correlation, OTLP telemetry push to Tempo / Zipkin / Prometheus.             |
+| **7. Centralized Configuration**       | Config Management        | Spring Cloud Config Server + Git / Vault / Spring Cloud Bus | Externalized property management, encrypted secrets handling, Kafka/RabbitMQ event bus for runtime zero-downtime `@RefreshScope` updates.          |
 
 ### Microservices Topology & Request Journey
 
-| Stage | Component | Protocol / Port | Technical Mechanics |
-| :--- | :--- | :--- | :--- |
-| **1. Ingress Request** | External Client (Web / Mobile) | HTTPS / 443 | Client dispatches REST / GraphQL request to centralized ingress domain |
-| **2. Edge Gateway** | Spring Cloud API Gateway | Port 8080 (Reactive Netty) | Evaluates predicates, checks Redis rate limiter, validates OAuth2 JWT, injects `X-Forwarded-*` headers |
-| **3. Registry Lookup** | Eureka / Consul Discovery | Port 8761 (HTTP Heartbeat) | Gateway queries local cache of healthy instances registered under service ID `ORDER-SERVICE` |
-| **4. Internal Routing** | Order Service Instance | Port 8081 (Spring Boot Web) | Gateway routes request directly to Order Service instance via client-side load balanced IP:Port |
-| **5. Inter-Service RPC** | Payment Service Invocation | OpenFeign (HTTP/2 / REST) | Order Service calls Payment Service (Port 8082) via declarative OpenFeign interface with W3C trace propagation |
-| **6. Fault Protection** | Resilience4j Circuit Breaker | In-Process Sliding Window | Monitors Payment Service error rate; trips circuit and executes fallback logic if failure threshold exceeds 50% |
+| Stage                    | Component                      | Protocol / Port             | Technical Mechanics                                                                                             |
+| :----------------------- | :----------------------------- | :-------------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| **1. Ingress Request**   | External Client (Web / Mobile) | HTTPS / 443                 | Client dispatches REST / GraphQL request to centralized ingress domain                                          |
+| **2. Edge Gateway**      | Spring Cloud API Gateway       | Port 8080 (Reactive Netty)  | Evaluates predicates, checks Redis rate limiter, validates OAuth2 JWT, injects `X-Forwarded-*` headers          |
+| **3. Registry Lookup**   | Eureka / Consul Discovery      | Port 8761 (HTTP Heartbeat)  | Gateway queries local cache of healthy instances registered under service ID `ORDER-SERVICE`                    |
+| **4. Internal Routing**  | Order Service Instance         | Port 8081 (Spring Boot Web) | Gateway routes request directly to Order Service instance via client-side load balanced IP:Port                 |
+| **5. Inter-Service RPC** | Payment Service Invocation     | OpenFeign (HTTP/2 / REST)   | Order Service calls Payment Service (Port 8082) via declarative OpenFeign interface with W3C trace propagation  |
+| **6. Fault Protection**  | Resilience4j Circuit Breaker   | In-Process Sliding Window   | Monitors Payment Service error rate; trips circuit and executes fallback logic if failure threshold exceeds 50% |
 
 ---
 
 ## 2. The 5 Core Building Blocks
 
-| Term | What It Means | Real-World Analogy |
-| :--- | :--- | :--- |
-| **API Gateway** | The single unified entry point for all external traffic; routes requests, verifies tokens, and limits rates. | The front security gates and ticketing lobby of an amusement park. |
-| **Service Discovery** | A dynamic registry where microservice instances register their ephemeral IP addresses and ports on startup. | The phone directory that constantly updates as people change apartments. |
-| **OpenFeign** | A declarative HTTP client: you write a Java interface with annotations, and Spring generates the HTTP networking code. | Picking up an office speed-dial phone and pressing button "2" to talk to billing. |
-| **Circuit Breaker** | An automatic safety switch that trips when a downstream service fails, preventing cascading system crashes. | An electrical fuse box that flips off before an overheated wire catches fire. |
-| **Distributed Tracing** | Propagating a unique `traceId` across all microservices to trace the full path of a request in logs. | Stamping a serial barcode on a package that is scanned at every airport terminal. |
+| Term                    | What It Means                                                                                                          | Real-World Analogy                                                                |
+| :---------------------- | :--------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| **API Gateway**         | The single unified entry point for all external traffic; routes requests, verifies tokens, and limits rates.           | The front security gates and ticketing lobby of an amusement park.                |
+| **Service Discovery**   | A dynamic registry where microservice instances register their ephemeral IP addresses and ports on startup.            | The phone directory that constantly updates as people change apartments.          |
+| **OpenFeign**           | A declarative HTTP client: you write a Java interface with annotations, and Spring generates the HTTP networking code. | Picking up an office speed-dial phone and pressing button "2" to talk to billing. |
+| **Circuit Breaker**     | An automatic safety switch that trips when a downstream service fails, preventing cascading system crashes.            | An electrical fuse box that flips off before an overheated wire catches fire.     |
+| **Distributed Tracing** | Propagating a unique `traceId` across all microservices to trace the full path of a request in logs.                   | Stamping a serial barcode on a package that is scanned at every airport terminal. |
 
 ---
 
 ## 3. Beginner Code Walkthrough: Resilient Microservice Client
 
 ### 3.1 Declarative OpenFeign Client with Circuit Breaker Fallback
-```java
+```java`
 package com.example.cloud.client;
 
 import org.springframework.cloud.openfeign.FeignClient;
@@ -182,20 +183,20 @@ class PaymentFallback implements PaymentClient {
 
 ## Master Microservice Component Decision Matrix
 
-| Component | Responsibility | Underlying Technology | Best Used For | Anti-Pattern For |
-| :--- | :--- | :--- | :--- | :--- |
-| **Spring Cloud Gateway** | API Gateway, Rate Limiting, Routing | Netty, WebFlux | North-South perimeter entry point | East-West internal service-to-service calls |
-| **OpenFeign** | Declarative REST Client | Java Interface Proxy | Clean synchronous inter-service RPC | Multi-megabyte file streaming |
-| **Resilience4j** | Circuit Breaker, Rate Limiter, Retry | Functional Java, Metrics | Protecting against cascading latency collapse | Replacing database constraint validations |
-| **Eureka / Consul** | Service Registry & Discovery | HTTP Heartbeats, Gossip | Dynamic cloud container discovery | Static monolithic IP architectures |
-| **Micrometer Tracing** | Distributed Context Propagation | W3C TraceContext | Pinpointing distributed latency bottlenecks | Replacing metrics monitoring (Prometheus) |
-| **Spring Cloud Config** | Centralized Git Configuration | Git / Vault / SVN | Enterprise-wide multi-environment config | Real-time high-frequency state updates |
+| Component                | Responsibility                       | Underlying Technology    | Best Used For                                 | Anti-Pattern For                            |
+| :----------------------- | :----------------------------------- | :----------------------- | :-------------------------------------------- | :------------------------------------------ |
+| **Spring Cloud Gateway** | API Gateway, Rate Limiting, Routing  | Netty, WebFlux           | North-South perimeter entry point             | East-West internal service-to-service calls |
+| **OpenFeign**            | Declarative REST Client              | Java Interface Proxy     | Clean synchronous inter-service RPC           | Multi-megabyte file streaming               |
+| **Resilience4j**         | Circuit Breaker, Rate Limiter, Retry | Functional Java, Metrics | Protecting against cascading latency collapse | Replacing database constraint validations   |
+| **Eureka / Consul**      | Service Registry & Discovery         | HTTP Heartbeats, Gossip  | Dynamic cloud container discovery             | Static monolithic IP architectures          |
+| **Micrometer Tracing**   | Distributed Context Propagation      | W3C TraceContext         | Pinpointing distributed latency bottlenecks   | Replacing metrics monitoring (Prometheus)   |
+| **Spring Cloud Config**  | Centralized Git Configuration        | Git / Vault / SVN        | Enterprise-wide multi-environment config      | Real-time high-frequency state updates      |
 
 ---
 
 ## 2.1 Spring Cloud Gateway: Advanced Route Predicates & Token Relay
 
-```yaml
+```yaml`
 # application.yml
 spring:
   cloud:
@@ -224,16 +225,16 @@ spring:
 
 ### Circuit Breaker & Isolation Subsystems Breakdown
 
-| Subsystem | State / Mode | Trigger & Invariant Condition | Execution Path & Latency Profile | Recovery Action |
-| :--- | :--- | :--- | :--- | :--- |
-| **Circuit Breaker** | **CLOSED** | Failure rate < threshold (e.g. < 50% over sliding window) | Requests dispatched to target microservice; sliding window records outcome | Standard nominal execution; zero overhead. |
-| **Circuit Breaker** | **OPEN** | Failure rate $\ge$ 50% or slow-call rate $\ge$ 50% | Requests short-circuited immediately ($< 1\text{ms}$ fail-fast); fallback method executed | Waits `waitDurationInOpenState` (e.g. 10s) before transitioning to HALF_OPEN. |
-| **Circuit Breaker** | **HALF_OPEN** | Trial probe period | Permits configured probe calls (e.g. 3 requests) to test target service health | If probe calls succeed: transitions to CLOSED. If any probe call fails: transitions back to OPEN. |
-| **Bulkhead Isolation** | **ThreadPool / Semaphore** | Concurrent execution limit reached | Enforces isolation boundary preventing thread pool exhaustion across microservices | Rejects excess requests with `BulkheadFullException` or queues up to capacity. |
-| **Rate Limiter** | **Token Bucket** | Call rate exceeds limit per refresh period | Regulates request cadence to protect downstream dependencies from overload | Blocks or fails fast with `RequestNotPermitted`. |
-| **Time Limiter** | **Future / Mono Timeout** | Execution exceeds deadline (e.g. 2000ms) | Cancels downstream async task, releases thread back to pool | Emits `TimeoutException` and invokes fallback. |
+| Subsystem              | State / Mode               | Trigger & Invariant Condition                             | Execution Path & Latency Profile                                                          | Recovery Action                                                                                   |
+| :--------------------- | :------------------------- | :-------------------------------------------------------- | :---------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| **Circuit Breaker**|**CLOSED**                 | Failure rate < threshold (e.g. < 50% over sliding window) | Requests dispatched to target microservice; sliding window records outcome                | Standard nominal execution; zero overhead.                                                        |
+| **Circuit Breaker**|**OPEN**                   | Failure rate $\ge$ 50% or slow-call rate $\ge$ 50%        | Requests short-circuited immediately ($< 1\text{ms}$ fail-fast); fallback method executed | Waits `waitDurationInOpenState` (e.g. 10s) before transitioning to HALF_OPEN.                     |
+| **Circuit Breaker**|**HALF_OPEN**              | Trial probe period                                        | Permits configured probe calls (e.g. 3 requests) to test target service health            | If probe calls succeed: transitions to CLOSED. If any probe call fails: transitions back to OPEN. |
+| **Bulkhead Isolation**|**ThreadPool / Semaphore** | Concurrent execution limit reached                        | Enforces isolation boundary preventing thread pool exhaustion across microservices        | Rejects excess requests with `BulkheadFullException` or queues up to capacity.                    |
+| **Rate Limiter**|**Token Bucket**           | Call rate exceeds limit per refresh period                | Regulates request cadence to protect downstream dependencies from overload                | Blocks or fails fast with `RequestNotPermitted`.                                                  |
+| **Time Limiter**|**Future / Mono Timeout**  | Execution exceeds deadline (e.g. 2000ms)                  | Cancels downstream async task, releases thread back to pool                               | Emits `TimeoutException` and invokes fallback.                                                    |
 
-```yaml
+```yaml`
 # application.yml
 resilience4j:
   circuitbreaker:
@@ -250,7 +251,7 @@ resilience4j:
         automaticTransitionFromOpenToHalfOpenEnabled: true
 ```
 
-```java
+```java`
 package com.example.cloud.service;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
@@ -283,7 +284,7 @@ public class OrderProcessingService {
 
 ## 2.3 Distributed Tracing Configuration (Micrometer + OpenTelemetry + Zipkin)
 
-```xml
+```xml`
 <!-- pom.xml -->
 <dependency>
     <groupId>io.micrometer</groupId>
@@ -295,7 +296,7 @@ public class OrderProcessingService {
 </dependency>
 ```
 
-```yaml
+```yaml`
 # application.yml
 management:
   tracing:
@@ -314,15 +315,15 @@ management:
 
 ### Spring Cloud Gateway Reactive Engine Pipeline
 
-| Pipeline Stage | Internal Gateway Class | Execution Thread Pool | Technical Operation |
-| :--- | :--- | :--- | :--- |
-| **1. Socket Ingress** | Netty Channel Pipeline | Netty `EventLoopGroup` (Worker) | Non-blocking NIO accept of HTTP request; wraps payload into reactive `ServerWebExchange` |
-| **2. Route Resolution** | `RoutePredicateHandlerMapping` | Netty EventLoop Thread | Tests request against configured Route Predicates (`Path`, `Header`, `Method`, `Weight`); locates matching route |
-| **3. Filter Pipeline** | `FilteringWebHandler` | Project Reactor `Mono` / `Flux` | Chains ordered Global Filters and Gateway Filters into a non-blocking reactive filter chain |
-| **4. Pre-Filter: Security** | `JwtAuthenticationTokenFilter` | Reactive Non-Blocking Thread | Extracts Bearer JWT, validates signature/claims against JWKS endpoint, propagates identity headers |
-| **5. Pre-Filter: Limiting** | `RequestRateLimiterGatewayFilterFactory` | Redis Reactive Commands (`Lettuce`) | Executes token-bucket Lua script against Redis cluster; rejects with HTTP 429 if capacity exceeded |
-| **6. Downstream Dispatch**| `NettyRoutingFilter` | Netty Reactive `HttpClient` | Dispatches asynchronous non-blocking outbound HTTP request to target downstream microservice URI |
-| **7. Post-Filter: Metrics**| `GatewayMetricsFilter` | EventLoop Reactor Stream | Records route execution latency and HTTP status code into Micrometer `MeterRegistry` upon response arrival |
+| Pipeline Stage              | Internal Gateway Class                   | Execution Thread Pool               | Technical Operation                                                                                              |
+| :-------------------------- | :--------------------------------------- | :---------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| **1. Socket Ingress**       | Netty Channel Pipeline                   | Netty `EventLoopGroup` (Worker)     | Non-blocking NIO accept of HTTP request; wraps payload into reactive `ServerWebExchange`                         |
+| **2. Route Resolution**     | `RoutePredicateHandlerMapping`           | Netty EventLoop Thread              | Tests request against configured Route Predicates (`Path`, `Header`, `Method`, `Weight`); locates matching route |
+| **3. Filter Pipeline**      | `FilteringWebHandler`                    | Project Reactor `Mono` / `Flux`     | Chains ordered Global Filters and Gateway Filters into a non-blocking reactive filter chain                      |
+| **4. Pre-Filter: Security** | `JwtAuthenticationTokenFilter`           | Reactive Non-Blocking Thread        | Extracts Bearer JWT, validates signature/claims against JWKS endpoint, propagates identity headers               |
+| **5. Pre-Filter: Limiting** | `RequestRateLimiterGatewayFilterFactory` | Redis Reactive Commands (`Lettuce`) | Executes token-bucket Lua script against Redis cluster; rejects with HTTP 429 if capacity exceeded               |
+| **6. Downstream Dispatch**  | `NettyRoutingFilter`                     | Netty Reactive `HttpClient`         | Dispatches asynchronous non-blocking outbound HTTP request to target downstream microservice URI                 |
+| **7. Post-Filter: Metrics** | `GatewayMetricsFilter`                   | EventLoop Reactor Stream            | Records route execution latency and HTTP status code into Micrometer `MeterRegistry` upon response arrival       |
 
 ---
 
@@ -357,7 +358,7 @@ $$\text{Gateway Timeout} > \text{Circuit Breaker Timeout} > \text{Feign Socket T
 ---
 
 # TRACK 6: CRACK-THE-INTERVIEW QUESTION BANK (SENIOR & STAFF+ LEVEL)
-
+## 1. How does Spring Cloud LoadBalancer prevent calling failing instances?
 ### 1. How does Spring Cloud LoadBalancer prevent calling failing instances?
 Spring Cloud LoadBalancer maintains a health check filter (`HealthCheckServiceInstanceListSupplier`). It periodically emits background ping probes to registered instances. If an instance fails consecutive pings, it is temporarily excluded from the round-robin routing table without waiting for Eureka's 30-second heartbeat expiration.
 
@@ -368,15 +369,18 @@ Spring Cloud Config Server specializes in storing structured application configu
 
 ## ⚖️ Spring Cloud Master Cheat Sheet
 
-| Microservice Need | Production Implementation |
-| :--- | :--- |
-| **API Gateway** | Spring Cloud Gateway with Netty |
+| Microservice Need      | Production Implementation                                  |
+| :--------------------- | :--------------------------------------------------------- |
+| **API Gateway**        | Spring Cloud Gateway with Netty                            |
 | **Declarative Client** | `@FeignClient(name = "svc", fallback = SvcFallback.class)` |
-| **Circuit Breaker** | `@CircuitBreaker(name = "backend", fallbackMethod = "fb")` |
-| **Dynamic Discovery** | `lb://service-name` URI scheme |
-| **Distributed Trace** | `micrometer-tracing-bridge-otel` |
-| **Token Relay** | Gateway `- TokenRelay=` filter |
-| **Dynamic Config** | `@RefreshScope` on configuration beans |
+| **Circuit Breaker**    | `@CircuitBreaker(name = "backend", fallbackMethod = "fb")` |
+| **Dynamic Discovery**  | `lb://service-name` URI scheme                             |
+| **Distributed Trace**  | `micrometer-tracing-bridge-otel`                           |
+| **Token Relay**        | Gateway `- TokenRelay=` filter                             |
+| **Dynamic Config**     | `@RefreshScope` on configuration beans                     |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) |
+| --- | --- | --- |

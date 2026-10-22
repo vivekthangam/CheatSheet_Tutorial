@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md) | [🕸️ Istio Service Mesh](istio_service_mesh_master_guide.md) | [🐘 Apache & LAMP](apache_httpd_lamp_master_guide.md) | [🐱 Apache Tomcat](apache_tomcat_master_guide.md)
+| [🏠 Back to Home](README.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md) | [🕸️ Istio Service Mesh](istio_service_mesh_master_guide.md) | [🐘 Apache & LAMP](apache_httpd_lamp_master_guide.md) | [🐱 Apache Tomcat](apache_tomcat_master_guide.md) |
+| ---------------------------- | --------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------- |
 
 # 🌐 NGINX High-Concurrency Reverse Proxy, Caching & L7 Load Balancing Master Guide
-
+## *(The Definitive SRE & Systems Architecture Manual: Asynchronous epoll Event Loops, Context Hierarchy Precedence, TLS 1.3 / HTTP/3 QUIC, Persistent Keepalive Pools, Leaky Bucket Rate Limiting, Micro-Caching & Production War Room Incidents)*
 ### *(The Definitive SRE & Systems Architecture Manual: Asynchronous epoll Event Loops, Context Hierarchy Precedence, TLS 1.3 / HTTP/3 QUIC, Persistent Keepalive Pools, Leaky Bucket Rate Limiting, Micro-Caching & Production War Room Incidents)*
 
 [![NGINX Core](https://img.shields.io/badge/NGINX-1.25%2B%20Mainline-009639.svg?style=for-the-badge&logo=nginx&logoColor=white)]()
@@ -105,7 +106,7 @@ Linux **`epoll`** operates at $O(1)$ complexity:
 ## 1.4 The Mathematics of Sizing NGINX Workers & Connections
 
 Configured in `nginx.conf`:
-```nginx
+```nginx`
 worker_processes auto;
 events {
     worker_connections 16384;
@@ -119,7 +120,7 @@ events {
    $$\text{Max Clients} = \text{worker\_processes} \times \text{worker\_connections}$$
 2. **Reverse Proxy (Client $\to$ NGINX $\to$ Upstream Backend)**:
    $$\text{Max Concurrent Clients} = \frac{\text{worker\_processes} \times \text{worker\_connections}}{2}$$
-   *(Because each incoming HTTP request requires **two file descriptors**: 1 client-to-NGINX socket and 1 NGINX-to-upstream socket!)*
+   * (Because each incoming HTTP request requires **two file descriptors**: 1 client-to-NGINX socket and 1 NGINX-to-upstream socket!)*
 
 3. **OS File Descriptor Limit (`/etc/security/limits.conf`)**:
    $$\text{worker\_rlimit\_nofile} \ge \text{worker\_connections} \times 2$$
@@ -164,7 +165,7 @@ When an incoming request arrives, NGINX evaluates location blocks in a **strict 
 ```
 
 ### Examples & Edge Cases:
-```nginx
+```nginx`
 location = /login {
     # 1. Matches ONLY exact URI "/login". Will NOT match "/login?id=1" or "/login/user"
 }
@@ -196,7 +197,7 @@ location /api/v1/ {
 
 ## 3.1 Zero-Copy Static Delivery: `sendfile`, `tcp_nopush` & `tcp_nodelay`
 
-```nginx
+```nginx`
 http {
     # Zero-Copy: Streams bytes from kernel disk page cache directly to network socket buffer
     sendfile on;
@@ -224,7 +225,7 @@ SENDFILE ZERO-COPY:
 ## 3.2 Kernel File Descriptor Caching: `open_file_cache`
 
 Eliminates expensive `stat()` and `open()` system calls on frequently requested static assets:
-```nginx
+```nginx`
 open_file_cache max=50000 inactive=60s;
 open_file_cache_valid 120s;
 open_file_cache_min_uses 2;
@@ -238,7 +239,7 @@ open_file_cache_errors on;
 
 ## 4.1 Load Balancing Algorithms
 
-```nginx
+```nginx`
 upstream api_cluster {
     # Algorithms:
     # 1. round-robin (default)
@@ -260,7 +261,7 @@ upstream api_cluster {
 By default, NGINX opens a brand-new TCP socket for *every single incoming request* to upstream servers and immediately closes it. Under 10,000 RPS, the server exhausts the Linux ephemeral port range ($32,768 - 60,999$), leaving thousands of sockets stuck in the kernel **`TIME_WAIT`** state!
 
 ### The Production Remedy:
-```nginx
+```nginx`
 upstream api_cluster {
     server 10.0.1.10:8080;
     server 10.0.1.11:8080;
@@ -286,7 +287,7 @@ server {
 
 ## 4.3 Reverse Proxy Header Engineering & WebSocket Upgrading
 
-```nginx
+```nginx`
 # Map directive for dynamic WebSocket upgrade
 map $http_upgrade $connection_upgrade {
     default upgrade;
@@ -318,7 +319,7 @@ server {
 
 ## 5.1 Modern TLS 1.3 & Cipher Suite Configuration
 
-```nginx
+```nginx`
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
@@ -355,7 +356,7 @@ server {
 
 ## 6.1 Leaky Bucket Rate Limiting: `limit_req` & `limit_conn`
 
-```nginx
+```nginx`
 http {
     # Shared memory zone 'api_ratelimit' (20MB holds ~320,000 client IP states)
     limit_req_zone $binary_remote_addr zone=api_ratelimit:20m rate=20r/s;
@@ -380,7 +381,7 @@ http {
 
 By caching dynamic API responses for just **1 to 3 seconds**, 98% of backend database read pressure is eliminated during traffic spikes:
 
-```nginx
+```nginx`
 http {
     proxy_cache_path /var/cache/nginx/api levels=1:2 keys_zone=micro_cache:50m max_size=2g inactive=10m use_temp_path=off;
 
@@ -407,7 +408,7 @@ http {
 
 # 7. Complete Production Blueprint: Enterprise Edge Reverse Proxy
 
-```nginx
+```nginx`
 # ==============================================================================
 # Hardened Enterprise NGINX Edge Reverse Proxy Configuration
 # ==============================================================================
@@ -503,12 +504,12 @@ http {
 ---
 
 # 8. Production War Room Incidents & Post-Mortems (RCAs)
-
+## Incident 1: The Upstream DNS Caching 502 Disaster on Kubernetes
 ### Incident 1: The Upstream DNS Caching 502 Disaster on Kubernetes
 - **Symptom**: During a routine Kubernetes rolling restart, NGINX returned `502 Bad Gateway` on 100% of API requests.
 - **Root Cause**: By default, standard NGINX resolves upstream domain names *only once* at startup. When Kubernetes pods rescheduled to new IP addresses, NGINX continued sending packets to dead IPs.
 - **Remediation**: Use dynamic DNS variables with a designated resolver:
-  ```nginx
+  ```nginx`
   resolver 10.96.0.10 valid=10s;
   set $upstream_target "http://service.default.svc.cluster.local:8080";
   proxy_pass $upstream_target;
@@ -526,13 +527,13 @@ http {
 ### Incident 3: PII Data Leak via Uncontrolled Micro-Cache Headers
 - **Symptom**: User A refreshed their account dashboard and saw User B's credit card and profile details!
 - **Root Cause**: Developers enabled `proxy_cache` on `/api/v1/user/profile` without adding `proxy_cache_bypass $http_authorization;`. The first user's authenticated response was cached and served to all subsequent users.
-- **Remediation**: Enforce `proxy_cache_bypass $http_authorization $cookie_session_id;` and configure backend servers to emit `Cache-Control: private, no-store`.
+- **Remediation**: Enforce `proxy_cache_bypass $http\_authorization $cookie_session_id;` and configure backend servers to emit `Cache-Control: private, no-store`.
 
 ---
 
 # 9. Senior NGINX & SRE Engineer Interview Bank (30 Questions)
-
-#### Q1: How does NGINX achieve high concurrency without thread-per-connection?
+## Q1: How does NGINX achieve high concurrency without thread-per-connection?
+### Q1: How does NGINX achieve high concurrency without thread-per-connection?
 > **Answer**: NGINX uses a single-threaded, non-blocking event-driven loop in each worker process, relying on kernel multiplexers (`epoll` on Linux, `kqueue` on BSD). A worker registers thousands of open sockets with the kernel and only processes descriptors that have ready I/O events, eliminating context-switching and stack allocation overhead.
 
 #### Q2: What is the exact evaluation order of `location` blocks?
@@ -574,7 +575,8 @@ http {
 
 #### Q10: How do you configure NGINX for zero-downtime canary traffic splitting?
 > **Answer**: Use the `split_clients` module based on a consistent request attribute (e.g. client IP or session cookie):
-> ```nginx
+>
+```nginx`
 > split_clients "${remote_addr}${http_user_agent}" $upstream_variant {
 >     10%     canary_backend;
 >     *       production_backend;
@@ -603,17 +605,20 @@ http {
 
 ## ⚖️ NGINX Edge Proxy Production Hardening Cheat Sheet
 
-| Parameter / Directive | Recommended Setting | Production Impact |
-| :--- | :--- | :--- |
-| **`worker_processes`** | `auto` | Binds one worker process per CPU core, maximizing cache locality |
-| **`worker_connections`** | `10240` (with `ulimit -n 65535`) | Prevents `worker_connections are not enough` 500 errors during traffic spikes |
-| **`sendfile` & `tcp_nopush`** | `sendfile on; tcp_nopush on;` | Enables zero-copy kernel streaming and packs packets to MTU size |
-| **`tcp_nodelay`** | `on` | Disables Nagle's algorithm for interactive, low-latency API responses |
-| **`server_tokens`** | `off` | Hides NGINX version string in HTTP headers and default error pages |
-| **`ssl_protocols`** | `TLSv1.2 TLSv1.3` | Eliminates obsolete, vulnerable SSLv3, TLS 1.0, and TLS 1.1 ciphers |
-| **`ssl_stapling`** | `ssl_stapling on; ssl_stapling_verify on;` | Eliminates 100–500ms client OCSP lookup pauses during TLS handshakes |
-| **Upstream Keepalive** | `proxy_http_version 1.1; proxy_set_header Connection "";` | Reuses persistent TCP connections to backends; prevents socket starvation |
+| Parameter / Directive         | Recommended Setting                                       | Production Impact                                                             |
+| :---------------------------- | :-------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| **`worker_processes`**        | `auto`                                                    | Binds one worker process per CPU core, maximizing cache locality              |
+| **`worker_connections`**      | `10240` (with `ulimit -n 65535`)                          | Prevents `worker_connections are not enough` 500 errors during traffic spikes |
+| **`sendfile` & `tcp_nopush`** | `sendfile on; tcp_nopush on;`                             | Enables zero-copy kernel streaming and packs packets to MTU size              |
+| **`tcp_nodelay`**             | `on`                                                      | Disables Nagle's algorithm for interactive, low-latency API responses         |
+| **`server_tokens`**           | `off`                                                     | Hides NGINX version string in HTTP headers and default error pages            |
+| **`ssl_protocols`**           | `TLSv1.2 TLSv1.3`                                         | Eliminates obsolete, vulnerable SSLv3, TLS 1.0, and TLS 1.1 ciphers           |
+| **`ssl_stapling`**            | `ssl_stapling on; ssl_stapling_verify on;`                | Eliminates 100–500ms client OCSP lookup pauses during TLS handshakes          |
+| **Upstream Keepalive**        | `proxy_http_version 1.1; proxy_set_header Connection "";` | Reuses persistent TCP connections to backends; prevents socket starvation     |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🌐 Envoy Proxy Guide](envoy_proxy_master_guide.md) | [🕸️ Istio Service Mesh Guide](istio_service_mesh_master_guide.md)
+| [🏠 Back to Home](README.md) | [🌐 Envoy Proxy Guide](envoy_proxy_master_guide.md) | [🕸️ Istio Service Mesh Guide](istio_service_mesh_master_guide.md) |
+| --- | --- | --- |
 

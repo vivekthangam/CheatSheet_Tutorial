@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: Git Object Store Architecture: Blobs, Trees, Commits & Annotated Tags
+## Scenario 1: Git Object Store Architecture: Blobs, Trees, Commits & Annotated Tags
 **Interviewer Evaluation:** Assesses mechanical sympathy for Git's content-addressable storage engine, SHA-1/SHA-256 cryptographic hashing, and immutable object representations in `.git/objects`.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Git is not a delta-based version control system; it is a **content-addressable filesystem**:
 1. **The Object Store (`.git/objects`)**:
    Every object is identified by a 40-character hexadecimal SHA-1 hash (or 64-char SHA-256). The first 2 characters form the subfolder name; the remaining 38 characters form the filename (e.g., `.git/objects/4b/825dc...`).
@@ -64,7 +64,7 @@ Git Object Relationship Graph:
 +-------------------------------------------------------------+
 ```
 
-```bash
+```bash`
 # Inspecting Git objects using low-level plumbing commands:
 git cat-file -t a1b2c3d   # Returns: commit
 git cat-file -p a1b2c3d   # Pretty-prints raw commit headers & root tree SHA
@@ -72,8 +72,8 @@ git rev-parse HEAD        # Returns exact 40-character commit hash
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "If two identical 10MB files exist in different directories with different names, how many blobs does Git store?"
-*Answer:* Exactly **one** blob. Because Git is content-addressable, the SHA-1 hash depends solely on the file content bytes (`blob [size]\0[content]`). The file names and paths are stored in their respective Tree objects, which both point to the same single blob hash, saving massive disk space.
+* Trap:* "If two identical 10MB files exist in different directories with different names, how many blobs does Git store?"
+* Answer:* Exactly **one** blob. Because Git is content-addressable, the SHA-1 hash depends solely on the file content bytes (`blob [size]\0[content]`). The file names and paths are stored in their respective Tree objects, which both point to the same single blob hash, saving massive disk space.
 
 ---
 
@@ -89,7 +89,7 @@ git rev-parse HEAD        # Returns exact 40-character commit hash
 - **Detached HEAD State**:
   Occurs when `HEAD` points directly to a commit SHA rather than a branch reference (e.g., `git checkout <commit-sha>`). Any commits created in detached HEAD state do not belong to any branch; if you switch branches without creating a reference, those commits become unreachable "dangling commits" eligible for garbage collection by `git gc`.
 
-```bash
+```bash`
 # Creating a branch is just writing a 41-byte file:
 echo "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678" > .git/refs/heads/feature-x
 # Is identical to:
@@ -97,8 +97,8 @@ git branch feature-x
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What is the difference between a Lightweight Tag and an Annotated Tag?"
-*Answer:* A Lightweight Tag is merely a static pointer file in `.git/refs/tags/` containing a commit SHA. An Annotated Tag is a full, immutable first-class Git object in `.git/objects` with its own author, date, message, and optional cryptographic GPG signature. Production releases must always use annotated tags (`git tag -a v1.0.0 -m "Release 1.0.0"`).
+* Trap:* "What is the difference between a Lightweight Tag and an Annotated Tag?"
+* Answer:* A Lightweight Tag is merely a static pointer file in `.git/refs/tags/` containing a commit SHA. An Annotated Tag is a full, immutable first-class Git object in `.git/objects` with its own author, date, message, and optional cryptographic GPG signature. Production releases must always use annotated tags (`git tag -a v1.0.0 -m "Release 1.0.0"`).
 
 ---
 
@@ -114,8 +114,8 @@ Storing every file version as an individual compressed loose object in `.git/obj
   4. Generates an accompanying **`.idx` (Index)** file containing fan-out tables and binary search offsets to locate any object within the `.pack` in $O(\log N)$ time.
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why does Git delta compression store the NEWEST version of a file whole and compute deltas backwards for OLDER versions?"
-*Answer:* Developers checkout, build, and run the *latest* commit far more frequently than historical commits. Storing the newest file whole allows immediate decompression without traversing delta chains, optimizing checkout performance for daily work.
+* Trap:* "Why does Git delta compression store the NEWEST version of a file whole and compute deltas backwards for OLDER versions?"
+* Answer:* Developers checkout, build, and run the *latest* commit far more frequently than historical commits. Storing the newest file whole allows immediate decompression without traversing delta chains, optimizing checkout performance for daily work.
 
 ---
 
@@ -135,7 +135,7 @@ The Three Trees Architecture:
 - **Index (`.git/index`)**: A binary cache mapping file paths, timestamps, file sizes, permissions, and SHA-1 blob hashes. Acts as the exact proposed blueprint for the next commit.
 - **HEAD**: The tree representation of the current active commit in Git history.
 
-```bash
+```bash`
 # Moving changes between the three trees:
 git reset --soft HEAD~1   # Moves HEAD back; leaves Index and Working Dir untouched
 git reset --mixed HEAD~1  # Moves HEAD back and resets Index; leaves Working Dir untouched (Default)
@@ -143,8 +143,8 @@ git reset --hard HEAD~1   # Resets HEAD, Index, AND Working Dir (DESTRUCTIVE!)
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What command safely unstages a file from the Index without touching the working directory in modern Git?"
-*Answer:* In Git 2.23+, use `git restore --staged <file>`. In legacy Git, `git reset HEAD <file>`.
+* Trap:* "What command safely unstages a file from the Index without touching the working directory in modern Git?"
+* Answer:* In Git 2.23+, use `git restore --staged <file>`. In legacy Git, `git reset HEAD <file>`.
 
 ---
 
@@ -152,16 +152,16 @@ git reset --hard HEAD~1   # Resets HEAD, Index, AND Working Dir (DESTRUCTIVE!)
 
 ---
 
-### Scenario 5: Merge Strategies: Fast-Forward vs Three-Way Merge vs Squash
+## Scenario 5: Merge Strategies: Fast-Forward vs Three-Way Merge vs Squash
 **Interviewer Evaluation:** Tests understanding of DAG branch topology, commit history readability, merge conflict resolution, and enterprise pull request policies.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **Fast-Forward Merge (`git merge --ff`)**:
    - Occurs when the target branch has had no new commits since the feature branch diverged.
    - Simply moves the target branch pointer forward to point to the feature branch head. Creates **no merge commit**.
 2. **Three-Way Merge (`git merge --no-ff`)**:
    - Used when both branches have diverged.
-   - Finds the **Common Ancestor** (Base), compares Base against Branch A and Branch B, and creates a new **Merge Commit** with two parent pointers (`parent1`, `parent2`).
+   - Finds the **Common Ancestor**(Base), compares Base against Branch A and Branch B, and creates a new**Merge Commit** with two parent pointers (`parent1`, `parent2`).
 3. **Squash Merge (`git merge --squash`)**:
    - Takes all commits from the feature branch, combines their net changes into a single working tree state, and commits it onto the target branch as a single new commit. Destroys individual intermediate feature commit history.
 
@@ -173,8 +173,8 @@ Three-Way Merge Topology:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why do high-velocity engineering organizations mandate Squash Merge or Rebase Merge on GitHub Pull Requests?"
-*Answer:* To maintain a clean, linear, bisectable commit history. When developers commit messy checkpoints (`WIP`, `fix typo`, `fix test`), merging them directly pollutes `main` with hundreds of noise commits, complicating `git bisect` automated regression tracking.
+* Trap:* "Why do high-velocity engineering organizations mandate Squash Merge or Rebase Merge on GitHub Pull Requests?"
+* Answer:* To maintain a clean, linear, bisectable commit history. When developers commit messy checkpoints (`WIP`, `fix typo`, `fix test`), merging them directly pollutes `main` with hundreds of noise commits, complicating `git bisect` automated regression tracking.
 
 ---
 
@@ -186,7 +186,7 @@ Three-Way Merge Topology:
   Replays commits from the current branch on top of another base tip by generating new commits with new SHA hashes:
   $$\text{Old: } A \to B \to C \quad \xrightarrow{\text{rebase onto } D} \quad D \to B' \to C'$$
 - **Surgical Relocation with `--onto`**:
-  ```bash
+  ```bash`
   # Syntax: git rebase --onto <new-base> <old-base> <branch>
   git rebase --onto main feature-v1 feature-v2
   ```
@@ -206,8 +206,8 @@ main:       M1 --- M2 --- V1' --- V2' (Transplanted cleanly!)
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What is the Golden Rule of Rebasing?"
-*Answer:* **Never rebase commits that exist outside your local repository and have been shared publicly.** Rebasing changes commit SHAs. If other engineers based work on the old commit hashes, pushing a rebased branch forces upstream diverged histories, requiring complex manual reconciliations for the entire team.
+* Trap:* "What is the Golden Rule of Rebasing?"
+* Answer:* **Never rebase commits that exist outside your local repository and have been shared publicly.** Rebasing changes commit SHAs. If other engineers based work on the old commit hashes, pushing a rebased branch forces upstream diverged histories, requiring complex manual reconciliations for the entire team.
 
 ---
 
@@ -220,22 +220,22 @@ Git almost never deletes commit objects immediately. Even after `git reset --har
   Records every single movement of `HEAD` and local branch tips (checkouts, commits, rebases, resets) for a retention window (default 90 days).
 - **Recovery Workflow**:
   1. Run `git reflog` to identify the commit SHA right before the catastrophic action:
-     ```bash
+     ```bash`
      git reflog
      # Output:
      # 8f92a1c HEAD@{0}: reset: moving to HEAD~10
      # 4b71d9e HEAD@{1}: commit: Completed payment gateway implementation
      ```
-  2. Restore the lost state into a new branch immediately:
-     ```bash
+  1. Restore the lost state into a new branch immediately:
+     ```bash`
      git branch recovered-feature 4b71d9e
      ```
 - **Dangling Objects (`git fsck`)**:
   If reflog entries expire, orphaned commits can still be retrieved via `git fsck --lost-found`.
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Does `git reflog` record commits made on remote repositories or branches on other machines?"
-*Answer:* **No.** `reflog` is purely local to your specific machine. It tracks local pointer movements. If an engineer performs `git push --force` and overwrites a remote branch, other engineers must use their own local reflogs or remote audit logs to restore the overwritten commits.
+* Trap:* "Does `git reflog` record commits made on remote repositories or branches on other machines?"
+* Answer:* **No.** `reflog` is purely local to your specific machine. It tracks local pointer movements. If an engineer performs `git push --force` and overwrites a remote branch, other engineers must use their own local reflogs or remote audit logs to restore the overwritten commits.
 
 ---
 
@@ -249,9 +249,9 @@ When a bug appears in production and the codebase has 2,000 commits between the 
 3. `git bisect good v1.4.0` (last known working version)
 4. Git checks out the midpoint commit ($1000^{\text{th}}$ commit).
 5. Developer tests the build, enters `git bisect good` or `bad`.
-6. Repeats $\log_2(2000) \approx 11$ steps to identify the exact breaking commit.
+6. Repeats $\log\_2(2000) \approx 11$ steps to identify the exact breaking commit.
 
-```bash
+```bash`
 # Fully Automated Git Bisect with Test Script:
 git bisect start HEAD v1.4.0
 git bisect run ./run-integration-tests.sh
@@ -264,17 +264,17 @@ git bisect run ./run-integration-tests.sh
 
 ---
 
-### Scenario 9: GitHub Actions Workflow Architecture & Execution Lifecycle
+## Scenario 9: GitHub Actions Workflow Architecture & Execution Lifecycle
 **Interviewer Evaluation:** Assesses workflow syntax, event triggers (`pull_request`, `workflow_dispatch`), job execution dependencies, and runner isolation.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 GitHub Actions orchestrates automation through YAML workflows in `.github/workflows/`:
 - **Workflow**: Automated process triggered by events (`push`, `pull_request_target`, `schedule`).
 - **Job**: Set of steps executed on the same runner VM/container. Jobs execute in **parallel** by default unless chained with `needs: [job_a]`.
 - **Step**: Individual task (either a shell `run` command or an `action`).
-- **Contexts & Expressions**: `${{ github.event_name }}`, `${{ secrets.API_TOKEN }}`.
+- **Contexts & Expressions**: `${{ github.event\_name }}`, `${{ secrets.API_TOKEN }}`.
 
-```yaml
+```yaml`
 name: Enterprise Production Pipeline
 on:
   push:
@@ -309,8 +309,8 @@ jobs:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What is the critical security difference between `on: pull_request` and `on: pull_request_target`?"
-*Answer:* `pull_request` runs in the context of the untrusted fork branch with read-only repository permissions and zero access to secrets. `pull_request_target` runs in the context of the base target branch and has access to repository secrets. If a workflow with `pull_request_target` checks out and executes code from the fork PR (`actions/checkout` with `ref: ${{ github.event.pull_request.head.sha }}`), it exposes the repository to malicious secret exfiltration.
+* Trap:* "What is the critical security difference between `on: pull_request` and `on: pull_request_target`?"
+* Answer:* `pull_request` runs in the context of the untrusted fork branch with read-only repository permissions and zero access to secrets. `pull_request_target` runs in the context of the base target branch and has access to repository secrets. If a workflow with `pull_request_target` checks out and executes code from the fork PR (`actions/checkout` with `ref: ${{ github.event.pull_request.head.sha }}`), it exposes the repository to malicious secret exfiltration.
 
 ---
 
@@ -325,7 +325,7 @@ jobs:
   3. AWS validates the cryptographic signature against GitHub's public OIDC keys (`token.actions.githubusercontent.com`).
   4. AWS verifies claims (repository, branch, environment). If valid, AWS returns a temporary 1-hour IAM session token.
 
-```yaml
+```yaml`
 jobs:
   deploy-to-aws:
     runs-on: ubuntu-latest
@@ -348,10 +348,10 @@ jobs:
 
 ---
 
-### Scenario 11: Branch Protection Rules, Merge Queues & CODEOWNERS
+## Scenario 11: Branch Protection Rules, Merge Queues & CODEOWNERS
 **Interviewer Evaluation:** Evaluates enforcing code review policies, branch protection rules, linear history, and merge queue synchronization.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **Branch Protection Rules**:
    - Require pull request reviews before merging (minimum 2 approvals).
    - Require status checks to pass (CI tests, SonarQube, security scans).
@@ -375,10 +375,10 @@ jobs:
 
 ---
 
-### Scenario 12: War Room: The `git push --force` Production Branch Destruction
+## Scenario 12: War Room: The `git push --force` Production Branch Destruction
 **Interviewer Evaluation:** Assesses emergency recovery when a developer accidentally force-pushes and overwrites 3 months of commits on `main`.
 
-#### Incident Scenario
+### Incident Scenario
 A developer intended to force-push their feature branch, but had their upstream set to `origin/main`. `git push --force origin main` executed, overwriting 3 months of committed code with their local branch. All CI/CD pipelines failed, and `main` was rewound by 450 commits.
 
 #### Root Cause Analysis
@@ -393,7 +393,7 @@ A developer intended to force-push their feature branch, but had their upstream 
    - Identified the pre-incident commit SHA (`7d9a12c`).
    - Pushed the recovered commit SHA back: `git push --force-with-lease origin 7d9a12c:main`.
 2. **Permanent Prevention**:
-   - Enabled GitHub Branch Protection on `main`: Checked **"Do not allow force pushes"** and **"Do not allow deletions"**.
+   - Enabled GitHub Branch Protection on `main`: Checked **"Do not allow force pushes"**and**"Do not allow deletions"**.
 
 ---
 
@@ -410,7 +410,7 @@ Every CI build in a machine learning company began taking 45 minutes just on the
 
 #### Remediation & Prevention
 - **History Purge with `git-filter-repo`**:
-  ```bash
+  ```bash`
   # Rewrite all commits to completely erase the file from Git history:
   git-filter-repo --path models/weights.tar.gz --invert-paths
   git gc --prune=now --aggressive
@@ -425,7 +425,7 @@ Every CI build in a machine learning company began taking 45 minutes just on the
 
 ---
 
-### Anti-Pattern 1: Blind `git push --force` Instead of `--force-with-lease`
+## Anti-Pattern 1: Blind `git push --force` Instead of `--force-with-lease`
 - ❌ **The Anti-Pattern**: Using `git push -f` to update a remote branch after rebasing.
 - 💥 **Production Impact**: If a teammate pushed commits to that branch in the meantime, `git push -f` silently obliterates their work without warning.
 - ✅ **The Fix**: Use `git push --force-with-lease`. It checks that the remote ref matches your local remote-tracking ref before overwriting.
@@ -445,28 +445,29 @@ Every CI build in a machine learning company began taking 45 minutes just on the
 
 ---
 
-### Incident 1: Codecov Bash Uploader Supply Chain Breach (2021)
+## Incident 1: Codecov Bash Uploader Supply Chain Breach (2021)
 - 🚨 **The Incident**: In April 2021, attackers modified Codecov's Bash uploader script used inside thousands of GitHub Actions CI pipelines worldwide.
 - 🔍 **Root Cause**: Attackers gained access to a compromised Docker credential, modified the hosted bash script to siphon CI environment variables (AWS keys, database passwords, tokens) to an external server.
 - 🛠️ **Remediation**: Codecov rotated all infrastructure keys, deprecated bash scripts, and introduced cryptographic integrity verification.
-- 🛡️ **Architectural Guardrail**: Never execute unpinned external bash scripts (`curl | bash`) in CI; always pin GitHub Actions to full **commit SHAs** rather than mutable tags (`uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11`).
+| - 🛡️ **Architectural Guardrail**: Never execute unpinned external bash scripts (`curl` | bash`) in CI; always pin GitHub Actions to full **commit SHAs** rather than mutable tags (`uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11`).` |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 
 ---
 
 # Layer 8: Rapid-Fire Cheat Sheet & Interview Summary Matrix
 
 ---
-
+## Essential Git Plumbing vs Porcelain Matrix
 ### Essential Git Plumbing vs Porcelain Matrix
 
-| Command | Type | Function |
-| :--- | :--- | :--- |
-| `git cat-file -p <sha>` | Plumbing | Pretty-prints object content (blob, tree, commit) |
-| `git rev-parse HEAD` | Plumbing | Returns exact 40-character SHA of current commit |
-| `git reflog` | Porcelain | Shows chronological history of local HEAD pointer updates |
-| `git checkout -b <name>` | Porcelain | Creates and switches to branch (updates `.git/HEAD`) |
-| `git reset --soft HEAD~1`| Porcelain | Moves HEAD backward, keeping Index and Working Directory intact |
-| `git fsck --lost-found` | Plumbing | Scans object database for orphaned dangling commits |
+| Command                   | Type      | Function                                                        |
+| :------------------------ | :-------- | :-------------------------------------------------------------- |
+| `git cat-file -p <sha>`   | Plumbing  | Pretty-prints object content (blob, tree, commit)               |
+| `git rev-parse HEAD`      | Plumbing  | Returns exact 40-character SHA of current commit                |
+| `git reflog`              | Porcelain | Shows chronological history of local HEAD pointer updates       |
+| `git checkout -b <name>`  | Porcelain | Creates and switches to branch (updates `.git/HEAD`)            |
+| `git reset --soft HEAD~1` | Porcelain | Moves HEAD backward, keeping Index and Working Directory intact |
+| `git fsck --lost-found`   | Plumbing  | Scans object database for orphaned dangling commits             |
 
 ---
 

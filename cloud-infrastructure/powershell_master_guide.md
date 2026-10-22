@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [🐚 Bash, Batch & PowerShell](bash_batch_powershell_master_guide.md) | [🐧 Linux Systems](linux.md) | [⚙️ Ansible Automation](ansible_master_guide.md) | [🐳 Docker Master Guide](docker_master_guide.md)
+| [🏠 Back to Home](README.md) | [🐚 Bash, Batch & PowerShell](bash_batch_powershell_master_guide.md) | [🐧 Linux Systems](linux.md) | [⚙️ Ansible Automation](ansible_master_guide.md) | [🐳 Docker Master Guide](docker_master_guide.md) |
+| ---------------------------- | -------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------ | ------------------------------------------------ |
 
 # ⚡ PowerShell 7+ & Enterprise Systems Automation Master Guide
-
+## *(The Definitive Cloud-Native Systems Engineering Manual: The .NET CLR Object Pipeline, Advanced Toolmaking, Parallel Runspaces, WinRM & SSH Remoting, JEA, Pester 5, CIM/WMI Diagnostics & SRE War Room Incidents)*
 ### *(The Definitive Cloud-Native Systems Engineering Manual: The .NET CLR Object Pipeline, Advanced Toolmaking, Parallel Runspaces, WinRM & SSH Remoting, JEA, Pester 5, CIM/WMI Diagnostics & SRE War Room Incidents)*
 
 [![PowerShell 7+](https://img.shields.io/badge/PowerShell-7.4%2B%20LTS%20%7C%20Core-5391FE.svg?style=for-the-badge&logo=powershell&logoColor=white)]()
@@ -56,7 +57,7 @@
 
 Traditional shells (Bash, Dash, Zsh) pass data between processes as **unstructured text streams (ASCII/UTF-8 bytes)**. To extract a process ID or CPU percentage, an engineer must invoke textual manipulation tools (`awk`, `sed`, `cut`, `grep`), relying on column index assumptions that break whenever binary output formatting changes.
 
-**PowerShell eliminates text scraping completely.** Data emitted by a cmdlet is a **first-class, strongly typed .NET Object** (`System.Object`):
+**PowerShell eliminates text scraping completely.**Data emitted by a cmdlet is a**first-class, strongly typed .NET Object** (`System.Object`):
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
@@ -104,7 +105,7 @@ When PowerShell executes a command or script file, it passes through five distin
 ```
 
 Engineers can inspect any script's internal AST directly in code:
-```powershell
+```powershell`
 $Script = { Get-Process | Where-Object CPU -gt 10 }
 $Tokens = $null
 $Errors = $null
@@ -137,13 +138,14 @@ $AST.FindAll({ $args[0] -is [System.Management.Automation.Language.CommandAst] }
 
 > [!CAUTION]
 > **PowerShell Execution Policy is NOT a Security Sandbox!**
-> Microsoft explicitly documents that Execution Policy is an **intent-setting administrative safety railing** to prevent users from accidentally double-clicking `.ps1` files—it is **not** an access control boundary. Any user can easily bypass it via:
-> ```powershell
+> Microsoft explicitly documents that Execution Policy is an **intent-setting administrative safety railing**to prevent users from accidentally double-clicking `.ps1` files—it is**not** an access control boundary. Any user can easily bypass it via:
+>
+```powershell`
 > pwsh.exe -ExecutionPolicy Bypass -File script.ps1
 > # OR:
 > Get-Content script.ps1 | pwsh.exe -
 > ```
-> To enforce real security, configure **Constrained Language Mode (CLM)** and **Windows Defender Application Control (WDAC)**.
+> To enforce real security, configure **Constrained Language Mode (CLM)**and**Windows Defender Application Control (WDAC)**.
 
 ---
 
@@ -167,7 +169,7 @@ The pipeline operates on a **streaming, item-by-item** basis. It does not wait f
 ### The 4 Cmdlet Lifecycle Blocks
 When writing advanced functions or binary cmdlets, execution is partitioned into four distinct phases:
 
-```powershell
+```powershell`
 function Process-StreamItem {
     [CmdletBinding()]
     param (
@@ -213,7 +215,7 @@ function Process-StreamItem {
 ## 2.2 Data Structures & Type Accelerators
 
 ### 1. `[PSCustomObject]` (Lightweight Extensible Records)
-```powershell
+```powershell`
 $ServerMetric = [PSCustomObject]@{
     ServerName   = "k8s-master-01"
     Timestamp    = [DateTime]::UtcNow
@@ -227,7 +229,7 @@ $ServerMetric | Add-Member -MemberType NoteProperty -Name "Datacenter" -Value "u
 ```
 
 ### 2. Ordered Dictionaries vs. HashTables
-```powershell
+```powershell`
 # Standard HashTable (Keys are unordered based on internal hash bucket distribution):
 $Unordered = @{ A = 1; B = 2; C = 3 }
 
@@ -237,7 +239,7 @@ $Ordered = [ordered]@{ First = 100; Second = 200; Third = 300 }
 
 ### 3. High-Performance Generic Lists
 Standard arrays (`@()`) in PowerShell are **fixed-size** in memory. Appending with `+=` recreates the entire array in heap memory ($O(N)$ allocation penalty). For large collections ($N > 10,000$), use generic lists:
-```powershell
+```powershell`
 # Fast O(1) amortized insertion:
 $FastList = [System.Collections.Generic.List[string]]::new()
 0..100000 | ForEach-Object { $FastList.Add("Record_$_") }
@@ -247,7 +249,7 @@ $FastList = [System.Collections.Generic.List[string]]::new()
 
 ## 2.3 Advanced Functions & Toolmaking
 
-```powershell
+```powershell`
 function Invoke-ClusterRollingDrain {
     [CmdletBinding(
         SupportsShouldProcess = $true,
@@ -281,11 +283,11 @@ function Invoke-ClusterRollingDrain {
 
     process {
         $ActionDescription = "Evicting all pods from node '$NodeName' using mode '$EvictionMode' ($GracePeriodSeconds s grace)"
-        
+
         # Integrates natively with -WhatIf and -Confirm flags!
         if ($PSCmdlet.ShouldProcess($NodeName, $ActionDescription)) {
             Write-Verbose "Executing drain on: $NodeName"
-            
+
             # Simulate work
             Start-Sleep -Milliseconds 200
 
@@ -310,7 +312,7 @@ PowerShell categorizes errors into two distinct categories:
 2. **Terminating Errors**: Caused by runtime exceptions (e.g., divide-by-zero, syntax errors) or cmdlets configured with `-ErrorAction Stop`. These halt the pipeline and can be caught by `try / catch`.
 
 ### The Production Strict Error Paradigm
-```powershell
+```powershell`
 # Mandatory at the top of production scripts:
 $ErrorActionPreference = 'Stop'
 
@@ -341,14 +343,14 @@ finally {
 
 Added in PowerShell 7, `-Parallel` runs iterations concurrently inside separate lightweight runspace threads:
 
-```powershell
+```powershell`
 $TargetServers = 1..100 | ForEach-Object { "node-$_.cluster.internal" }
 
 # High-speed parallel ping & port audit:
 $AuditResults = $TargetServers | ForEach-Object -ThrottleLimit 20 -Parallel {
     $HostName = $_
     $IsUp = Test-Connection -TargetName $HostName -Count 1 -Quiet -TimeoutSeconds 2
-    
+
     [PSCustomObject]@{
         Host      = $HostName
         Reachable = $IsUp
@@ -378,7 +380,7 @@ EnterpriseOps/
 ```
 
 ### Module Manifest (`EnterpriseOps.psd1`)
-```powershell
+```powershell`
 @{
     RootModule           = 'EnterpriseOps.psm1'
     ModuleVersion        = '2.4.0'
@@ -400,7 +402,7 @@ EnterpriseOps/
 
 PowerShell provides an abstraction layer (**PSProviders**) allowing disparate data stores to be navigated identically to the standard filesystem (`dir`, `cd`, `Get-ChildItem`):
 
-```powershell
+```powershell`
 # 1. Navigating Windows Registry via PSDrive:
 Set-Location -Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion"
 Get-ItemProperty -Path . -Name "ProductName"
@@ -422,7 +424,7 @@ New-PSDrive -Name "SecretVault" -PSProvider FileSystem -Root "\\secure-nas.corp\
 ## 2.8 Remote Management & Distributed Administration (WinRM, SSH, JEA)
 
 ### 1. WinRM over HTTPS & WS-Management
-```powershell
+```powershell`
 $Creds = Get-Credential
 $Session = New-PSSession -ComputerName "db-node-01.corp" -Credential $Creds -UseSSL -Port 5986
 
@@ -434,7 +436,7 @@ Remove-PSSession -Session $Session
 ```
 
 ### 2. PowerShell 7 Cross-Platform SSH Remoting
-```powershell
+```powershell`
 # Connect directly to a Linux Ubuntu server from a Windows workstation using OpenSSH:
 Enter-PSSession -HostName "ubuntu-worker-01.internal" -UserName "deploy" -KeyFilePath "~/.ssh/id_ed25519"
 ```
@@ -451,7 +453,7 @@ When an engineer initiates a remote session to Server A (Hop 1), and Server A at
 > [!WARNING]
 > The legacy WMI cmdlets (`Get-WmiObject`, `Invoke-WmiMethod`) rely on obsolete DCOM and RPC protocols that require opening broad firewall port ranges (ports 1024–65535) and are **removed completely from PowerShell 7**. Always use **CIM cmdlets** (`Get-CimInstance`), which communicate securely over WS-Management (Port 5985/5986).
 
-```powershell
+```powershell`
 # Modern CIM Query (Fast, secure, firewall-friendly):
 $Params = @{
     Namespace    = 'root/cimv2'
@@ -465,7 +467,7 @@ Get-CimInstance @Params | Select-Object -Property CSName, TotalVisibleMemorySize
 
 ## 2.10 REST APIs, JSON Serialization & Cloud SDK Automation
 
-```powershell
+```powershell`
 # High-speed API interaction with authentication and pagination
 $Headers = @{
     "Authorization" = "Bearer $Env:GITHUB_TOKEN"
@@ -492,7 +494,7 @@ $ActiveRepos | ConvertTo-Json -Depth 2 | Set-Content -Path "C:\data\repos.json"
 
 Pester is the ubiquitous BDD test runner for PowerShell. In Pester 5, execution is split into Discovery and Run phases:
 
-```powershell
+```powershell`
 # NodeSecurity.Tests.ps1
 BeforeAll {
     Import-Module "$PSScriptRoot/../EnterpriseOps.psd1" -Force
@@ -516,9 +518,9 @@ Describe "Cluster Node Security Baselines" {
     Context "Mocking External Calls" {
         It "Should invoke node reboot when -Force is specified" {
             Mock Restart-Computer { return $true }
-            
+
             Invoke-ClusterRollingDrain -NodeName "k8s-node-01" -Force
-            
+
             Should -Invoke -CommandName Restart-Computer -Times 1 -Exactly
         }
     }
@@ -531,7 +533,7 @@ Describe "Cluster Node Security Baselines" {
 
 PSScriptAnalyzer inspects the AST for security flaws, performance bugs, and style violations:
 
-```powershell
+```powershell`
 # Execute analyzer on codebase:
 $LintResults = Invoke-ScriptAnalyzer -Path ".\Modules" -Recurse -Severity Warning, Error
 
@@ -561,7 +563,7 @@ When Windows Defender Application Control (WDAC) or AppLocker is active, PowerSh
 
 ## Blueprint 1: Multi-Threaded Cloud Infrastructure & Drift Auditor
 
-```powershell
+```powershell`
 <#
 .SYNOPSIS
     High-speed parallel auditor that inspects fleet nodes for security baselines and drift.
@@ -589,7 +591,7 @@ $AuditResults = $ComputerNames | ForEach-Object -ThrottleLimit $Concurrency -Par
     try {
         # Establish remote CIM session
         $CimSession = New-CimSession -ComputerName $Node -OperationTimeoutSec 10
-        
+
         # 1. OS & Uptime
         $OS = Get-CimInstance -CimSession $CimSession -ClassName Win32_OperatingSystem
         $LastBoot = $OS.LastBootUpTime
@@ -639,7 +641,7 @@ Write-Host "[SUCCESS] Audit report written to: $ReportPath" -ForegroundColor Gre
 
 ## Blueprint 2: Self-Healing Windows Service Sentinel
 
-```powershell
+```powershell`
 <#
 .SYNOPSIS
     Automated daemon that monitors critical services, restarts failed processes, and dispatches alerts.
@@ -669,24 +671,24 @@ if (-not $Service) {
 
 if ($Service.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Running) {
     Write-Warning "Detected service '$ServiceName' is in state: $($Service.Status)"
-    
+
     while ($RestartCount -lt $MaxRestarts) {
         $RestartCount++
         Write-Host "[REMEDY] Attempting restart $RestartCount of $MaxRestarts..." -ForegroundColor Yellow
-        
+
         try {
             Start-Service -Name $ServiceName -WarningAction SilentlyContinue
             Start-Sleep -Seconds 5
-            
+
             $Service.Refresh()
             if ($Service.Status -eq [System.ServiceProcess.ServiceControllerStatus]::Running) {
                 Write-Host "[RECOVERED] Service successfully restored to Running state!" -ForegroundColor Green
-                
+
                 # Dispatch notification
                 $Payload = @{
                     text = ":white_check_mark: *Self-Healing Triggered*: Service `$ServiceName` on `$(hostname)` recovered after $RestartCount restart attempt(s)."
                 } | ConvertTo-Json
-                
+
                 # Invoke-RestMethod -Uri $WebhookUrl -Method Post -Body $Payload -ContentType 'application/json'
                 exit 0
             }
@@ -708,7 +710,7 @@ else {
 ---
 
 # 5. Production War Room Incidents & Post-Mortems (RCAs)
-
+## Incident 1: The Kerberos Double-Hop Credential Loss Outage
 ### Incident 1: The Kerberos Double-Hop Credential Loss Outage
 - **Symptom**: Automated staging pipeline deploying SQL database schemas failed with `Login failed for user 'NT AUTHORITY\ANONYMOUS LOGON'`.
 - **Root Cause**: Deployment ran via `Invoke-Command` to the staging jumpbox (Hop 1). The script then called SQL Server on a remote host (Hop 2). Because Windows Kerberos forbids credential delegation by default, the second hop downgraded authentication to `ANONYMOUS LOGON`.
@@ -718,7 +720,8 @@ else {
 
 ### Incident 2: The `ForEach-Object -Parallel` Memory Exhaustion Crash
 - **Symptom**: During a midnight migration, the central orchestration server froze. RDP and WinRM dropped; the hypervisor reported 100% RAM saturation.
-- **Root Cause**: An engineer ran `$5000Servers | ForEach-Object -Parallel { ... }` without the `-ThrottleLimit` parameter. PowerShell attempted to instantiate 5,000 concurrent runspaces simultaneously. Each runspace consumes ~15–30 MB heap RAM, exhausting 128 GB physical memory within 12 seconds.
+| - **Root Cause**: An engineer ran `$5000Servers` | ForEach-Object -Parallel { ... }` without the `-ThrottleLimit` parameter. PowerShell attempted to instantiate 5,000 concurrent runspaces simultaneously. Each runspace consumes ~15–30 MB heap RAM, exhausting 128 GB physical memory within 12 seconds.` |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 - **Remediation**: Mandated `-ThrottleLimit 32` across all scripts via PSScriptAnalyzer custom lint rules.
 
 ---
@@ -729,13 +732,13 @@ else {
 - **Remediation**: Added `$ErrorActionPreference = 'Stop'` at the script entrypoint and enclosed user provisioning within a structured `try / catch` block with audit logging.
 
 ---
-
+## Q1: What is the fundamental difference between text-based pipes in Bash and object pipelines in PowerShell?
 # 6. Senior PowerShell & Windows DevOps Engineer Interview Bank (50 Questions)
 
-#### Q1: What is the fundamental difference between text-based pipes in Bash and object pipelines in PowerShell?
+## Q1: What is the fundamental difference between text-based pipes in Bash and object pipelines in PowerShell?
 > **Answer**: Bash passes data as raw byte/character streams; downstream tools must scrape text lines and columns with string-parsing tools (`awk`, `sed`, `grep`). PowerShell passes strongly typed .NET objects (`System.Object`). Downstream cmdlets inspect, filter, and invoke properties and methods directly via reflection without serialization or column alignment fragility.
 
-#### Q2: What are the four lifecycle blocks of an advanced PowerShell function, and in what order do they execute?
+### Q2: What are the four lifecycle blocks of an advanced PowerShell function, and in what order do they execute?
 > **Answer**:
 > 1. `begin`: Executes once before any pipeline objects arrive; used for setup.
 > 2. `process`: Executes once for every individual object streamed through the pipeline.
@@ -770,17 +773,20 @@ else {
 
 ## ⚖️ PowerShell 7 Core Production Hardening Cheat Sheet
 
-| Feature / Setting | Production Standard | Operational Purpose |
-| :--- | :--- | :--- |
-| **Array Allocations** | `[System.Collections.Generic.List[T]]::new()` | Eliminates $O(N)$ heap re-allocations caused by `+=` array concatenation |
-| **Error Handling** | `$ErrorActionPreference = 'Stop'` | Converts silent non-terminating errors into catchable terminating exceptions |
-| **Pipeline Performance** | Filter Left: `Get-Process -Name 'node'` | Pushes filtering to the OS kernel rather than streaming everything to `Where-Object` |
-| **Parallel Execution** | `ForEach-Object -Parallel -ThrottleLimit 16` | Executes across in-process Runspace threads instead of heavy OS child processes |
-| **Remoting Transport** | CIM Sessions (`New-CimSession`) over WS-Man | Firewall-friendly (ports 5985/5986) replacement for deprecated DCOM RPC |
-| **Cross-Scope Variables** | `$using:variableName` | Safely injects caller thread variables into remote or parallel script blocks |
-| **Enterprise Security** | WDAC-enforced Constrained Language Mode | Blocks unauthorized .NET reflection and arbitrary C# Win32 API injection |
-| **Execution Policy** | Signed scripts (`AllSigned`) via GPO | Enforces cryptographic code-signing on production infrastructure automation |
+| Feature / Setting         | Production Standard                           | Operational Purpose                                                                  |
+| :------------------------ | :-------------------------------------------- | :----------------------------------------------------------------------------------- |
+| **Array Allocations**     | `[System.Collections.Generic.List[T]]::new()` | Eliminates $O(N)$ heap re-allocations caused by `+=` array concatenation             |
+| **Error Handling**        | `$ErrorActionPreference = 'Stop'`             | Converts silent non-terminating errors into catchable terminating exceptions         |
+| **Pipeline Performance**  | Filter Left: `Get-Process -Name 'node'`       | Pushes filtering to the OS kernel rather than streaming everything to `Where-Object` |
+| **Parallel Execution**    | `ForEach-Object -Parallel -ThrottleLimit 16`  | Executes across in-process Runspace threads instead of heavy OS child processes      |
+| **Remoting Transport**    | CIM Sessions (`New-CimSession`) over WS-Man   | Firewall-friendly (ports 5985/5986) replacement for deprecated DCOM RPC              |
+| **Cross-Scope Variables** | `$using:variableName`                         | Safely injects caller thread variables into remote or parallel script blocks         |
+| **Enterprise Security**   | WDAC-enforced Constrained Language Mode       | Blocks unauthorized .NET reflection and arbitrary C# Win32 API injection             |
+| **Execution Policy**      | Signed scripts (`AllSigned`) via GPO          | Enforces cryptographic code-signing on production infrastructure automation          |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🐧 Linux SysAdmin Guide](linux.md) | [🐳 Docker Master Guide](docker_master_guide.md)
+| [🏠 Back to Home](README.md) | [🐧 Linux SysAdmin Guide](linux.md) | [🐳 Docker Master Guide](docker_master_guide.md) |
+| ---------------------------- | ----------------------------------- | ------------------------------------------------ |
 

@@ -1,0 +1,56 @@
+# ============================================================================
+# OMNICHANNEL CATALOG & STREAMING GRAPH ENGINE SCHEMA
+# ============================================================================
+
+type Query {
+    productById(id: ID!): Product
+    products: [Product!]!
+}
+
+type Mutation {
+    createProduct(input: CreateProductInput!): Product!
+    updateStock(sku: String!, newStock: Int!): StockUpdate!
+}
+
+type Subscription {
+    stockAlerts(sku: String!): StockUpdate!
+}
+
+type Product {
+    id: ID!
+    sku: String!
+    title: String!
+    price: BigDecimal!
+    brandId: String!
+    brand: Brand
+    reviews: [Review!]!
+}
+
+type Brand {
+    id: ID!
+    name: String!
+    country: String
+}
+
+type Review {
+    id: ID!
+    productId: String!
+    rating: Int!
+    comment: String
+    createdAt: String
+}
+
+type StockUpdate {
+    sku: String!
+    newStock: Int!
+    timestamp: String
+}
+
+input CreateProductInput {
+    sku: String!
+    title: String!
+    price: BigDecimal!
+    brandId: String!
+}
+
+scalar BigDecimal

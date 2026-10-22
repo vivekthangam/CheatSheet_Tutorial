@@ -1,4 +1,5 @@
-[🏠 Back to Home](../README.md) | [🍃 Spring Boot Master Guide](../spring-framework/spring_master_guide.md) | [🏛️ Spring Data JPA Guide](../spring-framework/spring_data_jpa.md) | [📦 Jackson Guide](jackson_master_guide.md)
+| [🏠 Back to Home](../README.md) | [🍃 Spring Boot Master Guide](../spring-framework/spring_master_guide.md) | [🏛️ Spring Data JPA Guide](../spring-framework/spring_data_jpa.md) | [📦 Jackson Guide](jackson_master_guide.md) |
+| ------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------- |
 
 # 🔐 Java & Spring Enterprise Cryptography & Security Master Guide
 
@@ -35,7 +36,7 @@ A production-grade engineering handbook for building zero-trust cryptographic ar
 
 ## 🧠 The Cryptographic Fortress
 
-```mermaid
+```mermaid`
 flowchart TB
     subgraph Fortress ["The Cryptographic Fortress: The 4 Pillars of Information Security"]
         direction TB
@@ -82,7 +83,7 @@ flowchart TB
     class A_Mech,A_Algos,A_Goal p3;
     class N_Mech,N_Algos,N_Goal p4;
 ```
-
+### Architectural Breakdown: The 4 Pillars of Enterprise Information Security
 #### Architectural Breakdown: The 4 Pillars of Enterprise Information Security
 
 1. **Visual Architecture & Cryptographic Foundations**:
@@ -97,18 +98,18 @@ flowchart TB
      2. *Key Agreement*: Client and server perform ephemeral ECDHE over Curve25519 to establish a high-entropy shared secret.
      3. *Confidentiality & Integrity*: All subsequent HTTP payload frames are encrypted using AES-256-GCM (Pillar 1) and authenticated via an embedded 128-bit Poly1305 or GMAC tag (Pillar 2).
 
-3. **Low-Level Mathematical & Hardware Mechanics**:
+1. **Low-Level Mathematical & Hardware Mechanics**:
    - **AES-NI Acceleration**: Modern x86 processors implement dedicated hardware instructions (`AESENC`, `AESENCLAST`, `PCLMULQDQ`). PCLMULQDQ executes carry-less multiplication for the GMAC GHASH Galois field $\text{GF}(2^{128})$, allowing AES-GCM encryption and authentication to process at speeds exceeding 5 GB/s per core with zero CPU branch penalties.
    - **Avalanche Effect in Hashing**: Cryptographic hash functions (such as SHA-256) enforce strict non-linear diffusion. Changing a single bit in a 100MB input payload flips on average 50% of the 256 output digest bits, defeating differential cryptanalysis.
 
-4. **Production Failure Modes & SRE Diagnostics**:
+2. **Production Failure Modes & SRE Diagnostics**:
    - **Unauthenticated Encryption Trap (AES-CBC without HMAC)**: Using raw AES in Cipher Block Chaining (CBC) mode without an authenticated MAC allows attackers to perform padding oracle attacks (e.g. POODLE, Lucky Thirteen) by measuring server decryption error responses to decrypt ciphertext byte-by-byte. Always mandate Authenticated Encryption with Associated Data (AEAD: AES-GCM or ChaCha20-Poly1305).
    - **Key Generation Entropy Exhaustion**: In containerized Kubernetes environments, poorly configured pods may deplete `/dev/random` entropy pools, causing `SecureRandom` calls to block the JVM indefinitely. SRE remediation: Ensure Linux kernels use `getrandom(2)` syscall (Linux 3.17+) or configure Java to use `file:/dev/urandom`.
 
 <details>
 <summary>View Legacy ASCII Fortress Diagram</summary>
 
-```text
+```text`
 +----------------------------------------------------------------------------------------------------+
 |                                    THE 4 PILLARS OF INFORMATION SECURITY                           |
 +----------------------------------------------------------------------------------------------------+
@@ -149,22 +150,22 @@ flowchart TB
 
 ## 1. Core JCA Building Blocks in Java
 
-| JCA Interface / Class | Responsibility | Analogy |
-| :--- | :--- | :--- |
-| **`Cipher`** | Encrypts and decrypts byte streams. | Encryption/Decryption machine. |
-| **`KeyStore`** | Secure encrypted repository for private keys, certificates, and secrets. | Fireproof bank safe. |
-| **`MessageDigest`** | Computes cryptographic one-way hashes (SHA-256, SHA-3). | Digital fingerprint scanner. |
-| **`Mac`** | Computes Keyed-Hash Message Authentication Codes (HMAC). | Tamper-evident wax seal. |
-| **`Signature`** | Signs data with private key; verifies with public key. | Notary stamp and signature. |
-| **`KeyGenerator`** | Generates symmetric secret keys (AES, ChaCha20). | Key cutting machine. |
-| **`KeyPairGenerator`**| Generates asymmetric public/private key pairs (RSA, EC, Ed25519). | Master locksmith forge. |
-| **`SecureRandom`** | Generates non-deterministic, cryptographically secure random bytes. | Atmospheric noise dice roller. |
+| JCA Interface / Class  | Responsibility                                                           | Analogy                        |
+| :--------------------- | :----------------------------------------------------------------------- | :----------------------------- |
+| **`Cipher`**           | Encrypts and decrypts byte streams.                                      | Encryption/Decryption machine. |
+| **`KeyStore`**         | Secure encrypted repository for private keys, certificates, and secrets. | Fireproof bank safe.           |
+| **`MessageDigest`**    | Computes cryptographic one-way hashes (SHA-256, SHA-3).                  | Digital fingerprint scanner.   |
+| **`Mac`**              | Computes Keyed-Hash Message Authentication Codes (HMAC).                 | Tamper-evident wax seal.       |
+| **`Signature`**        | Signs data with private key; verifies with public key.                   | Notary stamp and signature.    |
+| **`KeyGenerator`**     | Generates symmetric secret keys (AES, ChaCha20).                         | Key cutting machine.           |
+| **`KeyPairGenerator`** | Generates asymmetric public/private key pairs (RSA, EC, Ed25519).        | Master locksmith forge.        |
+| **`SecureRandom`**     | Generates non-deterministic, cryptographically secure random bytes.      | Atmospheric noise dice roller. |
 
 ---
 
 ## 2. Production AES-256-GCM Blueprint with Nonce Management
 
-```java
+```java`
 package com.example.crypto;
 
 import javax.crypto.Cipher;
@@ -234,7 +235,7 @@ public final class AesGcmCipherService {
 
 The Java Cryptography Architecture (JCA) uses a dynamically pluggable provider model. By default, Oracle OpenJDK ships with `SunJCE`, `SunPKCS11`, and `SunRsaSign`. To unlock advanced algorithms (Post-Quantum, ChaCha20, Argon2, BCFIPS compliance), register the **Bouncy Castle Provider**:
 
-```java
+```java`
 package com.example.crypto.config;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
@@ -258,7 +259,7 @@ public final class CryptoProviderInitializer {
 ### 1. AES-GCM with Associated Authenticated Data (AAD)
 Additional Authenticated Data (AAD) allows authenticating unencrypted metadata (e.g. `tenant_id`, `account_number`, `timestamp`) alongside ciphertext:
 
-```java
+```java`
 public static byte[] encryptWithAad(byte[] plaintext, SecretKey key, byte[] aad) throws Exception {
     byte[] iv = new byte[12];
     new SecureRandom().nextBytes(iv);
@@ -274,7 +275,7 @@ public static byte[] encryptWithAad(byte[] plaintext, SecretKey key, byte[] aad)
 
 ### 2. ChaCha20-Poly1305 (Stream Cipher AEAD - Java 11+)
 ChaCha20-Poly1305 is an AEAD cipher that executes in **constant time on any CPU architecture without hardware AES-NI instructions**, making it ideal for mobile devices and ARM servers:
-```java
+```java`
 public static byte[] encryptChaCha20(byte[] plaintext, SecretKey key) throws Exception {
     byte[] nonce = new byte[12];
     new SecureRandom().nextBytes(nonce);
@@ -294,7 +295,7 @@ public static byte[] encryptChaCha20(byte[] plaintext, SecretKey key) throws Exc
 > [!WARNING]
 > Never use PKCS#1 v1.5 padding for RSA encryption! It is vulnerable to Bleichenbacher's Million Message padding oracle attack. Always use **RSA/ECB/OAEPWithSHA-256AndMGF1Padding**:
 
-```java
+```java`
 package com.example.crypto.asymmetric;
 
 import javax.crypto.Cipher;
@@ -338,15 +339,15 @@ public final class RsaOaepCipher {
 ## 2.4 Modern Elliptic Curves: ECC (secp256r1), X25519 & Ed25519 Signatures
 
 ### 1. Curve Comparison Matrix:
-| Curve | Standard | Equation Type | Primary Use Case | Security Strength |
-| :--- | :--- | :--- | :--- | :--- |
-| **secp256r1 (NIST P-256)**| ANSI X9.62 / FIPS 186 | Short Weierstrass | TLS 1.2/1.3, Enterprise PKI | 128-bit (Requires constant-time protection) |
-| **secp256k1** | Koblitz Curve | Short Weierstrass | Bitcoin, Ethereum Blockchain | 128-bit |
-| **X25519 (Curve25519)** | RFC 7748 | Montgomery Curve | ECDH Key Exchange in TLS 1.3 | 128-bit (Immune to cache-timing attacks) |
-| **Ed25519 (EdDSA)** | RFC 8032 | Twisted Edwards Curve | Digital Signatures, SSH, JWT | 128-bit (Deterministic, blazing speed) |
+| Curve                      | Standard              | Equation Type         | Primary Use Case             | Security Strength                           |
+| :------------------------- | :-------------------- | :-------------------- | :--------------------------- | :------------------------------------------ |
+| **secp256r1 (NIST P-256)** | ANSI X9.62 / FIPS 186 | Short Weierstrass     | TLS 1.2/1.3, Enterprise PKI  | 128-bit (Requires constant-time protection) |
+| **secp256k1**              | Koblitz Curve         | Short Weierstrass     | Bitcoin, Ethereum Blockchain | 128-bit                                     |
+| **X25519 (Curve25519)**    | RFC 7748              | Montgomery Curve      | ECDH Key Exchange in TLS 1.3 | 128-bit (Immune to cache-timing attacks)    |
+| **Ed25519 (EdDSA)**        | RFC 8032              | Twisted Edwards Curve | Digital Signatures, SSH, JWT | 128-bit (Deterministic, blazing speed)      |
 
 ### 2. Ed25519 Digital Signatures in Java 15+
-```java
+```java`
 public class Ed25519SignatureService {
 
     public static KeyPair generateKeyPair() throws NoSuchAlgorithmException {
@@ -400,7 +401,7 @@ Modern systems adopt a **Hybrid Approach** (`X25519Kyber768Draft00`): combining 
 ```
 
 ### Bulletproof Argon2id Configuration in Spring Security:
-```java
+```java`
 @Configuration
 public class SecurityCryptoConfig {
 
@@ -457,15 +458,15 @@ public class SecurityCryptoConfig {
 
 ## 2.8 Java KeyStore vs TrustStore Architecture (PKCS12, JKS, PKCS11 HSM)
 
-| Dimension | `KeyStore` | `TrustStore` |
-| :--- | :--- | :--- |
-| **Role** | **Identity** ("Who am I?") | **Trust** ("Who do I trust?") |
-| **Contents** | Application's Private Key + Public Certificate chain. | Public CA Root & Intermediate Certificates. |
-| **JVM System Property** | `-Djavax.net.ssl.keyStore=keystore.p12` | `-Djavax.net.ssl.trustStore=truststore.p12` |
-| **Factory Class** | `KeyManagerFactory` | `TrustManagerFactory` |
+| Dimension               | `KeyStore`                                            | `TrustStore`                                |
+| :---------------------- | :---------------------------------------------------- | :------------------------------------------ |
+| **Role**|**Identity**("Who am I?")                             | **Trust** ("Who do I trust?")               |
+| **Contents**            | Application's Private Key + Public Certificate chain. | Public CA Root & Intermediate Certificates. |
+| **JVM System Property** | `-Djavax.net.ssl.keyStore=keystore.p12`               | `-Djavax.net.ssl.trustStore=truststore.p12` |
+| **Factory Class**       | `KeyManagerFactory`                                   | `TrustManagerFactory`                       |
 
 ### Programmatic PKCS12 KeyStore Creation:
-```java
+```java`
 KeyStore keyStore = KeyStore.getInstance("PKCS12");
 keyStore.load(null, "SecretPassword".toCharArray()); // Initialize new empty store
 
@@ -558,7 +559,7 @@ Envelope encryption decouples key management from bulk data encryption:
 
 ## 2.12 Spring Data JPA Column Encryption via `AttributeConverter`
 
-```java
+```java`
 @Converter
 public class EncryptedAttributeConverter implements AttributeConverter<String, String> {
 
@@ -609,7 +610,7 @@ public class EncryptedAttributeConverter implements AttributeConverter<String, S
 
 ## 3.1 Constant-Time Comparison to Thwart Remote Timing Attacks
 
-```java
+```java`
 // ❌ VULNERABLE: Exposes timing side-channel via early-exit loop
 if (computedHmac.equals(clientProvidedHmac)) { ... }
 
@@ -621,7 +622,7 @@ if (MessageDigest.isEqual(computedHmac.getBytes(StandardCharsets.UTF_8), clientP
 
 ## 3.2 JVM Memory Hygiene: Zeroing Sensitive Buffers
 
-```java
+```java`
 public void processSensitiveKey(byte[] rawKey) {
     try {
         // Perform crypto operations...
@@ -642,7 +643,7 @@ public void processSensitiveKey(byte[] rawKey) {
 [ Key Version: 2 bytes ("v1") ] : [ IV: 12 bytes ] : [ Ciphertext & Tag ]
 ```
 
-```java
+```java`
 public String decryptWithRotation(String payload) {
     if (payload.startsWith("v1:")) {
         return decryptWithKey(payload.substring(3), keyV1);
@@ -660,7 +661,7 @@ public String decryptWithRotation(String payload) {
 ## 🚨 Incident 1: Total Plaintext Recovery via Static Hardcoded AES-GCM IV
 - **Severity:** P0 Security Incident
 - **Root Cause:** A developer initialized the IV with a constant array (`byte[] iv = new byte[12]`) to make unit tests reproducible.
-- **Impact:** Reusing the same key and IV in GCM allowed an external attacker to XOR ciphertexts ($C_1 \oplus C_2 = P_1 \oplus P_2$), recovering all database plaintexts and calculating the internal GHASH key $H$.
+- **Impact:** Reusing the same key and IV in GCM allowed an external attacker to XOR ciphertexts ($C\_1 \oplus C\_2 = P\_1 \oplus P\_2$), recovering all database plaintexts and calculating the internal GHASH key $H$.
 - **Remediation:** Enforced fresh `SecureRandom` 12-byte IVs per write; deployed Semgrep CI guardrails.
 
 ---
@@ -683,15 +684,15 @@ public String decryptWithRotation(String payload) {
 ## 🚨 Incident 4: Sony PlayStation 3 Private Key Extraction via Static ECDSA Nonce $k$
 - **Severity:** Landmark Cryptographic Catastrophe
 - **Root Cause:** Sony's ECDSA signing code failed to generate a random nonce $k$ per signature, instead hardcoding $k$ as a constant.
-- **Impact:** Two signatures $(r, s_1)$ and $(r, s_2)$ sharing the same $r$ allowed hackers to compute:
-  $$k = \frac{z_1 - z_2}{s_1 - s_2} \implies d = \frac{s_1 \cdot k - z_1}{r}$$
+- **Impact:** Two signatures $(r, s\_1)$ and $(r, s\_2)$ sharing the same $r$ allowed hackers to compute:
+  $$k = \frac{z\_1 - z\_2}{s\_1 - s\_2} \implies d = \frac{s\_1 \cdot k - z\_1}{r}$$
   recovering Sony's root private key $d$ and completely breaking PS3 security.
-- **Remediation:** Always use deterministic RFC 6979 nonce generation or switch to modern **Ed25519**!
+- **Remediation:**Always use deterministic RFC 6979 nonce generation or switch to modern**Ed25519**!
 
 ---
 
 # TRACK 6: BEGINNER MISTAKES & FATAL SECURITY TRAPS
-
+## ❌ Trap 1: Using `Cipher.getInstance("AES")`
 ### ❌ Trap 1: Using `Cipher.getInstance("AES")`
 Defaults to `AES/ECB/PKCS5Padding`. Electronic Codebook (ECB) encrypts identical plaintext blocks into identical ciphertext blocks, leaking structural patterns. Always use `AES/GCM/NoPadding`.
 
@@ -707,9 +708,10 @@ Calling `HttpsURLConnection.setDefaultHostnameVerifier((hostname, session) -> tr
 ---
 
 # TRACK 7: CRACK-THE-INTERVIEW QUESTION BANK (SENIOR & STAFF+ LEVEL)
-
+## Q1: Why does AES-GCM require an IV of exactly 96 bits (12 bytes)?
 ### Q1: Why does AES-GCM require an IV of exactly 96 bits (12 bytes)?
-NIST SP 800-38D specifies that 96-bit IVs are converted directly to the initial counter block $J_0$ by appending the 32-bit integer $1$ (`iv || 0^31 || 1`). Any other IV length forces GCM to run an expensive GHASH computation over the entire IV to condense it to 128 bits, degrading throughput and increasing collision risks.
+| NIST SP 800-38D specifies that 96-bit IVs are converted directly to the initial counter block $J\_0$ by appending the 32-bit integer $1$ (`iv` |     | 0^31 |     | 1`). Any other IV length forces GCM to run an expensive GHASH computation over the entire IV to condense it to 128 bits, degrading throughput and increasing collision risks.` |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | --- | ---- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 
 ### Q2: What is the fundamental difference between TLS 1.2 and TLS 1.3?
 TLS 1.3 eliminates the second round trip, reducing handshake latency from 2-RTT to 1-RTT (and 0-RTT for resumed sessions). It removes all insecure legacy primitives (MD5, SHA-1, RC4, DES, CBC mode, RSA key exchange) and mandates Authenticated Encryption (AEAD) and Ephemeral Diffie-Hellman (PFS) exclusively.
@@ -729,17 +731,20 @@ PQC algorithms rely on mathematical problems that quantum computers cannot solve
 
 # ⚖️ MASTER CRYPTOGRAPHY DECISION MATRIX & CHEAT SHEET
 
-| Security Objective | Recommended Standard | Configuration / Implementation |
-| :--- | :--- | :--- |
-| **Payload & Database Encryption** | AES-256-GCM (AEAD) | `AES/GCM/NoPadding`, 96-bit random IV, 128-bit tag |
-| **Mobile / Non-AES Hardware** | ChaCha20-Poly1305 | Constant-time stream cipher with Poly1305 authenticator |
-| **Enterprise Password Storage** | Argon2id | Memory $\ge 64\text{MB}$, Iterations $= 3$, Parallelism $= 1$ |
-| **Digital Signatures & Identity** | Ed25519 | Deterministic, immune to timing side-channels |
-| **Constant-Time Verification** | `MessageDigest.isEqual()` | Bitwise XOR evaluation against timing attacks |
-| **Key Vault Storage Format** | PKCS12 (`.p12`) | Standard cross-platform encrypted archive |
-| **Network Transport Security** | TLS 1.3 | Mandates AEAD + PFS exclusively; 1-RTT latency |
-| **Microservice Zero-Trust** | mTLS | Bidirectional X.509 certificate verification |
-| **Remote Server Administration** | SSH with `ssh-ed25519` | Public key challenge-response authentication |
+| Security Objective                | Recommended Standard      | Configuration / Implementation                                |
+| :-------------------------------- | :------------------------ | :------------------------------------------------------------ |
+| **Payload & Database Encryption** | AES-256-GCM (AEAD)        | `AES/GCM/NoPadding`, 96-bit random IV, 128-bit tag            |
+| **Mobile / Non-AES Hardware**     | ChaCha20-Poly1305         | Constant-time stream cipher with Poly1305 authenticator       |
+| **Enterprise Password Storage**   | Argon2id                  | Memory $\ge 64\text{MB}$, Iterations $= 3$, Parallelism $= 1$ |
+| **Digital Signatures & Identity** | Ed25519                   | Deterministic, immune to timing side-channels                 |
+| **Constant-Time Verification**    | `MessageDigest.isEqual()` | Bitwise XOR evaluation against timing attacks                 |
+| **Key Vault Storage Format**      | PKCS12 (`.p12`)           | Standard cross-platform encrypted archive                     |
+| **Network Transport Security**    | TLS 1.3                   | Mandates AEAD + PFS exclusively; 1-RTT latency                |
+| **Microservice Zero-Trust**       | mTLS                      | Bidirectional X.509 certificate verification                  |
+| **Remote Server Administration**  | SSH with `ssh-ed25519`    | Public key challenge-response authentication                  |
 
+| --- | --- | --- | --- |
+| --- | --- | --- | --- |
 ---
-[🏠 Back to Home](../README.md) | [🍃 Spring Boot Master Guide](../spring-framework/spring_master_guide.md) | [🏛️ Spring Data JPA Guide](../spring-framework/spring_data_jpa.md) | [📦 Jackson Guide](jackson_master_guide.md)
+| [🏠 Back to Home](../README.md) | [🍃 Spring Boot Master Guide](../spring-framework/spring_master_guide.md) | [🏛️ Spring Data JPA Guide](../spring-framework/spring_data_jpa.md) | [📦 Jackson Guide](jackson_master_guide.md) |
+| --- | --- | --- | --- |

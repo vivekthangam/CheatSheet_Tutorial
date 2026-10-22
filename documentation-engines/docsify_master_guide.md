@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) | [🐍 MkDocs Guide](mkdocs_material_master_guide.md)
+| [🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) | [🐍 MkDocs Guide](mkdocs_material_master_guide.md) |
+| ---------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
 
 # 📄 Docsify: Zero-Build Runtime SPA Documentation Master Guide
 
@@ -6,7 +7,7 @@
 [![Compilation](https://img.shields.io/badge/Build%20Step-Zero%20(No%20Compile)-brightgreen.svg?style=for-the-badge)](https://docsify.js.org/)
 [![Search](https://img.shields.io/badge/Search-Client%20Inverted%20Index-orange.svg?style=for-the-badge)](https://docsify.js.org/#/plugins?id=full-text-search)
 
-An exhaustive guide to turning a repository of raw Markdown files into an interactive, searchable documentation website **instantly with zero build tools, zero npm packages, and zero compilation steps** using **Docsify**.
+An exhaustive guide to turning a repository of raw Markdown files into an interactive, searchable documentation website **instantly with zero build tools, zero npm packages, and zero compilation steps**using**Docsify**.
 
 ---
 
@@ -24,22 +25,22 @@ An exhaustive guide to turning a repository of raw Markdown files into an intera
 
 ## 📑 Generated Documentation Hub Index
 
-| Technology / Scope | Master Guide Link | Runtime Engine | Offline Search System | Best For |
-| :--- | :--- | :--- | :--- | :--- |
-| **Architectural Overview & Master Matrix** | **[doc_generation_master_guide.md](doc_generation_master_guide.md)** | Polyglot (SSG / Islands / SPAs) | Inverted Index vs Chunks vs Algolia | Architectural comparison, trade-offs, and decision flowchart |
-| **⚡ VitePress** | **[vitepress_master_guide.md](vitepress_master_guide.md)** | Vite + Vue 3 SPA | Built-in `MiniSearch` (Offline) | Modern developer portals, sleek aesthetics, sub-second HMR |
-| **🐍 Material for MkDocs** | **[mkdocs_material_master_guide.md](mkdocs_material_master_guide.md)** | Python 3 (Zero Node.js) | Built-in `Lunr.js` in Web Workers | Pure Markdown repositories with zero frontend complexity |
-| **🚀 Hugo & Hextra** | **[hugo_master_guide.md](hugo_master_guide.md)** | Go (Standalone Binary) | Built-in `FlexSearch` (Sub-ms) | Extreme build speed (thousands of pages in milliseconds) |
-| **🌟 Starlight (Astro)** | **[starlight_astro_master_guide.md](starlight_astro_master_guide.md)** | Astro (Component Islands) | Built-in `Pagefind` (Segmented Chunks)| Zero client-side JS by default, massive documentation sites |
-| **🦖 Docusaurus** | **[docusaurus_master_guide.md](docusaurus_master_guide.md)** | Webpack + React | Local Search Plugin / Algolia | Enterprise projects needing multi-versioning & interactive MDX |
-| **📄 Docsify** | **[docsify_master_guide.md](docsify_master_guide.md)** | Vanilla JS (Runtime SPA) | Built-in Search with LocalStorage | Instant live preview & GitHub Pages with zero compilation steps |
+| Technology / Scope                         | Master Guide Link                                                      | Runtime Engine                  | Offline Search System                  | Best For                                                        |
+| :----------------------------------------- | :--------------------------------------------------------------------- | :------------------------------ | :------------------------------------- | :-------------------------------------------------------------- |
+| **Architectural Overview & Master Matrix**|**[doc_generation_master_guide.md](doc_generation_master_guide.md)**   | Polyglot (SSG / Islands / SPAs) | Inverted Index vs Chunks vs Algolia    | Architectural comparison, trade-offs, and decision flowchart    |
+| **⚡ VitePress**|**[vitepress_master_guide.md](vitepress_master_guide.md)**             | Vite + Vue 3 SPA                | Built-in `MiniSearch` (Offline)        | Modern developer portals, sleek aesthetics, sub-second HMR      |
+| **🐍 Material for MkDocs**|**[mkdocs_material_master_guide.md](mkdocs_material_master_guide.md)** | Python 3 (Zero Node.js)         | Built-in `Lunr.js` in Web Workers      | Pure Markdown repositories with zero frontend complexity        |
+| **🚀 Hugo & Hextra**|**[hugo_master_guide.md](hugo_master_guide.md)**                       | Go (Standalone Binary)          | Built-in `FlexSearch` (Sub-ms)         | Extreme build speed (thousands of pages in milliseconds)        |
+| **🌟 Starlight (Astro)**|**[starlight_astro_master_guide.md](starlight_astro_master_guide.md)** | Astro (Component Islands)       | Built-in `Pagefind` (Segmented Chunks) | Zero client-side JS by default, massive documentation sites     |
+| **🦖 Docusaurus**|**[docusaurus_master_guide.md](docusaurus_master_guide.md)**           | Webpack + React                 | Local Search Plugin / Algolia          | Enterprise projects needing multi-versioning & interactive MDX  |
+| **📄 Docsify**|**[docsify_master_guide.md](docsify_master_guide.md)**                 | Vanilla JS (Runtime SPA)        | Built-in Search with LocalStorage      | Instant live preview & GitHub Pages with zero compilation steps |
 
 ---
 
 # 1. The Docsify Architecture: Why Zero Build?
 
 Unlike static site generators (VitePress, MkDocs, Hugo) that require running a build command (`npm run build` or `hugo`) to pre-compile Markdown into hundreds of HTML files:
-- **Zero Compilation:** Docsify **does not generate static HTML files**.
+- **Zero Compilation:**Docsify**does not generate static HTML files**.
 - **Runtime SPA Parser:** You create a single `index.html` file. When a user navigates to `#/rust_master_guide`, Docsify's lightweight JavaScript engine performs an asynchronous AJAX request to fetch `rust_master_guide.md`, parses the markdown using `marked.js` inside the user's browser, and renders the layout dynamically.
 - **Immediate Feedback:** Whenever you edit a `.md` file, simply refresh your browser. No dev server reloading or bundle compilation!
 
@@ -49,7 +50,7 @@ Unlike static site generators (VitePress, MkDocs, Hugo) that require running a b
 
 Create this single file named `index.html` in the root of your repository:
 
-```html
+```html`
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -61,7 +62,7 @@ Create this single file named `index.html` in the root of your repository:
 
   <!-- Modern Dark/Light Theme -->
   <link rel="stylesheet" href="//cdn.jsdelivr.net/npm/docsify-themeable@0/dist/css/theme-simple-dark.css">
-  
+
   <style>
     :root {
       --base-font-size: 15px;
@@ -77,12 +78,12 @@ Create this single file named `index.html` in the root of your repository:
     window.$docsify = {
       name: 'Engineering Hub',
       repo: 'https://github.com/vivekthangam/CheatSheet_Tutorial',
-      
+
       // Navigation & Sidebar
       loadSidebar: true,
       subMaxLevel: 3,
       auto2top: true,
-      
+
       // Top Navigation Bar
       loadNavbar: false,
 
@@ -142,7 +143,7 @@ Create this single file named `index.html` in the root of your repository:
 
 When `loadSidebar: true` is enabled, Docsify looks for a `_sidebar.md` file in the root. Create `_sidebar.md` to define your menu tree:
 
-```markdown
+```markdown`
 <!-- _sidebar.md -->
 
 * [🏠 Home](README.md)
@@ -184,7 +185,7 @@ When `loadSidebar: true` is enabled, Docsify looks for a `_sidebar.md` file in t
 Deploying Docsify to GitHub Pages requires **zero CI/CD build actions**:
 1. Commit `index.html` and `_sidebar.md` to your repository.
 2. In GitHub, go to **Settings $\to$ Pages**.
-3. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
+3. Under **Build and deployment**, set **Source**to**Deploy from a branch**.
 4. Select `main` branch and `/ (root)` folder.
 5. Click **Save**!
 Your site is live within 30 seconds at `https://<username>.github.io/<repo>/`!
@@ -193,11 +194,14 @@ Your site is live within 30 seconds at `https://<username>.github.io/<repo>/`!
 
 # 6. Trade-offs, Limits & SEO Gotchas
 
-| Benefit | Trade-off / Limitation |
-| :--- | :--- |
-| 🟢 **Zero Build Step:** Edit markdown, refresh browser, done. | 🔴 **Public SEO:** Web crawlers that don't execute JavaScript will see an empty `<div id="app">`. |
-| 🟢 **Zero npm/Node:** No version drift or dependency rot. | 🔴 **First Load Network Payload:** Client must download Prism and marked JS scripts from CDN. |
-| 🟢 **Instant Setup:** Works immediately with raw markdown files. | 🔴 **Scale Limit:** If repository exceeds 500+ massive guides, client-side indexing can consume significant browser memory. |
+| Benefit                                                         | Trade-off / Limitation                                                                                                     |
+| :-------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| 🟢 **Zero Build Step:**Edit markdown, refresh browser, done.    | 🔴**Public SEO:** Web crawlers that don't execute JavaScript will see an empty `<div id="app">`.                           |
+| 🟢 **Zero npm/Node:**No version drift or dependency rot.        | 🔴**First Load Network Payload:** Client must download Prism and marked JS scripts from CDN.                               |
+| 🟢 **Instant Setup:**Works immediately with raw markdown files. | 🔴**Scale Limit:** If repository exceeds 500+ massive guides, client-side indexing can consume significant browser memory. |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md)
+| [🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) |
+| --- | --- | --- |

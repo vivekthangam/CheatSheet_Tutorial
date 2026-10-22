@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🗄️ Spring SQL Master Guide](spring_sql.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ SQL Scenarios Master Guide](sql_scenarios_master_guide.md)
+| [🏠 Back to Home](README.md) | [🗄️ Spring SQL Master Guide](spring_sql.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ SQL Scenarios Master Guide](sql_scenarios_master_guide.md) |
+| ---------------------------- | -------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------- |
 
 # 🗄️ Spring SQL & JDBC Enterprise: 50+ Real-World Production Interview Scenarios Master Guide
 
@@ -32,7 +33,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: HikariCP Mathematical Sizing, Leaks & Timeout Chains
-
+## Q1: Why does setting `maximumPoolSize = 100` in HikariCP degrade throughput compared to `maximumPoolSize = 15`, and what is the PostgreSQL sizing formula?
 ### Q1: Why does setting `maximumPoolSize = 100` in HikariCP degrade throughput compared to `maximumPoolSize = 15`, and what is the PostgreSQL sizing formula?
 - **Scenario Context:** Under a high-traffic peak of 15,000 req/sec, an engineer increases HikariCP `maximum-pool-size` from 15 to 100 on all 10 microservice pods (creating 1,000 active database connections). Database query latency immediately spikes from 4ms to 1,200ms, and PostgreSQL CPU utilization hits 100% with massive context-switching thrash.
 - **What the Interviewer Evaluates:** Understanding of CPU core scheduling, disk spindle contention, database backend worker process memory (PostgreSQL `work_mem`), and the PostgreSQL / HikariCP Pool Sizing Formula.
@@ -59,7 +60,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Set `leak-detection-threshold: 2000` and `connection-timeout: 3000` to fail fast before upstream HTTP gateways timeout.
 
 - **Sample Code:**
-```yaml
+```yaml`
 # application.yml
 spring:
   datasource:
@@ -75,7 +76,7 @@ spring:
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:00:00.010Z INFO [main] com.zaxxer.hikari.HikariDataSource : EnterprisePrimaryPool - Starting...
 2026-09-13T10:00:00.125Z INFO [main] com.zaxxer.hikari.HikariDataSource : EnterprisePrimaryPool - Start completed. Active=0, Idle=15, Total=15.
 2026-09-13T10:05:02.100Z WARN [HouseKeeper] com.zaxxer.hikari.pool.ProxyLeakTask : Connection leak detection triggered for Connection [PgConnection:1] on thread http-nio-8080-exec-3, held for 2050ms!
@@ -103,7 +104,7 @@ spring:
   3. Validate database socket health without running expensive `SELECT 1` queries by leveraging JDBC 4 `isValid()`.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.config;
 
 import com.zaxxer.hikari.HikariConfig;
@@ -122,7 +123,7 @@ public class ResilientDataSourceConfig {
         config.setJdbcUrl("jdbc:postgresql://aurora-cluster.internal:5432/trading");
         config.setUsername("app_user");
         config.setPassword(System.getenv("DB_PASSWORD"));
-        
+
         // AWS NLB timeout is 350s. maxLifetime MUST be strictly lower!
         config.setMaxLifetime(270_000); // 4.5 minutes
         config.setKeepaliveTime(45_000); // 45 seconds sends TCP keepalive probes
@@ -137,7 +138,7 @@ public class ResilientDataSourceConfig {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:10:00.010Z DEBUG [HouseKeeper] com.zaxxer.hikari.pool.HikariPool : NLBResilientPool - Retiring connection [PgConnection:2] (lifetime exceeded 268420ms with jitter)
 2026-09-13T10:10:00.025Z DEBUG [HouseKeeper] com.zaxxer.hikari.pool.HikariPool : NLBResilientPool - Added fresh connection [PgConnection:18]
 Zero 'Connection reset by peer' exceptions observed over 48 hours of idle testing.
@@ -165,7 +166,7 @@ Zero 'Connection reset by peer' exceptions observed over 48 hours of idle testin
   3. Configure HikariCP `connection-timeout` to fail before HTTP gateway cutoff.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.config;
 
 import org.springframework.context.annotation.Bean;
@@ -187,7 +188,7 @@ public class TimeoutConfig {
 }
 ```
 
-```yaml
+```yaml`
 # application.yml - Connection String Driver Timeout
 spring:
   datasource:
@@ -197,7 +198,7 @@ spring:
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:15:00.120Z WARN [http-nio-8080-exec-1] o.s.j.c.JdbcTemplate : Query failed with timeout:
 org.springframework.dao.QueryTimeoutException: StatementCallback; SQL [SELECT * FROM heavy_ledger FOR UPDATE]; 
 ERROR: canceling statement due to statement timeout
@@ -230,7 +231,7 @@ Time taken: 2502ms. Worker thread unblocked immediately.
   3. Measure latency metrics confirming sub-microsecond overhead.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.benchmark;
 
 import com.zaxxer.hikari.HikariConfig;
@@ -285,7 +286,7 @@ public class PoolAcquireBenchmark {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:20:00.010Z INFO [main] com.zaxxer.hikari.HikariDataSource : BenchPool - Starting...
 2026-09-13T10:20:00.050Z INFO [main] com.zaxxer.hikari.HikariDataSource : BenchPool - Start completed.
 Completed 100000 borrows across 16 threads in 68.45 ms (1460920.38 ops/sec)
@@ -295,7 +296,7 @@ Zero lock thrash observed via ConcurrentBag thread-local hand-off.
 ---
 
 # Category 2: NamedParameterJdbcTemplate, Batching & Driver Rewrites
-
+## Q5: How does `NamedParameterJdbcTemplate.batchUpdate()` execute 50,000 records in 1.2 seconds, and why does PostgreSQL require `reWriteBatchedInserts=true`?
 ### Q5: How does `NamedParameterJdbcTemplate.batchUpdate()` execute 50,000 records in 1.2 seconds, and why does PostgreSQL require `reWriteBatchedInserts=true`?
 - **Scenario Context:** In a financial ledger reconciliation job, executing 50,000 inserts using standard JDBC `Statement.executeUpdate()` takes 85 seconds over the network. Switching to `NamedParameterJdbcTemplate.batchUpdate()` drops time to 1.2 seconds.
 - **What the Interviewer Evaluates:** JDBC batch wire protocols, PostgreSQL client driver parameter rewrite mechanics, and `SqlParameterSourceUtils.createBatch`.
@@ -322,7 +323,7 @@ Zero lock thrash observed via ConcurrentBag thread-local hand-off.
   3. Execute bulk write with batch size 1,000 and verify 50,000 rows commit in $<1.5$ seconds.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.repository;
 
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -362,7 +363,7 @@ public class LedgerBatchRepository {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:25:00.010Z INFO [main] c.e.s.r.LedgerBatchRepository : Initiating batch insert for 50,000 ledger records...
 2026-09-13T10:25:01.215Z INFO [main] c.e.s.r.LedgerBatchRepository : Successfully committed 50,000 records in 1,205 ms. Throughput: 41,493 rows/sec.
 ```
@@ -393,7 +394,7 @@ public class LedgerBatchRepository {
   3. Verify execution plan utilizes Index Scan with a single parameter binding.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.repository;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -424,7 +425,7 @@ public class OrderQueryRepository {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 EXPLAIN ANALYZE SELECT id FROM orders WHERE id = ANY('{1001, 1002, ..., 35000}'::bigint[]);
 Execution Plan:
 Bitmap Heap Scan on orders (cost=25.40..1540.20 rows=25000 width=8)
@@ -457,7 +458,7 @@ Execution Time: 4.82 ms (vs 1,450 ms with standard IN clause)
   3. Execute insert and confirm error-free execution across strict SQL drivers.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.repository;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -495,7 +496,7 @@ public class CustomerAuditRepository {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:30:00.010Z DEBUG [main] o.s.jdbc.core.JdbcTemplate : Executing prepared SQL statement
 2026-09-13T10:30:00.015Z DEBUG [main] o.s.jdbc.core.StatementCreatorUtils : Setting SQL statement parameter value: column index 3, parameter value [null], value class [null], SQL type 12 (VARCHAR)
 Insert succeeded with typed NULL.
@@ -524,7 +525,7 @@ Insert succeeded with typed NULL.
   3. Extract generated `Number` safely and return the allocated ID.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.repository;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -561,7 +562,7 @@ public class OrderCommandRepository {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:35:00.010Z DEBUG [main] o.s.j.c.n.NamedParameterJdbcTemplate : Executing SQL INSERT with KeyHolder
 Hibernate/JDBC: INSERT INTO orders (customer_number, amount) VALUES ('CUST-9921', 450.00) RETURNING id
 Generated primary key extracted: 8841029
@@ -570,10 +571,10 @@ Generated primary key extracted: 8841029
 ---
 
 # Category 3: Transaction Demarcation: TransactionTemplate vs @Transactional
-
+## Q9: Why does invoking an external HTTP payment call inside `@Transactional` cause Database Connection Pool Exhaustion, and how does `TransactionTemplate` solve it?
 ### Q9: Why does invoking an external HTTP payment call inside `@Transactional` cause Database Connection Pool Exhaustion, and how does `TransactionTemplate` solve it?
 - **Scenario Context:** In a checkout service:
-  ```java
+  ```java`
   @Transactional
   public void checkoutOrder(OrderReq req) {
       orderRepo.insertOrder(req);             // 1. Takes DB connection
@@ -603,7 +604,7 @@ Generated primary key extracted: 8841029
   3. Verify that the physical connection is returned to HikariCP during the remote HTTP call.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.service;
 
 import org.springframework.stereotype.Service;
@@ -649,7 +650,7 @@ public class ResilientCheckoutService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:40:00.001Z DEBUG [exec-1] o.s.j.d.DataSourceTransactionManager : Acquired Connection for transaction 1 (Order reserve)
 2026-09-13T10:40:00.003Z DEBUG [exec-1] o.s.j.d.DataSourceTransactionManager : Committed & Returned Connection to HikariCP in 2.1ms
 2026-09-13T10:40:00.004Z INFO  [exec-1] c.e.s.s.PaymentGatewayClient : Invoking Stripe API (External HTTP). ZERO DB connections checked out!
@@ -666,7 +667,7 @@ HikariCP pool remains 90% idle throughout 3-second Stripe latency.
 - **Standout Technical Answer:**
   - Publishing events or sending emails inside a transaction creates dirty non-rollbackable side effects.
   - If you publish to Kafka *before* `COMMIT`, and the commit fails due to a database constraint violation, external listeners receive phantom messages.
-  - **The Solution:** Register a synchronization hook via **`TransactionSynchronizationManager.registerSynchronization()`** overriding `afterCommit()`.
+  - **The Solution:**Register a synchronization hook via**`TransactionSynchronizationManager.registerSynchronization()`** overriding `afterCommit()`.
   - Spring guarantees that `afterCommit()` executes **only after the underlying database driver has successfully committed the SQL transaction** over the wire.
 - **Follow-Up Trap:** *"What happens if the code inside `afterCommit()` throws an unhandled RuntimeException?"*
   - *Winning Answer:* "The database transaction is ALREADY committed! The exception will NOT roll back the database transaction. It will bubble up to the caller, causing the HTTP response to fail even though database state was persisted. Catch and handle exceptions inside `afterCommit()`."
@@ -679,7 +680,7 @@ HikariCP pool remains 90% idle throughout 3-second Stripe latency.
   3. Verify via execution logs that Kafka dispatch occurs strictly after the database commit log.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.service;
 
 import org.springframework.kafka.core.KafkaTemplate;
@@ -718,7 +719,7 @@ public class AccountRegistrationService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:45:00.010Z DEBUG [main] o.s.j.d.DataSourceTransactionManager : Initiating transaction commit
 2026-09-13T10:45:00.015Z DEBUG [main] o.s.j.d.DataSourceTransactionManager : Committed JDBC transaction
 [POST-COMMIT] DB committed. Publishing Kafka welcome event for: alice@enterprise.com
@@ -753,7 +754,7 @@ Zero phantom messages on DB rollback.
   3. Catch inner exception and commit outer transaction successfully.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.service;
 
 import org.springframework.stereotype.Service;
@@ -796,7 +797,7 @@ class NotificationLogRepository {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:50:00.010Z DEBUG [main] o.s.j.d.DataSourceTransactionManager : Creating new transaction for [processOrderWithOptionalNotification]
 2026-09-13T10:50:00.012Z DEBUG [main] o.s.j.d.DataSourceTransactionManager : Creating nested transaction with savepoint [savepoint_1]
 2026-09-13T10:50:00.015Z DEBUG [main] o.s.j.d.DataSourceTransactionManager : Rolling back transaction to savepoint [savepoint_1]
@@ -829,7 +830,7 @@ Order row persisted successfully. Zero HikariCP connection starvation.
   3. Verify transaction rolls back in database logs.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.service;
 
 import org.springframework.stereotype.Service;
@@ -865,7 +866,7 @@ public class FinancialTransferService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T10:55:00.010Z DEBUG [main] o.s.j.d.DataSourceTransactionManager : Participating in existing transaction
 2026-09-13T10:55:00.012Z DEBUG [main] o.s.j.d.DataSourceTransactionManager : Setting rollback-only on transaction
 2026-09-13T10:55:00.015Z DEBUG [main] o.s.j.d.DataSourceTransactionManager : Initiating transaction rollback due to rollback-only marker
@@ -875,7 +876,7 @@ Rollback completed cleanly.
 ---
 
 # Category 4: O(1) Memory Streaming: RowCallbackHandler & Cursors
-
+## Q13: How do you stream 10,000,000 database rows to a CSV export without running out of JVM Heap Space (`OutOfMemoryError`)?
 ### Q13: How do you stream 10,000,000 database rows to a CSV export without running out of JVM Heap Space (`OutOfMemoryError`)?
 - **Scenario Context:** A daily financial report exports all 10 million transactions from the database into an S3 bucket. Using `jdbcTemplate.queryForList()` or `findAll()`, the pod crashes with `OutOfMemoryError: Java heap space` after reading 400,000 rows.
 - **What the Interviewer Evaluates:** Cursor vs in-memory caching, JDBC fetch size (`Statement.setFetchSize`), `ResultSet` streaming, and `RowCallbackHandler` vs `RowMapper`.
@@ -902,7 +903,7 @@ Rollback completed cleanly.
   3. Stream rows directly into a `Writer` using `RowCallbackHandler`.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.streaming;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -961,7 +962,7 @@ public class TransactionExportService {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T11:00:00.010Z INFO [export-worker-1] c.e.s.s.TransactionExportService : Beginning streaming of 10,000,000 ledger rows...
 2026-09-13T11:00:45.320Z INFO [export-worker-1] c.e.s.s.TransactionExportService : Finished exporting 10,000,000 rows.
 JVM Heap RSS: 142MB constant throughout entire export. Zero OOM.
@@ -990,7 +991,7 @@ JVM Heap RSS: 142MB constant throughout entire export. Zero OOM.
   3. Execute streaming pipeline safely without driver heap buffering.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.streaming;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -1032,7 +1033,7 @@ public class DialectAwareStreamer {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T11:05:00.010Z DEBUG [main] com.mysql.cj.jdbc.StatementImpl : Streaming result set enabled via Integer.MIN_VALUE
 2026-09-13T11:05:00.025Z DEBUG [main] com.mysql.cj.protocol.a.NativeProtocol : Fetching row directly from socket buffer
 5,000,000 rows streamed from MySQL with zero client-side memory buffering.
@@ -1070,7 +1071,7 @@ public class DialectAwareStreamer {
   3. Verify zero Cartesian object duplication and $O(N)$ single-pass processing.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.extractor;
 
 import org.springframework.dao.DataAccessException;
@@ -1133,7 +1134,7 @@ public class OrderHierarchicalRepository {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T11:10:00.010Z DEBUG [main] o.s.j.c.n.NamedParameterJdbcTemplate : Executing query using ResultSetExtractor
 Mapped 250 orders with 1,840 associated line items in a single iteration pass (3.4ms).
 ```
@@ -1141,7 +1142,7 @@ Mapped 250 orders with 1,840 associated line items in a single iteration pass (3
 ---
 
 # Category 5: Dynamic SQL Generation, Whitelisting & SQL Injection Armor
-
+## Q16: How do you safely build dynamic SQL filter queries with optional parameters without exposing the application to SQL Injection?
 ### Q16: How do you safely build dynamic SQL filter queries with optional parameters without exposing the application to SQL Injection?
 - **Scenario Context:** An admin search screen has 8 optional filter fields (name, date range, min price, max price, status). A junior developer constructs the query using string concatenation (`"WHERE 1=1 " + (name != null ? "AND name = '" + name + "'" : "")`), exposing the database to SQL injection attacks.
 - **What the Interviewer Evaluates:** Parameter binding safety, `NamedParameterJdbcTemplate` with `MapSqlParameterSource`, and avoiding string interpolation.
@@ -1162,7 +1163,7 @@ Mapped 250 orders with 1,840 associated line items in a single iteration pass (3
   3. Bind user arguments into `MapSqlParameterSource` and execute securely.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.security;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -1214,7 +1215,7 @@ public class SafeOrderSearchRepository {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Criteria: { status: "PAID", minAmount: 100.0, sortBy: "amount; DROP TABLE orders; --", ascending: false }
 Generated SQL: SELECT id, status, amount FROM orders WHERE 1=1 AND status = :status AND amount >= :minAmount ORDER BY id DESC LIMIT 50
 Malicious injection thwarted! Safely defaulted to fallback column 'id'.
@@ -1242,7 +1243,7 @@ Malicious injection thwarted! Safely defaulted to fallback column 'id'.
   3. Validate field names against hard-coded schema catalog before execution.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.security;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -1294,7 +1295,7 @@ public class SafeReportQueryEngine {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Incoming JSON Rules: [{"field": "status", "operator": "EQ", "value": "COMPLETED"}, {"field": "total", "operator": "GTE", "value": 500}]
 Generated SQL: SELECT order_id, order_total, order_status FROM orders WHERE 1=1 AND order_status = :param_0 AND order_total >= :param_1
 Safe execution guaranteed.
@@ -1325,7 +1326,7 @@ Safe execution guaranteed.
   3. Verify that queries return only the authenticated tenant's rows.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.multitenancy;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -1356,7 +1357,7 @@ public class MultiTenantOrderRepository {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 SET LOCAL app.current_tenant = 'tenant_corp_alpha';
 SELECT id, customer, amount FROM orders;
 PostgreSQL Kernel Rewritten Plan:
@@ -1367,7 +1368,7 @@ Output: Only rows belonging to 'tenant_corp_alpha'. Cross-tenant leakage impossi
 ---
 
 # Category 6: Dynamic Routing DataSources & Read/Write Splitting
-
+## Q19: How do you implement Dynamic Read/Write Database Splitting in Spring using `AbstractRoutingDataSource`?
 ### Q19: How do you implement Dynamic Read/Write Database Splitting in Spring using `AbstractRoutingDataSource`?
 - **Scenario Context:** A high-traffic system has 1 Primary writer database and 3 Read Replicas. You need all `@Transactional(readOnly = true)` methods to automatically route to a read replica, while all mutating transactions route to the primary writer.
 - **What the Interviewer Evaluates:** `AbstractRoutingDataSource`, `TransactionSynchronizationManager.isCurrentTransactionReadOnly()`, and dynamic datasource routing.
@@ -1387,7 +1388,7 @@ Output: Only rows belonging to 'tenant_corp_alpha'. Cross-tenant leakage impossi
   3. Wrap with `LazyConnectionDataSourceProxy` to delay physical connection borrowing until first SQL execution.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.routing;
 
 import org.springframework.jdbc.datasource.LazyConnectionDataSourceProxy;
@@ -1426,7 +1427,7 @@ public class DynamicRoutingDataSource extends AbstractRoutingDataSource {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T11:15:00.010Z DEBUG [main] c.e.s.r.DynamicRoutingDataSource : determineCurrentLookupKey() -> REPLICA (readOnly=true detected)
 2026-09-13T11:15:00.025Z DEBUG [main] c.e.s.r.DynamicRoutingDataSource : determineCurrentLookupKey() -> PRIMARY (mutating transaction detected)
 Read/Write queries cleanly routed to respective database clusters.
@@ -1459,7 +1460,7 @@ Read/Write queries cleanly routed to respective database clusters.
   3. Validate zero connection checkout on pre-validation errors.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.sql.config;
 
 import com.enterprise.sql.routing.DynamicRoutingDataSource;
@@ -1485,7 +1486,7 @@ public class RoutingDataSourceConfig {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 2026-09-13T11:20:00.001Z DEBUG [exec-1] o.s.j.d.DataSourceTransactionManager : Began @Transactional(readOnly = true)
 2026-09-13T11:20:00.002Z DEBUG [exec-1] o.s.j.d.LazyConnectionDataSourceProxy : Connecting to target DataSource deferred until first SQL statement
 2026-09-13T11:20:00.005Z DEBUG [exec-1] c.e.s.r.DynamicRoutingDataSource : determineCurrentLookupKey() -> REPLICA
@@ -1516,17 +1517,19 @@ Routing works 100% reliably.
 
 ## ⚖️ Spring SQL Production Diagnostic Matrix
 
-| Production Symptom | Low-Level Root Cause | Immediate Mitigation | Permanent Architectural Fix |
-| :--- | :--- | :--- | :--- |
-| **`SQLTransientConnectionException: Connection is not available`** | Threads holding connections during slow external HTTP/RPC calls. | Temporarily boost pool size | Use `TransactionTemplate` to isolate DB calls from HTTP |
-| **`Connection reset by peer` after 5 min** | AWS NLB/Firewall dropping idle TCP socket before HikariCP retires it. | Restart pods | Set `max-lifetime: 270000` ($< 350\text{s}$) & `keepalive-time: 45000` |
-| **PostgreSQL 100% CPU Context Switching** | Pool over-allocation ($> 500$ connections competing for 16 CPU cores). | Lower `maximum-pool-size` | Sizing formula: $(\text{Cores} \times 2) + \text{Spindles}$ (10–15/pod) |
-| **`OutOfMemoryError: Java heap space` on export** | `RowMapper` or default driver buffering full 10M rows in client RAM. | Increase heap temporarily | Set `fetchSize(1000)` and stream via `RowCallbackHandler` |
-| **`PSQLException: could not determine data type`** | Passing untyped `null` via `addValue("col", null)` defaulting to `Types.OTHER`. | Pass empty string | Explicitly pass SQL type: `addValue("col", null, Types.VARCHAR)` |
-| **Read/Write Splitting always hitting Primary** | `AbstractRoutingDataSource` called before transaction synchronization active. | N/A | Wrap routing datasource in `LazyConnectionDataSourceProxy` |
-| **`NestedTransactionNotSupportedException`** | Attempting `Propagation.NESTED` with JPA/Hibernate `JpaTransactionManager`. | Change to `REQUIRES_NEW` | Use `DataSourceTransactionManager` with pure Spring JDBC |
-| **Unclosed Connection Leaks in Logs** | Raw JDBC connections missing `try-with-resources`. | Restart pods | Set `leak-detection-threshold: 2000` and mandate `JdbcTemplate` |
+| Production Symptom                                                 | Low-Level Root Cause                                                            | Immediate Mitigation        | Permanent Architectural Fix                                             |
+| :----------------------------------------------------------------- | :------------------------------------------------------------------------------ | :-------------------------- | :---------------------------------------------------------------------- |
+| **`SQLTransientConnectionException: Connection is not available`** | Threads holding connections during slow external HTTP/RPC calls.                | Temporarily boost pool size | Use `TransactionTemplate` to isolate DB calls from HTTP                 |
+| **`Connection reset by peer` after 5 min**                         | AWS NLB/Firewall dropping idle TCP socket before HikariCP retires it.           | Restart pods                | Set `max-lifetime: 270000` ($< 350\text{s}$) & `keepalive-time: 45000`  |
+| **PostgreSQL 100% CPU Context Switching**                          | Pool over-allocation ($> 500$ connections competing for 16 CPU cores).          | Lower `maximum-pool-size`   | Sizing formula: $(\text{Cores} \times 2) + \text{Spindles}$ (10–15/pod) |
+| **`OutOfMemoryError: Java heap space` on export**                  | `RowMapper` or default driver buffering full 10M rows in client RAM.            | Increase heap temporarily   | Set `fetchSize(1000)` and stream via `RowCallbackHandler`               |
+| **`PSQLException: could not determine data type`**                 | Passing untyped `null` via `addValue("col", null)` defaulting to `Types.OTHER`. | Pass empty string           | Explicitly pass SQL type: `addValue("col", null, Types.VARCHAR)`        |
+| **Read/Write Splitting always hitting Primary**                    | `AbstractRoutingDataSource` called before transaction synchronization active.   | N/A                         | Wrap routing datasource in `LazyConnectionDataSourceProxy`              |
+| **`NestedTransactionNotSupportedException`**                       | Attempting `Propagation.NESTED` with JPA/Hibernate `JpaTransactionManager`.     | Change to `REQUIRES_NEW`    | Use `DataSourceTransactionManager` with pure Spring JDBC                |
+| **Unclosed Connection Leaks in Logs**                              | Raw JDBC connections missing `try-with-resources`.                              | Restart pods                | Set `leak-detection-threshold: 2000` and mandate `JdbcTemplate`         |
 
 ---
 
-[🏠 Back to Home](README.md) | [🗄️ Spring SQL Master Guide](spring_sql.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ SQL Scenarios Master Guide](sql_scenarios_master_guide.md)
+| ---------------------------- | -------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------- |
+| --- | --- | --- | --- |
+| [🏠 Back to Home](README.md) | [🗄️ Spring SQL Master Guide](spring_sql.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ SQL Scenarios Master Guide](sql_scenarios_master_guide.md) |

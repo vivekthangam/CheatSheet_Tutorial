@@ -65,13 +65,13 @@ Look at a modern, high-security embassy headquarters:
 
 ## 2. The 5 Core Building Blocks
 
-| Building Block | What It Is in Software | Real-World Production Analogy |
-| :--- | :--- | :--- |
-| **Enterprise / Organization / User** | The 3-tier administrative hierarchy. Enterprises contain Organizations (e.g., `github.com/uber`), which contain Repositories and Teams of Users. | **Corporation $\rightarrow$ Department $\rightarrow$ Employee**: The parent multinational corporation owning departmental offices where employees work. |
-| **Repository & Visibility** | The container holding your code, issues, PRs, and history. Visibilities: **Public** (world-readable), **Private** (members only), or **Internal** (Enterprise members only). | **The Secure Room**: Glass display case (Public), personal private safe (Private), or corporate internal filing cabinet (Internal). |
-| **Pull Request (PR)** | A dedicated collaborative discussion thread proposing changes from one branch (or fork) into a target branch, displaying diffs, inline comments, and CI check statuses. | **The Formal Bill in Parliament**: A written proposal debated, amended, and voted on before becoming official state law. |
-| **Branch Protection & Rulesets** | Declarative rules that prevent direct pushes, mandate status checks, require peer reviews, and block force pushes on mission-critical branches. | **The Bank Vault Dual-Key System**: Bank managers cannot open the vault alone; two authorized officers must turn their keys simultaneously. |
-| **GitHub App / PAT** | Machine identity credentials. **Personal Access Tokens (PATs)** represent a single human user. **GitHub Apps** represent a first-class, organization-level service identity with granular permissions. | **Employee ID Badge vs Corporate Service Robot**: An employee's personal badge vs an automated security droid with programmed, limited room access. |
+| Building Block                       | What It Is in Software                                                                                                                                                                             | Real-World Production Analogy                                                                                                                           |
+| :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Enterprise / Organization / User**| The 3-tier administrative hierarchy. Enterprises contain Organizations (e.g., `github.com/uber`), which contain Repositories and Teams of Users.                                                   |**Corporation $\rightarrow$ Department $\rightarrow$ Employee**: The parent multinational corporation owning departmental offices where employees work. |
+| **Repository & Visibility**| The container holding your code, issues, PRs, and history. Visibilities:**Public**(world-readable),**Private**(members only), or**Internal**(Enterprise members only).                             |**The Secure Room**: Glass display case (Public), personal private safe (Private), or corporate internal filing cabinet (Internal).                     |
+| **Pull Request (PR)**| A dedicated collaborative discussion thread proposing changes from one branch (or fork) into a target branch, displaying diffs, inline comments, and CI check statuses.                            |**The Formal Bill in Parliament**: A written proposal debated, amended, and voted on before becoming official state law.                                |
+| **Branch Protection & Rulesets**| Declarative rules that prevent direct pushes, mandate status checks, require peer reviews, and block force pushes on mission-critical branches.                                                    |**The Bank Vault Dual-Key System**: Bank managers cannot open the vault alone; two authorized officers must turn their keys simultaneously.             |
+| **GitHub App / PAT**| Machine identity credentials.**Personal Access Tokens (PATs)**represent a single human user.**GitHub Apps**represent a first-class, organization-level service identity with granular permissions. |**Employee ID Badge vs Corporate Service Robot**: An employee's personal badge vs an automated security droid with programmed, limited room access.     |
 
 ---
 
@@ -97,12 +97,12 @@ Look at a modern, high-security embassy headquarters:
 
 ### Architectural Comparison
 
-| Dimension | Shared Repo Branching | Forking Workflow |
-| :--- | :--- | :--- |
-| **Write Permissions** | Developers have write access to the central repository | Contributors have **read-only** access to upstream; write access to their own fork |
-| **CI/CD Secrets Security** | Secrets are available to branches (with environment gating) | Fork PRs are **denied access to secrets by default** to prevent theft |
-| **Collaboration Friction** | Low. Teammates can checkout and push to the same branch | Moderate. Requires adding external git remotes to collaborate |
-| **Ideal Production Use Case** | Internal corporate microservices and monorepos | Open-source libraries, external vendor audits, community bugfixes |
+| Dimension                     | Shared Repo Branching                                       | Forking Workflow                                                                  |
+| :---------------------------- | :---------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| **Write Permissions**         | Developers have write access to the central repository      | Contributors have**read-only** access to upstream; write access to their own fork |
+| **CI/CD Secrets Security**    | Secrets are available to branches (with environment gating) | Fork PRs are**denied access to secrets by default** to prevent theft              |
+| **Collaboration Friction**    | Low. Teammates can checkout and push to the same branch     | Moderate. Requires adding external git remotes to collaborate                     |
+| **Ideal Production Use Case** | Internal corporate microservices and monorepos              | Open-source libraries, external vendor audits, community bugfixes                 |
 
 ---
 
@@ -110,7 +110,7 @@ Look at a modern, high-security embassy headquarters:
 
 Use the official **GitHub CLI (`gh`)** to operate at maximum developer velocity:
 
-```bash
+```bash`
 # 1. Authenticate with GitHub via browser SSO
 gh auth login -p https -w
 # Completes OAuth web handshake and stores token in system keychain
@@ -181,7 +181,7 @@ gh pr merge --squash --delete-branch
 - **Root Causes:**
   1. SSH agent doesn't have your key loaded: Run `ssh-add ~/.ssh/id_ed25519`.
   2. The public key was not added to your GitHub profile under `Settings -> SSH and GPG keys`.
-  3. **Enterprise SAML SSO Enforcement:** Your organization uses SAML SSO. You must click **"Configure SSO"** next to your SSH key in GitHub and authorize it against your corporate Okta/Azure AD tenant!
+  3. **Enterprise SAML SSO Enforcement:**Your organization uses SAML SSO. You must click**"Configure SSO"** next to your SSH key in GitHub and authorize it against your corporate Okta/Azure AD tenant!
 
 ---
 
@@ -189,12 +189,12 @@ gh pr merge --squash --delete-branch
 
 ### Mistake 1: Using Classic Personal Access Tokens (PATs) with Full `repo` Scope
 - **The Disaster:** A developer creates a classic PAT with `repo` (all permissions) and no expiration date to run a local script. The token leaks into a public repository. The attacker now has full read/write access to all 400 private repositories in the company!
-- **The Fix:** Never use Classic PATs. Use **Fine-Grained PATs** scoped strictly to a single repository with read-only permissions, or deploy a **GitHub App** with ephemeral 1-hour installation tokens.
+- **The Fix:**Never use Classic PATs. Use**Fine-Grained PATs**scoped strictly to a single repository with read-only permissions, or deploy a**GitHub App** with ephemeral 1-hour installation tokens.
 
 ### Mistake 2: Missing or Misconfigured `CODEOWNERS` File
 - **The Disaster:** A developer refactors database migrations or security auth logic. The PR is approved by an intern in the marketing department and merged to production, causing a multi-hour database lockup.
-- **The Fix:** Commit a `.github/CODEOWNERS` file at the repository root and mandate **"Require review from Code Owners"** in branch protection:
-  ```text
+- **The Fix:**Commit a `.github/CODEOWNERS` file at the repository root and mandate**"Require review from Code Owners"** in branch protection:
+  ```text`
   # Global default owners
   * @enterprise/platform-team
 
@@ -205,15 +205,15 @@ gh pr merge --squash --delete-branch
 
 ### Mistake 3: Forgetting "Require Linear History" in Branch Protection
 - **The Disaster:** 50 developers merge PRs using standard merge commits. The Git DAG becomes a tangled, unreadable "railroad track" spiderweb with hundreds of criss-cross merge commits, making `git bisect` impossible during outages.
-- **The Fix:** Enforce **Require linear history** and configure repository settings to allow only **Squash Merging** or **Rebase Merging**.
+- **The Fix:**Enforce**Require linear history**and configure repository settings to allow only**Squash Merging**or**Rebase Merging**.
 
 ### Mistake 4: Storing Secrets in Repository Environments without Protected Branch Gating
 - **The Disaster:** A developer creates a GitHub Action secret `PROD_DB_PASSWORD`. Any developer creates a branch `feature/test`, modifies `.github/workflows/ci.yml` to print the secret, and extracts the password.
-- **The Fix:** Scope sensitive secrets to **GitHub Environments** (e.g., `production`). Enforce an **Environment Protection Rule**: secrets can only be accessed by workflows executing on the protected `main` branch with manual sign-off!
+- **The Fix:**Scope sensitive secrets to**GitHub Environments**(e.g., `production`). Enforce an**Environment Protection Rule**: secrets can only be accessed by workflows executing on the protected `main` branch with manual sign-off!
 
 ### Mistake 5: Neglecting to Delete Branches After Merging
 - **The Disaster:** A repository accumulates 2,500 stale remote branches over 2 years, confusing search indexes and slowing down git tooling.
-- **The Fix:** In repository settings, check: **"Automatically delete head branches"**. Once a PR is merged, GitHub automatically purges the remote feature branch.
+- **The Fix:**In repository settings, check:**"Automatically delete head branches"**. Once a PR is merged, GitHub automatically purges the remote feature branch.
 
 ---
 
@@ -223,7 +223,7 @@ gh pr merge --squash --delete-branch
 - **ELI5 Analogy:** An Issue is a complaint or bug report submitted to the city council: "There is a pothole on Main Street." A Pull Request is a citizen showing up with a truck of asphalt, paving the road, and asking the city inspector: "Look at my work; will you approve it?"
 - **Senior Technical Answer:**
   - **Issue:** A tracking item representing a bug, feature request, or task. It contains discussions, labels, assignees, and milestones, but has no underlying Git branch.
-  - **Pull Request:** A formal proposal to merge one Git branch into another. Under the hood in GitHub's database, **every Pull Request is an Issue** (with an attached Git diff and review state machine), sharing the same issue number namespace.
+  - **Pull Request:**A formal proposal to merge one Git branch into another. Under the hood in GitHub's database,**every Pull Request is an Issue** (with an attached Git diff and review state machine), sharing the same issue number namespace.
 
 ### Q2: What is the purpose of the `CODEOWNERS` file?
 - **ELI5 Analogy:** A building directory in an office complex. If the plumbing leaks, the building automatically pages the Master Plumber; if the electrical sparks, it pages the Chief Electrician.
@@ -270,7 +270,7 @@ gh pr merge --squash --delete-branch
 - **ELI5 Analogy:** Secret Scanning is an inspector finding a counterfeit bill in the bank register at the end of the day. Push Protection is an automated counterfeit bill detector at the bank counter that physically spits the bill back at you before accepting it.
 - **Senior Technical Answer:**
   - **Secret Scanning (Asynchronous):** Scans commits *after* they are pushed to GitHub. If a secret is found, it sends an alert to the security team and notifies the secret provider (e.g., AWS, Slack) to revoke the token.
-  - **Push Protection (Synchronous):** Scans commits in real time during the `git push` network transaction. If a secret is detected, it **rejects the git push immediately**, preventing the secret from ever entering the repository!
+  - **Push Protection (Synchronous):**Scans commits in real time during the `git push` network transaction. If a secret is detected, it**rejects the git push immediately**, preventing the secret from ever entering the repository!
 
 ### Q10: What is a GitHub Environment and how does it protect production deployments?
 - **ELI5 Analogy:** A high-security vault room requiring an armed guard's retinal scan and a 15-minute time delay before the vault door opens.
@@ -349,16 +349,16 @@ gh pr merge --squash --delete-branch
 
 ## 3. Master Comparison Matrix
 
-| Dimension | GitHub Enterprise | GitLab Enterprise | Bitbucket Data Center |
-| :--- | :--- | :--- | :--- |
-| **Primary Focus** | Developer Collaboration & AI Platform | Complete All-in-One DevOps Suite | Jira-Centric SCM |
-| **Identity & SSO** | SAML 2.0 + SCIM (EMU) | SAML 2.0 + SCIM + LDAP | SAML 2.0 + Crowd + LDAP |
-| **CI/CD Integration** | GitHub Actions (Native) | GitLab CI (Native Runner) | Bitbucket Pipelines / Bamboo |
-| **Security Suite** | GHAS (CodeQL, Dependabot, Secret Scan)| Built-in SAST, DAST, Container Scan | Third-party plugins (Snyk, Sonar) |
-| **Code Review Ergonomics**| ⭐⭐⭐⭐⭐ (Industry Benchmark) | ⭐⭐⭐⭐ (Rich, but complex UI) | ⭐⭐⭐ (Functional, basic) |
-| **Extensibility Model** | GitHub Apps + Webhooks + Marketplace| GitLab Integrations + Webhooks | Atlassian Forge + Plugins |
-| **AI Integration** | **GitHub Copilot Enterprise** | GitLab Duo | Atlassian Intelligence |
-| **Air-Gapped Readiness** | ⭐⭐⭐⭐ (GHES Appliance) | ⭐⭐⭐⭐⭐ (Omnibus / K8s Native) | ⭐⭐⭐⭐ (Data Center) |
+| Dimension                  | GitHub Enterprise                      | GitLab Enterprise                   | Bitbucket Data Center             |
+| :------------------------- | :------------------------------------- | :---------------------------------- | :-------------------------------- |
+| **Primary Focus**          | Developer Collaboration & AI Platform  | Complete All-in-One DevOps Suite    | Jira-Centric SCM                  |
+| **Identity & SSO**         | SAML 2.0 + SCIM (EMU)                  | SAML 2.0 + SCIM + LDAP              | SAML 2.0 + Crowd + LDAP           |
+| **CI/CD Integration**      | GitHub Actions (Native)                | GitLab CI (Native Runner)           | Bitbucket Pipelines / Bamboo      |
+| **Security Suite**         | GHAS (CodeQL, Dependabot, Secret Scan) | Built-in SAST, DAST, Container Scan | Third-party plugins (Snyk, Sonar) |
+| **Code Review Ergonomics** | ⭐⭐⭐⭐⭐ (Industry Benchmark)             | ⭐⭐⭐⭐ (Rich, but complex UI)         | ⭐⭐⭐ (Functional, basic)           |
+| **Extensibility Model**    | GitHub Apps + Webhooks + Marketplace   | GitLab Integrations + Webhooks      | Atlassian Forge + Plugins         |
+| **AI Integration**|**GitHub Copilot Enterprise**          | GitLab Duo                          | Atlassian Intelligence            |
+| **Air-Gapped Readiness**   | ⭐⭐⭐⭐ (GHES Appliance)                  | ⭐⭐⭐⭐⭐ (Omnibus / K8s Native)        | ⭐⭐⭐⭐ (Data Center)                |
 
 ---
 
@@ -429,18 +429,18 @@ gh pr merge --squash --delete-branch
 ### 2. GitHub Apps vs OAuth Apps vs Personal Access Tokens (PATs)
 Why are GitHub Apps the universal enterprise standard for automation?
 
-| Dimension | Personal Access Token (Classic) | OAuth App | **GitHub App (Enterprise Standard)** |
-| :--- | :--- | :--- | :--- |
-| **Identity Type** | Acts as a human user | Acts on behalf of a human user | **First-class independent service actor** |
-| **Token Lifespan** | Static / Long-lived (Months/Years) | Static until revoked | **Ephemeral 1-Hour JWT tokens** |
-| **Permissions** | Coarse-grained (`repo` grants all) | Coarse-grained | **Granular** (e.g., Read-only issues, Write checks)|
-| **API Rate Limits** | Shared: 5,000 requests/hour | Shared with user: 5,000 req/hr | **Dedicated: Up to 15,000 req/hour per org** |
-| **Webhooks** | Manual per repo | Manual per repo | **Centralized event subscriptions built-in** |
+| Dimension           | Personal Access Token (Classic)    | OAuth App                      | **GitHub App (Enterprise Standard)**                |
+| :------------------ | :--------------------------------- | :----------------------------- | :-------------------------------------------------- |
+| **Identity Type**| Acts as a human user               | Acts on behalf of a human user |**First-class independent service actor**           |
+| **Token Lifespan**| Static / Long-lived (Months/Years) | Static until revoked           |**Ephemeral 1-Hour JWT tokens**                     |
+| **Permissions**| Coarse-grained (`repo` grants all) | Coarse-grained                 |**Granular** (e.g., Read-only issues, Write checks) |
+| **API Rate Limits**| Shared: 5,000 requests/hour        | Shared with user: 5,000 req/hr |**Dedicated: Up to 15,000 req/hour per org**        |
+| **Webhooks**| Manual per repo                    | Manual per repo                |**Centralized event subscriptions built-in**        |
 
 ### 3. GitHub's Backend Storage Architecture: Spokes & DGit
 How does GitHub store petabytes of Git repositories with high availability?
 - GitHub does not use a single storage server. Repositories are managed by **Spokes (formerly DGit - Distributed Git)**.
-- **Replication Mechanics:** Every repository is replicated across **3 independent storage servers** across distinct server racks.
+- **Replication Mechanics:**Every repository is replicated across**3 independent storage servers** across distinct server racks.
 - **Consensus Leases:** When a developer pushes code, Spokes uses distributed consensus leases. The push must be confirmed on at least 2 out of 3 storage replicas before GitHub reports the push as successful.
 - **Automatic Repair:** If a disk fails on Storage Node #1, the Spokes routing daemon marks it unhealthy, routes read traffic to Nodes #2 and #3, and provisions a replacement replica asynchronously.
 
@@ -484,9 +484,9 @@ How does GitHub store petabytes of Git repositories with high availability?
 
 1. **Event Trigger:** An action occurs (e.g., a pull request is marked "Ready for review").
 2. **Payload Construction:** GitHub compiles a rich JSON object describing the event, user, repository, and diff metadata.
-3. **Cryptographic Signing (HMAC):** GitHub hashes the raw JSON bytes using a pre-shared webhook secret via **HMAC SHA-256** and injects the digest into the `X-Hub-Signature-256` HTTP header.
+3. **Cryptographic Signing (HMAC):**GitHub hashes the raw JSON bytes using a pre-shared webhook secret via**HMAC SHA-256** and injects the digest into the `X-Hub-Signature-256` HTTP header.
 4. **Transmission:** GitHub dispatches an asynchronous HTTP `POST` to the configured endpoint with a 10-second timeout.
-5. **Idempotency & Retries:** If the consumer endpoint returns HTTP `5xx` or times out, GitHub retries delivery with exponential backoff. The consumer uses the unique `X-GitHub-Delivery` GUID to enforce **idempotent processing**, ensuring duplicate webhook packets don't trigger duplicate CI builds.
+5. **Idempotency & Retries:**If the consumer endpoint returns HTTP `5xx` or times out, GitHub retries delivery with exponential backoff. The consumer uses the unique `X-GitHub-Delivery` GUID to enforce**idempotent processing**, ensuring duplicate webhook packets don't trigger duplicate CI builds.
 
 ---
 
@@ -511,9 +511,10 @@ How does GitHub store petabytes of Git repositories with high availability?
 ### Key Capabilities of Modern Rulesets
 1. **Organization-Wide Enforcement:** Platform teams define a single ruleset once at the Organization level; it automatically applies to all 2,000 repositories in the company.
 2. **Metadata Rules:**
-   - **Commit Message Restriction:** Enforces regex pattern `^(feat|fix|chore)\(.*\): .+` directly rejecting invalid commits at push time!
+| - **Commit Message Restriction:** Enforces regex pattern `^(feat` | fix | chore)\(.*\): .+` directly rejecting invalid commits at push time!` |
+| --- | --- | --- |
    - **Committer Email Restriction:** Enforces that commits must use corporate emails (`*@enterprise.com`), blocking personal email commits.
-3. **Scoped Bypass Actors:** Instead of granting "Admin" rights to bypass rules, you explicitly allow a designated **GitHub App** (e.g., automated release bot) to bypass branch protections while humans remain strictly blocked.
+1. **Scoped Bypass Actors:**Instead of granting "Admin" rights to bypass rules, you explicitly allow a designated**GitHub App** (e.g., automated release bot) to bypass branch protections while humans remain strictly blocked.
 
 ---
 
@@ -562,7 +563,7 @@ Platform engineers spend hundreds of hours manually checking branch protection c
 ### The Solution: Declarative Ruleset via Terraform GitHub Provider
 A declarative Terraform manifest that automatically enforces an unbreakable production baseline across all repositories in the organization.
 
-```hcl
+```hcl`
 # ruleset-production-baseline.tf
 resource "github_organization_ruleset" "production_baseline" {
   name        = "enterprise-production-baseline"
@@ -627,7 +628,7 @@ CI/CD pipelines and internal developer portals using personal API tokens fail wh
 ### The Solution: Standalone GitHub App with Ephemeral Token Exchange
 An internal automation daemon that signs an asymmetric RSA private key JWT, authenticates as a GitHub App, exchanges it for a **short-lived 1-hour installation token**, and performs operations via the GitHub API.
 
-```javascript
+```javascript`
 // github-app-token-generator.js
 const fs = require('fs');
 const jwt = require('jsonwebtoken');
@@ -711,7 +712,7 @@ Configure GitHub Enterprise Cloud to stream audit log events in real time with s
 ```
 
 ### Sample Audit Log JSON Event
-```json
+```json`
 {
   "actor": "alice_enterprise",
   "action": "repo.add_member",
@@ -738,7 +739,7 @@ Vulnerabilities, SQL injections, and hardcoded tokens slip through standard pull
 2. **Dependabot:** Weekly automated pull requests updating outdated and vulnerable dependencies.
 3. **CodeQL Semantic Analysis:** Compiles application source code into a relational database, queries the Abstract Syntax Tree (AST) using Datalog queries, and detects taint-flow vulnerabilities (e.g., user input reaching an unsanitized SQL query).
 
-```yaml
+```yaml`
 # .github/workflows/codeql-analysis.yml
 name: "CodeQL Advanced Security Analysis"
 
@@ -795,7 +796,7 @@ jobs:
 ### Incident Telemetry & Alert
 - **Severity:** P1 Blocker (Corporate CI/CD Fleet Completely Down)
 - **Terminal Error in CI Runner:**
-  ```text
+  ```text`
   HTTP/2 403 Forbidden
   x-ratelimit-limit: 5000
   x-ratelimit-remaining: 0
@@ -816,7 +817,7 @@ jobs:
 6. GitHub began rejecting all subsequent API calls with `HTTP 403`, halting all pull request builds, deployments, and developer merges company-wide.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash
+```bash`
 # 1. Rotate the CI bot to a secondary backup PAT temporarily
 # Update Jenkins credentials binding with backup token
 
@@ -842,15 +843,15 @@ gh api /enterprises/my-corp/audit-log --paginate -q '.[] | select(.action == "ap
 ### Root Cause Analysis (RCA) - Deep Systems Forensics
 1. The platform team recently moved `.github/CODEOWNERS` to `.github/codeowners` (lowercase). On Linux filesystems, this was ignored, but on macOS it was visible.
 2. Furthermore, the file contained a syntax error:
-   ```text
+   ```text`
    /src/payments/ @enterprise/financial-engineers
    ```
    In GitHub's CODEOWNERS parser, if a team has not been granted explicit **Write or Read access to the repository**, GitHub **silently ignores the team declaration without throwing an error!**
-3. Because the team was missing repository access, the rule was marked invalid by GitHub's parser.
-4. The branch protection rule evaluated the required CODEOWNERS check as "satisfied" because no valid owners were parsed for that path!
+1. Because the team was missing repository access, the rule was marked invalid by GitHub's parser.
+2. The branch protection rule evaluated the required CODEOWNERS check as "satisfied" because no valid owners were parsed for that path!
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash
+```bash`
 # 1. Revert the unapproved merge commit immediately on main
 git revert -m 1 <merge-commit-sha>
 git push origin main
@@ -872,7 +873,7 @@ gh api /repos/enterprise/payment-service/codeowners/errors
 - **Severity:** P2 Major Incident (All continuous delivery pipelines frozen)
 - **Prometheus Metric Anomaly:** `argocd_app_sync_total` flatlines at 0; GitHub Webhook delivery graph shows 100% failure rate with `HTTP 502 Bad Gateway`.
 - **Log Excerpt (GitHub Webhook Deliveries Tab):**
-  ```text
+  ```text`
   Delivery ID: 8a9b0c1d-2e3f-4a5b-6c7d-8e9f0a1b2c3d
   Response: 502 Bad Gateway
   Elapsed: 10,002 ms (Timed out)
@@ -885,7 +886,7 @@ gh api /repos/enterprise/payment-service/codeowners/errors
 4. Because the webhooks never reached ArgoCD and Jenkins, continuous deployment halted, leaving production environments stuck on stale code revisions.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash
+```bash`
 # 1. Renew the ingress SSL certificate on the webhook listener
 kubectl apply -f ingress-tls-cert.yaml -n monitoring
 
@@ -910,7 +911,7 @@ gh api /repos/enterprise/payment-service/hooks/381920/deliveries --paginate | \
 - **Severity:** P1 Security Breach (Source Code Exfiltration)
 - **SIEM / Splunk Alert:** `CRITICAL: AnomalousHighVolumeGitClone - Actor: bob_contractor`
 - **Audit Log Evidence:**
-  ```text
+  ```text`
   actor: "bob_contractor"
   action: "git.clone"
   actor_ip: "185.220.101.5" (Tor Exit Node)
@@ -922,7 +923,7 @@ gh api /repos/enterprise/payment-service/hooks/381920/deliveries --paginate | \
 2. Threat actors extracted the token and used an automated script routing through Tor exit nodes to enumerate and clone all 42 private repositories in the contractor's organization.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash
+```bash`
 # 1. Instantly revoke the compromised user's access at the Enterprise level
 gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 
@@ -934,7 +935,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 ```
 
 ### Permanent Architectural Fix
-1. **Disable Classic PATs Entirely:** In Enterprise Settings, set **Personal Access Tokens $\rightarrow$ Classic: Disabled**.
+1. **Disable Classic PATs Entirely:**In Enterprise Settings, set**Personal Access Tokens $\rightarrow$ Classic: Disabled**.
 2. **Mandate Fine-Grained PATs with Admin Approval:** Require all PAT requests to be reviewed and approved by a security administrator.
 3. Enforce **IP Allow Lists** at the Organization level: any request originating outside corporate VPN CIDRs is rejected with `HTTP 403 IP not allowed`.
 
@@ -945,7 +946,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 ### Incident Telemetry & Alert
 - **Severity:** P1 Blocker (All 4,000 developers locked out of GitHub)
 - **Error in Browser on Login:**
-  ```text
+  ```text`
   SAML Single Sign-On Error
   The SAML response from your identity provider failed validation: 
   The signature validation failed. The signing certificate has expired.
@@ -957,7 +958,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 3. Every developer attempting to authenticate received an invalid signature response, blocking web UI access and CLI Git operations over HTTPS.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash
+```bash`
 # 1. Log in using the Emergency Recovery Key / Fallback Admin URL:
 # Navigate to: https://github.com/enterprises/my-corp/sso?recovery=true
 # (Uses dedicated 2FA break-glass recovery admin account)
@@ -986,7 +987,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **What the Interviewer Evaluates:** Access control boundaries, governance models, and shared ownership.
 - **Standout Technical Answer:**
   "A **Personal Account** is owned by an individual human, cannot contain teams, has a single billing entity, and cannot enforce enterprise compliance policies (like mandatory 2FA, SAML SSO, or IP allowlists).
-  A **GitHub Organization** is a shared corporate entity designed for multi-user collaboration. It owns repositories, supports hierarchical **Teams**, integrates with enterprise Identity Providers via SAML 2.0/SCIM, enforces organization-wide Branch Rulesets, and supports fine-grained Role-Based Access Control (Admin, Maintain, Write, Triage, Read)."
+  A **GitHub Organization**is a shared corporate entity designed for multi-user collaboration. It owns repositories, supports hierarchical**Teams**, integrates with enterprise Identity Providers via SAML 2.0/SCIM, enforces organization-wide Branch Rulesets, and supports fine-grained Role-Based Access Control (Admin, Maintain, Write, Triage, Read)."
 - **Follow-Up Trap:** *"Can you transfer a repository from a Personal Account to an Organization without breaking existing Git clones?"*
   - *Winning Answer:* "Yes. GitHub automatically creates internal HTTP 301 redirects for the old repository URL, so existing developer remotes continue working without manual re-configuration."
 
@@ -996,8 +997,8 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **What the Interviewer Evaluates:** Enterprise repository visibility tiers and innersource architecture.
 - **Standout Technical Answer:**
   - **Private Repository:** Visible *only* to explicit collaborators and teams explicitly granted permissions on that repository.
-  - **Internal Repository (Enterprise Only):** Visible to **all members of the entire Enterprise Account**, across all organizations within the enterprise.
-  *Strategic Value:* Internal repositories are the foundation of **InnerSource**, allowing engineers in the Mobile division to discover, read, and submit PRs to shared libraries maintained by the Core Infrastructure division without requiring custom access requests."
+  - **Internal Repository (Enterprise Only):**Visible to**all members of the entire Enterprise Account**, across all organizations within the enterprise.
+  * Strategic Value:* Internal repositories are the foundation of **InnerSource**, allowing engineers in the Mobile division to discover, read, and submit PRs to shared libraries maintained by the Core Infrastructure division without requiring custom access requests."
 - **Follow-Up Trap:** *"Can an outside contractor with access to Org A see Internal repositories in Org B?"*
   - *Winning Answer:* "Only if the contractor is provisioned as an enterprise member. Outside collaborators added strictly to Org A cannot view Internal repositories in other enterprise organizations."
 
@@ -1007,7 +1008,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **What the Interviewer Evaluates:** Specificity rules, file precedence, and parser behavior.
 - **Standout Technical Answer:**
   "The `CODEOWNERS` parser follows a strict **Last-Matching-Rule-Wins** precedence (identical to `.gitignore`):
-  ```text
+  ```text`
   # Rule 1: Global fallback
   * @enterprise/general-devs
 
@@ -1026,7 +1027,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 ### Q4: What is the difference between Fine-Grained Personal Access Tokens and Classic PATs?
 - **What the Interviewer Evaluates:** Least-privilege security models, token scoping, and attack surface reduction.
 - **Standout Technical Answer:**
-  - **Classic PATs:** Coarse-grained and organization-wide. A token with the `repo` scope grants full read, write, and delete permissions to **every repository the user can access**, including personal and enterprise repos. Expiration dates are optional.
+  - **Classic PATs:**Coarse-grained and organization-wide. A token with the `repo` scope grants full read, write, and delete permissions to**every repository the user can access**, including personal and enterprise repos. Expiration dates are optional.
   - **Fine-Grained PATs:** Modern, least-privilege tokens.
     1. Scoped to **specific repositories** (e.g., *only* `payment-service`).
     2. Scoped to **exact individual permissions** (e.g., Read issues, Write checks; zero access to source code).
@@ -1052,9 +1053,9 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 ### Q6: What is the difference between "Squash and Merge" and "Rebase and Merge" in the GitHub UI?
 - **What the Interviewer Evaluates:** History hygiene, commit metadata, and branch squashing.
 - **Standout Technical Answer:**
-  - **Squash and Merge:** Combines all commits on the PR branch into **one single commit** on the base branch. The author can customize the final commit message. The original individual micro-commits are discarded from the base branch history.
+  - **Squash and Merge:**Combines all commits on the PR branch into**one single commit** on the base branch. The author can customize the final commit message. The original individual micro-commits are discarded from the base branch history.
   - **Rebase and Merge:** Takes each individual commit from the PR branch and replays them one-by-one linearly onto the base branch without creating a merge commit.
-  *Trade-off:* Squash produces a cleaner, high-level history; Rebase preserves individual commit granularity while eliminating merge commits."
+  * Trade-off:* Squash produces a cleaner, high-level history; Rebase preserves individual commit granularity while eliminating merge commits."
 - **Follow-Up Trap:** *"Which merge method makes `git revert` easiest during an outage?"*
   - *Winning Answer:* "Squash and Merge. Because the entire feature is contained in one single commit SHA, reverting it requires running `git revert <sha>` once, rather than reverting 25 separate commits."
 
@@ -1063,8 +1064,8 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 ### Q7: What is the purpose of GitHub Deploy Keys and how do they differ from a User's SSH Key?
 - **What the Interviewer Evaluates:** Machine credentials, least-privilege access, and automated deployment boundaries.
 - **Standout Technical Answer:**
-  - **User SSH Key:** Bound to a human user account. Grants access to **every repository** that human can access across GitHub.
-  - **Deploy Key:** An SSH key bound **strictly to a single repository**.
+  - **User SSH Key:**Bound to a human user account. Grants access to**every repository** that human can access across GitHub.
+  - **Deploy Key:**An SSH key bound**strictly to a single repository**.
     - Configured in `Repo -> Settings -> Deploy Keys`.
     - By default, granted **read-only access** (ideal for production servers or Docker build agents running `git clone`).
     - Does not consume a paid GitHub user seat."
@@ -1103,7 +1104,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **Standout Technical Answer:**
   "A **Gist** is a lightweight, single-page Git repository designed for sharing code snippets, scratchpads, and notes:
   - Every Gist is a real Git repository under the hood that can be cloned and pushed via Git.
-  - Can be **Public** (searchable in Gist discovery) or **Secret** (unindexed, accessible only via direct URL).
+  - Can be **Public**(searchable in Gist discovery) or**Secret** (unindexed, accessible only via direct URL).
   - Lacks advanced repository features: no Issues, no Pull Requests, no Branch Protection, and no GitHub Actions workflows."
 - **Follow-Up Trap:** *"Is a Secret Gist encrypted or private?"*
   - *Winning Answer:* "No. Secret Gists are completely unauthenticated and public to anyone who knows the URL; they are merely hidden from search engine indexing."
@@ -1180,8 +1181,8 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **What the Interviewer Evaluates:** Repository scaffolding, standardization, and architectural bootstrapping.
 - **Standout Technical Answer:**
   "1. Navigate to `Repo -> Settings -> General`. Check: **'Template repository'**.
-  2. When developers create a new project, they select this template.
-  3. **Under the Hood:** GitHub generates a brand-new repository containing all the scaffolding files, CI/CD workflows, linters, and configurations, starting with a **clean single commit history** rather than duplicating the template's historical commit graph."
+  1. When developers create a new project, they select this template.
+  2. **Under the Hood:**GitHub generates a brand-new repository containing all the scaffolding files, CI/CD workflows, linters, and configurations, starting with a**clean single commit history** rather than duplicating the template's historical commit graph."
 - **Follow-Up Trap:** *"How does creating a repo from a Template differ from Forking?"*
   - *Winning Answer:* "A template creates a completely independent repository with zero upstream links; a fork retains a permanent upstream relationship linked to the parent repository."
 
@@ -1217,8 +1218,8 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
   2. Extract the signature header: `X-Hub-Signature-256: sha256=<hex-digest>`.
   3. Compute the expected HMAC using the shared secret ($K$):
      $$\text{Expected} = \text{"sha256="} + \text{HMAC-SHA256}(K, R)$$
-  4. **Timing-Safe Comparison:** Compare the incoming signature with the expected signature using a **constant-time byte comparison algorithm** (e.g., `crypto.timingSafeEqual` in Node.js or `hmac.Equal` in Go).
-  *Security Requirement:* Never use standard string equality (`==`); string comparisons exit on the first mismatch, allowing attackers to reconstruct signatures byte-by-byte via microsecond timing attacks."
+  4. **Timing-Safe Comparison:**Compare the incoming signature with the expected signature using a**constant-time byte comparison algorithm** (e.g., `crypto.timingSafeEqual` in Node.js or `hmac.Equal` in Go).
+  * Security Requirement:* Never use standard string equality (`==`); string comparisons exit on the first mismatch, allowing attackers to reconstruct signatures byte-by-byte via microsecond timing attacks."
 - **Follow-Up Trap:** *"Why must you use the raw HTTP request body bytes rather than parsed JSON?"*
   - *Winning Answer:* "Parsing JSON into an object and re-serializing it changes whitespace, key ordering, and character escapes, altering the byte stream and causing the HMAC verification to fail."
 
@@ -1230,7 +1231,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
   "GitHub evaluates secrets in a strict hierarchical precedence:
   1. **Organization Secrets:** Defined centrally at the Org level. Can be shared across all repositories or restricted to a selected whitelist of repos.
   2. **Repository Secrets:** Defined on a specific repository. Overrides Organization secrets with the same name.
-  3. **Environment Secrets:** Scoped strictly to an **Environment** (e.g., `production`).
+  3. **Environment Secrets:**Scoped strictly to an**Environment** (e.g., `production`).
      - **Highest Precedence:** Overrides both Repository and Org secrets.
      - **Protection Gating:** Can be protected by manual review gates and branch filters, guaranteeing that a developer pushing a branch cannot access production secrets unless authorized."
 - **Follow-Up Trap:** *"Can a workflow running on a pull request from an internal branch access Environment secrets?"*
@@ -1247,7 +1248,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
      - **Source:** Untrusted user input (e.g., `req.getParameter("id")`).
      - **Sink:** Vulnerable execution point (e.g., `db.rawQuery(...)`).
      - **Sanitizer:** Validation functions that clean data (e.g., `sanitizeInput(...)`).
-  3. **Query Evaluation:** CodeQL executes declarative **QL (Datalog)** queries. If a data path exists from Source to Sink without passing through a Sanitizer, it flags a high-severity vulnerability."
+  3. **Query Evaluation:**CodeQL executes declarative**QL (Datalog)** queries. If a data path exists from Source to Sink without passing through a Sanitizer, it flags a high-severity vulnerability."
 - **Follow-Up Trap:** *"Why does CodeQL require compiled languages (Java, C++, C#) to be physically built during analysis?"*
   - *Winning Answer:* "CodeQL intercepts the compiler invocations to capture exact type bindings, imported library dependencies, and macro expansions that are only resolved during compilation."
 
@@ -1276,7 +1277,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
   **The GraphQL API (`https://api.github.com/graphql`):**
   1. Executes complex, nested graph queries in **a single HTTP `POST`**.
   2. Returns only the exact fields requested, reducing payload size by $90\%$.
-  3. **Rate-Limit Calculation:** GraphQL consumes rate limits based on **calculated query complexity points** (maximum 5,000 points per hour) rather than raw request counts, enabling high-density data extraction."
+  3. **Rate-Limit Calculation:**GraphQL consumes rate limits based on**calculated query complexity points** (maximum 5,000 points per hour) rather than raw request counts, enabling high-density data extraction."
 - **Follow-Up Trap:** *"What is the main limitation of the GitHub GraphQL API compared to REST?"*
   - *Winning Answer:* "Certain binary operations (like downloading Git archive tarballs or raw git blob streams) and modern administrative endpoints are only supported via the REST API."
 
@@ -1287,9 +1288,10 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **Standout Technical Answer:**
   "1. **Pre-Merge Validation (Pull Request):**
      Deploy an Action (e.g., `amannn/action-semantic-pull-request`) that validates the PR title against Conventional Commits regex:
-     `^(feat|fix|chore|docs|refactor|perf|test)(\([a-z0-9-]+\))?: .+`.
-  2. **Ruleset Enforcement:** Configure an Organization Ruleset with a **Commit Message Pattern** rule enforcing regex validation on all individual commits pushed to branches.
-  3. **Automated Release Tagging:** On merge to `main`, an Action parses the commit prefix:
+| `^(feat` | fix | chore | docs | refactor | perf | test)(\([a-z0-9-]+\))?: .+`.` |
+| --- | --- | --- | --- | --- | --- | --- |
+  1. **Ruleset Enforcement:**Configure an Organization Ruleset with a**Commit Message Pattern** rule enforcing regex validation on all individual commits pushed to branches.
+  2. **Automated Release Tagging:** On merge to `main`, an Action parses the commit prefix:
      - `feat:` $\rightarrow$ Bumps **Minor** version (`v1.1.0` $\rightarrow$ `v1.2.0`).
      - `fix:` $\rightarrow$ Bumps **Patch** version (`v1.1.0` $\rightarrow$ `v1.1.1`).
      - `feat!:` / `BREAKING CHANGE:` $\rightarrow$ Bumps **Major** version (`v1.1.0` $\rightarrow$ `v2.0.0`).
@@ -1316,11 +1318,11 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **What the Interviewer Evaluates:** Cloud telemetry pipelines, SIEM routing, and compliance exports.
 - **Standout Technical Answer:**
   "1. In Enterprise Settings $\rightarrow$ **Audit Log $\rightarrow$ Streams**.
-  2. Click **Add stream target** and select **Amazon S3** or **Azure Event Hubs**.
-  3. **Authentication:**
+  1. Click **Add stream target**and select**Amazon S3**or**Azure Event Hubs**.
+  2. **Authentication:**
      - For AWS: Provide an S3 bucket ARN and an AWS IAM Role ARN configured with an external ID trust policy allowing GitHub's AWS account to assume the role (`sts:AssumeRole`).
      - For Azure: Provide the Event Hub connection string.
-  4. **Data Transmission:**
+  3. **Data Transmission:**
      GitHub opens a persistent TLS stream forwarding audit log JSON records within seconds of occurrence, enabling real-time detection of privilege escalations in enterprise SIEMs."
 - **Follow-Up Trap:** *"Are Git clone operations included in standard audit log streaming?"*
   - *Winning Answer:* "Git clone and fetch operations are categorized under **Git Events**, which must be explicitly checked in the stream configuration as they generate high event volumes."
@@ -1333,8 +1335,8 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
   "The **Dependency Graph** is an inventory of all open-source and proprietary dependencies used in a repository:
   1. GitHub parses package manifests (`package-lock.json`, `pom.xml`, `go.sum`, `Cargo.lock`).
   2. Maps dependencies into an internal Directed Acyclic Graph of transitive libraries.
-  3. **SBOM Export:** GitHub exposes a REST API (`/repos/{owner}/{repo}/dependency-graph/sbom`) that exports the graph in standardized **SPDX 2.3 JSON** format.
-  *Compliance Value:* Satisfies Executive Order 14028 requiring vendors to provide cryptographic Software Bill of Materials for federal software procurement."
+  3. **SBOM Export:**GitHub exposes a REST API (`/repos/{owner}/{repo}/dependency-graph/sbom`) that exports the graph in standardized**SPDX 2.3 JSON** format.
+  * Compliance Value:* Satisfies Executive Order 14028 requiring vendors to provide cryptographic Software Bill of Materials for federal software procurement."
 - **Follow-Up Trap:** *"Does the Dependency Graph track dynamic dependencies loaded via reflection at runtime?"*
   - *Winning Answer:* "No. It is a static manifest parser; dependencies injected dynamically at runtime that are not declared in build manifests are invisible to the graph."
 
@@ -1358,11 +1360,11 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **What the Interviewer Evaluates:** InnerSource architecture, permission modeling, and organizational scaling.
 - **Standout Technical Answer:**
   "1. Set repository visibility to **Internal** (accessible to all enterprise employees).
-  2. Set the default base role to **Read** or **Triage** (employees can view code, clone, and open issues, but cannot push).
-  3. Encourage an **Internal Forking / Branching PR workflow**:
+  1. Set the default base role to **Read**or**Triage** (employees can view code, clone, and open issues, but cannot push).
+  2. Encourage an **Internal Forking / Branching PR workflow**:
      - Outside employees create a branch or fork, make changes, and open a Pull Request.
-  4. Enforce **CODEOWNERS**: The core maintainer team must approve all PRs before merging.
-  5. Enable **Discussions** for open-ended architectural feedback across departments."
+  3. Enforce **CODEOWNERS**: The core maintainer team must approve all PRs before merging.
+  4. Enable **Discussions** for open-ended architectural feedback across departments."
 - **Follow-Up Trap:** *"How do you handle internal billing or attribution for InnerSource contributions?"*
   - *Winning Answer:* "Use GitHub's Insights and Contribution APIs to track PR metrics and commits by organizational team tags."
 
@@ -1373,7 +1375,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **Standout Technical Answer:**
   - **Direct Collaborators (Anti-Pattern at Scale):** Assigning permissions directly to an individual human user (e.g., Alice has Write access to Repo A).
     - *Fatal Flaw:* Impossible to audit at scale; when Alice changes roles, her direct permissions remain orphaned across 40 repos.
-  - **Team Permissions (Enterprise Standard):** Permissions are assigned strictly to **GitHub Teams** (e.g., `@enterprise/billing-team` has Write access).
+  - **Team Permissions (Enterprise Standard):**Permissions are assigned strictly to**GitHub Teams** (e.g., `@enterprise/billing-team` has Write access).
     - Team membership is synchronized dynamically via SCIM from corporate IdP groups.
     - When Alice changes roles in Okta, her team memberships update automatically, instantly revoking her repo access across the enterprise."
 - **Follow-Up Trap:** *"Can an outside collaborator be added to a Team in an Enterprise Organization?"*
@@ -1405,7 +1407,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
   Integrates generative AI directly into the enterprise codebase and pull request lifecycle:
   1. **Enterprise Repository Indexing:** Indexes private enterprise repositories, allowing Copilot Chat to answer questions grounded in proprietary internal architectures and APIs.
   2. **Pull Request Summaries:** Automatically generates human-readable PR descriptions and release notes from diffs.
-  3. **Data Privacy Guarantee:** Guarantees that customer source code and prompts are **never used to train base AI models** and remain strictly isolated within the customer's enterprise boundary."
+  3. **Data Privacy Guarantee:**Guarantees that customer source code and prompts are**never used to train base AI models** and remain strictly isolated within the customer's enterprise boundary."
 - **Follow-Up Trap:** *"Can an enterprise block Copilot from suggesting code that matches public open-source code?"*
   - *Winning Answer:* "Yes. The 'Public Code Filter' policy can be enforced globally to block any suggestion matching public GitHub repositories."
 
@@ -1415,7 +1417,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **What the Interviewer Evaluates:** Diff rendering customization, linguist overrides, and generated file management.
 - **Standout Technical Answer:**
   "Define custom directives inside `.gitattributes`:
-  ```text
+  ```text`
   # 1. Mark minified or generated code to collapse automatically in PR diffs
   dist/*.js linguist-generated=true
   schema.graphql linguist-generated=true
@@ -1448,7 +1450,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 ### Q34: What is the difference between Repository Deploy Keys and Machine Users?
 - **What the Interviewer Evaluates:** Automation account patterns, billing, and multi-repo access.
 - **Standout Technical Answer:**
-  - **Deploy Key:** An SSH key tied strictly to a **single repository**. It cannot access any other repo, cannot open PRs, and cannot own resources. Free of charge.
+  - **Deploy Key:**An SSH key tied strictly to a**single repository**. It cannot access any other repo, cannot open PRs, and cannot own resources. Free of charge.
   - **Machine User:** A dedicated service account (personal account operated by an automation bot).
     - Can be granted access across **multiple repositories** and teams.
     - Can open Pull Requests, review code, and commit.
@@ -1490,7 +1492,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
      - CodeQL analysis mandatory on all default branches.
      - Dependabot automated security updates enabled.
      - Public Actions Marketplace disabled; internal private actions repository enforced.
-  5. **Governance by Code:** 100% of Organizations, Repositories, Rulesets, and Team mappings managed declaratively via **Terraform** in an automated GitOps pipeline."
+  5. **Governance by Code:**100% of Organizations, Repositories, Rulesets, and Team mappings managed declaratively via**Terraform** in an automated GitOps pipeline."
 - **Follow-Up Trap:** *"How do you handle emergency access (Break-Glass) if the primary IdP (Okta) suffers a global outage?"*
   - *Winning Answer:* "Maintain a dedicated offline Break-Glass Enterprise Administrator credential stored in a physical hardware safe (e.g., YubiKey in a bank vault) with bypass permissions to access GitHub directly."
 
@@ -1526,7 +1528,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
      - Workflows can restore caches created by the current branch or the default branch (`main`).
      - A workflow on `main` **CANNOT restore caches created by a feature branch or fork**.
   2. **Cryptographic Key Hashing:** Key caches strictly to package lockfile hashes:
-     `key: npm-cache-${{ hashFiles('**/package-lock.json') }}`.
+     `key: npm-cache-${{ hashFiles('**/package-lock.json') }}`.**
   3. Immutable build pipelines: Run `npm ci` (never `npm install`), enforcing strict checksum verification against the lockfile."
 - **Follow-Up Trap:** *"Can a workflow on a feature branch read secrets from another feature branch?"*
   - *Winning Answer:* "No. Secrets are scoped at the repository or environment level; feature branches cannot access sibling branch contexts."
@@ -1541,14 +1543,14 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
   1. GitHub acts as a trusted **OIDC Identity Provider (IdP)**.
   2. In AWS IAM, create an OIDC Identity Provider trusting `https://token.actions.githubusercontent.com`.
   3. Create an IAM Role with an **AssumeRoleWithWebIdentity** trust policy restricting access to specific claims:
-     ```json
+     ```json`
      "Condition": {
        "StringEquals": {
          "token.actions.githubusercontent.com:sub": "repo:enterprise/payment-service:ref:refs/heads/main"
        }
      }
      ```
-  4. During workflow execution, the runner requests a short-lived, cryptographically signed OIDC JWT token from GitHub, passes it to AWS STS, and receives temporary AWS credentials valid for 15 minutes."
+  1. During workflow execution, the runner requests a short-lived, cryptographically signed OIDC JWT token from GitHub, passes it to AWS STS, and receives temporary AWS credentials valid for 15 minutes."
 - **Follow-Up Trap:** *"What happens if a developer forks the repository and attempts to assume the AWS IAM role?"*
   - *Winning Answer:* "AWS rejects the request. The token's `sub` claim contains the fork repository name (`repo:attacker/payment-service`), which does not match the strict IAM trust policy."
 
@@ -1610,8 +1612,8 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
   1. GitHub's outbound webhook delivery workers exhaust their connection pool for that hook.
   2. Subsequent webhook events enter a backlog queue, causing delivery latency to climb from 200ms to 45 minutes!
   **The Architectural Fix:**
-  1. **Immediate HTTP 200 Handshake:** The webhook listener must **never execute heavy business logic synchronously**. It must validate the HMAC signature, push the payload into an **Amazon SQS / Redis Queue**, and return `HTTP 200 OK` within $50\text{ms}$.
-  2. Background worker pools consume from the SQS queue asynchronously, decoupling GitHub's delivery workers from internal processing times."
+  3. **Immediate HTTP 200 Handshake:**The webhook listener must**never execute heavy business logic synchronously**. It must validate the HMAC signature, push the payload into an **Amazon SQS / Redis Queue**, and return `HTTP 200 OK` within $50\text{ms}$.
+  4. Background worker pools consume from the SQS queue asynchronously, decoupling GitHub's delivery workers from internal processing times."
 - **Follow-Up Trap:** *"What is GitHub's hard timeout for a webhook endpoint response?"*
   - *Winning Answer:* "Exactly **10 seconds**. If the endpoint does not return a response within 10,000ms, GitHub forcefully terminates the TCP connection and marks the delivery as failed."
 
@@ -1639,7 +1641,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **Standout Technical Answer:**
   - **Standard Roles:** Coarse-grained fixed sets (Read, Triage, Write, Maintain, Admin).
   - **Custom Repository Roles (Enterprise Feature):** Allows platform teams to create fine-grained roles composed of exact permission primitives.
-  *Production Example:* Create a **'Release Manager'** role:
+  * Production Example:* Create a **'Release Manager'** role:
   - Can view code (`Read`).
   - Can create and push tags.
   - Can trigger workflow dispatches.
@@ -1657,7 +1659,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
   Deploy **Actions Runner Controller (ARC)** on Kubernetes:
   1. Runs ephemeral, containerized runners inside a dedicated Kubernetes cluster.
   2. **Webhook-Driven Autoscaling:** ARC listens directly to GitHub's `workflow_job.queued` webhook events, scaling up runner pods in $<3\text{ seconds}$!
-  3. **Ephemeral Lifecycle:** Every runner pod processes exactly **one job** and is immediately destroyed, guaranteeing zero cache contamination or leftover secrets between builds."
+  3. **Ephemeral Lifecycle:**Every runner pod processes exactly**one job** and is immediately destroyed, guaranteeing zero cache contamination or leftover secrets between builds."
 - **Follow-Up Trap:** *"Why is Kubernetes-based ARC superior to traditional VM autoscaling groups?"*
   - *Winning Answer:* "Container pods spin up in 2–5 seconds, compared to 90–180 seconds for AWS EC2 instances, eliminating developer queue waiting times."
 
@@ -1695,10 +1697,10 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 ### Q49: What causes Dependabot Pull Request Storms and how do you tame them in enterprise microservice fleets?
 - **What the Interviewer Evaluates:** CI runner saturation, dependency management, and automated grouping.
 - **Standout Technical Answer:**
-  "**The Problem:** Dependabot scans 100 repositories on Monday morning, detects 15 outdated npm packages per repo, and opens **1,500 individual Pull Requests simultaneously**, saturating CI runners and creating PR review fatigue.
+  "**The Problem:**Dependabot scans 100 repositories on Monday morning, detects 15 outdated npm packages per repo, and opens**1,500 individual Pull Requests simultaneously**, saturating CI runners and creating PR review fatigue.
   **The Solution: Dependabot Grouped Updates:**
   Configure `dependabot.yml` with grouping rules:
-  ```yaml
+  ```yaml`
   version: 2
   updates:
     - package-ecosystem: "npm"
@@ -1723,13 +1725,13 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **Standout Technical Answer:**
   "To migrate a 20 TB GHES instance from an aging SAN array to a modern NVMe array without taking a 12-hour maintenance outage:
   1. **Deploy a Secondary GHES Appliance on the New Storage:** Provision a clean GHES instance backed by the new NVMe storage.
-  2. **Establish High Availability (HA) Replication:** Configure the new appliance as a live **GHES Replica** (`ghe-cluster-config` and `ghe-repl-setup`).
+  2. **Establish High Availability (HA) Replication:**Configure the new appliance as a live**GHES Replica** (`ghe-cluster-config` and `ghe-repl-setup`).
   3. **Background Sync:** The primary appliance continuously replicates data over the high-speed network while remaining 100% active and serving developer traffic.
   4. **Perform a 60-Second Controlled Failover:**
      - Put primary into maintenance mode (`ghe-maintenance -s`).
      - Promote replica to primary (`ghe-cluster-failover`).
      - Update corporate DNS pointers.
-  **Downtime:** Reduced from 12 hours to **under 60 seconds**."
+  **Downtime:**Reduced from 12 hours to**under 60 seconds**."
 - **Follow-Up Trap:** *"What command verifies that all replication streams (MySQL, Git Spokes, Redis) are completely in sync before failover?"*
   - *Winning Answer:* "`ghe-repl-status`. Every individual replication subsystem must report 'OK' with zero replication lag."
 

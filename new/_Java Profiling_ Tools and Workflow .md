@@ -17,13 +17,13 @@ Here is a breakdown of how to approach it, ranging from built-in tools to profes
 ## 1. Choose Your Profiling Tool
 Before diving in, you need the right instrument for the job.
 
-| Tool | Type | Best For... |
-| :--- | :--- | :--- |
-| **VisualVM** | All-in-one | General monitoring and quick heap dumps. |
-| **JConsole** | Lightweight | Basic JMX monitoring (memory/threads). |
-| **Java Flight Recorder (JFR)** | Low Overhead | Production environments and deep JVM events. |
-| **YourKit / JProfiler** | Commercial | Deep analysis, memory leak hunting, and UI ease. |
-| **Async-profiler** | Sampling | Highly accurate CPU and wall-clock profiling on Linux/macOS. |
+| Tool                           | Type         | Best For...                                                  |
+| :----------------------------- | :----------- | :----------------------------------------------------------- |
+| **VisualVM**                   | All-in-one   | General monitoring and quick heap dumps.                     |
+| **JConsole**                   | Lightweight  | Basic JMX monitoring (memory/threads).                       |
+| **Java Flight Recorder (JFR)** | Low Overhead | Production environments and deep JVM events.                 |
+| **YourKit / JProfiler**        | Commercial   | Deep analysis, memory leak hunting, and UI ease.             |
+| **Async-profiler**             | Sampling     | Highly accurate CPU and wall-clock profiling on Linux/macOS. |
 
 ---
 
@@ -44,17 +44,16 @@ Most tools require you to connect to a running process.
     ` -Dcom.sun.management.jmxremote.port=9010 -Dcom.sun.management.jmxremote.authenticate=false`
 
 
-
 ---
 
 ## 3. Using Java Flight Recorder (JFR)
 JFR is built into the JDK and is famous for its extremely low overhead (usually $< 1\%$), making it safe for production.
 
 1.  **Start a recording via command line:**
-    ```bash
+    ```bash`
     java -XX:StartFlightRecording=duration=60s,filename=my_profile.jfr -jar myApp.jar
     ```
-2.  **Analyze the file:**
+1.  **Analyze the file:**
     Open the resulting `.jfr` file in **JDK Mission Control (JMC)**. It provides a timeline of events, garbage collection pauses, and stack traces.
 
 ---
@@ -69,7 +68,6 @@ JFR is built into the JDK and is famous for its extremely low overhead (usually 
 ### Fixing High CPU Usage
 1.  **Use CPU Sampling:** The profiler takes periodic snapshots of the call stack.
 2.  **View the Flame Graph:** Look for the "widest" bars—these represent methods that appear most frequently in the stack traces and are likely your bottlenecks.
-
 
 
 ---
@@ -91,7 +89,7 @@ Helps me steps to do the profiling with real example
 
 # gemini response
 
-To give you a practical walkthrough, let’s use a real-world scenario: **A REST API that is running slowly and consuming high CPU.** We will use **VisualVM** (bundled with many JDKs or downloadable for free) because it is visual and beginner-friendly.
+To give you a practical walkthrough, let’s use a real-world scenario: **A REST API that is running slowly and consuming high CPU.**We will use**VisualVM** (bundled with many JDKs or downloadable for free) because it is visual and beginner-friendly.
 
 ---
 
@@ -109,7 +107,6 @@ Click the **Monitor** tab. This gives you a high-level view of CPU and Heap.
 * If the Heap graph looks like a "sawtooth" (rising sharply and dropping constantly), you have **GC overhead**.
 
 
-
 ### Step 3: Identify the "Hot Method" (The Real Work)
 1. Click the **Sampler** tab.
 2. Click the **CPU** button. VisualVM will now take "snapshots" of what the CPU is doing every few milliseconds.
@@ -120,7 +117,7 @@ Click the **Monitor** tab. This gives you a high-level view of CPU and Heap.
 You might see `calculatePrime()` taking up 92% of the CPU time. You’ve just found your culprit without reading a single line of code.
 
 ### Step 4: Take a Snapshot for Deep Analysis
-If you need to share the data or look closer, click the **Snapshot** button. This freezes the data and allows you to look at a **Call Tree**.
+If you need to share the data or look closer, click the **Snapshot**button. This freezes the data and allows you to look at a**Call Tree**.
 * **The Call Tree** shows you the path: `Controller -> Service -> calculatePrime()`.
 * It helps you see if the method is slow because it's being called 1 million times (invocation count) or because the logic inside it is just heavy.
 
@@ -129,29 +126,28 @@ If you need to share the data or look closer, click the **Snapshot** button. Thi
 ## Real Example: Hunting a Memory Leak
 If your app crashes with `java.lang.OutOfMemoryError`, follow these steps:
 
-1.  **Trigger a Heap Dump:** In VisualVM, right-click your app and select **Heap Dump**.
+1.  **Trigger a Heap Dump:**In VisualVM, right-click your app and select**Heap Dump**.
 2.  **Look at the "Objects" tab:** Sort by size.
 3.  **The Discovery:** You notice `java.util.ArrayList` is taking up 800MB.
-4.  **Find the Root:** Right-click the ArrayList and select **"Nearest GC Root."** * *Example Discovery:* It turns out a `Static List` inside your `SessionManager` class is storing user data but never removing it when users log out.
-
+4.  **Find the Root:**Right-click the ArrayList and select**"Nearest GC Root."** * *Example Discovery:* It turns out a `Static List` inside your `SessionManager` class is storing user data but never removing it when users log out.
 
 
 ---
 
 ## Summary Checklist for your Session
-| Step | Action | Goal |
-| :--- | :--- | :--- |
-| **1** | Connect Profiler | Link to the running JVM process. |
-| **2** | Reproduce | Perform the action that makes the app slow. |
-| **3** | Sample | Use the Sampler to find the "Hot" method or class. |
-| **4** | Analyze | Examine the stack trace to see *why* that method is called. |
-| **5** | Optimize | Change the code (e.g., add a cache or fix a loop). |
-| **6** | Verify | Re-profile to ensure the CPU/Memory usage dropped. |
+| Step  | Action           | Goal                                                        |
+| :---- | :--------------- | :---------------------------------------------------------- |
+| **1** | Connect Profiler | Link to the running JVM process.                            |
+| **2** | Reproduce        | Perform the action that makes the app slow.                 |
+| **3** | Sample           | Use the Sampler to find the "Hot" method or class.          |
+| **4** | Analyze          | Examine the stack trace to see *why* that method is called. |
+| **5** | Optimize         | Change the code (e.g., add a cache or fix a loop).          |
+| **6** | Verify           | Re-profile to ensure the CPU/Memory usage dropped.          |
 
 ---
 
 ### A Common "Real World" Mistake
-Many developers profile their code in **Debug Mode** inside their IDE. **Don't do this.** Debuggers disable certain JVM optimizations (like inlining), which can make a fast method look slow and lead you to optimize the wrong thing. Always profile in "Run" mode.
+Many developers profile their code in **Debug Mode**inside their IDE.**Don't do this.** Debuggers disable certain JVM optimizations (like inlining), which can make a fast method look slow and lead you to optimize the wrong thing. Always profile in "Run" mode.
 
 Would you like to see how to do this specifically using a command-line tool like `async-profiler` for a Linux production environment?
 
@@ -172,7 +168,7 @@ To properly learn profiling, you need a program that fails in predictable ways. 
 ## 1. The "Performance Nightmare" Code
 Copy this into a file named `ProfilingDemo.java`.
 
-```java
+```java`
 import java.util.*;
 
 public class ProfilingDemo {
@@ -181,7 +177,7 @@ public class ProfilingDemo {
 
     public static void main(String[] args) throws InterruptedException {
         System.out.println("Application Started. Attach your profiler now!");
-        
+
         // Thread 1: Simulates High CPU (Mathematical bottleneck)
         new Thread(() -> {
             while (true) {
@@ -231,19 +227,17 @@ public class ProfilingDemo {
 Run the program: `java ProfilingDemo.java`. Then open **VisualVM**.
 
 ### Problem A: The CPU Spike
-1.  In VisualVM, go to the **Sampler** tab and click **CPU**.
+1.  In VisualVM, go to the **Sampler**tab and click**CPU**.
 2.  **What you’ll see:** The `CPU-Hog-Thread` will be at the top.
 3.  **The Detail:** Expand the tree. You will see `computePrimes()` consuming nearly 100% of that thread's time.
 4.  **The Fix:** You’d identify that the nested loop in `computePrimes` is $O(n^2)$ and should be optimized using something like the Sieve of Eratosthenes.
 
 
-
 ### Problem B: The Memory Leak
-1.  Go to the **Monitor** tab. Notice the "Heap" blue area is rising steadily and never drops back to its original baseline, even after you click **Perform GC**.
-2.  Go to the **Sampler** tab and click **Memory**.
+1.  Go to the **Monitor**tab. Notice the "Heap" blue area is rising steadily and never drops back to its original baseline, even after you click**Perform GC**.
+2.  Go to the **Sampler**tab and click**Memory**.
 3.  **What you’ll see:** `byte[]` will be the top object type, occupying hundreds of megabytes.
-4.  **The Detail:** Take a **Heap Dump**. Use the "Objects" view to see who holds these bytes. You will find they are all stored in the `memoryLeakList` inside `ProfilingDemo`.
-
+4.  **The Detail:**Take a**Heap Dump**. Use the "Objects" view to see who holds these bytes. You will find they are all stored in the `memoryLeakList` inside `ProfilingDemo`.
 
 
 ### Problem C: Thread Contention
@@ -257,21 +251,20 @@ Run the program: `java ProfilingDemo.java`. Then open **VisualVM**.
 ## 3. How to read the results
 When you look at your profiler, use this mental "Cheat Sheet":
 
-| Observation | Likely Culprit | Tool to Use |
-| :--- | :--- | :--- |
-| **High "Self Time"** | An expensive algorithm or loop. | CPU Sampler / Flame Graph |
-| **Rising "Old Gen" Memory** | Memory leak (objects staying alive too long). | Heap Dump / Memory Sampler |
-| **Threads in "Red" state** | Deadlocks or heavy lock contention. | Threads Tab / Thread Dump |
-| **Constant "Spikes" in CPU** | Excessive Garbage Collection (GC). | Monitor Tab (look at GC activity) |
+| Observation                  | Likely Culprit                                | Tool to Use                       |
+| :--------------------------- | :-------------------------------------------- | :-------------------------------- |
+| **High "Self Time"**         | An expensive algorithm or loop.               | CPU Sampler / Flame Graph         |
+| **Rising "Old Gen" Memory**  | Memory leak (objects staying alive too long). | Heap Dump / Memory Sampler        |
+| **Threads in "Red" state**   | Deadlocks or heavy lock contention.           | Threads Tab / Thread Dump         |
+| **Constant "Spikes" in CPU** | Excessive Garbage Collection (GC).            | Monitor Tab (look at GC activity) |
 
 ---
 
 ## 4. Advanced: Using "Flame Graphs"
-If you use **IntelliJ Profiler** or **async-profiler**, you will see a **Flame Graph**.
+If you use **IntelliJ Profiler**or**async-profiler**, you will see a **Flame Graph**.
 * **Width** = How much CPU time that method (and its children) consumed.
 * **Stack** = The hierarchy of calls.
 * **Goal:** Find the widest bars at the top of the stack. Those are your "Hot Spots."
-
 
 
 **Would you like me to show you how to fix the `computePrimes` method specifically to see how the CPU graph changes after optimization?**
@@ -288,14 +281,14 @@ Yes
 
 Optimizing the code is the most rewarding part of profiling—it’s where you see the graphs immediately "calm down."
 
-Below is the **Optimized Version** of the previous program. We will use the **Sieve of Eratosthenes** for the CPU issue, clear the list for the Memory issue, and use `ReentrantLock` with a timeout for the Thread issue.
+Below is the **Optimized Version**of the previous program. We will use the**Sieve of Eratosthenes** for the CPU issue, clear the list for the Memory issue, and use `ReentrantLock` with a timeout for the Thread issue.
 
 ---
 
 ## 1. The Optimized Code
 Replace your `ProfilingDemo.java` with this version:
 
-```java
+```java`
 import java.util.*;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -369,16 +362,14 @@ In the "Optimized" version:
 * The **Flame Graph** will show more "white space" or idle time, meaning the CPU is waiting rather than churning.
 
 
-
 ### Memory: The "Sawtooth" Pattern
 * **Old Behavior:** The Heap usage was a diagonal line pointing straight to heaven until the app crashed.
-* **New Behavior:** You will see a **Sawtooth Pattern**. The memory goes up slightly, the Garbage Collector (GC) runs, and it drops back to a consistent baseline. This is the hallmark of a healthy Java application.
-
+* **New Behavior:**You will see a**Sawtooth Pattern**. The memory goes up slightly, the Garbage Collector (GC) runs, and it drops back to a consistent baseline. This is the hallmark of a healthy Java application.
 
 
 ### Threads: No More "Red"
-* **Old Behavior:** In the Threads tab, one thread was always solid **Red (Blocked)**.
-* **New Behavior:** Both threads will mostly be **Green (Running)** or **Yellow (Waiting/Sleeping)**. Because we used `tryLock()` and reduced the sleep time inside the lock, the threads no longer fight for resources.
+* **Old Behavior:**In the Threads tab, one thread was always solid**Red (Blocked)**.
+* **New Behavior:**Both threads will mostly be**Green (Running)**or**Yellow (Waiting/Sleeping)**. Because we used `tryLock()` and reduced the sleep time inside the lock, the threads no longer fight for resources.
 
 ---
 
@@ -417,9 +408,8 @@ To wrap up this hands-on lesson, here is a detailed breakdown of how to interpre
 ## 1. CPU Profiling: "The Flatline"
 In the original program, your CPU Sampler was likely dominated by `computePrimes`. In the optimized version, the **Self Time** for that method will plummet.
 
-* **Before:** `computePrimes` occupies ~90% of the CPU. The **Flame Graph** shows a very wide, deep-colored bar for this method.
+* **Before:**`computePrimes` occupies ~90% of the CPU. The**Flame Graph** shows a very wide, deep-colored bar for this method.
 * **After:** `computePrimesOptimized` barely registers. It might not even show up at the top of the list unless you decrease the sampling interval.
-
 
 
 ---
@@ -427,12 +417,11 @@ In the original program, your CPU Sampler was likely dominated by `computePrimes
 ## 2. Memory Profiling: "The Staircase vs. The Sawtooth"
 This is the most visual change you will see in the **Monitor Tab**.
 
-| Metric | The Leak (Original) | The Fixed Version |
-| :--- | :--- | :--- |
-| **Heap Graph** | A steady, upward diagonal line (Staircase). | Rises and then drops sharply (Sawtooth). |
-| **GC Activity** | GC runs become longer and more frequent as it struggles to free space. | GC runs are quick, efficient, and consistent. |
-| **Top Objects** | `byte[]` counts keep increasing indefinitely. | `byte[]` count stays stable (around 10 in our code). |
-
+| Metric          | The Leak (Original)                                                    | The Fixed Version                                    |
+| :-------------- | :--------------------------------------------------------------------- | :--------------------------------------------------- |
+| **Heap Graph**  | A steady, upward diagonal line (Staircase).                            | Rises and then drops sharply (Sawtooth).             |
+| **GC Activity** | GC runs become longer and more frequent as it struggles to free space. | GC runs are quick, efficient, and consistent.        |
+| **Top Objects** | `byte[]` counts keep increasing indefinitely.                          | `byte[]` count stays stable (around 10 in our code). |
 
 
 ---
@@ -447,7 +436,6 @@ In the **Threads Tab**, VisualVM uses colors to show state.
 In the "Broken" code, you would see one thread stuck in **Red** because the other was sleeping for 1000ms while holding the lock. In the optimized code, because we used `lock.tryLock()` and a much shorter sleep, the threads toggle between green and yellow, almost never hitting red.
 
 
-
 ---
 
 ## Final Pro-Tip: The "Golden Rule" of Profiling
@@ -455,7 +443,7 @@ Now that you have the code and the tool, remember the **Cycle of Optimization**:
 
 1.  **Baseline:** Measure the performance of the "bad" code.
 2.  **Hypothesize:** Use the profiler to guess *where* the problem is (e.g., "I think `ArrayList` is leaking").
-3.  **Isolate:** Change **only one thing** in the code.
+3.  **Isolate:**Change**only one thing** in the code.
 4.  **Verify:** Re-profile to see if the graph actually changed.
 
 If you change three things at once, you won't know which one actually fixed the problem!
@@ -478,11 +466,10 @@ It is great that the connection between the code and the visuals is clicking! To
 
 When you profile that optimized code, your profiler (like IntelliJ Profiler or YourKit) will likely show you a Flame Graph. Here is how to read it like a pro:
 
-### 1. How to Read the "Heat"
+## 1. How to Read the "Heat"
 * **The Width:** The wider a bar is, the more CPU time it consumed. In our "Broken" code, `computePrimes` was a massive, wide bar at the bottom. In the "Optimized" code, that bar shrinks significantly.
 * **The Stack (Vertical):** This shows the "Call Stack." If `main()` calls `run()`, which calls `computePrimes()`, you will see them stacked on top of each other.
 * **The Color:** Usually, colors don't mean "hot" or "cold"—they are just randomized to help you distinguish between different packages (e.g., all `java.util` classes might be one color, while your code is another).
-
 
 
 ---
@@ -495,7 +482,6 @@ In the **Monitor Tab**, you should now see a healthy "Sawtooth" pattern. This is
 * **The Danger Sign:** If the "bottom" of the sawtooth keeps getting higher and higher over time, you still have a leak!
 
 
-
 ---
 
 ### 3. The Thread "Traffic Light"
@@ -503,7 +489,6 @@ If you look at the **Threads Tab** while running the optimized version:
 * **Green (Running):** You'll see your CPU thread mostly green.
 * **Yellow (Waiting):** You'll see your memory thread yellow because it spends most of its time in `Thread.sleep(100)`.
 * **Red (Blocked):** This should be almost non-existent now. If you see red, it means one thread is waiting for another to finish with a `synchronized` block.
-
 
 
 ---
@@ -514,7 +499,7 @@ When you go to profile your own real-world application, follow this "Daily Stand
 1.  **Check the Monitor:** Is the CPU near 100%? Is the Heap growing?
 2.  **Sample CPU:** Find the widest bar in the Flame Graph. Is it a method you wrote, or a library?
 3.  **Sample Memory:** Look at the "Live Objects." If `String` or `char[]` are taking up 90% of memory, you might be loading too much data from a database at once.
-4.  **Check Threads:** Look for "Red." If your app feels "frozen" but CPU is 0%, you likely have a **Deadlock**.
+4.  **Check Threads:**Look for "Red." If your app feels "frozen" but CPU is 0%, you likely have a**Deadlock**.
 
 Since you have seen how to fix these common issues, are you interested in learning how to profile a **remote server** (like a production environment) where you can't just open a window and click buttons?
 
@@ -528,7 +513,7 @@ Yes
 
 # gemini response
 
-Profiling a remote server (like a production or staging environment) is slightly different because you can't usually run a GUI directly on the server. You have two main strategies: **Connecting via JMX** (Visual Approach) or **Using Agent-based Profilers** (The Professional/Low-Overhead approach).
+Profiling a remote server (like a production or staging environment) is slightly different because you can't usually run a GUI directly on the server. You have two main strategies: **Connecting via JMX**(Visual Approach) or**Using Agent-based Profilers** (The Professional/Low-Overhead approach).
 
 ---
 
@@ -538,7 +523,7 @@ This allows you to use VisualVM or JDK Mission Control on your laptop to "see" i
 ### Step A: Start the Remote Java App with JMX Flags
 You must tell the JVM to open a "mailbox" for the profiler to talk to. Add these arguments to your startup script:
 
-```bash
+```bash`
 java -Dcom.sun.management.jmxremote \
      -Dcom.sun.management.jmxremote.port=9010 \
      -Dcom.sun.management.jmxremote.local.only=false \
@@ -546,14 +531,13 @@ java -Dcom.sun.management.jmxremote \
      -Dcom.sun.management.jmxremote.ssl=false \
      -jar my-app.jar
 ```
-> **Security Warning:** The above settings disable authentication. In a real production environment, you must enable SSL and passwords, or use an **SSH Tunnel** to secure the connection.
+> **Security Warning:**The above settings disable authentication. In a real production environment, you must enable SSL and passwords, or use an**SSH Tunnel** to secure the connection.
 
 ### Step B: Connect from your Laptop
-1. Open **VisualVM** or **JDK Mission Control**.
+1. Open **VisualVM**or**JDK Mission Control**.
 2. Right-click "Remote" and select **Add Remote Host**. Enter the Server IP.
 3. Right-click that Host and select **Add JMX Connection**.
 4. Enter the port (e.g., `9010`).
-
 
 
 ---
@@ -563,7 +547,7 @@ In high-traffic production environments, JMX can sometimes be too "heavy." Profe
 
 ### Step A: Run the Profiler on the Server
 You don't need to restart your app. Just find the Process ID (PID) and run:
-```bash
+```bash`
 # Profile CPU for 30 seconds and save as an interactive Flame Graph
 ./profiler.sh -d 30 -f /tmp/flamegraph.html [PID]
 ```
@@ -573,32 +557,31 @@ You don't need to restart your app. Just find the Process ID (PID) and run:
 2. Open it in any web browser. You now have a fully searchable, interactive map of your production server's performance.
 
 
-
 ---
 
 ## 3. The "Flight Recorder" Strategy (JFR)
 If a problem only happens "sometimes" (e.g., once a week), you can't sit and watch a live graph. Instead, use **Java Flight Recorder** to record continuously in the background.
 
 1. **Start a continuous recording:**
-   ```bash
+   ```bash`
    jcmd [PID] JFR.start name=my_recording settings=profile delay=20s
    ```
-2. **Dump the data when the "slowness" occurs:**
-   ```bash
+1. **Dump the data when the "slowness" occurs:**
+   ```bash`
    jcmd [PID] JFR.dump name=my_recording filename=incident_report.jfr
    ```
-3. **Analyze:** Open that `.jfr` file in **JDK Mission Control** later to see exactly what happened at that specific minute.
+1. **Analyze:**Open that `.jfr` file in**JDK Mission Control** later to see exactly what happened at that specific minute.
 
 ---
 
 ## Comparison: Which one should you use?
 
-| Scenario | Recommended Tool | Why? |
-| :--- | :--- | :--- |
-| **Development / Local** | VisualVM | Fast, easy, visual. |
-| **Staging / Testing** | JMX + JMC | Detailed, handles complex metrics. |
-| **Production (High Load)** | async-profiler | Lowest overhead, most accurate. |
-| **Heisenbugs (Rare)** | JFR | Record everything, analyze later. |
+| Scenario                   | Recommended Tool | Why?                               |
+| :------------------------- | :--------------- | :--------------------------------- |
+| **Development / Local**    | VisualVM         | Fast, easy, visual.                |
+| **Staging / Testing**      | JMX + JMC        | Detailed, handles complex metrics. |
+| **Production (High Load)** | async-profiler   | Lowest overhead, most accurate.    |
+| **Heisenbugs (Rare)**      | JFR              | Record everything, analyze later.  |
 
 ### The "Pro" Habit
 Most senior engineers keep JFR running with a **circular buffer**. If the app crashes or slows down, they "dump" the last 10 minutes of data. It’s like having a "black box" flight recorder for your code.
@@ -615,7 +598,7 @@ Yes
 
 # gemini response
 
-When you profile a production server, you rarely want to open a firewall port like **9010** to the entire internet—that is a massive security risk. Instead, you use an **SSH Tunnel**.
+When you profile a production server, you rarely want to open a firewall port like **9010**to the entire internet—that is a massive security risk. Instead, you use an**SSH Tunnel**.
 
 An SSH Tunnel acts like a secure "pipe" from your local machine to the server, making the remote JVM think your profiler is running right next to it.
 
@@ -624,7 +607,7 @@ An SSH Tunnel acts like a secure "pipe" from your local machine to the server, m
 ## 1. How to Set Up the Secure Tunnel
 On your local machine (laptop), run this command in your terminal:
 
-```bash
+```bash`
 ssh -L 9010:localhost:9010 -L 9011:localhost:9011 user@your-production-server-ip
 ```
 
@@ -634,13 +617,12 @@ ssh -L 9010:localhost:9010 -L 9011:localhost:9011 user@your-production-server-ip
 * **The Result:** When you tell VisualVM to connect to `localhost:9010`, the data is encrypted and sent through the SSH pipe to the server.
 
 
-
 ---
 
 ## 2. Updated Server Startup Flags
 For the tunnel to work, you need to tell the JVM on the server to listen to itself (`127.0.0.1`), not the public IP.
 
-```bash
+```bash`
 java -Dcom.sun.management.jmxremote \
      -Dcom.sun.management.jmxremote.port=9010 \
      -Dcom.sun.management.jmxremote.rmi.port=9010 \
@@ -661,15 +643,14 @@ java -Dcom.sun.management.jmxremote \
 ---
 
 ## 4. Advanced: Profiling in Kubernetes (K8s)
-If your Java app is running in a **Docker container** inside **Kubernetes**, you don't even need the complex JMX flags above. You can use `kubectl port-forward`.
+If your Java app is running in a **Docker container**inside**Kubernetes**, you don't even need the complex JMX flags above. You can use `kubectl port-forward`.
 
 1.  Find your pod: `kubectl get pods`
 2.  Forward the port:
-    ```bash
+    ```bash`
     kubectl port-forward pod-name-12345 9010:9010
     ```
-3.  Connect VisualVM to `localhost:9010`.
-
+1.  Connect VisualVM to `localhost:9010`.
 
 
 ---
@@ -698,17 +679,16 @@ Yes
 
 That is the spirit! Since you are ready to get your hands dirty, let’s do a final "Pre-Flight Check" to make sure your first real profiling session is a success.
 
-If you have **VisualVM** installed and the **Performance Nightmare** code ready, here is exactly what your screen should look like when you hit "Connect."
+If you have **VisualVM**installed and the**Performance Nightmare** code ready, here is exactly what your screen should look like when you hit "Connect."
 
 ---
 
 ## The "Success" Checklist
 
 ### 1. The Monitor Tab (The "Doctor's Chart")
-When you first connect, look at the **CPU** and **Heap** charts.
+When you first connect, look at the **CPU**and**Heap** charts.
 * **Expected:** You should see the CPU pegged at a high percentage (because of the `CPU-Hog-Thread`) and the Heap memory climbing steadily like a staircase (because of the `Memory-Leak-Thread`).
 * **Goal:** After you apply the "Optimized" code we wrote, these lines should drop significantly and stay low.
-
 
 
 ### 2. The Sampler Tab (The "X-Ray")
@@ -719,8 +699,7 @@ Click **CPU** in the Sampler tab.
 ### 3. The Threads Tab (The "Traffic Jam")
 This is where you see the "Contention" we talked about.
 * **Identify:** Look for the two threads we named `Blocked-Thread-1` and `Blocked-Thread-2`.
-* **The Visual:** You will see long stretches of **Red** bars. This confirms that your code is "thread-safe" but "performance-broken" because the threads are fighting for a lock.
-
+* **The Visual:**You will see long stretches of**Red** bars. This confirms that your code is "thread-safe" but "performance-broken" because the threads are fighting for a lock.
 
 
 ---
@@ -729,7 +708,7 @@ This is where you see the "Contention" we talked about.
 
 If you can't see your app in VisualVM, check these three things:
 1.  **Same User:** Ensure you are running both the Java app and VisualVM as the same OS user.
-2.  **JDK vs JRE:** VisualVM works best when your app is running on a full **JDK**, not just a slim JRE.
+2.  **JDK vs JRE:**VisualVM works best when your app is running on a full**JDK**, not just a slim JRE.
 3.  **The "Local" List:** If it doesn't show up automatically, go to `File > Add Local Connection` and look for the PID (Process ID) of your Java app.
 
 ---
@@ -754,15 +733,14 @@ Yes
 
 That is the spirit! Since you are ready to get your hands dirty, let’s do a final "Pre-Flight Check" to make sure your first real profiling session is a success.
 
-If you have **VisualVM** installed and the **Performance Nightmare** code ready, here is exactly what your screen should look like when you hit "Connect."
+If you have **VisualVM**installed and the**Performance Nightmare** code ready, here is exactly what your screen should look like when you hit "Connect."
 
 ---
 
 ## 1. The Monitor Tab (The "Vitals")
-When you first connect, look at the **CPU** and **Heap** charts.
+When you first connect, look at the **CPU**and**Heap** charts.
 * **The Broken State:** You will see the CPU pegged at a high percentage (because of the `CPU-Hog-Thread`) and the Heap memory climbing steadily like a staircase (because of the `Memory-Leak-Thread`).
-* **The Goal:** After you run the **Optimized** code, these lines should drop significantly. The Heap should transform into a healthy "sawtooth" pattern.
-
+* **The Goal:**After you run the**Optimized** code, these lines should drop significantly. The Heap should transform into a healthy "sawtooth" pattern.
 
 
 ---
@@ -773,14 +751,12 @@ Click **CPU** in the Sampler tab. This is where you find the "Hot Spots."
 * **The Fix:** Once you switch to the optimized version, that method will either disappear or show a tiny fraction of the previous time.
 
 
-
 ---
 
 ## 3. The Threads Tab (The "Traffic Jam")
 This is where you see the **Contention** we talked about.
 * **Identify:** Look for the two threads we named `Blocked-Thread-1` and `Blocked-Thread-2`.
-* **The Visual:** You will see long stretches of **Red** bars. This confirms that your code is "thread-safe" (it doesn't crash) but "performance-broken" because the threads are constantly fighting for the same lock.
-
+* **The Visual:**You will see long stretches of**Red** bars. This confirms that your code is "thread-safe" (it doesn't crash) but "performance-broken" because the threads are constantly fighting for the same lock.
 
 
 ---
@@ -788,7 +764,7 @@ This is where you see the **Contention** we talked about.
 ## Troubleshooting Common Setup Issues
 If you can't see your app in VisualVM, check these three things:
 1.  **Same User:** Ensure you are running both the Java app and VisualVM as the same OS user.
-2.  **JDK vs JRE:** VisualVM works best when your app is running on a full **JDK**, not just a slim JRE.
+2.  **JDK vs JRE:**VisualVM works best when your app is running on a full**JDK**, not just a slim JRE.
 3.  **The "Local" List:** If it doesn't show up automatically, go to `File > Add Local Connection` and look for the PID (Process ID) of your Java app.
 
 ---
@@ -816,10 +792,9 @@ That’s the spirit! Go ahead and fire up that code. Since you're diving into th
 ---
 
 ## 1. The Monitor Tab (The "Vitals")
-When you first connect, look at the **CPU** and **Heap** charts.
+When you first connect, look at the **CPU**and**Heap** charts.
 * **The Broken State:** You will see the CPU pegged at a high percentage (because of the `CPU-Hog-Thread`) and the Heap memory climbing steadily like a staircase.
-* **The Goal:** After you run the **Optimized** code, the CPU should drop, and the Heap should transform into a healthy "sawtooth" pattern where it rises slightly and then drops sharply after a Garbage Collection (GC) event.
-
+* **The Goal:**After you run the**Optimized** code, the CPU should drop, and the Heap should transform into a healthy "sawtooth" pattern where it rises slightly and then drops sharply after a Garbage Collection (GC) event.
 
 
 ---
@@ -827,8 +802,7 @@ When you first connect, look at the **CPU** and **Heap** charts.
 ## 2. The Sampler Tab (The "X-Ray")
 Click **CPU** in the Sampler tab. This is where you find the "Hot Spots."
 * **The Hunt:** Look for `computePrimes`. It will be at the very top with a long bar, indicating it is consuming the majority of the "Total Time."
-* **The Fix:** In the optimized version, that method will either disappear or show a tiny fraction of the previous time because the **Sieve of Eratosthenes** is mathematically superior.
-
+* **The Fix:**In the optimized version, that method will either disappear or show a tiny fraction of the previous time because the**Sieve of Eratosthenes** is mathematically superior.
 
 
 ---
@@ -836,8 +810,7 @@ Click **CPU** in the Sampler tab. This is where you find the "Hot Spots."
 ## 3. The Threads Tab (The "Traffic Jam")
 This is where you see the **Contention** we talked about.
 * **Identify:** Look for the two threads named `Blocked-Thread-1` and `Blocked-Thread-2`.
-* **The Visual:** You will see long stretches of **Red** bars. This confirms that your code is "thread-safe" (it doesn't crash) but "performance-broken" because the threads are constantly fighting for the same lock.
-
+* **The Visual:**You will see long stretches of**Red** bars. This confirms that your code is "thread-safe" (it doesn't crash) but "performance-broken" because the threads are constantly fighting for the same lock.
 
 
 ---
@@ -845,7 +818,7 @@ This is where you see the **Contention** we talked about.
 ## Troubleshooting Common Setup Issues
 If your application doesn't show up in the "Local" list in VisualVM:
 1.  **Same User:** Ensure you are running both the Java app and VisualVM as the same OS user.
-2.  **JDK vs JRE:** VisualVM works best when your app is running on a full **JDK**.
+2.  **JDK vs JRE:**VisualVM works best when your app is running on a full**JDK**.
 3.  **Manual Add:** If it doesn't show up, go to `File > Add Local Connection` and look for the PID (Process ID) of your Java app.
 
 ---
@@ -870,15 +843,14 @@ Yes
 
 That is the spirit! Since you are ready to get your hands dirty, let’s do a final "Pre-Flight Check" to make sure your first real profiling session is a success.
 
-If you have **VisualVM** installed and the **Performance Nightmare** code ready, here is exactly what your screen should look like when you hit "Connect."
+If you have **VisualVM**installed and the**Performance Nightmare** code ready, here is exactly what your screen should look like when you hit "Connect."
 
 ---
 
 ## 1. The Monitor Tab (The "Vitals")
-When you first connect, look at the **CPU** and **Heap** charts.
+When you first connect, look at the **CPU**and**Heap** charts.
 * **The Broken State:** You will see the CPU pegged at a high percentage (because of the `CPU-Hog-Thread`) and the Heap memory climbing steadily like a staircase.
-* **The Goal:** After you run the **Optimized** code, the CPU should drop, and the Heap should transform into a healthy "sawtooth" pattern where it rises slightly and then drops sharply after a Garbage Collection (GC) event.
-
+* **The Goal:**After you run the**Optimized** code, the CPU should drop, and the Heap should transform into a healthy "sawtooth" pattern where it rises slightly and then drops sharply after a Garbage Collection (GC) event.
 
 
 ---
@@ -886,8 +858,7 @@ When you first connect, look at the **CPU** and **Heap** charts.
 ## 2. The Sampler Tab (The "X-Ray")
 Click **CPU** in the Sampler tab. This is where you find the "Hot Spots."
 * **The Hunt:** Look for `computePrimes`. It will be at the very top with a long bar, indicating it is consuming the majority of the "Total Time."
-* **The Fix:** In the optimized version, that method will either disappear or show a tiny fraction of the previous time because the **Sieve of Eratosthenes** is mathematically superior.
-
+* **The Fix:**In the optimized version, that method will either disappear or show a tiny fraction of the previous time because the**Sieve of Eratosthenes** is mathematically superior.
 
 
 ---
@@ -895,8 +866,7 @@ Click **CPU** in the Sampler tab. This is where you find the "Hot Spots."
 ## 3. The Threads Tab (The "Traffic Jam")
 This is where you see the **Contention** we talked about.
 * **Identify:** Look for the two threads named `Blocked-Thread-1` and `Blocked-Thread-2`.
-* **The Visual:** You will see long stretches of **Red** bars. This confirms that your code is "thread-safe" (it doesn't crash) but "performance-broken" because the threads are constantly fighting for the same lock.
-
+* **The Visual:**You will see long stretches of**Red** bars. This confirms that your code is "thread-safe" (it doesn't crash) but "performance-broken" because the threads are constantly fighting for the same lock.
 
 
 ---
@@ -904,7 +874,7 @@ This is where you see the **Contention** we talked about.
 ## Troubleshooting Common Setup Issues
 If your application doesn't show up in the "Local" list in VisualVM:
 1.  **Same User:** Ensure you are running both the Java app and VisualVM as the same OS user.
-2.  **JDK vs JRE:** VisualVM works best when your app is running on a full **JDK**.
+2.  **JDK vs JRE:**VisualVM works best when your app is running on a full**JDK**.
 3.  **Manual Add:** If it doesn't show up, go to `File > Add Local Connection` and look for the PID (Process ID) of your Java app.
 
 ---
@@ -929,15 +899,14 @@ Yes
 
 That is the spirit! Since you are ready to get your hands dirty, let’s do a final **"Pre-Flight Check"** to make sure your first real profiling session is a success.
 
-If you have **VisualVM** installed and the **Performance Nightmare** code ready, here is exactly what your screen should look like when you hit "Connect."
+If you have **VisualVM**installed and the**Performance Nightmare** code ready, here is exactly what your screen should look like when you hit "Connect."
 
 ---
 
 ## 1. The Monitor Tab (The "Vitals")
-When you first connect, look at the **CPU** and **Heap** charts.
+When you first connect, look at the **CPU**and**Heap** charts.
 * **The Broken State:** You will see the CPU pegged at a high percentage (because of the `CPU-Hog-Thread`) and the Heap memory climbing steadily like a staircase.
-* **The Goal:** After you run the **Optimized** code, the CPU should drop, and the Heap should transform into a healthy **"sawtooth"** pattern where it rises slightly and then drops sharply after a Garbage Collection (GC) event.
-
+* **The Goal:**After you run the**Optimized**code, the CPU should drop, and the Heap should transform into a healthy**"sawtooth"** pattern where it rises slightly and then drops sharply after a Garbage Collection (GC) event.
 
 
 ---
@@ -945,8 +914,7 @@ When you first connect, look at the **CPU** and **Heap** charts.
 ## 2. The Sampler Tab (The "X-Ray")
 Click **CPU** in the Sampler tab. This is where you find the "Hot Spots."
 * **The Hunt:** Look for `computePrimes`. It will be at the very top with a long bar, indicating it is consuming the majority of the "Total Time."
-* **The Fix:** In the optimized version, that method will either disappear or show a tiny fraction of the previous time because the **Sieve of Eratosthenes** is mathematically superior.
-
+* **The Fix:**In the optimized version, that method will either disappear or show a tiny fraction of the previous time because the**Sieve of Eratosthenes** is mathematically superior.
 
 
 ---
@@ -954,8 +922,7 @@ Click **CPU** in the Sampler tab. This is where you find the "Hot Spots."
 ## 3. The Threads Tab (The "Traffic Jam")
 This is where you see the **Contention** we talked about.
 * **Identify:** Look for the two threads named `Blocked-Thread-1` and `Blocked-Thread-2`.
-* **The Visual:** You will see long stretches of **Red** bars. This confirms that your code is "thread-safe" (it doesn't crash) but "performance-broken" because the threads are constantly fighting for the same lock.
-
+* **The Visual:**You will see long stretches of**Red** bars. This confirms that your code is "thread-safe" (it doesn't crash) but "performance-broken" because the threads are constantly fighting for the same lock.
 
 
 ---
@@ -963,7 +930,7 @@ This is where you see the **Contention** we talked about.
 ## Troubleshooting Common Setup Issues
 If your application doesn't show up in the "Local" list in VisualVM:
 1.  **Same User:** Ensure you are running both the Java app and VisualVM as the same OS user.
-2.  **JDK vs JRE:** VisualVM works best when your app is running on a full **JDK**.
+2.  **JDK vs JRE:**VisualVM works best when your app is running on a full**JDK**.
 3.  **Manual Add:** If it doesn't show up, go to `File > Add Local Connection` and look for the PID (Process ID) of your Java app.
 
 ---
@@ -991,10 +958,9 @@ That’s the spirit! Go ahead and fire up that code. Since you're diving into th
 ---
 
 ## 1. The Monitor Tab (The "Vitals")
-When you first connect, look at the **CPU** and **Heap** charts.
+When you first connect, look at the **CPU**and**Heap** charts.
 * **The Broken State:** You will see the CPU pegged at a high percentage (because of the `CPU-Hog-Thread`) and the Heap memory climbing steadily like a staircase.
-* **The Goal:** After you run the **Optimized** code, the CPU should drop, and the Heap should transform into a healthy "sawtooth" pattern where it rises slightly and then drops sharply after a Garbage Collection (GC) event.
-
+* **The Goal:**After you run the**Optimized** code, the CPU should drop, and the Heap should transform into a healthy "sawtooth" pattern where it rises slightly and then drops sharply after a Garbage Collection (GC) event.
 
 
 ---
@@ -1002,8 +968,7 @@ When you first connect, look at the **CPU** and **Heap** charts.
 ## 2. The Sampler Tab (The "X-Ray")
 Click **CPU** in the Sampler tab. This is where you find the "Hot Spots."
 * **The Hunt:** Look for `computePrimes`. It will be at the very top with a long bar, indicating it is consuming the majority of the "Total Time."
-* **The Fix:** In the optimized version, that method will either disappear or show a tiny fraction of the previous time because the **Sieve of Eratosthenes** is mathematically superior.
-
+* **The Fix:**In the optimized version, that method will either disappear or show a tiny fraction of the previous time because the**Sieve of Eratosthenes** is mathematically superior.
 
 
 ---
@@ -1011,8 +976,7 @@ Click **CPU** in the Sampler tab. This is where you find the "Hot Spots."
 ## 3. The Threads Tab (The "Traffic Jam")
 This is where you see the **Contention** we talked about.
 * **Identify:** Look for the two threads named `Blocked-Thread-1` and `Blocked-Thread-2`.
-* **The Visual:** You will see long stretches of **Red** bars. This confirms that your code is "thread-safe" (it doesn't crash) but "performance-broken" because the threads are constantly fighting for the same lock.
-
+* **The Visual:**You will see long stretches of**Red** bars. This confirms that your code is "thread-safe" (it doesn't crash) but "performance-broken" because the threads are constantly fighting for the same lock.
 
 
 ---
@@ -1020,7 +984,7 @@ This is where you see the **Contention** we talked about.
 ## Troubleshooting Common Setup Issues
 If your application doesn't show up in the "Local" list in VisualVM:
 1.  **Same User:** Ensure you are running both the Java app and VisualVM as the same OS user.
-2.  **JDK vs JRE:** VisualVM works best when your app is running on a full **JDK**.
+2.  **JDK vs JRE:**VisualVM works best when your app is running on a full**JDK**.
 3.  **Manual Add:** If it doesn't show up, go to `File > Add Local Connection` and look for the PID (Process ID) of your Java app.
 
 ---
@@ -1048,10 +1012,9 @@ That’s the spirit! Go ahead and fire up that code. Since you're diving into th
 ---
 
 ## 1. The Monitor Tab (The "Vitals")
-When you first connect, look at the **CPU** and **Heap** charts.
+When you first connect, look at the **CPU**and**Heap** charts.
 * **The Broken State:** You will see the CPU pegged at a high percentage (because of the `CPU-Hog-Thread`) and the Heap memory climbing steadily like a staircase.
-* **The Goal:** After you run the **Optimized** code, the CPU should drop, and the Heap should transform into a healthy "sawtooth" pattern where it rises slightly and then drops sharply after a Garbage Collection (GC) event.
-
+* **The Goal:**After you run the**Optimized** code, the CPU should drop, and the Heap should transform into a healthy "sawtooth" pattern where it rises slightly and then drops sharply after a Garbage Collection (GC) event.
 
 
 ---
@@ -1059,8 +1022,7 @@ When you first connect, look at the **CPU** and **Heap** charts.
 ## 2. The Sampler Tab (The "X-Ray")
 Click **CPU** in the Sampler tab. This is where you find the "Hot Spots."
 * **The Hunt:** Look for `computePrimes`. It will be at the very top with a long bar, indicating it is consuming the majority of the "Total Time."
-* **The Fix:** In the optimized version, that method will either disappear or show a tiny fraction of the previous time because the **Sieve of Eratosthenes** is mathematically superior.
-
+* **The Fix:**In the optimized version, that method will either disappear or show a tiny fraction of the previous time because the**Sieve of Eratosthenes** is mathematically superior.
 
 
 ---
@@ -1068,8 +1030,7 @@ Click **CPU** in the Sampler tab. This is where you find the "Hot Spots."
 ## 3. The Threads Tab (The "Traffic Jam")
 This is where you see the **Contention** we talked about.
 * **Identify:** Look for the two threads named `Blocked-Thread-1` and `Blocked-Thread-2`.
-* **The Visual:** You will see long stretches of **Red** bars. This confirms that your code is "thread-safe" (it doesn't crash) but "performance-broken" because the threads are constantly fighting for the same lock.
-
+* **The Visual:**You will see long stretches of**Red** bars. This confirms that your code is "thread-safe" (it doesn't crash) but "performance-broken" because the threads are constantly fighting for the same lock.
 
 
 ---
@@ -1077,7 +1038,7 @@ This is where you see the **Contention** we talked about.
 ## Troubleshooting Common Setup Issues
 If your application doesn't show up in the "Local" list in VisualVM:
 1.  **Same User:** Ensure you are running both the Java app and VisualVM as the same OS user.
-2.  **JDK vs JRE:** VisualVM works best when your app is running on a full **JDK**.
+2.  **JDK vs JRE:**VisualVM works best when your app is running on a full**JDK**.
 3.  **Manual Add:** If it doesn't show up, go to `File > Add Local Connection` and look for the PID (Process ID) of your Java app.
 
 ---
@@ -1110,8 +1071,7 @@ To move beyond the "lab" and into the real world, here are four scenarios that J
 * **Profiler View:**
     * **Monitor:** A very slow, upward incline in the "Old Gen" heap memory.
     * **Heap Dump:** You see millions of `Entry` objects. Looking at the "Nearest GC Root" shows they are all held by `com.myapp.CacheManager`.
-* **The Fix:** Use a `LinkedHashMap` with an LRU (Least Recently Used) policy or a library like **Caffeine** with a maximum size or expiration time.
-
+* **The Fix:**Use a `LinkedHashMap` with an LRU (Least Recently Used) policy or a library like**Caffeine** with a maximum size or expiration time.
 
 
 ---
@@ -1130,10 +1090,9 @@ To move beyond the "lab" and into the real world, here are four scenarios that J
 **The Problem:** The CPU is 5%, but the API takes 10 seconds to respond.
 * **The Culprit:** The code is waiting for the database. Specifically, the "N+1 Problem" where you call the DB once for a list, and then once again for every item in that list.
 * **Profiler View:**
-    * **Threads Tab:** The thread is almost entirely **Yellow (Waiting)** or **Orange (I/O)**.
+    * **Threads Tab:**The thread is almost entirely**Yellow (Waiting)**or**Orange (I/O)**.
     * **Call Tree:** You see `SocketInputStream.read()` taking 99% of the time, originating from a JDBC driver call.
 * **The Fix:** Use a "JOIN" in your SQL query or a `JOIN FETCH` in Hibernate to get all data in a single trip.
-
 
 
 ---
@@ -1142,7 +1101,7 @@ To move beyond the "lab" and into the real world, here are four scenarios that J
 **The Problem:** You added more CPU cores to the server, but the app got *slower*.
 * **The Culprit:** Too many threads are fighting for a single `synchronized` singleton (like a global counter).
 * **Profiler View:**
-    * **Threads Tab:** A "Sea of Red." Dozens of threads are **Blocked** waiting for the same monitor address.
+    * **Threads Tab:**A "Sea of Red." Dozens of threads are**Blocked** waiting for the same monitor address.
     * **CPU Sampler:** High "Kernel Time" as the OS spends all its effort switching thread contexts instead of doing work.
 * **The Fix:** Use `LongAdder` or `AtomicLong` instead of a synchronized block, or use `ThreadLocal` variables to give each thread its own "workspace."
 
@@ -1150,12 +1109,12 @@ To move beyond the "lab" and into the real world, here are four scenarios that J
 
 ## Summary of Real-World Signs
 
-| If you see... | It usually means... |
-| :--- | :--- |
-| **High CPU + High GC activity** | Your heap is too small, or you're creating too many short-lived objects. |
-| **Low CPU + High Response Time** | You are blocked on I/O (Database, Network, or Disk). |
-| **Flat Heap + High CPU** | You have an inefficient algorithm (like our $O(n^2)$ Prime finder). |
-| **Increasing Heap + No GC drop** | You have a Memory Leak (objects held in static collections). |
+| If you see...                    | It usually means...                                                      |
+| :------------------------------- | :----------------------------------------------------------------------- |
+| **High CPU + High GC activity**  | Your heap is too small, or you're creating too many short-lived objects. |
+| **Low CPU + High Response Time** | You are blocked on I/O (Database, Network, or Disk).                     |
+| **Flat Heap + High CPU**         | You have an inefficient algorithm (like our $O(n^2)$ Prime finder).      |
+| **Increasing Heap + No GC drop** | You have a Memory Leak (objects held in static collections).             |
 
 Which of these scenarios sounds most like the issues you've seen in your own projects?
 
@@ -1182,7 +1141,6 @@ Since you want to master **all** these real-world scenarios, let's break down ex
     * **Heap Dump (The Smoked Gun):** You find that `java.util.HashMap$Node` is taking up 70% of the heap. When you right-click and "View GC Roots," it leads back to your `SessionManager` class.
 
 
-
 ---
 
 ## 2. "Death by a Thousand Cuts" (CPU Scenario)
@@ -1201,9 +1159,8 @@ Since you want to master **all** these real-world scenarios, let's break down ex
 
 * **Symptoms:** CPU is very low (2-5%), but the API takes 5 seconds to load. Users complain the app is "frozen."
 * **The Profiler View:**
-    * **Threads Tab:** Your HTTP worker threads are **Purple** (Waiting) or **Orange** (I/O). They aren't "Blocked" by Java code; they are waiting for a response from the network.
+    * **Threads Tab:**Your HTTP worker threads are**Purple**(Waiting) or**Orange** (I/O). They aren't "Blocked" by Java code; they are waiting for a response from the network.
     * **Call Tree:** You see `SocketInputStream.socketRead0` taking up 98% of the thread's life.
-
 
 
 ---
@@ -1213,22 +1170,21 @@ Since you want to master **all** these real-world scenarios, let's break down ex
 
 * **Symptoms:** You add more CPU cores to the server, but the throughput stays exactly the same or actually *drops*.
 * **The Profiler View:**
-    * **Threads Tab:** A "Sea of Red." One thread is green (Running), and 499 threads are **Red** (Blocked).
+    * **Threads Tab:**A "Sea of Red." One thread is green (Running), and 499 threads are**Red** (Blocked).
     * **Thread Dump:** You see many threads in the state `BLOCKED (on object monitor)` pointing to the exact same line of code.
 * **The Fix:** Replace `synchronized` with `java.util.concurrent.atomic.LongAdder`, which allows threads to increment their own cells without fighting for a single lock.
-
 
 
 ---
 
 ## Summary Comparison Table
 
-| Scenario | Primary Metric | Tool Feature | Key "Red Flag" |
-| :--- | :--- | :--- | :--- |
-| **Memory Leak** | Heap | Heap Dump / Histogram | "Old Gen" never clears after GC. |
-| **CPU Hog** | CPU Time | CPU Sampler / Flame Graph | Wide bars for logic/math/strings. |
-| **I/O Bottleneck** | Thread State | Thread Tab / Call Stack | Threads are "Waiting" or in "SocketRead". |
-| **Lock Contention** | Thread State | Thread Dump | Many threads "Blocked" on 1 monitor. |
+| Scenario            | Primary Metric | Tool Feature              | Key "Red Flag"                            |
+| :------------------ | :------------- | :------------------------ | :---------------------------------------- |
+| **Memory Leak**     | Heap           | Heap Dump / Histogram     | "Old Gen" never clears after GC.          |
+| **CPU Hog**         | CPU Time       | CPU Sampler / Flame Graph | Wide bars for logic/math/strings.         |
+| **I/O Bottleneck**  | Thread State   | Thread Tab / Call Stack   | Threads are "Waiting" or in "SocketRead". |
+| **Lock Contention** | Thread State   | Thread Dump               | Many threads "Blocked" on 1 monitor.      |
 
 ---
 
@@ -1254,10 +1210,9 @@ Since you want to tackle **all** of these, let's look at the "Signature Patterns
 ## 1. The Memory Scenario: "The Infinite Staircase"
 **Real-World Case:** A `Static Map` used for caching user sessions that never removes them after logout.
 
-* **Profiler View:** In the **Monitor Tab**, the Heap usage looks like a staircase. Even when you manually click **"Perform GC"**, the "bottom" of the graph keeps rising.
-* **The Hunt:** Take a **Heap Dump**. Sort by "Retained Size." If you see `java.util.HashMap$Node` or `byte[]` occupying 80% of memory, right-click and select **"Path to GC Root."**
-* **The Fix:** Use a `WeakHashMap` or a dedicated caching library like **Caffeine** that has an "expireAfterWrite" policy.
-
+* **Profiler View:**In the**Monitor Tab**, the Heap usage looks like a staircase. Even when you manually click **"Perform GC"**, the "bottom" of the graph keeps rising.
+* **The Hunt:**Take a**Heap Dump**. Sort by "Retained Size." If you see `java.util.HashMap$Node` or `byte[]` occupying 80% of memory, right-click and select **"Path to GC Root."**
+* **The Fix:**Use a `WeakHashMap` or a dedicated caching library like**Caffeine** that has an "expireAfterWrite" policy.
 
 
 ---
@@ -1265,10 +1220,9 @@ Since you want to tackle **all** of these, let's look at the "Signature Patterns
 ## 2. The CPU Scenario: "Death by a Thousand Cuts"
 **Real-World Case:** A high-frequency loop that performs heavy `String` concatenation or XML parsing every time it runs.
 
-* **Profiler View:** In the **CPU Sampler**, you see `java.lang.StringBuilder` or `String.concat` at the very top. In a **Flame Graph**, these methods appear as very wide, flat plateaus.
-* **The Hunt:** Look for "Hot Methods" that have high **Self Time**. This means the method itself is slow, not the things it calls.
-* **The Fix:** Replace `+` in loops with `StringBuilder`, or use a more efficient data format like **Protocol Buffers** instead of heavy XML.
-
+* **Profiler View:**In the**CPU Sampler**, you see `java.lang.StringBuilder` or `String.concat` at the very top. In a **Flame Graph**, these methods appear as very wide, flat plateaus.
+* **The Hunt:**Look for "Hot Methods" that have high**Self Time**. This means the method itself is slow, not the things it calls.
+* **The Fix:**Replace `+` in loops with `StringBuilder`, or use a more efficient data format like**Protocol Buffers** instead of heavy XML.
 
 
 ---
@@ -1276,10 +1230,9 @@ Since you want to tackle **all** of these, let's look at the "Signature Patterns
 ## 3. The Thread Scenario: "The Silent Stall" (I/O)
 **Real-World Case:** Your app is making a database call inside a loop (The N+1 Problem). The CPU is at 2%, but the API takes 10 seconds to respond.
 
-* **Profiler View:** In the **Threads Tab**, your worker threads are **Purple** (Waiting) or **Orange** (I/O). They aren't "Blocked" by other Java code; they are simply waiting for a response from the network.
-* **The Hunt:** Look at the **Call Stack** of a waiting thread. You will likely see `SocketInputStream.socketRead0` at the top.
+* **Profiler View:**In the**Threads Tab**, your worker threads are **Purple**(Waiting) or**Orange** (I/O). They aren't "Blocked" by other Java code; they are simply waiting for a response from the network.
+* **The Hunt:**Look at the**Call Stack** of a waiting thread. You will likely see `SocketInputStream.socketRead0` at the top.
 * **The Fix:** Batch your database queries. Instead of 100 queries for 100 items, write one query with an `IN` clause.
-
 
 
 ---
@@ -1287,22 +1240,21 @@ Since you want to tackle **all** of these, let's look at the "Signature Patterns
 ## 4. The Concurrency Scenario: "The Gridlock"
 **Real-World Case:** 50 threads are all trying to increment a single `synchronized` global counter at the same time.
 
-* **Profiler View:** In the **Threads Tab**, you see a "Sea of Red." One thread is **Green** (Running), and every other thread is **Red** (Blocked).
-* **The Hunt:** Click **"Thread Dump."** You will see many threads in the `BLOCKED` state, all waiting for the same "Monitor" (lock ID).
+* **Profiler View:**In the**Threads Tab**, you see a "Sea of Red." One thread is **Green**(Running), and every other thread is**Red** (Blocked).
+* **The Hunt:**Click**"Thread Dump."** You will see many threads in the `BLOCKED` state, all waiting for the same "Monitor" (lock ID).
 * **The Fix:** Use `java.util.concurrent.atomic.LongAdder`. It allows multiple threads to increment different "cells" simultaneously, merging them at the end to avoid the lock bottleneck.
-
 
 
 ---
 
 ## Summary Troubleshooting Guide
 
-| Scenario | Primary Tool | What to look for? |
-| :--- | :--- | :--- |
-| **Memory Leak** | Heap Dump | Objects that survive multiple GC cycles. |
-| **CPU Hog** | CPU Sampler | Methods with high "Self Time" or wide Flame Graph bars. |
-| **Slow API (I/O)** | Threads Tab | Threads in "Waiting" state with `SocketRead` in the stack. |
-| **Lock Contention** | Thread Dump | Many threads `BLOCKED` on the same object address. |
+| Scenario            | Primary Tool | What to look for?                                          |
+| :------------------ | :----------- | :--------------------------------------------------------- |
+| **Memory Leak**     | Heap Dump    | Objects that survive multiple GC cycles.                   |
+| **CPU Hog**         | CPU Sampler  | Methods with high "Self Time" or wide Flame Graph bars.    |
+| **Slow API (I/O)**  | Threads Tab  | Threads in "Waiting" state with `SocketRead` in the stack. |
+| **Lock Contention** | Thread Dump  | Many threads `BLOCKED` on the same object address.         |
 
 **Since you've seen the "Four Horsemen" of Java performance, which one would you like to see a "Before vs. After" code fix for first?**
 
@@ -1324,7 +1276,7 @@ Since you want to master the "Before vs. After" for **all** of them, I have prep
 **Scenario:** Storing user data in a static `HashMap` for a "session" but never removing it.
 
 ### **The Broken Code**
-```java
+```java`
 // Objects stay here forever, even after the user leaves.
 private static Map<String, UserData> cache = new HashMap<>(); 
 
@@ -1332,11 +1284,11 @@ public void processUser(String id) {
     cache.put(id, new UserData(new byte[1024 * 1024])); // 1MB per user
 }
 ```
-* **Profiler View:** The Heap chart shows a steady upward slope. In a **Heap Dump**, you see `HashMap$Node` as the #1 memory consumer.
+* **Profiler View:**The Heap chart shows a steady upward slope. In a**Heap Dump**, you see `HashMap$Node` as the #1 memory consumer.
 
 
 ### **The Optimized Fix**
-```java
+```java`
 // Use a library like Caffeine or an LRU (Least Recently Used) Map
 private static Map<String, UserData> cache = Collections.synchronizedMap(
     new LinkedHashMap<String, UserData>(100, 0.75f, true) {
@@ -1346,7 +1298,7 @@ private static Map<String, UserData> cache = Collections.synchronizedMap(
     }
 );
 ```
-* **Result:** The Heap stabilizes into a **Sawtooth** pattern as the GC easily reclaims the dropped entries.
+* **Result:**The Heap stabilizes into a**Sawtooth** pattern as the GC easily reclaims the dropped entries.
 
 ---
 
@@ -1354,7 +1306,7 @@ private static Map<String, UserData> cache = Collections.synchronizedMap(
 **Scenario:** Searching for a user in a large, unsorted `ArrayList` every time an API is called.
 
 ### **The Broken Code**
-```java
+```java`
 public User findUser(String name) {
     for (User u : userList) { // O(n) complexity
         if (u.getName().equals(name)) return u;
@@ -1362,11 +1314,11 @@ public User findUser(String name) {
     return null;
 }
 ```
-* **Profiler View:** The **CPU Sampler** shows `String.equals` at the top. The **Flame Graph** has a very wide bar for the `findUser` method.
+* **Profiler View:**The**CPU Sampler**shows `String.equals` at the top. The**Flame Graph** has a very wide bar for the `findUser` method.
 
 
 ### **The Optimized Fix**
-```java
+```java`
 // Use a HashSet or HashMap for O(1) lookups
 private Map<String, User> userMap = new HashMap<>();
 
@@ -1382,17 +1334,17 @@ public User findUser(String name) {
 **Scenario:** Making a database call inside a loop to fetch details for 100 different items.
 
 ### **The Broken Code**
-```java
+```java`
 for (Order order : orders) {
     // 100 orders = 100 separate database network trips!
     Item details = database.fetchItem(order.getItemId()); 
 }
 ```
-* **Profiler View:** CPU is low (2%), but the thread is **Purple/Orange** in the Threads tab. The stack trace shows `SocketInputStream.read()`.
+* **Profiler View:**CPU is low (2%), but the thread is**Purple/Orange** in the Threads tab. The stack trace shows `SocketInputStream.read()`.
 
 
 ### **The Optimized Fix**
-```java
+```java`
 // Fetch everything in ONE trip using an "IN" clause
 List<Integer> ids = orders.stream().map(Order::getItemId).toList();
 List<Item> allDetails = database.fetchAllItems(ids); // SELECT * FROM items WHERE id IN (...)
@@ -1405,17 +1357,17 @@ List<Item> allDetails = database.fetchAllItems(ids); // SELECT * FROM items WHER
 **Scenario:** Using a single `synchronized` keyword to update a global hit counter.
 
 ### **The Broken Code**
-```java
+```java`
 private long counter = 0;
 public synchronized void increment() { // Only ONE thread can enter at a time
     counter++;
 }
 ```
-* **Profiler View:** The Threads tab is a **Sea of Red**. 100 threads are "Blocked" waiting for the one thread that is currently incrementing.
+* **Profiler View:**The Threads tab is a**Sea of Red**. 100 threads are "Blocked" waiting for the one thread that is currently incrementing.
 
 
 ### **The Optimized Fix**
-```java
+```java`
 // Use a lock-free atomic classes
 private LongAdder counter = new LongAdder();
 
@@ -1423,18 +1375,18 @@ public void increment() {
     counter.increment(); // No blocking! Threads update internal cells.
 }
 ```
-* **Result:** All threads stay **Green** (Running). Throughput scales linearly with the number of CPU cores.
+* **Result:**All threads stay**Green** (Running). Throughput scales linearly with the number of CPU cores.
 
 ---
 
 ## Final Performance Comparison
 
-| Problem | Symptom | Before Fix | After Fix |
-| :--- | :--- | :--- | :--- |
-| **Leak** | Crash | Staircase Graph | **Sawtooth Graph** |
-| **CPU** | Heat/Lag | Wide Flame Bars | **Thin Flame Bars** |
-| **I/O** | Slow API | Purple Threads | **Green Threads** |
-| **Locks** | Low Scalability | Red Threads | **Green Threads** |
+| Problem   | Symptom         | Before Fix      | After Fix           |
+| :-------- | :-------------- | :-------------- | :------------------ |
+| **Leak**| Crash           | Staircase Graph |**Sawtooth Graph**  |
+| **CPU**| Heat/Lag        | Wide Flame Bars |**Thin Flame Bars** |
+| **I/O**| Slow API        | Purple Threads  |**Green Threads**   |
+| **Locks**| Low Scalability | Red Threads     |**Green Threads**   |
 
 You now have the code patterns to match the profiler patterns. Do you want to try applying one of these fixes to a specific piece of code you're working on right now?
 
@@ -1456,7 +1408,7 @@ Since you're ready to master the **"Before vs. After"** for every major bottlene
 **Scenario:** Storing user data in a static `HashMap` for a "session" but never removing it when they log out.
 
 ### **The Broken Code**
-```java
+```java`
 // Objects stay here forever, consuming heap space.
 private static Map<String, UserData> cache = new HashMap<>(); 
 
@@ -1465,8 +1417,7 @@ public void processUser(String id) {
 }
 ```
 * **Profiler View:** The Heap chart shows a steady upward slope (the "Staircase"). Even after a manual GC, the memory doesn't drop back to the baseline.
-* **The Fix:** Use a library like **Caffeine** or an LRU (Least Recently Used) Map that automatically ejects old entries.
-
+* **The Fix:**Use a library like**Caffeine** or an LRU (Least Recently Used) Map that automatically ejects old entries.
 
 
 ---
@@ -1475,7 +1426,7 @@ public void processUser(String id) {
 **Scenario:** Searching for a user in a large, unsorted `ArrayList` every time an API is called, leading to $O(n)$ complexity.
 
 ### **The Broken Code**
-```java
+```java`
 public User findUser(String name) {
     for (User u : userList) { 
         if (u.getName().equals(name)) return u;
@@ -1483,9 +1434,8 @@ public User findUser(String name) {
     return null;
 }
 ```
-* **Profiler View:** The **CPU Sampler** shows `String.equals` at the top. The **Flame Graph** has a very wide bar for the `findUser` method because the CPU is spinning through thousands of useless iterations.
+* **Profiler View:**The**CPU Sampler**shows `String.equals` at the top. The**Flame Graph** has a very wide bar for the `findUser` method because the CPU is spinning through thousands of useless iterations.
 * **The Fix:** Use a `HashMap` for $O(1)$ instant lookups.
-
 
 
 ---
@@ -1494,15 +1444,14 @@ public User findUser(String name) {
 **Scenario:** Making a database call inside a loop to fetch details for 100 different items.
 
 ### **The Broken Code**
-```java
+```java`
 for (Order order : orders) {
     // 100 orders = 100 separate network round-trips!
     Item details = database.fetchItem(order.getItemId()); 
 }
 ```
-* **Profiler View:** CPU is low (2%), but the thread is **Purple/Orange** in the Threads tab. The stack trace shows `SocketInputStream.read()`, meaning the CPU is idle, waiting for the database to answer.
+* **Profiler View:**CPU is low (2%), but the thread is**Purple/Orange** in the Threads tab. The stack trace shows `SocketInputStream.read()`, meaning the CPU is idle, waiting for the database to answer.
 * **The Fix:** Batch your queries using an `IN` clause to get all data in one trip.
-
 
 
 ---
@@ -1511,27 +1460,26 @@ for (Order order : orders) {
 **Scenario:** Using a single `synchronized` keyword to update a global hit counter, causing every other thread to wait in line.
 
 ### **The Broken Code**
-```java
+```java`
 private long counter = 0;
 public synchronized void increment() { 
     counter++; // Only ONE thread can enter this method at a time
 }
 ```
-* **Profiler View:** The Threads tab is a **Sea of Red**. 100 threads are "Blocked" waiting for the one thread that is currently incrementing the counter.
+* **Profiler View:**The Threads tab is a**Sea of Red**. 100 threads are "Blocked" waiting for the one thread that is currently incrementing the counter.
 * **The Fix:** Use `java.util.concurrent.atomic.LongAdder`. It allows threads to update internal "cells" without blocking each other.
-
 
 
 ---
 
 ## Summary Performance Comparison
 
-| Problem | Symptom | Before Fix | After Fix |
-| :--- | :--- | :--- | :--- |
-| **Leak** | Crash | Staircase Graph | **Sawtooth Graph** |
-| **CPU** | Heat/Lag | Wide Flame Bars | **Thin Flame Bars** |
-| **I/O** | Slow API | Purple Threads | **Green Threads** |
-| **Locks** | Low Scaling | Red Threads | **Green Threads** |
+| Problem   | Symptom     | Before Fix      | After Fix           |
+| :-------- | :---------- | :-------------- | :------------------ |
+| **Leak**| Crash       | Staircase Graph |**Sawtooth Graph**  |
+| **CPU**| Heat/Lag    | Wide Flame Bars |**Thin Flame Bars** |
+| **I/O**| Slow API    | Purple Threads  |**Green Threads**   |
+| **Locks**| Low Scaling | Red Threads     |**Green Threads**   |
 
 You now have the code patterns to match the profiler patterns. Are you currently seeing one of these specific "Before" patterns in a project you're working on?
 
@@ -1553,7 +1501,7 @@ Since you're ready to put this into practice, let's look at the "Before vs. Afte
 **Scenario:** Storing user data in a static `HashMap` for a "session" but never removing it when they log out.
 
 ### **The Broken Code**
-```java
+```java`
 private static Map<String, UserData> cache = new HashMap<>(); 
 
 public void processUser(String id) {
@@ -1561,9 +1509,9 @@ public void processUser(String id) {
     cache.put(id, new UserData(new byte[1024 * 1024])); 
 }
 ```
-* **Profiler View:** The Heap chart shows a steady upward slope (the **Staircase**). Even after a manual GC, the memory doesn't drop back to the baseline.
+* **Profiler View:**The Heap chart shows a steady upward slope (the**Staircase**). Even after a manual GC, the memory doesn't drop back to the baseline.
 
-* **The Fix:** Use a library like **Caffeine** or a `LinkedHashMap` with an LRU (Least Recently Used) policy that automatically ejects old entries.
+* **The Fix:**Use a library like**Caffeine** or a `LinkedHashMap` with an LRU (Least Recently Used) policy that automatically ejects old entries.
 
 ---
 
@@ -1571,7 +1519,7 @@ public void processUser(String id) {
 **Scenario:** Searching for a user in a large, unsorted `ArrayList` every time an API is called, leading to $O(n)$ complexity.
 
 ### **The Broken Code**
-```java
+```java`
 public User findUser(String name) {
     for (User u : userList) { 
         if (u.getName().equals(name)) return u; // CPU spins here
@@ -1579,7 +1527,7 @@ public User findUser(String name) {
     return null;
 }
 ```
-* **Profiler View:** The **CPU Sampler** shows `String.equals` at the top. The **Flame Graph** has a very wide bar for the `findUser` method because the CPU is spinning through thousands of useless iterations.
+* **Profiler View:**The**CPU Sampler**shows `String.equals` at the top. The**Flame Graph** has a very wide bar for the `findUser` method because the CPU is spinning through thousands of useless iterations.
 
 * **The Fix:** Use a `HashMap` for $O(1)$ instant lookups.
 
@@ -1589,13 +1537,13 @@ public User findUser(String name) {
 **Scenario:** Making a database call inside a loop to fetch details for 100 different items.
 
 ### **The Broken Code**
-```java
+```java`
 for (Order order : orders) {
     // 100 orders = 100 separate network round-trips!
     Item details = database.fetchItem(order.getItemId()); 
 }
 ```
-* **Profiler View:** CPU is low (2%), but the thread is **Purple/Orange** in the Threads tab. The stack trace shows `SocketInputStream.read()`, meaning the CPU is idle, waiting for the database to answer.
+* **Profiler View:**CPU is low (2%), but the thread is**Purple/Orange** in the Threads tab. The stack trace shows `SocketInputStream.read()`, meaning the CPU is idle, waiting for the database to answer.
 
 * **The Fix:** Batch your queries using an `IN` clause to get all data in one trip.
 
@@ -1605,13 +1553,13 @@ for (Order order : orders) {
 **Scenario:** Using a single `synchronized` keyword to update a global hit counter, causing every other thread to wait in line.
 
 ### **The Broken Code**
-```java
+```java`
 private long counter = 0;
 public synchronized void increment() { 
     counter++; // Only ONE thread can enter this method at a time
 }
 ```
-* **Profiler View:** The Threads tab is a **Sea of Red**. 100 threads are "Blocked" waiting for the one thread that is currently incrementing the counter.
+* **Profiler View:**The Threads tab is a**Sea of Red**. 100 threads are "Blocked" waiting for the one thread that is currently incrementing the counter.
 
 * **The Fix:** Use `java.util.concurrent.atomic.LongAdder`. It allows threads to update internal "cells" without blocking each other.
 
@@ -1619,12 +1567,12 @@ public synchronized void increment() {
 
 ## Summary Performance Comparison
 
-| Problem | Symptom | Before Fix | After Fix |
-| :--- | :--- | :--- | :--- |
-| **Leak** | Crash | Staircase Graph | **Sawtooth Graph** |
-| **CPU** | Heat/Lag | Wide Flame Bars | **Thin Flame Bars** |
-| **I/O** | Slow API | Purple Threads | **Green Threads** |
-| **Locks** | Low Scaling | Red Threads | **Green Threads** |
+| Problem   | Symptom     | Before Fix      | After Fix           |
+| :-------- | :---------- | :-------------- | :------------------ |
+| **Leak**| Crash       | Staircase Graph |**Sawtooth Graph**  |
+| **CPU**| Heat/Lag    | Wide Flame Bars |**Thin Flame Bars** |
+| **I/O**| Slow API    | Purple Threads  |**Green Threads**   |
+| **Locks**| Low Scaling | Red Threads     |**Green Threads**   |
 
 You now have the code patterns to match the profiler patterns. Do you have a specific piece of code in mind that you want to profile and optimize right now?
 
@@ -1646,7 +1594,7 @@ Since you're ready to master the **"Before vs. After"** for every major bottlene
 **Scenario:** Storing user data in a static `HashMap` for a "session" but never removing it.
 
 ### **The Broken Code**
-```java
+```java`
 // Objects stay here forever, even after the user leaves.
 private static Map<String, UserData> cache = new HashMap<>(); 
 
@@ -1658,7 +1606,7 @@ public void processUser(String id) {
 
 
 ### **The Optimized Fix**
-```java
+```java`
 // Use a library like Caffeine or an LRU (Least Recently Used) Map
 private static Map<String, UserData> cache = Collections.synchronizedMap(
     new LinkedHashMap<String, UserData>(100, 0.75f, true) {
@@ -1668,7 +1616,7 @@ private static Map<String, UserData> cache = Collections.synchronizedMap(
     }
 );
 ```
-* **Result:** The Heap stabilizes into a **Sawtooth** pattern as the GC reclaims the dropped entries.
+* **Result:**The Heap stabilizes into a**Sawtooth** pattern as the GC reclaims the dropped entries.
 
 ---
 
@@ -1676,7 +1624,7 @@ private static Map<String, UserData> cache = Collections.synchronizedMap(
 **Scenario:** Searching for a user in a large, unsorted `ArrayList` every time an API is called.
 
 ### **The Broken Code**
-```java
+```java`
 public User findUser(String name) {
     for (User u : userList) { // O(n) complexity - very slow as list grows
         if (u.getName().equals(name)) return u;
@@ -1684,11 +1632,11 @@ public User findUser(String name) {
     return null;
 }
 ```
-* **Profiler View:** The **CPU Sampler** shows `String.equals` at the top. The **Flame Graph** has a very wide bar for the `findUser` method.
+* **Profiler View:**The**CPU Sampler**shows `String.equals` at the top. The**Flame Graph** has a very wide bar for the `findUser` method.
 
 
 ### **The Optimized Fix**
-```java
+```java`
 // Use a HashSet or HashMap for O(1) lookups
 private Map<String, User> userMap = new HashMap<>();
 
@@ -1704,17 +1652,17 @@ public User findUser(String name) {
 **Scenario:** Making a database call inside a loop to fetch details for 100 different items.
 
 ### **The Broken Code**
-```java
+```java`
 for (Order order : orders) {
     // 100 orders = 100 separate network round-trips!
     Item details = database.fetchItem(order.getItemId()); 
 }
 ```
-* **Profiler View:** CPU is low (2%), but the thread is **Purple/Orange** in the Threads tab. The stack trace shows `SocketInputStream.read()`.
+* **Profiler View:**CPU is low (2%), but the thread is**Purple/Orange** in the Threads tab. The stack trace shows `SocketInputStream.read()`.
 
 
 ### **The Optimized Fix**
-```java
+```java`
 // Fetch everything in ONE trip using an "IN" clause
 List<Integer> ids = orders.stream().map(Order::getItemId).toList();
 List<Item> allDetails = database.fetchAllItems(ids); // SELECT * FROM items WHERE id IN (...)
@@ -1727,17 +1675,17 @@ List<Item> allDetails = database.fetchAllItems(ids); // SELECT * FROM items WHER
 **Scenario:** Using a single `synchronized` keyword to update a global hit counter.
 
 ### **The Broken Code**
-```java
+```java`
 private long counter = 0;
 public synchronized void increment() { // Only ONE thread can enter at a time
     counter++;
 }
 ```
-* **Profiler View:** The Threads tab is a **Sea of Red**. 100 threads are "Blocked" waiting for the one thread currently inside the method.
+* **Profiler View:**The Threads tab is a**Sea of Red**. 100 threads are "Blocked" waiting for the one thread currently inside the method.
 
 
 ### **The Optimized Fix**
-```java
+```java`
 // Use lock-free atomic classes
 private LongAdder counter = new LongAdder();
 
@@ -1745,18 +1693,18 @@ public void increment() {
     counter.increment(); // No blocking! Threads update internal cells.
 }
 ```
-* **Result:** All threads stay **Green** (Running). Your throughput scales with your CPU cores.
+* **Result:**All threads stay**Green** (Running). Your throughput scales with your CPU cores.
 
 ---
 
 ## Summary Performance Comparison
 
-| Problem | Symptom | Before Fix | After Fix |
-| :--- | :--- | :--- | :--- |
-| **Leak** | Crash | Staircase Graph | **Sawtooth Graph** |
-| **CPU** | Heat/Lag | Wide Flame Bars | **Thin Flame Bars** |
-| **I/O** | Slow API | Purple/Orange Threads | **Green Threads** |
-| **Locks** | Low Scalability | Red Threads | **Green Threads** |
+| Problem   | Symptom         | Before Fix            | After Fix           |
+| :-------- | :-------------- | :-------------------- | :------------------ |
+| **Leak**| Crash           | Staircase Graph       |**Sawtooth Graph**  |
+| **CPU**| Heat/Lag        | Wide Flame Bars       |**Thin Flame Bars** |
+| **I/O**| Slow API        | Purple/Orange Threads |**Green Threads**   |
+| **Locks**| Low Scalability | Red Threads           |**Green Threads**   |
 
 You now have the code patterns to match the profiler patterns. Do you have a specific piece of code in mind that you want to profile and optimize right now?
 
@@ -1778,7 +1726,7 @@ Since you're ready to master the **"Before vs. After"** for every major bottlene
 **Scenario:** Storing user data in a static `HashMap` for a "session" but never removing it.
 
 ### **The Broken Code**
-```java
+```java`
 // Objects stay here forever, even after the user leaves.
 private static Map<String, UserData> cache = new HashMap<>(); 
 
@@ -1790,7 +1738,7 @@ public void processUser(String id) {
 
 
 ### **The Optimized Fix**
-```java
+```java`
 // Use a library like Caffeine or an LRU (Least Recently Used) Map
 private static Map<String, UserData> cache = Collections.synchronizedMap(
     new LinkedHashMap<String, UserData>(100, 0.75f, true) {
@@ -1800,7 +1748,7 @@ private static Map<String, UserData> cache = Collections.synchronizedMap(
     }
 );
 ```
-* **Result:** The Heap stabilizes into a **Sawtooth** pattern as the GC reclaims the dropped entries.
+* **Result:**The Heap stabilizes into a**Sawtooth** pattern as the GC reclaims the dropped entries.
 
 
 ---
@@ -1809,7 +1757,7 @@ private static Map<String, UserData> cache = Collections.synchronizedMap(
 **Scenario:** Searching for a user in a large, unsorted `ArrayList` every time an API is called.
 
 ### **The Broken Code**
-```java
+```java`
 public User findUser(String name) {
     for (User u : userList) { // O(n) complexity - very slow as list grows
         if (u.getName().equals(name)) return u;
@@ -1817,11 +1765,11 @@ public User findUser(String name) {
     return null;
 }
 ```
-* **Profiler View:** The **CPU Sampler** shows `String.equals` at the top. The **Flame Graph** has a very wide bar for the `findUser` method.
+* **Profiler View:**The**CPU Sampler**shows `String.equals` at the top. The**Flame Graph** has a very wide bar for the `findUser` method.
 
 
 ### **The Optimized Fix**
-```java
+```java`
 // Use a HashSet or HashMap for O(1) lookups
 private Map<String, User> userMap = new HashMap<>();
 
@@ -1837,17 +1785,17 @@ public User findUser(String name) {
 **Scenario:** Making a database call inside a loop to fetch details for 100 different items.
 
 ### **The Broken Code**
-```java
+```java`
 for (Order order : orders) {
     // 100 orders = 100 separate network round-trips!
     Item details = database.fetchItem(order.getItemId()); 
 }
 ```
-* **Profiler View:** CPU is low (2%), but the thread is **Purple/Orange** in the Threads tab. The stack trace shows `SocketInputStream.read()`.
+* **Profiler View:**CPU is low (2%), but the thread is**Purple/Orange** in the Threads tab. The stack trace shows `SocketInputStream.read()`.
 
 
 ### **The Optimized Fix**
-```java
+```java`
 // Fetch everything in ONE trip using an "IN" clause
 List<Integer> ids = orders.stream().map(Order::getItemId).toList();
 List<Item> allDetails = database.fetchAllItems(ids); // SELECT * FROM items WHERE id IN (...)
@@ -1860,17 +1808,17 @@ List<Item> allDetails = database.fetchAllItems(ids); // SELECT * FROM items WHER
 **Scenario:** Using a single `synchronized` keyword to update a global hit counter.
 
 ### **The Broken Code**
-```java
+```java`
 private long counter = 0;
 public synchronized void increment() { // Only ONE thread can enter at a time
     counter++;
 }
 ```
-* **Profiler View:** The Threads tab is a **Sea of Red**. 100 threads are "Blocked" waiting for the one thread currently inside the method.
+* **Profiler View:**The Threads tab is a**Sea of Red**. 100 threads are "Blocked" waiting for the one thread currently inside the method.
 
 
 ### **The Optimized Fix**
-```java
+```java`
 // Use lock-free atomic classes
 private LongAdder counter = new LongAdder();
 
@@ -1878,18 +1826,18 @@ public void increment() {
     counter.increment(); // No blocking! Threads update internal cells.
 }
 ```
-* **Result:** All threads stay **Green** (Running). Your throughput scales with your CPU cores.
+* **Result:**All threads stay**Green** (Running). Your throughput scales with your CPU cores.
 
 ---
 
 ## Summary Performance Comparison
 
-| Problem | Symptom | Before Fix | After Fix |
-| :--- | :--- | :--- | :--- |
-| **Leak** | Crash | Staircase Graph | **Sawtooth Graph** |
-| **CPU** | Heat/Lag | Wide Flame Bars | **Thin Flame Bars** |
-| **I/O** | Slow API | Purple/Orange Threads | **Green Threads** |
-| **Locks** | Low Scalability | Red Threads | **Green Threads** |
+| Problem   | Symptom         | Before Fix            | After Fix           |
+| :-------- | :-------------- | :-------------------- | :------------------ |
+| **Leak**| Crash           | Staircase Graph       |**Sawtooth Graph**  |
+| **CPU**| Heat/Lag        | Wide Flame Bars       |**Thin Flame Bars** |
+| **I/O**| Slow API        | Purple/Orange Threads |**Green Threads**   |
+| **Locks**| Low Scalability | Red Threads           |**Green Threads**   |
 
 You now have the code patterns to match the profiler patterns. Do you have a specific piece of code in mind that you want to profile and optimize right now?
 
@@ -1912,16 +1860,16 @@ Each cluster represents 10 variations of the same core problem (e.g., different 
 ## 1. Memory Leak Scenarios (1-10)
 **Scenario:** App memory grows over time and never returns to baseline.
 * **Examples:** Static `HashMap` caches, unclosed `ThreadLocal` variables, listeners not removed from UI components, large object graphs in HTTP sessions.
-* **Where to Check:** **Monitor Tab** (Heap) & **Sampler** (Memory).
-* **Answer:** Look for the **"Staircase Pattern."** If a manual GC doesn't drop the "bottom" of the graph, take a **Heap Dump** and check the "Retained Size" of objects.
+* **Where to Check:** **Monitor Tab**(Heap) &**Sampler** (Memory).
+* **Answer:**Look for the**"Staircase Pattern."**If a manual GC doesn't drop the "bottom" of the graph, take a**Heap Dump** and check the "Retained Size" of objects.
 
 ---
 
 ## 2. CPU "Hot Method" Scenarios (11-20)
 **Scenario:** High CPU usage during specific business logic.
 * **Examples:** Nested loops, $O(n^2)$ sorting, heavy Regex parsing, XML/JSON serialization of massive objects.
-* **Where to Check:** **CPU Sampler** or **Profiler Tab**.
-* **Answer:** Look for methods with high **"Self Time."** This indicates the CPU is spending time *inside* that specific method rather than waiting for others. Use a **Flame Graph** to find the widest bars.
+* **Where to Check:** **CPU Sampler**or**Profiler Tab**.
+* **Answer:**Look for methods with high**"Self Time."**This indicates the CPU is spending time *inside* that specific method rather than waiting for others. Use a**Flame Graph** to find the widest bars.
 
 ---
 
@@ -1929,7 +1877,7 @@ Each cluster represents 10 variations of the same core problem (e.g., different 
 **Scenario:** App is slow on multi-core servers but fine on a laptop.
 * **Examples:** `synchronized` blocks on a Singleton, `HashTable` usage, global counters, high-traffic database connection pools.
 * **Where to Check:** **Threads Tab**.
-* **Answer:** Look for the **"Sea of Red."** If many threads are in the `BLOCKED` state, it means they are waiting for a monitor. Replace `synchronized` with `ReentrantLock` or atomic classes.
+* **Answer:**Look for the**"Sea of Red."** If many threads are in the `BLOCKED` state, it means they are waiting for a monitor. Replace `synchronized` with `ReentrantLock` or atomic classes.
 
 
 ---
@@ -1938,14 +1886,14 @@ Each cluster represents 10 variations of the same core problem (e.g., different 
 **Scenario:** CPU is 0%, but the user is waiting 10+ seconds.
 * **Examples:** Slow SQL queries, calling a slow 3rd party REST API, writing large files to a slow disk, DNS resolution delays.
 * **Where to Check:** **Threads Tab** (Stack Trace).
-* **Answer:** Threads will be **Purple** (Waiting) or **Orange** (I/O). The stack trace will show `socketRead0`. This is an external bottleneck, not a Java logic issue.
+* **Answer:**Threads will be**Purple**(Waiting) or**Orange** (I/O). The stack trace will show `socketRead0`. This is an external bottleneck, not a Java logic issue.
 
 ---
 
 ## 5. Garbage Collection (GC) Pressure Scenarios (41-50)
 **Scenario:** CPU spikes coincide with "Stop the World" pauses.
 * **Examples:** Creating millions of short-lived `String` objects, "Allocation Failure" in the Young Gen, heap size set too small.
-* **Where to Check:** **VisualGC Plugin** or **Monitor Tab**.
+* **Where to Check:** **VisualGC Plugin**or**Monitor Tab**.
 * **Answer:** Look for frequent, sharp drops in the Heap graph. If the "GC Time" percentage is > 5-10%, you have GC pressure. Tune your `-Xmx` or reduce object allocation.
 
 ---
@@ -1961,15 +1909,15 @@ Each cluster represents 10 variations of the same core problem (e.g., different 
 ## 7. Deadlock Scenarios (61-70)
 **Scenario:** The app completely stops responding to specific requests.
 * **Examples:** Thread A holds Lock 1 and wants Lock 2; Thread B holds Lock 2 and wants Lock 1.
-* **Where to Check:** **Threads Tab** -> **Thread Dump**.
-* **Answer:** VisualVM will often highlight **"Deadlock detected!"** in red text. A Thread Dump will explicitly show which threads are waiting on each other.
+* **Where to Check:** **Threads Tab**->**Thread Dump**.
+* **Answer:**VisualVM will often highlight**"Deadlock detected!"** in red text. A Thread Dump will explicitly show which threads are waiting on each other.
 
 ---
 
 ## 8. Metaspace/Classloading Scenarios (71-80)
 **Scenario:** `java.lang.OutOfMemoryError: Metaspace`.
 * **Examples:** Dynamic proxy generation (Spring/Hibernate) gone wild, reloading web-apps in Tomcat without restarting the JVM.
-* **Where to Check:** **Monitor Tab** -> **Metaspace**.
+* **Where to Check:** **Monitor Tab**->**Metaspace**.
 * **Answer:** Metaspace holds class metadata. If this grows, you are likely generating classes dynamically at runtime and not unloading them.
 
 ---
@@ -1977,7 +1925,7 @@ Each cluster represents 10 variations of the same core problem (e.g., different 
 ## 9. Context Switching Scenarios (81-90)
 **Scenario:** High CPU "System" time but low "User" time.
 * **Examples:** Having 5,000 threads all trying to run on an 8-core CPU.
-* **Where to Check:** **OS Level** (top/htop) + **Threads Tab**.
+* **Where to Check:** **OS Level**(top/htop) +**Threads Tab**.
 * **Answer:** The OS spends more time switching between threads than actually running them. Reduce your thread pool sizes to match your core count.
 
 ---
@@ -1985,19 +1933,19 @@ Each cluster represents 10 variations of the same core problem (e.g., different 
 ## 10. Hibernate/JPA Performance Scenarios (91-100)
 **Scenario:** Database is fast, but the Java app is slow processing results.
 * **Examples:** "N+1 Select" problem, fetching 10,000 rows into memory just to display 10.
-* **Where to Check:** **Sampler** (Memory) + **SQL Logs**.
+* **Where to Check:** **Sampler**(Memory) +**SQL Logs**.
 * **Answer:** You will see a massive number of `Entity` objects in the Heap. Profiling the JDBC driver calls will show high invocation counts for the same query.
 
 ---
 
 ### Summary: The "Where to Check" Quick Guide
 
-| Symptom | Primary Tool | Key Metric |
-| :--- | :--- | :--- |
-| **App Crashes (OOM)** | Heap Dump | Retained Size / GC Roots |
-| **Lags / High CPU** | CPU Sampler | Self Time / Invocations |
-| **Frozen / Hanging** | Thread Dump | State: BLOCKED or WAITING |
-| **Slow Network** | Threads Tab | SocketRead0 in Stack Trace |
+| Symptom               | Primary Tool | Key Metric                 |
+| :-------------------- | :----------- | :------------------------- |
+| **App Crashes (OOM)** | Heap Dump    | Retained Size / GC Roots   |
+| **Lags / High CPU**   | CPU Sampler  | Self Time / Invocations    |
+| **Frozen / Hanging**  | Thread Dump  | State: BLOCKED or WAITING  |
+| **Slow Network**      | Threads Tab  | SocketRead0 in Stack Trace |
 
 Would you like me to expand on one of these specific clusters with a deep-dive interview-style Q&A?
 
@@ -2018,20 +1966,19 @@ Since you want the full set of scenarios, I’ve organized them into a **"Proble
 ## Group 1: Memory & Heap (Scenarios 1-25)
 **When to check:** You see `OutOfMemoryError`, high GC overhead, or "RAM creep" over days.
 
-| # | Scenario | Where to Check | The Diagnostic (What to look for) |
-| :--- | :--- | :--- | :--- |
-| 1 | **Static Collection Leak** | Heap Dump | A `static Map` or `List` with a massive "Retained Size." |
-| 2 | **ThreadLocal Leak** | Thread Dump | Thread objects holding large values long after a request is finished. |
-| 3 | **Unclosed Streams** | Sampler (Memory) | Thousands of `FileInputStream` or `Socket` objects in the heap. |
-| 4 | **Inner Class Leak** | Heap Dump | Anonymous classes holding a hidden reference to a large Parent class. |
-| 5 | **Hibernate Session Leak** | Sampler (Memory) | Massive numbers of `PersistenceContext` or `EntityKey` objects. |
-| 6 | **Large Object Allocation** | Monitor (Heap) | Frequent "Spikes" in the Young Gen followed by immediate GC. |
-| 7 | **Caching Overload** | Monitor (Heap) | "Old Gen" memory slowly filling up and never dropping (Staircase). |
-| 8 | **String Interning** | Heap Dump | Millions of small `String` objects that aren't being garbage collected. |
-| 9 | **Heavy JSON Parsing** | Sampler (CPU) | High allocation rate in `Jackson` or `Gson` classes. |
-| 10 | **Classloader Leak** | Monitor (Metaspace) | Metaspace usage increasing after every "Hot Reload" or Deployment. |
-| 11-25 | **Variations** | VisualVM / JMC | Listeners, UI Components, Log Appenders, and JDBC ResultSets. |
-
+| #     | Scenario                    | Where to Check      | The Diagnostic (What to look for)                                       |
+| :---- | :-------------------------- | :------------------ | :---------------------------------------------------------------------- |
+| 1     | **Static Collection Leak**  | Heap Dump           | A `static Map` or `List` with a massive "Retained Size."                |
+| 2     | **ThreadLocal Leak**        | Thread Dump         | Thread objects holding large values long after a request is finished.   |
+| 3     | **Unclosed Streams**        | Sampler (Memory)    | Thousands of `FileInputStream` or `Socket` objects in the heap.         |
+| 4     | **Inner Class Leak**        | Heap Dump           | Anonymous classes holding a hidden reference to a large Parent class.   |
+| 5     | **Hibernate Session Leak**  | Sampler (Memory)    | Massive numbers of `PersistenceContext` or `EntityKey` objects.         |
+| 6     | **Large Object Allocation** | Monitor (Heap)      | Frequent "Spikes" in the Young Gen followed by immediate GC.            |
+| 7     | **Caching Overload**        | Monitor (Heap)      | "Old Gen" memory slowly filling up and never dropping (Staircase).      |
+| 8     | **String Interning**        | Heap Dump           | Millions of small `String` objects that aren't being garbage collected. |
+| 9     | **Heavy JSON Parsing**      | Sampler (CPU)       | High allocation rate in `Jackson` or `Gson` classes.                    |
+| 10    | **Classloader Leak**        | Monitor (Metaspace) | Metaspace usage increasing after every "Hot Reload" or Deployment.      |
+| 11-25 | **Variations**              | VisualVM / JMC      | Listeners, UI Components, Log Appenders, and JDBC ResultSets.           |
 
 
 ---
@@ -2039,20 +1986,19 @@ Since you want the full set of scenarios, I’ve organized them into a **"Proble
 ## Group 2: CPU & Logic (Scenarios 26-50)
 **When to check:** The server fans are spinning, CPU is at 90%+, and the app feels sluggish.
 
-| # | Scenario | Where to Check | The Diagnostic (What to look for) |
-| :--- | :--- | :--- | :--- |
-| 26 | **$O(n^2)$ Algorithm** | CPU Sampler | A single method (like a nested loop) with 90% "Self Time." |
-| 27 | **Regex Catastrophe** | Flame Graph | Deep stacks inside `java.util.regex.Pattern` methods. |
-| 28 | **Excessive Logging** | CPU Sampler | `StringBuilder.append` or `Logback` appearing in hot paths. |
-| 29 | **Reflection Overuse** | CPU Sampler | High time spent in `java.lang.reflect.Method.invoke`. |
-| 30 | **Encryption Overhead** | Flame Graph | Wide bars for `Cipher` or `MessageDigest` during SSL/TLS. |
-| 31 | **Serialization Bloat** | CPU Sampler | High CPU in `ObjectOutputStream` or `Kryo` serialization. |
-| 32 | **Boxing/Unboxing** | Sampler (Memory) | Excessive allocation of `Integer` or `Double` instead of primitives. |
-| 33 | **Polling Loops** | Threads Tab | A thread that is always "Running" but doing `while(true)` checks. |
-| 34 | **Heavy Stream API** | Flame Graph | Deep stacks with many `Lambda` and `Stream` overhead calls. |
-| 35 | **XML Validation** | CPU Sampler | High time in `SchemaFactory` or `SAXParser`. |
-| 36-50 | **Variations** | Profiler Tab | Prime finding, Sorting, Image processing, and Data compression. |
-
+| #     | Scenario                | Where to Check   | The Diagnostic (What to look for)                                    |
+| :---- | :---------------------- | :--------------- | :------------------------------------------------------------------- |
+| 26    | **$O(n^2)$ Algorithm**  | CPU Sampler      | A single method (like a nested loop) with 90% "Self Time."           |
+| 27    | **Regex Catastrophe**   | Flame Graph      | Deep stacks inside `java.util.regex.Pattern` methods.                |
+| 28    | **Excessive Logging**   | CPU Sampler      | `StringBuilder.append` or `Logback` appearing in hot paths.          |
+| 29    | **Reflection Overuse**  | CPU Sampler      | High time spent in `java.lang.reflect.Method.invoke`.                |
+| 30    | **Encryption Overhead** | Flame Graph      | Wide bars for `Cipher` or `MessageDigest` during SSL/TLS.            |
+| 31    | **Serialization Bloat** | CPU Sampler      | High CPU in `ObjectOutputStream` or `Kryo` serialization.            |
+| 32    | **Boxing/Unboxing**     | Sampler (Memory) | Excessive allocation of `Integer` or `Double` instead of primitives. |
+| 33    | **Polling Loops**       | Threads Tab      | A thread that is always "Running" but doing `while(true)` checks.    |
+| 34    | **Heavy Stream API**    | Flame Graph      | Deep stacks with many `Lambda` and `Stream` overhead calls.          |
+| 35    | **XML Validation**      | CPU Sampler      | High time in `SchemaFactory` or `SAXParser`.                         |
+| 36-50 | **Variations**          | Profiler Tab     | Prime finding, Sorting, Image processing, and Data compression.      |
 
 
 ---
@@ -2060,20 +2006,19 @@ Since you want the full set of scenarios, I’ve organized them into a **"Proble
 ## Group 3: Threads & Concurrency (Scenarios 51-75)
 **When to check:** The app "hangs," response times are inconsistent, or throughput is low on high-core machines.
 
-| # | Scenario | Where to Check | The Diagnostic (What to look for) |
-| :--- | :--- | :--- | :--- |
-| 51 | **Deadlock** | Thread Dump | VisualVM highlights "Deadlock Detected" between two Thread IDs. |
-| 52 | **Lock Contention** | Threads Tab | A "Sea of Red." Threads in `BLOCKED` state waiting for a monitor. |
-| 53 | **Thread Starvation** | Threads Tab | Low-priority threads never getting "Green" (Running) time. |
-| 54 | **Context Switching** | OS (top/htop) | High "System" CPU usage with thousands of threads in `WAITING`. |
-| 55 | **Pool Exhaustion** | Threads Tab | All `HTTP-Worker` threads are busy; new requests are rejected. |
-| 56 | **False Sharing** | Sampler (CPU) | Threads fighting over adjacent memory locations (Cache misses). |
-| 57 | **Atomic Contention** | Flame Graph | High CPU spent spinning on `CAS` (Compare and Swap) operations. |
-| 58 | **Unbounded Pools** | Threads Tab | Thread count climbing to 5000+ without ever coming down. |
-| 59 | **Join Latency** | Threads Tab | Threads stuck in `WAITING (on condition)` for a `Future.get()`. |
-| 60 | **Singleton Lock** | Thread Dump | All threads blocked on the same Singleton instance. |
-| 61-75 | **Variations** | JStack / JMC | CountDownLatch, CyclicBarrier, Semaphores, and ForkJoinPool. |
-
+| #     | Scenario              | Where to Check | The Diagnostic (What to look for)                                 |
+| :---- | :-------------------- | :------------- | :---------------------------------------------------------------- |
+| 51    | **Deadlock**          | Thread Dump    | VisualVM highlights "Deadlock Detected" between two Thread IDs.   |
+| 52    | **Lock Contention**   | Threads Tab    | A "Sea of Red." Threads in `BLOCKED` state waiting for a monitor. |
+| 53    | **Thread Starvation** | Threads Tab    | Low-priority threads never getting "Green" (Running) time.        |
+| 54    | **Context Switching** | OS (top/htop)  | High "System" CPU usage with thousands of threads in `WAITING`.   |
+| 55    | **Pool Exhaustion**   | Threads Tab    | All `HTTP-Worker` threads are busy; new requests are rejected.    |
+| 56    | **False Sharing**     | Sampler (CPU)  | Threads fighting over adjacent memory locations (Cache misses).   |
+| 57    | **Atomic Contention** | Flame Graph    | High CPU spent spinning on `CAS` (Compare and Swap) operations.   |
+| 58    | **Unbounded Pools**   | Threads Tab    | Thread count climbing to 5000+ without ever coming down.          |
+| 59    | **Join Latency**      | Threads Tab    | Threads stuck in `WAITING (on condition)` for a `Future.get()`.   |
+| 60    | **Singleton Lock**    | Thread Dump    | All threads blocked on the same Singleton instance.               |
+| 61-75 | **Variations**        | JStack / JMC   | CountDownLatch, CyclicBarrier, Semaphores, and ForkJoinPool.      |
 
 
 ---
@@ -2081,27 +2026,26 @@ Since you want the full set of scenarios, I’ve organized them into a **"Proble
 ## Group 4: I/O & External Systems (Scenarios 76-100)
 **When to check:** CPU is 1%, but the user experience is "slow." Usually network or disk related.
 
-| # | Scenario | Where to Check | The Diagnostic (What to look for) |
-| :--- | :--- | :--- | :--- |
-| 76 | **The N+1 SQL Problem** | Call Tree | A single method calling `JDBCExec` 100 times in a row. |
-| 77 | **Slow Disk I/O** | Threads Tab | Threads stuck in `RUNNABLE` but stack shows `FileOutputStream.write`. |
-| 78 | **Network Latency** | Threads Tab | Threads in `WAITING` with stack showing `SocketInputStream.read`. |
-| 79 | **DNS Lookups** | Call Tree | High time spent in `InetAddress.getByName` (blocking call). |
-| 80 | **Unbuffered I/O** | CPU Sampler | Thousands of calls to `read()` fetching 1 byte at a time. |
-| 81 | **DB Pool Leak** | Sampler (Memory) | Connection objects increasing but never being returned to pool. |
-| 82 | **Microservice Lag** | Threads Tab | Threads waiting for a response from a remote REST endpoint. |
-| 83 | **Garbage In/Garbage Out** | Monitor (Heap) | Reading a 1GB file into a `String` instead of streaming it. |
-| 84 | **Missing Index** | Database Profiler | Java thread waits; DB shows high "Full Table Scan" activity. |
-| 85 | **TCP Backlog** | OS Metrics | Java app is fine, but the OS "Listen Queue" is full. |
-| 86-100| **Variations** | Log Analysis | Connection timeouts, Retry storms, and Slow Disk Seek times. |
-
+| #      | Scenario                   | Where to Check    | The Diagnostic (What to look for)                                     |
+| :----- | :------------------------- | :---------------- | :-------------------------------------------------------------------- |
+| 76     | **The N+1 SQL Problem**    | Call Tree         | A single method calling `JDBCExec` 100 times in a row.                |
+| 77     | **Slow Disk I/O**          | Threads Tab       | Threads stuck in `RUNNABLE` but stack shows `FileOutputStream.write`. |
+| 78     | **Network Latency**        | Threads Tab       | Threads in `WAITING` with stack showing `SocketInputStream.read`.     |
+| 79     | **DNS Lookups**            | Call Tree         | High time spent in `InetAddress.getByName` (blocking call).           |
+| 80     | **Unbuffered I/O**         | CPU Sampler       | Thousands of calls to `read()` fetching 1 byte at a time.             |
+| 81     | **DB Pool Leak**           | Sampler (Memory)  | Connection objects increasing but never being returned to pool.       |
+| 82     | **Microservice Lag**       | Threads Tab       | Threads waiting for a response from a remote REST endpoint.           |
+| 83     | **Garbage In/Garbage Out** | Monitor (Heap)    | Reading a 1GB file into a `String` instead of streaming it.           |
+| 84     | **Missing Index**          | Database Profiler | Java thread waits; DB shows high "Full Table Scan" activity.          |
+| 85     | **TCP Backlog**            | OS Metrics        | Java app is fine, but the OS "Listen Queue" is full.                  |
+| 86-100 | **Variations**             | Log Analysis      | Connection timeouts, Retry storms, and Slow Disk Seek times.          |
 
 
 ---
 
 ### How to use this "100 Scenarios" List:
-1.  **Start at the Monitor Tab:** If CPU is high, go to **Group 2**. If Heap is high, go to **Group 1**.
-2.  **Look for "Colors":** If you see Red, go to **Group 3**. If you see Purple/Orange, go to **Group 4**.
+1.  **Start at the Monitor Tab:**If CPU is high, go to**Group 2**. If Heap is high, go to **Group 1**.
+2.  **Look for "Colors":**If you see Red, go to**Group 3**. If you see Purple/Orange, go to **Group 4**.
 3.  **Isolate:** Once you find the Group, use the "Diagnostic" column to find the specific fix.
 
 Do you want to see a **Thread Dump** example of Scenario #51 (Deadlock) so you know exactly what the text looks like when you find one?
@@ -2123,8 +2067,7 @@ Here is exactly what a Deadlock looks like in the logs.
 ---
 
 ## 1. The Visual Indicator
-In **VisualVM** or **JConsole**, you will see a bright red tab or a button that says **"Deadlock Detected!"** When you click it, it generates a text report.
-
+In **VisualVM**or**JConsole**, you will see a bright red tab or a button that says **"Deadlock Detected!"** When you click it, it generates a text report.
 
 
 ---
@@ -2132,7 +2075,7 @@ In **VisualVM** or **JConsole**, you will see a bright red tab or a button that 
 ## 2. The Anatomy of a Deadlock (Thread Dump)
 In the raw output, look for the **"Found one Java-level deadlock"** section. It will look like this:
 
-```text
+```text`
 "Thread-1" (prio=5, tid=0x01, state=BLOCKED)
   - waiting to lock <0x000000071111> (a java.lang.Object) 
   - locked <0x000000072222> (a java.lang.Object)
@@ -2148,7 +2091,6 @@ In the raw output, look for the **"Found one Java-level deadlock"** section. It 
 1.  **Thread-1** has already locked object `72222` but is "waiting to lock" `71111`.
 2.  **Thread-2** has already locked object `71111` but is "waiting to lock" `72222`.
 3.  Neither can move. They are in a "Deadly Embrace."
-
 
 
 ---
@@ -2173,13 +2115,12 @@ To fix **Scenario #51**, you have three options:
 ## 5. Summary Cheat Sheet for the 100 Scenarios
 Now that you've seen the "Final Boss" (Deadlock), here is your checklist for any of the 100 scenarios:
 
-| If you see... | Check... | Tool |
-| :--- | :--- | :--- |
-| **High CPU** | Hot Methods / Loops | CPU Sampler / Flame Graph |
-| **High Memory** | Static Collections / Leaks | Heap Dump / VisualGC |
-| **App is Frozen** | Deadlocks / Blocks | Thread Dump (Look for `BLOCKED`) |
-| **App is Slow/Idle** | Database / API Calls | Thread Dump (Look for `SocketRead`) |
-
+| If you see...        | Check...                   | Tool                                |
+| :------------------- | :------------------------- | :---------------------------------- |
+| **High CPU**         | Hot Methods / Loops        | CPU Sampler / Flame Graph           |
+| **High Memory**      | Static Collections / Leaks | Heap Dump / VisualGC                |
+| **App is Frozen**    | Deadlocks / Blocks         | Thread Dump (Look for `BLOCKED`)    |
+| **App is Slow/Idle** | Database / API Calls       | Thread Dump (Look for `SocketRead`) |
 
 
 You now have the full map, the 100 scenarios, and the ability to read the raw diagnostic data. Would you like to try diagnosing a **"Memory Leak"** report next to see if you can spot the leaking class?
@@ -2200,31 +2141,29 @@ Here is **Set 1: The Memory Leakers (Scenarios 1–10)**. These are the most com
 
 ---
 
-### **Set 1: The Memory Leakers**
+## **Set 1: The Memory Leakers**
 
-| # | Scenario | Real-World Example | Where to Check |
-| :--- | :--- | :--- | :--- |
-| **1** | **The Static Map Cache** | A `static HashMap` stores user profiles but never removes them after logout. | **Heap Dump:** Look for `java.util.HashMap$Node`. |
-| **2** | **Unclosed ThreadLocal** | A `ThreadLocal` variable stores a large object in a thread pool thread, but `remove()` is never called. | **Thread Dump:** Check the `threadLocals` field of worker threads. |
-| **3** | **The Listener Leak** | A GUI or Event Bus app adds a listener to a long-lived object but never unregisters it. | **Heap Dump:** Check for thousands of `Listener` or `Observer` objects. |
-| **4** | **Inner Class Trap** | An anonymous `Runnable` is sent to an Executor; it keeps the entire Parent Class alive in memory. | **Heap Histogram:** Look for multiple instances of a Parent Class that should be dead. |
-| **5** | **The JDBC ResultSet** | A developer forgets to close a `ResultSet` or `Statement` in a `finally` block. | **Sampler (Memory):** Look for an increasing count of `OracleResultSet` or `SqlSvrChildResultSet`. |
-| **6** | **The Substring Leak** | (In older Java versions) Taking a small `substring` of a massive 100MB String keeps the 100MB array alive. | **Heap Dump:** Look for small Strings pointing to massive `char[]` arrays. |
-| **7** | **Heavy HTTP Sessions** | Storing large objects (like a 5MB PDF) directly in a `HttpSession`. | **Monitor Tab:** Heap grows every time a new user logs in and stays high until session timeout. |
-| **8** | **Mutable Keys in Map** | Changing an object's `hashCode` after putting it in a `HashSet`. You can never find it to remove it. | **Heap Dump:** Inspect the contents of a Map for "orphaned" or "unreachable" entries. |
-| **9** | **The Log Buffer** | An in-memory log appender that buffers logs for "batch writing" but hits a bottleneck and fills up. | **Monitor Tab:** Sharp memory spike during high-traffic periods. |
-| **10** | **Classloader Leak** | Redeploying a WAR file in Tomcat without a restart; the old classes stay in Metaspace. | **Monitor (Metaspace):** The Metaspace graph is a never-ending upward staircase. |
+| #      | Scenario                 | Real-World Example                                                                                         | Where to Check                                                                                     |
+| :----- | :----------------------- | :--------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| **1**|**The Static Map Cache**| A `static HashMap` stores user profiles but never removes them after logout.                               |**Heap Dump:** Look for `java.util.HashMap$Node`.                                                  |
+| **2**|**Unclosed ThreadLocal**| A `ThreadLocal` variable stores a large object in a thread pool thread, but `remove()` is never called.    |**Thread Dump:** Check the `threadLocals` field of worker threads.                                 |
+| **3**|**The Listener Leak**| A GUI or Event Bus app adds a listener to a long-lived object but never unregisters it.                    |**Heap Dump:** Check for thousands of `Listener` or `Observer` objects.                            |
+| **4**|**Inner Class Trap**| An anonymous `Runnable` is sent to an Executor; it keeps the entire Parent Class alive in memory.          |**Heap Histogram:** Look for multiple instances of a Parent Class that should be dead.             |
+| **5**|**The JDBC ResultSet**| A developer forgets to close a `ResultSet` or `Statement` in a `finally` block.                            |**Sampler (Memory):** Look for an increasing count of `OracleResultSet` or `SqlSvrChildResultSet`. |
+| **6**|**The Substring Leak**| (In older Java versions) Taking a small `substring` of a massive 100MB String keeps the 100MB array alive. |**Heap Dump:** Look for small Strings pointing to massive `char[]` arrays.                         |
+| **7**|**Heavy HTTP Sessions**| Storing large objects (like a 5MB PDF) directly in a `HttpSession`.                                        |**Monitor Tab:** Heap grows every time a new user logs in and stays high until session timeout.    |
+| **8**|**Mutable Keys in Map**| Changing an object's `hashCode` after putting it in a `HashSet`. You can never find it to remove it.       |**Heap Dump:** Inspect the contents of a Map for "orphaned" or "unreachable" entries.              |
+| **9**|**The Log Buffer**| An in-memory log appender that buffers logs for "batch writing" but hits a bottleneck and fills up.        |**Monitor Tab:** Sharp memory spike during high-traffic periods.                                   |
+| **10**|**Classloader Leak**| Redeploying a WAR file in Tomcat without a restart; the old classes stay in Metaspace.                     |**Monitor (Metaspace):** The Metaspace graph is a never-ending upward staircase.                   |
 
 ---
 
 ### **How to Diagnose This Set**
-When dealing with these 10 scenarios, your best friend is the **Heap Histogram** and the **Sawtooth Analysis**.
+When dealing with these 10 scenarios, your best friend is the **Heap Histogram**and the**Sawtooth Analysis**.
 
 
-
-* **The Diagnostic Test:** If you click "Perform GC" and the memory does **not** return to the previous baseline, you are definitely facing one of these 10 scenarios.
-* **The "Retained Size" Rule:** In your Heap Dump, don't just look at "Size." Look at **"Retained Size"**—this tells you how much memory would be freed if that one object was deleted.
-
+* **The Diagnostic Test:**If you click "Perform GC" and the memory does**not** return to the previous baseline, you are definitely facing one of these 10 scenarios.
+* **The "Retained Size" Rule:**In your Heap Dump, don't just look at "Size." Look at**"Retained Size"**—this tells you how much memory would be freed if that one object was deleted.
 
 
 ---
@@ -2243,21 +2182,21 @@ Yes
 
 Great! Let's move from memory to the processor. These are the "Battery Drainers" and "Fan Spinners."
 
-### **Set 2: The CPU Hogs (Scenarios 11–20)**
+## **Set 2: The CPU Hogs (Scenarios 11–20)**
 **When to check:** The server CPU is at 90%+, the application feels "laggy," or your cloud billing for compute is skyrocketing.
 
-| # | Scenario | Real-World Example | Where to Check |
-| :--- | :--- | :--- | :--- |
-| **11** | **The $O(n^2)$ Loop** | Validating every item in a list against every other item in the same list using nested `for` loops. | **CPU Sampler:** One specific business method shows 90%+ "Self Time." |
-| **12** | **Regex Backtracking** | A "greedy" regular expression (like `(a+)+$`) processing a long string that almost, but doesn't quite, match. | **Flame Graph:** Look for deep stacks inside `java.util.regex.Pattern`. |
-| **13** | **String Concatenation** | Using `s = s + "more"` inside a loop with 10,000 iterations instead of `StringBuilder`. | **CPU Sampler:** High time in `StringBuilder.append` or `Arrays.copyOf`. |
-| **14** | **Frequent JSON Serialization** | Converting a massive object graph to JSON every time a "Getter" is called (no caching). | **Flame Graph:** Wide bars for `Jackson` or `Gson` serialization methods. |
-| **15** | **Excessive Boxing** | Using `Long` (Object) instead of `long` (Primitive) in a high-speed mathematical calculation. | **Sampler (Memory):** Thousands of `java.lang.Long` objects being created per second. |
-| **16** | **The Busy Spin** | A thread checking a flag in a `while(true)` loop without a `Thread.sleep()` or a proper `Wait/Notify`. | **Threads Tab:** The thread is always "Green" (Running) but doing no actual work. |
-| **17** | **Recursive Depth** | A recursive function (like a file tree walker) that doesn't use memoization or tail-call optimization. | **CPU Sampler:** The same method name appears hundreds of times in a single stack trace. |
-| **18** | **XML Validation** | Parsing and validating large XML files against a complex XSD on every incoming request. | **CPU Sampler:** High time in `SchemaFactory` or `SAXParser`. |
-| **19** | **Reflective Access** | Using `Method.invoke()` or `Field.get()` millions of times per second instead of direct calls. | **CPU Sampler:** High time spent in `java.lang.reflect` packages. |
-| **20** | **Logging Overhead** | Constructing complex log strings (e.g., `log.debug("Data: " + expensiveMethod())`) even when debug logging is disabled. | **Flame Graph:** Look for your logger's package (Logback/Log4j) in the hot path. |
+| #      | Scenario                        | Real-World Example                                                                                                      | Where to Check                                                                           |
+| :----- | :------------------------------ | :---------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| **11**|**The $O(n^2)$ Loop**| Validating every item in a list against every other item in the same list using nested `for` loops.                     |**CPU Sampler:** One specific business method shows 90%+ "Self Time."                    |
+| **12**|**Regex Backtracking**| A "greedy" regular expression (like `(a+)+$`) processing a long string that almost, but doesn't quite, match.           |**Flame Graph:** Look for deep stacks inside `java.util.regex.Pattern`.                  |
+| **13**|**String Concatenation**| Using `s = s + "more"` inside a loop with 10,000 iterations instead of `StringBuilder`.                                 |**CPU Sampler:** High time in `StringBuilder.append` or `Arrays.copyOf`.                 |
+| **14**|**Frequent JSON Serialization**| Converting a massive object graph to JSON every time a "Getter" is called (no caching).                                 |**Flame Graph:** Wide bars for `Jackson` or `Gson` serialization methods.                |
+| **15**|**Excessive Boxing**| Using `Long` (Object) instead of `long` (Primitive) in a high-speed mathematical calculation.                           |**Sampler (Memory):** Thousands of `java.lang.Long` objects being created per second.    |
+| **16**|**The Busy Spin**| A thread checking a flag in a `while(true)` loop without a `Thread.sleep()` or a proper `Wait/Notify`.                  |**Threads Tab:** The thread is always "Green" (Running) but doing no actual work.        |
+| **17**|**Recursive Depth**| A recursive function (like a file tree walker) that doesn't use memoization or tail-call optimization.                  |**CPU Sampler:** The same method name appears hundreds of times in a single stack trace. |
+| **18**|**XML Validation**| Parsing and validating large XML files against a complex XSD on every incoming request.                                 |**CPU Sampler:** High time in `SchemaFactory` or `SAXParser`.                            |
+| **19**|**Reflective Access**| Using `Method.invoke()` or `Field.get()` millions of times per second instead of direct calls.                          |**CPU Sampler:** High time spent in `java.lang.reflect` packages.                        |
+| **20**|**Logging Overhead**| Constructing complex log strings (e.g., `log.debug("Data: " + expensiveMethod())`) even when debug logging is disabled. |**Flame Graph:** Look for your logger's package (Logback/Log4j) in the hot path.         |
 
 ---
 
@@ -2265,9 +2204,8 @@ Great! Let's move from memory to the processor. These are the "Battery Drainers"
 When the CPU is high, you are looking for **"Hot Spots."**
 
 
-
-* **The "Self Time" Rule:** In the CPU Sampler, sort by **"Self Time (CPU)"**. This ignores the time spent waiting for other methods and shows you exactly which line of code is "burning" the processor cycles.
-* **Flame Graph Width:** In a Flame Graph, the **width** of the bar represents time. If you see a very wide bar at the top of a stack, that is your bottleneck.
+* **The "Self Time" Rule:**In the CPU Sampler, sort by**"Self Time (CPU)"**. This ignores the time spent waiting for other methods and shows you exactly which line of code is "burning" the processor cycles.
+* **Flame Graph Width:**In a Flame Graph, the**width** of the bar represents time. If you see a very wide bar at the top of a stack, that is your bottleneck.
 
 ---
 
@@ -2286,34 +2224,34 @@ Add code exemplar of problem and solution for all 100 snearios
 
 # gemini response
 
-Since providing 100 code exemplars in a single message would exceed technical limits, we will continue our **10-by-10 journey**. For each scenario, I will give you the **"Broken" code** and the **"Optimized" fix**.
+Since providing 100 code exemplars in a single message would exceed technical limits, we will continue our **10-by-10 journey**. For each scenario, I will give you the **"Broken" code**and the**"Optimized" fix**.
 
 Here is **Set 3: The Thread Blockers (Scenarios 21–30)**. These focus on concurrency, locking, and why your app "freezes" even when CPU is low.
 
 ---
 
-### **Set 3: The Thread Blockers (21–30)**
+## **Set 3: The Thread Blockers (21–30)**
 
-| # | Scenario | Broken Code (Problem) | Optimized Code (Solution) |
-| :--- | :--- | :--- | :--- |
-| **21** | **Monolithic Lock** | `public synchronized void update()` (Locks entire object) | `private final Object lock = new Object(); synchronized(lock) { ... }` (Fine-grained) |
-| **22** | **Heavy Singleton** | `synchronized get() { if(i==null) i=new I(); }` | `private static final Instance i = new Instance();` (Eager or Holder pattern) |
-| **23** | **Wait without Notify** | `lock.wait();` (Forgets to signal other threads) | `lock.notifyAll();` (Always notify after state change) |
-| **24** | **No Timeout Lock** | `lock.lock();` (Wait forever, causing deadlock) | `if (lock.tryLock(5, SECONDS)) { ... }` (Avoids permanent hangs) |
-| **25** | **Stop-the-World GC** | `System.gc();` (Manual trigger freezes app) | Let the JVM manage it or tune `-XX:MaxGCPauseMillis`. |
-| **26** | **Thread Leak** | `new Thread(r).start();` (Inside a loop/API) | `executor.submit(r);` (Use a managed Thread Pool) |
-| **27** | **Blocking Queue** | `queue.put(item);` (Blocks if full) | `queue.offer(item, 100, MS);` (Fail fast or retry) |
-| **28** | **Volatile Miss** | `private boolean stop = false;` (Visible to 1 thread) | `private volatile boolean stop = false;` (Ensures visibility) |
-| **29** | **Vector/Stack** | `List l = new Vector();` (Ancient, slow locking) | `List l = new ArrayList();` (Manual sync only if needed) |
-| **30** | **Starvation** | `thread.setPriority(10);` (High priority hogs CPU) | Use default priorities and `Semaphore` for fair access. |
+| #      | Scenario                | Broken Code (Problem)                                     | Optimized Code (Solution)                                                             |
+| :----- | :---------------------- | :-------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| **21**|**Monolithic Lock**     | `public synchronized void update()` (Locks entire object) | `private final Object lock = new Object(); synchronized(lock) { ... }` (Fine-grained) |
+| **22**|**Heavy Singleton**     | `synchronized get() { if(i==null) i=new I(); }`           | `private static final Instance i = new Instance();` (Eager or Holder pattern)         |
+| **23**|**Wait without Notify** | `lock.wait();` (Forgets to signal other threads)          | `lock.notifyAll();` (Always notify after state change)                                |
+| **24**|**No Timeout Lock**     | `lock.lock();` (Wait forever, causing deadlock)           | `if (lock.tryLock(5, SECONDS)) { ... }` (Avoids permanent hangs)                      |
+| **25**|**Stop-the-World GC**   | `System.gc();` (Manual trigger freezes app)               | Let the JVM manage it or tune `-XX:MaxGCPauseMillis`.                                 |
+| **26**|**Thread Leak**         | `new Thread(r).start();` (Inside a loop/API)              | `executor.submit(r);` (Use a managed Thread Pool)                                     |
+| **27**|**Blocking Queue**      | `queue.put(item);` (Blocks if full)                       | `queue.offer(item, 100, MS);` (Fail fast or retry)                                    |
+| **28**|**Volatile Miss**       | `private boolean stop = false;` (Visible to 1 thread)     | `private volatile boolean stop = false;` (Ensures visibility)                         |
+| **29**|**Vector/Stack**        | `List l = new Vector();` (Ancient, slow locking)          | `List l = new ArrayList();` (Manual sync only if needed)                              |
+| **30**|**Starvation**          | `thread.setPriority(10);` (High priority hogs CPU)        | Use default priorities and `Semaphore` for fair access.                               |
 
 ---
 
 ### **Code Exemplar: Scenario 21 (Monolithic vs. Fine-Grained)**
 
-**The Problem:** Using `synchronized` on a method locks the **entire** object. If Thread A is updating the "Username," Thread B cannot even read the "User Profile Picture," even though they are unrelated.
+**The Problem:**Using `synchronized` on a method locks the**entire** object. If Thread A is updating the "Username," Thread B cannot even read the "User Profile Picture," even though they are unrelated.
 
-```java
+```java`
 // BROKEN: One lock for everything
 public class UserProfile {
     public synchronized void updateName(String name) { /* long task */ }
@@ -2323,7 +2261,7 @@ public class UserProfile {
 
 **The Solution:** Use separate lock objects for unrelated data so threads can work in parallel.
 
-```java
+```java`
 // OPTIMIZED: Striped Locking
 public class UserProfile {
     private final Object nameLock = new Object();
@@ -2339,14 +2277,13 @@ public class UserProfile {
 ```
 
 
-
 ---
 
 ### **Code Exemplar: Scenario 26 (Thread Leak)**
 
 **The Problem:** Creating a new thread for every request. Eventually, the OS says "java.lang.OutOfMemoryError: unable to create new native thread."
 
-```java
+```java`
 // BROKEN: Thread per request
 public void handleRequest(Request req) {
     new Thread(() -> process(req)).start(); 
@@ -2355,7 +2292,7 @@ public void handleRequest(Request req) {
 
 **The Solution:** Use a fixed-size `ExecutorService` to reuse threads.
 
-```java
+```java`
 // OPTIMIZED: Thread Pool
 private final ExecutorService pool = Executors.newFixedThreadPool(10);
 
@@ -2394,12 +2331,12 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** Adding objects to a `static` List/Map and never removing them. Since the collection is `static`, it lives as long as the JVM, preventing GC.
 * **Profiler View:** **Monitor Tab** shows a "Staircase" heap that never drops.
 * **Broken Code:**
-    ```java
+    ```java`
     private static List<Object> cache = new ArrayList<>();
     public void process(Object data) { cache.add(data); } // Never cleared
     ```
 * **Fixed Code:**
-    ```java
+    ```java`
     private static List<Object> cache = Collections.synchronizedList(new ArrayList<>());
     public void process(Object data) { 
         cache.add(data);
@@ -2411,12 +2348,12 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** `ThreadLocal` variables in thread pools (like Tomcat) persist after the request ends, keeping large objects alive in the worker thread.
 * **Profiler View:** **Heap Dump** shows many `ThreadLocalMap` entries.
 * **Broken Code:**
-    ```java
+    ```java`
     private static ThreadLocal<byte[]> context = new ThreadLocal<>();
     public void start() { context.set(new byte[1024*1024]); } // Never removed
     ```
 * **Fixed Code:**
-    ```java
+    ```java`
     try {
         context.set(new byte[1024*1024]);
         doWork();
@@ -2429,12 +2366,12 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** Registering a listener to a long-lived service but never unregistering it when the short-lived object is destroyed.
 * **Profiler View:** **Heap Histogram** shows thousands of "Listener" instances.
 * **Broken Code:**
-    ```java
+    ```java`
     public void init() { eventService.register(this); } 
     // No unregister method exists
     ```
 * **Fixed Code:**
-    ```java
+    ```java`
     public void destroy() { eventService.unregister(this); }
     ```
 
@@ -2442,7 +2379,7 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** Non-static inner classes (including anonymous ones) hold an implicit reference to the outer class.
 * **Profiler View:** **Heap Dump** shows "OuterClass" is held by an "InnerClass" in a thread pool.
 * **Broken Code:**
-    ```java
+    ```java`
     public void doAsync() {
         executor.submit(new Runnable() { // Anonymous inner class
             public void run() { /* uses outer class fields */ }
@@ -2455,12 +2392,12 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** Database resources (ResultSets/Statements) stay open, leaking memory in the driver.
 * **Profiler View:** **Sampler** shows an increasing count of `OracleResultSet` objects.
 * **Broken Code:**
-    ```java
+    ```java`
     ResultSet rs = stmt.executeQuery(sql);
     while(rs.next()) { /* process */ } // rs.close() is missing
     ```
 * **Fixed Code:**
-    ```java
+    ```java`
     try (ResultSet rs = stmt.executeQuery(sql)) { // Try-with-resources
         while(rs.next()) { /* process */ }
     }
@@ -2470,12 +2407,12 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** `String.substring()` used to share the internal `char[]` of the original string.
 * **Profiler View:** Small strings taking up massive "Retained Size."
 * **Broken Code:**
-    ```java
+    ```java`
     String large = readHugeFile(); // 100MB
     String small = large.substring(0, 5); // Still holds 100MB array
     ```
 * **Fixed Code:**
-    ```java
+    ```java`
     String small = new String(large.substring(0, 5)); // Forces new array
     ```
 
@@ -2483,7 +2420,7 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** Storing massive objects in `HttpSession`. Memory grows per user.
 * **Profiler View:** **Monitor Tab** shows heap usage scaling linearly with "active users."
 * **Broken Code:**
-    ```java
+    ```java`
     session.setAttribute("user_history", hugeList); // Grows with every click
     ```
 * **Fixed Code:** Store only the ID in the session; fetch data from a database or cache (Redis).
@@ -2492,7 +2429,7 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** If an object's fields used in `hashCode()` change after being added to a Map, you can't `remove()` it. It's an "orphan."
 * **Profiler View:** **Heap Dump** shows "unreachable" entries in a Map.
 * **Broken Code:**
-    ```java
+    ```java`
     User u = new User("Bob");
     map.put(u, data);
     u.setName("Alice"); // hashCode changes!
@@ -2504,7 +2441,7 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** Memory-based log appenders that grow indefinitely if the disk/network is slow.
 * **Profiler View:** **Monitor Tab** shows a sudden spike in memory under load.
 * **Broken Code:**
-    ```java
+    ```java`
     private List<String> logBuffer = new ArrayList<>(); // No limit
     ```
 * **Fixed Code:** Use a `CircularFifoBuffer` or a bounded queue.
@@ -2514,7 +2451,6 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Profiler View:** **Monitor Tab** -> Metaspace graph is a straight upward line.
 * **Broken Code:** Dynamic proxy generation (CGLIB) creating new classes per request.
 * **Fixed Code:** Cache generated classes or use `-XX:MaxMetaspaceSize` to force a crash and investigate.
-
 
 
 ---
@@ -2541,7 +2477,7 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** Comparing every item in a list against every other item. As the list grows to 10,000 items, you perform 100,000,000 operations.
 * **Profiler View:** **CPU Sampler** shows one business method with 90%+ "Self Time."
 * **Broken Code:**
-    ```java
+    ```java`
     for (User u1 : users) {
         for (User u2 : users) {
             if (u1.getId().equals(u2.getId())) { /* duplicate logic */ }
@@ -2549,7 +2485,7 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
     }
     ```
 * **Fixed Code:** Use a `HashSet` to reduce complexity to $O(n)$.
-    ```java
+    ```java`
     Set<String> ids = new HashSet<>();
     for (User u : users) {
         if (!ids.add(u.getId())) { /* duplicate logic */ }
@@ -2560,25 +2496,25 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** A "greedy" regular expression trying to match a long string that almost, but doesn't quite, match, causing the engine to try millions of permutations.
 * **Profiler View:** **Flame Graph** shows deep stacks inside `java.util.regex.Pattern`.
 * **Broken Code:**
-    ```java
+    ```java`
     String regex = "(a+)+$"; // Dangerous nested repetition
     Pattern.compile(regex).matcher("aaaaaaaaaaaaaaaaaaaaaaaaab").matches();
     ```
 * **Fixed Code:** Use non-backtracking patterns or simple `String` methods.
-    ```java
+    ```java`
     if (str.endsWith("b") && str.contains("a")) { /* logic */ }
     ```
 
 ### 13. String Concatenation in Loops
 * **Problem:** Strings are immutable. Each `+` creates a new `String` object and copies the old data, leading to massive CPU and memory churn.
-* **Profiler View:** High time in `StringBuilder.append` or `Arrays.copyOf` in the **CPU Sampler**.
+* **Profiler View:**High time in `StringBuilder.append` or `Arrays.copyOf` in the**CPU Sampler**.
 * **Broken Code:**
-    ```java
+    ```java`
     String s = "";
     for (String part : parts) { s += part; } 
     ```
 * **Fixed Code:** Use `StringBuilder`.
-    ```java
+    ```java`
     StringBuilder sb = new StringBuilder();
     for (String part : parts) { sb.append(part); }
     String s = sb.toString();
@@ -2588,13 +2524,13 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** Converting large objects to JSON inside a loop or a high-frequency "Getter" without caching the result.
 * **Profiler View:** **Flame Graph** shows wide bars for `Jackson` or `Gson` methods.
 * **Broken Code:**
-    ```java
+    ```java`
     public String getJson() {
         return new ObjectMapper().writeValueAsString(this.data); // Expensive!
     }
     ```
 * **Fixed Code:** Cache the JSON string or use a faster binary format like Protobuf.
-    ```java
+    ```java`
     private String cachedJson;
     public String getJson() {
         if (cachedJson == null) { cachedJson = mapper.writeValueAsString(data); }
@@ -2606,12 +2542,12 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** Using `Long` (Object) instead of `long` (Primitive) in a loop performing millions of calculations.
 * **Profiler View:** **Sampler (Memory)** shows millions of `java.lang.Long` objects created per second.
 * **Broken Code:**
-    ```java
+    ```java`
     Long sum = 0L;
     for (int i = 0; i < 1000000; i++) { sum += i; } // Boxes/Unboxes 1M times
     ```
 * **Fixed Code:** Use primitives.
-    ```java
+    ```java`
     long sum = 0L;
     for (int i = 0; i < 1000000; i++) { sum += i; }
     ```
@@ -2620,26 +2556,26 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** A thread checking a status flag in a loop as fast as possible, consuming 100% of a CPU core.
 * **Profiler View:** **Threads Tab** shows the thread always "Green" (Running), but it’s doing nothing.
 * **Broken Code:**
-    ```java
+    ```java`
     while (!ready) { /* no-op */ } // Burns 100% CPU
     ```
 * **Fixed Code:** Use `CountDownLatch` or a short `Thread.sleep()`.
-    ```java
+    ```java`
     latch.await(); // Or Thread.sleep(10);
     ```
 
 ### 17. Deep Recursion without Memoization
 * **Problem:** Calculating values like Fibonacci using pure recursion, recalculating the same values millions of times.
-* **Profiler View:** The same method name appears hundreds of times in a single **CPU Stack Trace**.
+* **Profiler View:**The same method name appears hundreds of times in a single**CPU Stack Trace**.
 * **Broken Code:**
-    ```java
+    ```java`
     int fib(int n) {
         if (n <= 1) return n;
         return fib(n-1) + fib(n-2);
     }
     ```
 * **Fixed Code:** Use an array to store results (Memoization).
-    ```java
+    ```java`
     int fib(int n, int[] memo) {
         if (memo[n] != 0) return memo[n];
         return memo[n] = fib(n-1, memo) + fib(n-2, memo);
@@ -2650,11 +2586,11 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** Compiling an XML Schema (`XSD`) every time you validate a request.
 * **Profiler View:** **CPU Sampler** shows high time in `SchemaFactory.newSchema`.
 * **Broken Code:**
-    ```java
+    ```java`
     SchemaFactory.newInstance(XML).newSchema(xsdFile).newValidator().validate(xml);
     ```
 * **Fixed Code:** Reuse the `Schema` object (it is thread-safe).
-    ```java
+    ```java`
     private static final Schema SCHEMA = factory.newSchema(xsdFile);
     SCHEMA.newValidator().validate(xml);
     ```
@@ -2663,7 +2599,7 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** Using `method.invoke()` inside a high-traffic loop instead of direct method calls.
 * **Profiler View:** High time spent in `java.lang.reflect` package.
 * **Broken Code:**
-    ```java
+    ```java`
     for (Object obj : list) {
         Method m = obj.getClass().getMethod("getName");
         m.invoke(obj);
@@ -2675,14 +2611,13 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** The CPU spends time building a string for a `log.debug` call even if the log level is set to `INFO` (off).
 * **Profiler View:** **Flame Graph** shows your business logic spends 20% of its time in `StringBuilder` inside the Logger.
 * **Broken Code:**
-    ```java
+    ```java`
     log.debug("User data: " + user.getHeavyDetails()); // Builds string every time
     ```
 * **Fixed Code:** Use parameterized logging.
-    ```java
+    ```java`
     log.debug("User data: {}", user.getHeavyDetails()); // Only builds if DEBUG is on
     ```
-
 
 
 ---
@@ -2699,7 +2634,7 @@ Give me full code of problem and solution and start form scenario one
 
 # gemini response
 
-To ensure you have a complete, functional "Performance Lab," we will go through these **10-by-10**. Each scenario includes the **Broken Code** (to reproduce the issue in VisualVM) and the **Fixed Code** (to verify the optimization).
+To ensure you have a complete, functional "Performance Lab," we will go through these **10-by-10**. Each scenario includes the **Broken Code**(to reproduce the issue in VisualVM) and the**Fixed Code** (to verify the optimization).
 
 ---
 
@@ -2707,10 +2642,10 @@ To ensure you have a complete, functional "Performance Lab," we will go through 
 
 ### 1. The Static Collection Leak
 * **Problem:** Adding objects to a `static` List/Map and never removing them. Since the collection is `static`, it lives as long as the JVM, preventing GC.
-* **Check:** **Monitor Tab** (Staircase heap) and **Heap Dump** (Look for `java.util.ArrayList`).
+* **Check:** **Monitor Tab**(Staircase heap) and**Heap Dump** (Look for `java.util.ArrayList`).
 
 **Broken Code:**
-```java
+```java`
 public class LeakScenario1 {
     private static List<byte[]> cache = new ArrayList<>();
 
@@ -2722,7 +2657,7 @@ public class LeakScenario1 {
 ```
 
 **Fixed Code:**
-```java
+```java`
 public class FixedScenario1 {
     // Use a bounded collection or eviction policy
     private static List<byte[]> cache = new ArrayList<>();
@@ -2744,7 +2679,7 @@ public class FixedScenario1 {
 * **Check:** **Heap Dump** (Check `ThreadLocalMap` for your thread pool).
 
 **Broken Code:**
-```java
+```java`
 public class LeakScenario2 {
     private static ThreadLocal<byte[]> context = new ThreadLocal<>();
 
@@ -2756,7 +2691,7 @@ public class LeakScenario2 {
 ```
 
 **Fixed Code:**
-```java
+```java`
 public void doWorkFixed() {
     try {
         context.set(new byte[1024 * 1024 * 10]);
@@ -2774,7 +2709,7 @@ public void doWorkFixed() {
 * **Check:** **Heap Histogram** (Increasing count of listener instances).
 
 **Broken Code:**
-```java
+```java`
 public class Screen {
     public void init(EventService service) {
         service.register(this); 
@@ -2784,7 +2719,7 @@ public class Screen {
 ```
 
 **Fixed Code:**
-```java
+```java`
 public class Screen {
     private EventService service;
     public void close() {
@@ -2800,7 +2735,7 @@ public class Screen {
 * **Check:** **Heap Dump** (Outer class won't die because of a background thread task).
 
 **Broken Code:**
-```java
+```java`
 public class TaskGenerator {
     private byte[] data = new byte[1024 * 1024 * 50]; // 50MB
 
@@ -2815,7 +2750,7 @@ public class TaskGenerator {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use a static inner class or Lambda that doesn't reference outer 'data'
 public void startTaskFixed() {
     new Thread(() -> { 
@@ -2832,7 +2767,7 @@ public void startTaskFixed() {
 * **Check:** **Sampler (Memory)** (Increasing `OracleResultSet` or `SqlSvrResultSet`).
 
 **Broken Code:**
-```java
+```java`
 public void query(Connection conn) throws Exception {
     Statement stmt = conn.createStatement();
     ResultSet rs = stmt.executeQuery("SELECT * FROM large_table");
@@ -2841,7 +2776,7 @@ public void query(Connection conn) throws Exception {
 ```
 
 **Fixed Code:**
-```java
+```java`
 public void queryFixed(Connection conn) throws Exception {
     try (Statement stmt = conn.createStatement();
          ResultSet rs = stmt.executeQuery("SELECT * FROM table")) {
@@ -2857,13 +2792,13 @@ public void queryFixed(Connection conn) throws Exception {
 * **Check:** Small strings with massive "Retained Size."
 
 **Broken Code:**
-```java
+```java`
 String huge = new String(new char[1000000]); 
 String small = huge.substring(0, 5); // Holds reference to 1M chars
 ```
 
 **Fixed Code:**
-```java
+```java`
 String smallFixed = new String(huge.substring(0, 5)); // New char array
 ```
 
@@ -2874,12 +2809,12 @@ String smallFixed = new String(huge.substring(0, 5)); // New char array
 * **Check:** **Monitor Tab** (Heap grows per concurrent user).
 
 **Broken Code:**
-```java
+```java`
 session.setAttribute("user_history", myLargeDatabaseList); 
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Store only IDs, fetch data from cache/DB as needed
 session.setAttribute("user_id", "123"); 
 ```
@@ -2891,7 +2826,7 @@ session.setAttribute("user_id", "123");
 * **Check:** **Heap Dump** (Map contains "orphaned" objects you can't access).
 
 **Broken Code:**
-```java
+```java`
 Map<User, String> map = new HashMap<>();
 User u = new User("Bob");
 map.put(u, "Admin");
@@ -2899,7 +2834,7 @@ u.setName("Alice"); // hashCode changes, Bob is lost in the Map forever
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use Immutable objects (String, Integer, or Records) as keys
 Map<String, String> map = new HashMap<>();
 map.put(u.getId(), "Admin");
@@ -2912,13 +2847,13 @@ map.put(u.getId(), "Admin");
 * **Check:** **Monitor Tab** (Sudden memory spike when logging is high).
 
 **Broken Code:**
-```java
+```java`
 private List<String> errorLog = new ArrayList<>(); // Never cleared
 public void log(String msg) { errorLog.add(msg); }
 ```
 
 **Fixed Code:**
-```java
+```java`
 private Queue<String> errorLog = new ConcurrentLinkedQueue<>();
 public void logFixed(String msg) {
     if (errorLog.size() > 500) errorLog.poll();
@@ -2933,7 +2868,7 @@ public void logFixed(String msg) {
 * **Check:** **Monitor Tab** (Metaspace usage never drops).
 
 **Broken Code:**
-```java
+```java`
 while(true) {
     // Simulating proxy generation without caching
     Proxy.newProxyInstance(loader, interfaces, handler);
@@ -2941,7 +2876,7 @@ while(true) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Cache the proxy classes or use a framework that manages class generation
 private static Map<Class, Object> proxyCache = new HashMap<>();
 ```
@@ -2971,7 +2906,7 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Check:** **CPU Sampler** (One specific method shows 90%+ "Self Time").
 
 **Broken Code:**
-```java
+```java`
 public List<User> findDuplicates(List<User> users) {
     List<User> duplicates = new ArrayList<>();
     for (User u1 : users) {
@@ -2986,7 +2921,7 @@ public List<User> findDuplicates(List<User> users) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 public List<User> findDuplicatesFixed(List<User> users) {
     Set<String> ids = new HashSet<>();
     List<User> duplicates = new ArrayList<>();
@@ -3006,14 +2941,14 @@ public List<User> findDuplicatesFixed(List<User> users) {
 * **Check:** **Flame Graph** (Deep stacks inside `java.util.regex.Pattern`).
 
 **Broken Code:**
-```java
+```java`
 String regex = "(a+)+$"; // Nested quantifiers cause exponential branching
 Pattern p = Pattern.compile(regex);
 p.matcher("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab").matches(); 
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use a possessive quantifier or simpler logic
 String regexFixed = "a+$"; 
 // OR use String methods if possible
@@ -3027,7 +2962,7 @@ boolean matches = input.endsWith("a") && input.chars().allMatch(c -> c == 'a');
 * **Check:** **CPU Sampler** (High time in `Arrays.copyOf`).
 
 **Broken Code:**
-```java
+```java`
 String result = "";
 for (int i = 0; i < 10000; i++) {
     result += "data-" + i; // Creates 10,000 intermediate String objects
@@ -3035,7 +2970,7 @@ for (int i = 0; i < 10000; i++) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 StringBuilder sb = new StringBuilder();
 for (int i = 0; i < 10000; i++) {
     sb.append("data-").append(i); // Reuses the same internal buffer
@@ -3050,7 +2985,7 @@ String result = sb.toString();
 * **Check:** **Flame Graph** (Wide bars for `Jackson` or `Gson` serialization).
 
 **Broken Code:**
-```java
+```java`
 public String getSerializedState() {
     // Re-creating the mapper and string every call
     return new ObjectMapper().writeValueAsString(this.largeData); 
@@ -3058,7 +2993,7 @@ public String getSerializedState() {
 ```
 
 **Fixed Code:**
-```java
+```java`
 private static final ObjectMapper MAPPER = new ObjectMapper();
 private String cachedState;
 
@@ -3077,7 +3012,7 @@ public String getSerializedStateFixed() {
 * **Check:** **Sampler (Memory)** (Massive count of `java.lang.Long` objects).
 
 **Broken Code:**
-```java
+```java`
 Long sum = 0L;
 for (int i = 0; i < 1_000_000; i++) {
     sum += i; // 1 million implicit Long.valueOf() calls
@@ -3085,7 +3020,7 @@ for (int i = 0; i < 1_000_000; i++) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 long sum = 0L; // Use primitives
 for (int i = 0; i < 1_000_000; i++) {
     sum += i;
@@ -3099,14 +3034,14 @@ for (int i = 0; i < 1_000_000; i++) {
 * **Check:** **Threads Tab** (Thread is always "Green/Running" but no progress made).
 
 **Broken Code:**
-```java
+```java`
 while (!isReady) {
     // Tight loop with no pause
 }
 ```
 
 **Fixed Code:**
-```java
+```java`
 while (!isReady) {
     Thread.onSpinWait(); // Java 9+ optimization
     // OR: lock.wait() / Thread.sleep(10)
@@ -3120,7 +3055,7 @@ while (!isReady) {
 * **Check:** **CPU Sampler** (The same method appears thousands of times in the stack).
 
 **Broken Code:**
-```java
+```java`
 public int fib(int n) {
     if (n <= 1) return n;
     return fib(n-1) + fib(n-2); // Repeats work exponentially
@@ -3128,7 +3063,7 @@ public int fib(int n) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 Map<Integer, Integer> memo = new HashMap<>();
 public int fibFixed(int n) {
     if (n <= 1) return n;
@@ -3143,7 +3078,7 @@ public int fibFixed(int n) {
 * **Check:** **CPU Sampler** (High time in `SchemaFactory.newSchema`).
 
 **Broken Code:**
-```java
+```java`
 public void validate(File xml) {
     SchemaFactory factory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
     Schema schema = factory.newSchema(new File("schema.xsd")); // Expensive
@@ -3152,7 +3087,7 @@ public void validate(File xml) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 private static final Schema SCHEMA = factory.newSchema(new File("schema.xsd")); // Thread-safe
 
 public void validateFixed(File xml) {
@@ -3167,7 +3102,7 @@ public void validateFixed(File xml) {
 * **Check:** **CPU Sampler** (High time in `java.lang.reflect` methods).
 
 **Broken Code:**
-```java
+```java`
 for (Object obj : list) {
     Method m = obj.getClass().getMethod("getValue");
     m.invoke(obj); // Heavy overhead per call
@@ -3175,7 +3110,7 @@ for (Object obj : list) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use a shared interface or a direct call
 for (ValueProvider obj : list) {
     obj.getValue(); 
@@ -3189,18 +3124,17 @@ for (ValueProvider obj : list) {
 * **Check:** **Flame Graph** (Business logic spends 15% of its time in Logger internals).
 
 **Broken Code:**
-```java
+```java`
 log.debug("Current State: " + expensiveComputation()); // Runs even if INFO is set
 ```
 
 **Fixed Code:**
-```java
+```java`
 if (log.isDebugEnabled()) { // Check first
     log.debug("Current State: " + expensiveComputation());
 }
 // OR: log.debug("Current State: {}", () -> expensiveComputation());
 ```
-
 
 
 ---
@@ -3225,10 +3159,10 @@ We are moving from CPU usage to **Concurrency**. These scenarios explain why an 
 
 ### 21. Monolithic Object Locking
 * **Problem:** Using `synchronized` on a method locks the entire object instance. If Thread A updates the "Name" and Thread B updates the "Address," they block each other unnecessarily.
-* **Check:** **Threads Tab** (Many threads in **Red/Blocked** status on the same object monitor).
+* **Check:** **Threads Tab**(Many threads in**Red/Blocked** status on the same object monitor).
 
 **Broken Code:**
-```java
+```java`
 public class UserProfile {
     public synchronized void updateName(String name) { /* heavy task */ }
     public synchronized void updateAddress(String addr) { /* heavy task */ }
@@ -3236,7 +3170,7 @@ public class UserProfile {
 ```
 
 **Fixed Code:**
-```java
+```java`
 public class UserProfile {
     private final Object nameLock = new Object();
     private final Object addrLock = new Object();
@@ -3257,7 +3191,7 @@ public class UserProfile {
 * **Check:** **Thread Dump** (Multiple threads blocked during application startup).
 
 **Broken Code:**
-```java
+```java`
 public static synchronized GlobalConfig getInstance() {
     if (instance == null) instance = new GlobalConfig();
     return instance; // Every single caller must wait in line
@@ -3265,7 +3199,7 @@ public static synchronized GlobalConfig getInstance() {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Initialization-on-demand holder idiom (Thread-safe & Lazy)
 private static class Holder {
     static final GlobalConfig INSTANCE = new GlobalConfig();
@@ -3277,17 +3211,17 @@ public static GlobalConfig getInstance() { return Holder.INSTANCE; }
 
 ### 23. Wait without NotifyAll
 * **Problem:** Using `notify()` instead of `notifyAll()`. If multiple threads are waiting, `notify()` only wakes one. If that thread can't proceed, the whole system hangs.
-* **Check:** **Threads Tab** (Threads stuck in **Waiting** state indefinitely).
+* **Check:** **Threads Tab**(Threads stuck in**Waiting** state indefinitely).
 
 **Broken Code:**
-```java
+```java`
 synchronized(lock) {
     lock.notify(); // Only wakes ONE thread; others stay asleep forever
 }
 ```
 
 **Fixed Code:**
-```java
+```java`
 synchronized(lock) {
     lock.notifyAll(); // Wakes everyone to re-check their condition
 }
@@ -3300,7 +3234,7 @@ synchronized(lock) {
 * **Check:** **Thread Dump** (Look for threads in `BLOCKED` state for long durations).
 
 **Broken Code:**
-```java
+```java`
 public void transfer(Account to, double amt) {
     synchronized(this) {
         synchronized(to) { // Potential deadlock if 'to' is also transferring to 'this'
@@ -3312,7 +3246,7 @@ public void transfer(Account to, double amt) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 public void transferFixed(Account to, double amt) throws InterruptedException {
     if (this.lock.tryLock(5, TimeUnit.SECONDS)) {
         try {
@@ -3330,10 +3264,10 @@ public void transferFixed(Account to, double amt) throws InterruptedException {
 
 ### 25. Manual System.gc() Calls
 * **Problem:** Developers calling `System.gc()` thinking they are helping. This triggers a "Stop the World" Full GC, freezing all threads.
-* **Check:** **Monitor Tab** (CPU spikes and Heap drops to zero suddenly while all threads turn **Red**).
+* **Check:** **Monitor Tab**(CPU spikes and Heap drops to zero suddenly while all threads turn**Red**).
 
 **Broken Code:**
-```java
+```java`
 public void clearData() {
     data.clear();
     System.gc(); // Force-freezes the entire JVM
@@ -3341,7 +3275,7 @@ public void clearData() {
 ```
 
 **Fixed Code:**
-```java
+```java`
 public void clearDataFixed() {
     data.clear();
     // Trust the JVM Garbage Collector to do its job
@@ -3355,14 +3289,14 @@ public void clearDataFixed() {
 * **Check:** **Threads Tab** (Thread count keeps increasing until the app crashes).
 
 **Broken Code:**
-```java
+```java`
 for (Request req : requests) {
     new Thread(() -> handle(req)).start(); 
 }
 ```
 
 **Fixed Code:**
-```java
+```java`
 private static final ExecutorService POOL = Executors.newFixedThreadPool(10);
 public void handleRequests(Request req) {
     POOL.submit(() -> handle(req));
@@ -3376,14 +3310,14 @@ public void handleRequests(Request req) {
 * **Check:** **Threads Tab** (Threads stay alive even after the application tries to shut down).
 
 **Broken Code:**
-```java
+```java`
 while (true) {
     doWork(); // No way to stop this thread cleanly
 }
 ```
 
 **Fixed Code:**
-```java
+```java`
 while (!Thread.currentThread().isInterrupted()) {
     doWork();
 }
@@ -3396,13 +3330,13 @@ while (!Thread.currentThread().isInterrupted()) {
 * **Check:** **CPU Sampler** (Thread is stuck in a loop that should have ended).
 
 **Broken Code:**
-```java
+```java`
 boolean active = true; // Not volatile! Other threads might not see the change
 public void run() { while(active) { ... } }
 ```
 
 **Fixed Code:**
-```java
+```java`
 volatile boolean active = true; // Ensures all threads see the latest value
 ```
 
@@ -3413,12 +3347,12 @@ volatile boolean active = true; // Ensures all threads see the latest value
 * **Check:** **CPU Sampler** (High time spent in `java.util.Vector` methods).
 
 **Broken Code:**
-```java
+```java`
 List<String> list = new Vector<>(); // Slow!
 ```
 
 **Fixed Code:**
-```java
+```java`
 List<String> list = new ArrayList<>(); // Fast (non-thread-safe)
 // OR
 List<String> list = new CopyOnWriteArrayList<>(); // Thread-safe for reads
@@ -3428,16 +3362,16 @@ List<String> list = new CopyOnWriteArrayList<>(); // Thread-safe for reads
 
 ### 30. Thread Starvation (Priority Hogs)
 * **Problem:** Setting some threads to `MAX_PRIORITY` while others are `MIN_PRIORITY`, causing the low-priority threads to never get CPU time.
-* **Check:** **Threads Tab** (Specific threads stay in **Waiting** or **Yielding** state while others dominate).
+* **Check:** **Threads Tab**(Specific threads stay in**Waiting**or**Yielding** state while others dominate).
 
 **Broken Code:**
-```java
+```java`
 t1.setPriority(Thread.MAX_PRIORITY);
 t2.setPriority(Thread.MIN_PRIORITY); // Might never run
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Keep default priorities (5) and use Semaphores for fair access
 Semaphore semaphore = new Semaphore(1, true); // 'true' means fair
 ```
@@ -3464,10 +3398,10 @@ We are moving from the CPU and internal locks to the world of **External Latency
 
 ### 31. The N+1 Database Query
 * **Problem:** Executing a separate database query for every item in a collection instead of using a single "Join" or "In" clause.
-* **Check:** **Threads Tab** (Threads stay in **Orange/I/O** state). **Call Tree** shows thousands of identical JDBC execute calls.
+* **Check:** **Threads Tab**(Threads stay in**Orange/I/O**state).**Call Tree** shows thousands of identical JDBC execute calls.
 
 **Broken Code:**
-```java
+```java`
 List<Order> orders = db.getOrders();
 for (Order o : orders) {
     // 100 orders = 100 separate network trips to the DB!
@@ -3476,7 +3410,7 @@ for (Order o : orders) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 List<Order> orders = db.getOrders();
 List<String> userIds = orders.stream().map(Order::getUserId).toList();
 // One trip to get all users at once
@@ -3490,14 +3424,14 @@ Map<String, User> userMap = db.getUsersByIds(userIds);
 * **Check:** **CPU Sampler** (High "Kernel" or "System" time).
 
 **Broken Code:**
-```java
+```java`
 FileInputStream fis = new FileInputStream("huge_file.txt");
 int b;
 while ((b = fis.read()) != -1) { /* process 1 byte */ }
 ```
 
 **Fixed Code:**
-```java
+```java`
 try (BufferedInputStream bis = new BufferedInputStream(new FileInputStream("file.txt"))) {
     byte[] buffer = new byte[8192]; // Read 8KB at a time
     int bytesRead;
@@ -3512,7 +3446,7 @@ try (BufferedInputStream bis = new BufferedInputStream(new FileInputStream("file
 * **Check:** **Threads Tab** (Threads stuck in `WAITING`). Stack trace shows `java.net.InetAddress`.
 
 **Broken Code:**
-```java
+```java`
 public void logRequest(String ip) {
     // Blocks thread to talk to a DNS server
     String hostname = InetAddress.getByName(ip).getHostName(); 
@@ -3521,7 +3455,7 @@ public void logRequest(String ip) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Cache lookups or use an asynchronous DNS resolver
 private Cache<String, String> dnsCache = Caffeine.newBuilder().expireAfterWrite(1, HOURS).build();
 ```
@@ -3530,16 +3464,16 @@ private Cache<String, String> dnsCache = Caffeine.newBuilder().expireAfterWrite(
 
 ### 34. Unbounded Network Timeouts
 * **Problem:** Creating an HTTP client without setting a `ConnectTimeout` or `ReadTimeout`. If the server hangs, your thread hangs forever.
-* **Check:** **Threads Tab** (Threads stay in **Orange/I/O** indefinitely).
+* **Check:** **Threads Tab**(Threads stay in**Orange/I/O** indefinitely).
 
 **Broken Code:**
-```java
+```java`
 URLConnection conn = new URL("http://slow-api.com").openConnection();
 conn.getInputStream().read(); // Can wait forever if the server is a "zombie"
 ```
 
 **Fixed Code:**
-```java
+```java`
 URLConnection conn = new URL("http://slow-api.com").openConnection();
 conn.setConnectTimeout(2000); // 2 seconds to connect
 conn.setReadTimeout(5000);    // 5 seconds to get data
@@ -3552,7 +3486,7 @@ conn.setReadTimeout(5000);    // 5 seconds to get data
 * **Check:** **Sampler (Memory)** (Massive allocation of `String` or `byte[]` during DB operations).
 
 **Broken Code:**
-```java
+```java`
 ResultSet rs = stmt.executeQuery("SELECT * FROM users"); // 50 columns
 while(rs.next()) {
     names.add(rs.getString("username")); // Only using 1 column
@@ -3560,7 +3494,7 @@ while(rs.next()) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 ResultSet rs = stmt.executeQuery("SELECT username FROM users"); // Only fetch what you need
 ```
 
@@ -3568,10 +3502,10 @@ ResultSet rs = stmt.executeQuery("SELECT username FROM users"); // Only fetch wh
 
 ### 36. Writing to Disk in a Loop
 * **Problem:** Calling `file.write()` or `logger.info()` inside a tight loop without a buffer or asynchronous appender.
-* **Check:** **Threads Tab** (Threads in **Orange/I/O**). Stack trace shows `FileOutputStream.writeBytes`.
+* **Check:** **Threads Tab**(Threads in**Orange/I/O**). Stack trace shows `FileOutputStream.writeBytes`.
 
 **Broken Code:**
-```java
+```java`
 for (String line : bigList) {
     writer.write(line);
     writer.flush(); // Forces a physical disk write every single line!
@@ -3579,7 +3513,7 @@ for (String line : bigList) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 BufferedWriter bw = new BufferedWriter(new FileWriter("out.txt"));
 for (String line : bigList) {
     bw.write(line);
@@ -3594,7 +3528,7 @@ bw.flush(); // Flush once at the end
 * **Check:** **Threads Tab** (Thread count is exactly equal to user count).
 
 **Broken Code:**
-```java
+```java`
 while (true) {
     Socket s = serverSocket.accept();
     new Thread(new Handler(s)).start(); // 1 thread per user = bad scaling
@@ -3602,7 +3536,7 @@ while (true) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use Java NIO (Non-blocking I/O) or Netty
 Selector selector = Selector.open();
 channel.register(selector, SelectionKey.OP_ACCEPT);
@@ -3615,12 +3549,12 @@ channel.register(selector, SelectionKey.OP_ACCEPT);
 * **Check:** **Monitor Tab** (Heap usage goes from 100MB to 2GB in one second, followed by a crash).
 
 **Broken Code:**
-```java
+```java`
 List<User> allUsers = db.query("SELECT * FROM users"); // 1 million rows loaded at once
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use pagination or a Stream
 db.query("SELECT * FROM users").stream().forEach(this::processUser);
 ```
@@ -3632,7 +3566,7 @@ db.query("SELECT * FROM users").stream().forEach(this::processUser);
 * **Check:** **CPU Sampler** (High time spent in JDBC `DriverManager.getConnection`).
 
 **Broken Code:**
-```java
+```java`
 public void save(Data d) {
     Connection c = DriverManager.getConnection(url, user, pass); // Slow!
     // save...
@@ -3641,7 +3575,7 @@ public void save(Data d) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use HikariCP or another connection pool
 private static HikariDataSource ds = new HikariDataSource(config);
 public void save(Data d) {
@@ -3656,17 +3590,16 @@ public void save(Data d) {
 * **Check:** **Threads Tab** (Threads blocked on a `FileOutputStream` or `Logger` object).
 
 **Broken Code:**
-```xml
+```xml`
 <appender name="FILE" class="ch.qos.logback.core.FileAppender">
 ```
 
 **Fixed Code:**
-```xml
+```xml`
 <appender name="ASYNC" class="ch.qos.logback.classic.AsyncAppender">
     <appender-ref ref="FILE" />
 </appender>
 ```
-
 
 
 ---
@@ -3694,7 +3627,7 @@ We are now halfway through! **Set 5** focuses on the Garbage Collector (GC). The
 * **Check:** **VisualGC Plugin** shows the "Eden" space filling up and emptying every second.
 
 **Broken Code:**
-```java
+```java`
 public void process() {
     for (int i = 0; i < 1_000_000; i++) {
         // Creates a new Object that is immediately discarded
@@ -3705,7 +3638,7 @@ public void process() {
 ```
 
 **Fixed Code:**
-```java
+```java`
 public void processFixed() {
     StringBuilder sb = new StringBuilder("data-");
     for (int i = 0; i < 1_000_000; i++) {
@@ -3723,7 +3656,7 @@ public void processFixed() {
 * **Check:** **Heap Dump** shows many objects "Pending Finalization."
 
 **Broken Code:**
-```java
+```java`
 public class Resource {
     @Override
     protected void finalize() {
@@ -3734,7 +3667,7 @@ public class Resource {
 ```
 
 **Fixed Code:**
-```java
+```java`
 public class Resource implements AutoCloseable {
     @Override
     public void close() {
@@ -3751,13 +3684,13 @@ public class Resource implements AutoCloseable {
 * **Check:** **Monitor Tab** shows sudden, massive jumps in memory usage.
 
 **Broken Code:**
-```java
+```java`
 // If G1 Region size is 4MB, this is a humongous object
 byte[] bigData = new byte[1024 * 1024 * 5]; 
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Break large data into a List of smaller chunks (buffers)
 List<byte[]> chunks = new ArrayList<>();
 ```
@@ -3769,13 +3702,13 @@ List<byte[]> chunks = new ArrayList<>();
 * **Check:** **VisualGC** shows "Old Gen" memory increasing even when the app is mostly idle.
 
 **Broken Code:**
-```java
+```java`
 // App with small Survivor space (-XX:SurvivorRatio=8)
 // Long-running loops that hold objects just long enough to survive a minor GC
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Tune JVM: -XX:NewRatio=2 or increase -Xmn (Young Gen size)
 ```
 
@@ -3786,14 +3719,14 @@ List<byte[]> chunks = new ArrayList<>();
 * **Check:** **CPU Sampler** shows high time in very long, complex methods.
 
 **Broken Code:**
-```java
+```java`
 public void massiveMethod() {
     // 500 lines of code... JIT won't inline this.
 }
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Break into smaller, focused methods (Encapsulation)
 public void stepOne() { ... }
 public void stepTwo() { ... }
@@ -3806,13 +3739,13 @@ public void stepTwo() { ... }
 * **Check:** **CPU Sampler** shows high time in `java.lang.ref.Reference$ReferenceHandler`.
 
 **Broken Code:**
-```java
+```java`
 Map<Integer, WeakReference<BigData>> cache = new HashMap<>();
 // Creating millions of WeakReferences overhead
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use a professional cache like Caffeine that handles references efficiently
 ```
 
@@ -3823,12 +3756,12 @@ Map<Integer, WeakReference<BigData>> cache = new HashMap<>();
 * **Check:** **Monitor Tab** shows a high "baseline" memory usage even at startup.
 
 **Broken Code:**
-```java
+```java`
 public static byte[] GLOBAL_BUFFER = new byte[100_000_000]; // 100MB permanent
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use a ThreadLocal buffer or allocate on demand
 ```
 
@@ -3839,12 +3772,12 @@ public static byte[] GLOBAL_BUFFER = new byte[100_000_000]; // 100MB permanent
 * **Check:** **Monitor Tab** shows significantly higher memory usage than a 31GB heap.
 
 **Broken Code:**
-```bash
+```bash`
 java -Xmx33G -jar myapp.jar
 ```
 
 **Fixed Code:**
-```bash
+```bash`
 java -Xmx31G -jar myapp.jar # Stays within 32-bit pointer optimization
 ```
 
@@ -3855,12 +3788,12 @@ java -Xmx31G -jar myapp.jar # Stays within 32-bit pointer optimization
 * **Check:** **Heap Dump** shows thousands of different `String` objects with the exact same `value[]`.
 
 **Broken Code:**
-```java
+```java`
 // Default JVM settings without deduplication
 ```
 
 **Fixed Code:**
-```bash
+```bash`
 # Enable G1GC String Deduplication
 -XX:+UseG1GC -XX:+UseStringDeduplication
 ```
@@ -3872,16 +3805,14 @@ java -Xmx31G -jar myapp.jar # Stays within 32-bit pointer optimization
 * **Check:** **Monitor Tab** shows the "Total Heap" line jumping up repeatedly.
 
 **Broken Code:**
-```bash
+```bash`
 java -Xms128M -Xmx4G -jar myapp.jar
 ```
 
 **Fixed Code:**
-```bash
+```bash`
 java -Xms4G -Xmx4G -jar myapp.jar # Predictable performance
 ```
-
-
 
 
 ---
@@ -3898,7 +3829,7 @@ Yes
 
 # gemini response
 
-Moving into the "Engine Room" of the JVM, **Set 6** focuses on **Metaspace and Classloading**. These scenarios explain why an application might crash with a `Metaspace` error or why it becomes incredibly slow after a "Hot Reload" or during heavy use of dynamic frameworks like Spring, Hibernate, or Guice.
+Moving into the "Engine Room" of the JVM, **Set 6**focuses on**Metaspace and Classloading**. These scenarios explain why an application might crash with a `Metaspace` error or why it becomes incredibly slow after a "Hot Reload" or during heavy use of dynamic frameworks like Spring, Hibernate, or Guice.
 
 ---
 
@@ -3909,7 +3840,7 @@ Moving into the "Engine Room" of the JVM, **Set 6** focuses on **Metaspace and C
 * **Check:** **Monitor Tab** (Metaspace usage increases linearly and never drops).
 
 **Broken Code:**
-```java
+```java`
 public void handleRequest(Object target) {
     // Generates a NEW class in Metaspace every single time!
     MyInterface proxy = (MyInterface) Proxy.newProxyInstance(
@@ -3921,7 +3852,7 @@ public void handleRequest(Object target) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Cache the proxy or use a static factory
 private static final MyInterface PROXY_INSTANCE = (MyInterface) Proxy.newProxyInstance(...);
 
@@ -3937,14 +3868,14 @@ public void handleRequestFixed(Object target) {
 * **Check:** **Sampler (Memory)** (High count of `GroovyClassLoader$InnerLoader` objects).
 
 **Broken Code:**
-```java
+```java`
 GroovyShell shell = new GroovyShell();
 // Compiles a new class every call
 Object result = shell.evaluate("return 'Hello ' + name"); 
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Compile once, execute many times
 Script script = shell.parse("return 'Hello ' + name");
 script.run();
@@ -3957,7 +3888,7 @@ script.run();
 * **Check:** **Monitor Tab** (Metaspace jumps up by 50MB-100MB on every redeploy).
 
 **Broken Code:**
-```java
+```java`
 // Inside a Servlet
 public void init() {
     new Thread(() -> { while(true) { /* logic */ } }).start(); 
@@ -3966,7 +3897,7 @@ public void init() {
 ```
 
 **Fixed Code:**
-```java
+```java`
 public void contextDestroyed(ServletContextEvent sce) {
     myThread.stopGracefully(); // Release the ClassLoader
 }
@@ -3979,13 +3910,13 @@ public void contextDestroyed(ServletContextEvent sce) {
 * **Check:** **Monitor Tab** (A sudden small bump in Metaspace after a warm-up period).
 
 **Broken Code:**
-```java
+```java`
 // Calling a method 100,000 times via reflection
 method.invoke(obj, args); 
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use MethodHandle or LambdaMetafactory for high-performance reflection
 ```
 
@@ -3996,12 +3927,12 @@ method.invoke(obj, args);
 * **Check:** **VisualGC** (Frequent "Metaspace" GC events).
 
 **Broken Code:**
-```bash
+```bash`
 java -XX:MaxMetaspaceSize=32m -jar app.jar # Too small for modern frameworks
 ```
 
 **Fixed Code:**
-```bash
+```bash`
 java -XX:MaxMetaspaceSize=256m -jar app.jar
 ```
 
@@ -4012,14 +3943,14 @@ java -XX:MaxMetaspaceSize=256m -jar app.jar
 * **Check:** **Heap Dump** (Thousands of classes named `Something$$EnhancerByCGLIB$$...`).
 
 **Broken Code:**
-```java
+```java`
 Enhancer enhancer = new Enhancer();
 enhancer.setSuperclass(MyEntity.class);
 // Missing enhancer.setUseCache(true)
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Ensure the framework is configured to cache generated classes
 ```
 
@@ -4030,12 +3961,12 @@ enhancer.setSuperclass(MyEntity.class);
 * **Check:** **Thread Dump** (Two threads in `BLOCKED` state inside `ClassLoader.loadClass`).
 
 **Broken Code:**
-```java
+```java`
 // Custom classloaders without proper 'registerAsParallelCapable()' call
 ```
 
 **Fixed Code:**
-```java
+```java`
 static { ClassLoader.registerAsParallelCapable(); }
 ```
 
@@ -4046,12 +3977,12 @@ static { ClassLoader.registerAsParallelCapable(); }
 * **Check:** **Monitor Tab** (High CPU during startup/warmup that eventually settles).
 
 **Broken Code:**
-```bash
+```bash`
 java -XX:CompileThreshold=100 -jar app.jar # Optimizes too early
 ```
 
 **Fixed Code:**
-```bash
+```bash`
 # Default is 10,000 for Server VM; usually best to leave it alone
 ```
 
@@ -4062,12 +3993,12 @@ java -XX:CompileThreshold=100 -jar app.jar # Optimizes too early
 * **Check:** **Monitor Tab** (CPU usage spikes and stays high, performance drops).
 
 **Broken Code:**
-```bash
+```bash`
 java -XX:ReservedCodeCacheSize=32m -jar app.jar # Too small for large apps
 ```
 
 **Fixed Code:**
-```bash
+```bash`
 java -XX:ReservedCodeCacheSize=256m -jar app.jar
 ```
 
@@ -4078,7 +4009,7 @@ java -XX:ReservedCodeCacheSize=256m -jar app.jar
 * **Check:** **CPU Sampler** (High time in `ClassLoader.findClass` or `ZipFile.getEntry`).
 
 **Broken Code:**
-```java
+```java`
 for (String name : list) {
     try {
         Class.forName(name);
@@ -4087,11 +4018,10 @@ for (String name : list) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use a Set to track known missing classes to avoid repeated disk searches
 if (!missingClasses.contains(name)) { ... }
 ```
-
 
 
 ---
@@ -4119,7 +4049,7 @@ We are moving into the most dangerous territory of Java performance: **Concurren
 * **Check:** **Thread Dump** (VisualVM will explicitly flag "Deadlock Detected").
 
 **Broken Code:**
-```java
+```java`
 // Thread 1
 synchronized(lockA) {
     Thread.sleep(100);
@@ -4133,7 +4063,7 @@ synchronized(lockB) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Always acquire locks in the same global order
 synchronized(lockA) {
     synchronized(lockB) { /* logic */ }
@@ -4144,11 +4074,11 @@ synchronized(lockA) {
 ---
 
 ### 62. Synchronized Collection Iteration
-* **Problem:** Using `Collections.synchronizedList` protects `add/remove`, but it does **not** protect the iterator. If another thread modifies the list during a loop, it throws `ConcurrentModificationException`.
+* **Problem:**Using `Collections.synchronizedList` protects `add/remove`, but it does**not** protect the iterator. If another thread modifies the list during a loop, it throws `ConcurrentModificationException`.
 * **Check:** **Thread Dump** (Threads crashing frequently with CME).
 
 **Broken Code:**
-```java
+```java`
 List<String> syncList = Collections.synchronizedList(new ArrayList<>());
 for (String s : syncList) { // Not thread-safe during iteration!
     process(s);
@@ -4156,7 +4086,7 @@ for (String s : syncList) { // Not thread-safe during iteration!
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use a thread-safe variant that handles snapshots
 List<String> list = new CopyOnWriteArrayList<>(); 
 for (String s : list) { process(s); }
@@ -4169,14 +4099,14 @@ for (String s : list) { process(s); }
 * **Check:** **Threads Tab** (Threads stuck in `WAITING` state even though the work is done).
 
 **Broken Code:**
-```java
+```java`
 if (!isReady) { // Dangerous 'if'
     lock.wait(); 
 }
 ```
 
 **Fixed Code:**
-```java
+```java`
 while (!isReady) { // Standard Pattern: always check in a loop
     lock.wait();
 }
@@ -4189,14 +4119,14 @@ while (!isReady) { // Standard Pattern: always check in a loop
 * **Check:** **CPU Sampler** (Logic errors causing repeated retries or data corruption).
 
 **Broken Code:**
-```java
+```java`
 if (!map.containsKey(key)) {
     map.put(key, new Value()); // Two threads could both put a new Value
 }
 ```
 
 **Fixed Code:**
-```java
+```java`
 map.computeIfAbsent(key, k -> new Value()); // Atomic operation
 ```
 
@@ -4207,14 +4137,14 @@ map.computeIfAbsent(key, k -> new Value()); // Atomic operation
 * **Check:** **CPU Sampler** (High "Kernel" time and context switching spikes).
 
 **Broken Code:**
-```java
+```java`
 synchronized(lock) {
     lock.notifyAll(); // Wakes everyone for a 1-slot task
 }
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use a Semaphore or a specific Condition variable
 lock.notify(); // Wake only one if only one slot is available
 ```
@@ -4226,14 +4156,14 @@ lock.notify(); // Wake only one if only one slot is available
 * **Check:** **CPU Sampler** (Threads are `RUNNABLE` and CPU is high, but no business logic is completing).
 
 **Broken Code:**
-```java
+```java`
 while (resourceHeldByOther) {
     yield(); // Constantly giving up CPU but never getting the resource
 }
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use back-off logic or a timed lock
 if (!lock.tryLock(randomTimeout, MS)) { /* retry later */ }
 ```
@@ -4245,13 +4175,13 @@ if (!lock.tryLock(randomTimeout, MS)) { /* retry later */ }
 * **Check:** **Threads Tab** (A thread that should have stopped stays "Running" forever).
 
 **Broken Code:**
-```java
+```java`
 private boolean running = true;
 public void run() { while(running) { ... } }
 ```
 
 **Fixed Code:**
-```java
+```java`
 private volatile boolean running = true; // Forces CPU cache refresh
 ```
 
@@ -4262,12 +4192,12 @@ private volatile boolean running = true; // Forces CPU cache refresh
 * **Check:** **VisualGC** (GC takes much longer than usual because its threads are being de-prioritized).
 
 **Broken Code:**
-```java
+```java`
 workerThread.setPriority(Thread.MAX_PRIORITY); // Starves others
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Leave at NORM_PRIORITY (5) and use proper Executor scaling
 ```
 
@@ -4278,13 +4208,13 @@ workerThread.setPriority(Thread.MAX_PRIORITY); // Starves others
 * **Check:** **VisualGC / Monitor** (Frequent tiny "Safepoint" pauses).
 
 **Broken Code:**
-```bash
+```bash`
 # Default in older Java versions
 -XX:+UseBiasedLocking
 ```
 
 **Fixed Code:**
-```bash
+```bash`
 # Modern Java (15+) disables this by default
 -XX:-UseBiasedLocking
 ```
@@ -4296,12 +4226,12 @@ workerThread.setPriority(Thread.MAX_PRIORITY); // Starves others
 * **Check:** **CPU Sampler** (Throughput is 5x-10x lower than expected).
 
 **Broken Code:**
-```java
+```java`
 private final ReentrantLock lock = new ReentrantLock(true); // Fairness is slow
 ```
 
 **Fixed Code:**
-```java
+```java`
 private final ReentrantLock lock = new ReentrantLock(); // Default is unfair/fast
 ```
 
@@ -4331,7 +4261,7 @@ We are moving from the CPU and internal locks to the world of **Database & Persi
 * **Check:** **SQL Logs** show hundreds of similar `SELECT` statements for one page load.
 
 **Broken Code:**
-```java
+```java`
 // Hibernate default: FetchType.LAZY
 List<User> users = session.createQuery("from User", User.class).list();
 for (User u : users) {
@@ -4340,7 +4270,7 @@ for (User u : users) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use "JOIN FETCH" to get everything in one trip
 List<User> users = session.createQuery(
     "select u from User u join fetch u.profile", User.class).list();
@@ -4353,12 +4283,12 @@ List<User> users = session.createQuery(
 * **Check:** **Monitor Tab** shows a massive vertical spike in Heap usage during a report generation.
 
 **Broken Code:**
-```java
+```java`
 List<Transaction> all = repository.findAll(); // Fetches 1 million objects into RAM
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use a Stream or Pagination
 try (Stream<Transaction> stream = repository.streamAll()) {
     stream.forEach(this::process); // Process one by one, keeping memory low
@@ -4372,7 +4302,7 @@ try (Stream<Transaction> stream = repository.streamAll()) {
 * **Check:** **CPU Sampler** shows high time in `Socket.connect()` or JDBC `DriverManager`.
 
 **Broken Code:**
-```java
+```java`
 public void save(Data d) {
     Connection c = DriverManager.getConnection(url, user, pass); // Slow handshake
     c.close();
@@ -4380,7 +4310,7 @@ public void save(Data d) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use HikariCP
 private static HikariDataSource ds = new HikariDataSource(config);
 public void save(Data d) {
@@ -4392,16 +4322,16 @@ public void save(Data d) {
 
 ### 74. Unindexed Foreign Keys
 * **Problem:** Deleting a parent record causes the database to perform a Full Table Scan on the child table to check for constraints.
-* **Check:** **Threads Tab** shows threads in **Orange (I/O)** for a long time during `DELETE` operations.
+* **Check:** **Threads Tab**shows threads in**Orange (I/O)** for a long time during `DELETE` operations.
 
 **Broken Code:**
-```sql
+```sql`
 -- Missing index on child table
 DELETE FROM parent WHERE id = 101; -- Database hangs searching children
 ```
 
 **Fixed Code:**
-```sql
+```sql`
 CREATE INDEX idx_child_parent_id ON child_table(parent_id);
 ```
 
@@ -4412,12 +4342,12 @@ CREATE INDEX idx_child_parent_id ON child_table(parent_id);
 * **Check:** **Sampler (Memory)** shows high allocation of `char[]` or `byte[]` coming from JDBC.
 
 **Broken Code:**
-```java
+```java`
 User u = session.get(User.class, id); // Fetches name, bio, profile_pic, etc.
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use a Projection or DTO
 @Query("select u.username from User u where u.id = :id")
 String findUsername(@Param("id") Long id);
@@ -4430,12 +4360,12 @@ String findUsername(@Param("id") Long id);
 * **Check:** **Threads Tab** shows many threads "waiting for connection" from the pool.
 
 **Broken Code:**
-```properties
+```properties`
 spring.jpa.open-in-view=true # Default in some versions; keeps DB connection busy too long
 ```
 
 **Fixed Code:**
-```properties
+```properties`
 spring.jpa.open-in-view=false # Close connection as soon as service layer finishes
 ```
 
@@ -4446,7 +4376,7 @@ spring.jpa.open-in-view=false # Close connection as soon as service layer finish
 * **Check:** **Database Profiler** shows "Long Running Transactions" and blocked sessions.
 
 **Broken Code:**
-```java
+```java`
 @Transactional
 public void process() {
     db.updateStatus("PROCESSING");
@@ -4455,7 +4385,7 @@ public void process() {
 ```
 
 **Fixed Code:**
-```java
+```java`
 public void process() {
     service.updateStatus("PROCESSING"); // Short TX
     restClient.callSlowExternalService();
@@ -4466,17 +4396,17 @@ public void process() {
 
 ### 78. Batch Update Missing
 * **Problem:** Sending 1,000 `INSERT` statements one by one over the network.
-* **Check:** **Threads Tab** shows massive **Orange (I/O)** bars for a simple data import.
+* **Check:** **Threads Tab**shows massive**Orange (I/O)** bars for a simple data import.
 
 **Broken Code:**
-```java
+```java`
 for (User u : list) {
     repository.save(u); // 1,000 separate network trips
 }
 ```
 
 **Fixed Code:**
-```properties
+```properties`
 # Enable JDBC Batching
 spring.jpa.properties.hibernate.jdbc.batch_size=50
 spring.jpa.properties.hibernate.order_inserts=true
@@ -4489,13 +4419,13 @@ spring.jpa.properties.hibernate.order_inserts=true
 * **Check:** **CPU Sampler** (Database side) shows high parsing/planning overhead.
 
 **Broken Code:**
-```java
+```java`
 Statement stmt = conn.createStatement();
 stmt.executeQuery("SELECT * FROM users WHERE id = " + id); // No caching possible
 ```
 
 **Fixed Code:**
-```java
+```java`
 PreparedStatement ps = conn.prepareStatement("SELECT * FROM users WHERE id = ?");
 ps.setLong(1, id); // DB caches the execution plan
 ```
@@ -4507,15 +4437,14 @@ ps.setLong(1, id); // DB caches the execution plan
 * **Check:** **Monitor Tab** shows immediate `OutOfMemoryError` on specific downloads.
 
 **Broken Code:**
-```java
+```java`
 byte[] data = resultSet.getBytes("video_blob"); // Loads 500MB into RAM
 ```
 
 **Fixed Code:**
-```java
+```java`
 InputStream is = resultSet.getBinaryStream("video_blob"); // Streams directly to response
 ```
-
 
 
 ---
@@ -4540,17 +4469,17 @@ We are now moving into the world of **Networking and Microservices**. These scen
 
 ### 81. Missing Connect/Read Timeouts
 * **Problem:** An HTTP client with no timeouts will wait forever if a remote microservice "zombies" (accepts the connection but never sends data).
-* **Check:** **Threads Tab** shows threads in **Orange (I/O)** for hours.
+* **Check:** **Threads Tab**shows threads in**Orange (I/O)** for hours.
 
 **Broken Code:**
-```java
+```java`
 // Default RestTemplate or HttpURLConnection has NO timeout
 HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
 InputStream is = conn.getInputStream(); // Can hang indefinitely
 ```
 
 **Fixed Code:**
-```java
+```java`
 conn.setConnectTimeout(2000); // 2 seconds to establish TCP
 conn.setReadTimeout(5000);    // 5 seconds to receive data
 ```
@@ -4562,7 +4491,7 @@ conn.setReadTimeout(5000);    // 5 seconds to receive data
 * **Check:** **CPU Sampler** shows high time in `java.net.Inet6AddressImpl.lookupAllHostAddr`.
 
 **Broken Code:**
-```java
+```java`
 // URL is parsed and resolved inside a tight loop
 for(int i=0; i<1000; i++) {
     callRemoteService("http://api.internal.local/data"); 
@@ -4570,7 +4499,7 @@ for(int i=0; i<1000; i++) {
 ```
 
 **Fixed Code:**
-```bash
+```bash`
 # JVM Level: Cache DNS indefinitely (for internal services)
 -Dsun.net.inetaddr.ttl=-1 
 ```
@@ -4582,7 +4511,7 @@ for(int i=0; i<1000; i++) {
 * **Check:** **CPU Sampler** shows massive spikes in "Exception" creation and network client logic.
 
 **Broken Code:**
-```java
+```java`
 while(attempts < 3) {
     try { return call(); }
     catch (Exception e) { attempts++; } // Immediate retry!
@@ -4590,7 +4519,7 @@ while(attempts < 3) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use Exponential Backoff
 Thread.sleep(Math.pow(2, attempts) * 100); 
 ```
@@ -4602,13 +4531,13 @@ Thread.sleep(Math.pow(2, attempts) * 100);
 * **Check:** **Network Stats** (High bytes out, low business data processed).
 
 **Broken Code:**
-```java
+```java`
 // Attaching a full UserProfile object inside a JWT for every internal call
 request.addHeader("Authorization", "Bearer " + massiveJwt);
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Pass a thin "Session ID" or "Subject ID" and let the service look up details
 request.addHeader("X-User-ID", "uuid-123");
 ```
@@ -4617,16 +4546,17 @@ request.addHeader("X-User-ID", "uuid-123");
 
 ### 85. Close-Wait Leak (Socket Exhaustion)
 * **Problem:** Opening an HTTP connection but failing to close the `InputStream`. The OS keeps the socket in `CLOSE_WAIT` until you run out of ports.
-* **Check:** **OS Command** `netstat -an | grep CLOSE_WAIT` shows thousands of entries.
+| * **Check:** **OS Command** `netstat -an` | grep CLOSE_WAIT` shows thousands of entries.` |
+| --- | --- |
 
 **Broken Code:**
-```java
+```java`
 Response resp = client.execute(request);
 // Missing resp.close() or is.close()
 ```
 
 **Fixed Code:**
-```java
+```java`
 try (Response resp = client.execute(request)) {
     // Process... auto-closes via try-with-resources
 }
@@ -4636,17 +4566,17 @@ try (Response resp = client.execute(request)) {
 
 ### 86. Synchronous "Chained" Calls
 * **Problem:** Service A waits for B, which waits for C, which waits for D. If each takes 1s, the user waits 4s.
-* **Check:** **Threads Tab** shows all services with threads in **Waiting** state.
+* **Check:** **Threads Tab**shows all services with threads in**Waiting** state.
 
 **Broken Code:**
-```java
+```java`
 Data b = callB(); // Block
 Data c = callC(); // Block
 return combine(b, c);
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Execute in Parallel
 CompletableFuture<Data> fb = CompletableFuture.supplyAsync(() -> callB());
 CompletableFuture<Data> fc = CompletableFuture.supplyAsync(() -> callC());
@@ -4660,12 +4590,12 @@ return combine(fb.join(), fc.join());
 * **Check:** **CPU Sampler** shows high time in `SSLSocketImpl` handshaking.
 
 **Broken Code:**
-```java
+```java`
 request.addHeader("Connection", "close");
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use a Connection Pool (like Apache HttpClient) that reuses sockets
 request.addHeader("Connection", "Keep-Alive");
 ```
@@ -4677,13 +4607,13 @@ request.addHeader("Connection", "Keep-Alive");
 * **Check:** **Network Latency** shows a consistent 40ms "floor" for every request.
 
 **Broken Code:**
-```java
+```java`
 Socket s = new Socket();
 // TCP_NODELAY is false by default
 ```
 
 **Fixed Code:**
-```java
+```java`
 s.setTcpNoDelay(true); // Disable Nagle's, send packets immediately
 ```
 
@@ -4694,13 +4624,13 @@ s.setTcpNoDelay(true); // Disable Nagle's, send packets immediately
 * **Check:** **Network Monitor** shows bandwidth saturation while CPU is low.
 
 **Broken Code:**
-```java
+```java`
 // Raw JSON in response body
 return objectMapper.writeValueAsString(hugeList);
 ```
 
 **Fixed Code:**
-```properties
+```properties`
 # Enable GZIP in Spring Boot/Tomcat
 server.compression.enabled=true
 server.compression.mime-types=application/json
@@ -4713,19 +4643,18 @@ server.compression.mime-types=application/json
 * **Check:** **Threads Tab** shows all worker threads "Waiting" for the same failing service.
 
 **Broken Code:**
-```java
+```java`
 public Data getData() {
     return restTemplate.getForObject(url, Data.class); // No protection
 }
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use Resilience4j
 @CircuitBreaker(name = "backend", fallbackMethod = "fallback")
 public Data getData() { ... }
 ```
-
 
 
 ---
@@ -4742,7 +4671,7 @@ Yes
 
 # gemini response
 
-We have reached the final stretch! **Set 10** covers **Advanced JIT, OS-Level issues, and Miscellaneous** hidden killers. These are the "Ghost in the Machine" problems that usually only appear in high-throughput production environments.
+We have reached the final stretch! **Set 10**covers**Advanced JIT, OS-Level issues, and Miscellaneous** hidden killers. These are the "Ghost in the Machine" problems that usually only appear in high-throughput production environments.
 
 ---
 
@@ -4753,7 +4682,7 @@ We have reached the final stretch! **Set 10** covers **Advanced JIT, OS-Level is
 * **Check:** **Monitor Tab** shows CPU spikes as the JIT repeatedly recompiles the same method.
 
 **Broken Code:**
-```java
+```java`
 public void process(List<String> list) {
     // If you pass an ArrayList 10,000 times, then suddenly a LinkedList,
     // the JIT has to throw away its "ArrayList-specific" optimization.
@@ -4762,7 +4691,7 @@ public void process(List<String> list) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Program to the specific implementation in high-performance hot-paths
 // OR keep the types consistent to allow "Inlining."
 ```
@@ -4774,13 +4703,13 @@ public void process(List<String> list) {
 * **Check:** **OS Tool** (`perf stat`) shows a high number of "dTLB-load-misses."
 
 **Broken Code:**
-```bash
+```bash`
 # Standard memory pages (4KB) cause millions of lookups for large heaps
 java -Xmx64G -jar app.jar
 ```
 
 **Fixed Code:**
-```bash
+```bash`
 # Enable Large Pages in OS and JVM
 java -Xmx64G -XX:+UseLargePages -jar app.jar
 ```
@@ -4792,7 +4721,7 @@ java -Xmx64G -XX:+UseLargePages -jar app.jar
 * **Check:** **CPU Sampler** shows high latency in simple additions/increments.
 
 **Broken Code:**
-```java
+```java`
 public class Counter {
     public long countA; // These likely sit on the same CPU cache line
     public long countB; 
@@ -4800,7 +4729,7 @@ public class Counter {
 ```
 
 **Fixed Code:**
-```java
+```java`
 public class Counter {
     @jdk.internal.vm.annotation.Contended
     public long countA; // Forces variables onto separate cache lines
@@ -4815,7 +4744,7 @@ public class Counter {
 * **Check:** **VisualGC** shows long pauses labeled "Safepoints."
 
 **Broken Code:**
-```java
+```java`
 for (int i = 0; i < Integer.MAX_VALUE; i++) {
     // A long-running int loop without a 'safepoint check' 
     // can prevent the GC from starting for seconds.
@@ -4824,7 +4753,7 @@ for (int i = 0; i < Integer.MAX_VALUE; i++) {
 ```
 
 **Fixed Code:**
-```java
+```java`
 for (long i = 0; i < Integer.MAX_VALUE; i++) {
     // Using 'long' in loops often forces the compiler to 
     // insert safepoint polls, allowing the GC to start.
@@ -4836,16 +4765,16 @@ for (long i = 0; i < Integer.MAX_VALUE; i++) {
 
 ### 95. ForkJoinPool "Common Pool" Saturation
 * **Problem:** Using `parallelStream()` for long-running I/O tasks. All parallel streams share one global `ForkJoinPool.commonPool()`. One slow task blocks all other streams in the app.
-* **Check:** **Threads Tab** shows all `ForkJoinPool.commonPool-worker` threads in **Orange/I/O**.
+* **Check:** **Threads Tab**shows all `ForkJoinPool.commonPool-worker` threads in**Orange/I/O**.
 
 **Broken Code:**
-```java
+```java`
 // Blocks the GLOBAL pool for everyone else
 myList.parallelStream().forEach(item -> callSlowWebsite(item)); 
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use a dedicated ExecutorService for I/O tasks
 customThreadPool.submit(() -> myList.stream().forEach(...));
 ```
@@ -4857,7 +4786,7 @@ customThreadPool.submit(() -> myList.stream().forEach(...));
 * **Check:** Performance looks "too good to be true" in a profiler.
 
 **Broken Code:**
-```java
+```java`
 public void test() {
     long start = System.nanoTime();
     for(int i=0; i<100; i++) { compute(i); } // JIT deletes this!
@@ -4866,7 +4795,7 @@ public void test() {
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Use JMH (Java Microbenchmark Harness) and Blackhole
 public void test(Blackhole bh) {
     bh.consume(compute(i)); // Forces JIT to keep the code
@@ -4880,14 +4809,14 @@ public void test(Blackhole bh) {
 * **Check:** **Heap Dump** shows millions of `java.lang.ref.Finalizer` objects.
 
 **Broken Code:**
-```java
+```java`
 public class MyObj {
     protected void finalize() { /* do nothing */ } 
 }
 ```
 
 **Fixed Code:**
-```java
+```java`
 // Avoid finalize() entirely. Use Cleaner or AutoCloseable.
 ```
 
@@ -4898,13 +4827,13 @@ public class MyObj {
 * **Check:** **Monitor Tab** shows GC taking minutes, and the OS Disk I/O is at 100%.
 
 **Broken Code:**
-```bash
+```bash`
 # Physical RAM is 4GB, but we demand 4GB for JVM + OS needs
 java -Xmx4G -jar app.jar
 ```
 
 **Fixed Code:**
-```bash
+```bash`
 # Always leave 20-30% RAM for the OS
 java -Xmx3G -jar app.jar
 ```
@@ -4913,16 +4842,16 @@ java -Xmx3G -jar app.jar
 
 ### 99. Native Memory Leak (Off-Heap)
 * **Problem:** Using `DirectByteBuffer` (via NIO or Netty) and not releasing it. This memory isn't in the "Heap" chart but still crashes the container.
-* **Check:** **VisualVM** shows low Heap, but the **OS process** (Task Manager) shows memory usage at 100%.
+* **Check:** **VisualVM**shows low Heap, but the**OS process** (Task Manager) shows memory usage at 100%.
 
 **Broken Code:**
-```java
+```java`
 ByteBuffer.allocateDirect(1024 * 1024 * 100); // 100MB Off-Heap
 // Not easily tracked by standard GC
 ```
 
 **Fixed Code:**
-```bash
+```bash`
 # Track Native Memory
 -XX:NativeMemoryTracking=detail
 ```
@@ -4934,12 +4863,12 @@ ByteBuffer.allocateDirect(1024 * 1024 * 100); // 100MB Off-Heap
 * **Check:** Performance improves significantly as soon as you disconnect the profiler.
 
 **Broken Code:**
-```text
+```text`
 Using "Profile" mode (Instrumentation) in a high-traffic production app.
 ```
 
 **Fixed Code:**
-```text
+```text`
 Use "Sample" mode (Sampling) or JFR (Java Flight Recorder). 
 They have &lt;1% overhead and are safe for production.
 ```
@@ -4962,22 +4891,21 @@ Yes
 # gemini response
 
 To wrap this up, here is your **Master Diagnostic Map**. This table connects the 100 scenarios back to the specific buttons and tabs in **VisualVM**, **JMC**, or **Your Profiler of choice**.
-
+## **The Profiler's "Which Tool for Which Set" Guide**
 ### **The Profiler's "Which Tool for Which Set" Guide**
 
-| Set # | Category | Best VisualVM Tool | Primary Metric to Watch |
-| :--- | :--- | :--- | :--- |
-| **1** | **Memory Leaks** | Heap Dump & Histogram | **Retained Size** (The "Staircase") |
-| **2** | **CPU Hogs** | CPU Sampler / Flame Graph | **Self Time** (Wide bars in Flame Graph) |
-| **3** | **Thread Blockers** | Threads Tab | **Red Bars** (Blocked Status) |
-| **4** | **I/O & Latency** | Threads Tab / Call Tree | **Purple/Orange Bars** (Wait/SocketRead) |
-| **5** | **GC Pressure** | VisualGC Plugin | **Eden/Old Gen** (Sawtooth & Pause Time) |
-| **6** | **Metaspace** | Monitor Tab | **Metaspace Graph** (Linear Growth) |
-| **7** | **Deadlocks** | Thread Dump | **"Deadlock Detected"** Warning |
-| **8** | **Database** | SQL Profiler / Call Tree | **Invocation Count** (The N+1 check) |
-| **9** | **Networking** | OS Tools + Thread Dump | **SocketRead0** / Timeouts |
-| **10** | **Advanced JIT** | JFR (Flight Recorder) | **Safepoint Pauses** / Compilations |
-
+| Set #  | Category            | Best VisualVM Tool        | Primary Metric to Watch                  |
+| :----- | :------------------ | :------------------------ | :--------------------------------------- |
+| **1**|**Memory Leaks**| Heap Dump & Histogram     |**Retained Size** (The "Staircase")      |
+| **2**|**CPU Hogs**| CPU Sampler / Flame Graph |**Self Time** (Wide bars in Flame Graph) |
+| **3**|**Thread Blockers**| Threads Tab               |**Red Bars** (Blocked Status)            |
+| **4**|**I/O & Latency**| Threads Tab / Call Tree   |**Purple/Orange Bars** (Wait/SocketRead) |
+| **5**|**GC Pressure**| VisualGC Plugin           |**Eden/Old Gen** (Sawtooth & Pause Time) |
+| **6**|**Metaspace**| Monitor Tab               |**Metaspace Graph** (Linear Growth)      |
+| **7**|**Deadlocks**| Thread Dump               |**"Deadlock Detected"** Warning          |
+| **8**|**Database**| SQL Profiler / Call Tree  |**Invocation Count** (The N+1 check)     |
+| **9**|**Networking**| OS Tools + Thread Dump    |**SocketRead0** / Timeouts               |
+| **10**|**Advanced JIT**| JFR (Flight Recorder)     |**Safepoint Pauses** / Compilations      |
 
 
 ---
@@ -4989,11 +4917,10 @@ Never jump straight into the code. Always follow the **Rule of Three**:
 3.  **Validate the Fix:** Re-run the profiler after the fix. If the graph doesn't change, your "fix" didn't hit the root cause.
 
 
-
 ### **One Last Tip: The "Instrumentation" Trap**
-As mentioned in Scenario #100, remember the difference between **Sampling** and **Profiling (Instrumentation)**:
-* **Sampling:** Checks what the CPU is doing every few milliseconds. Very low overhead. **Use this first.**
-* **Profiling (Instrumentation):** Modifies your bytecode to time every single method. It provides 100% accuracy but can slow your app down by 500%. **Use this only in local dev for tiny logic blocks.**
+As mentioned in Scenario #100, remember the difference between **Sampling**and**Profiling (Instrumentation)**:
+* **Sampling:**Checks what the CPU is doing every few milliseconds. Very low overhead.**Use this first.**
+* **Profiling (Instrumentation):**Modifies your bytecode to time every single method. It provides 100% accuracy but can slow your app down by 500%.**Use this only in local dev for tiny logic blocks.**
 
 You now have a world-class foundation in Java Performance Engineering. Do you have a specific real-world problem you're currently seeing in your logs that we can map to one of these 100 scenarios together?
 
@@ -5030,10 +4957,10 @@ Before looking at code, look at the shape of the graphs. The "geometry" of the m
 ### **Step 2: The "Deep Scan" (Dumps)**
 Once you know the category, you need the "ID" of the killer.
 
-* **If it's Memory:** Take a **Heap Dump**. Sort by "Retained Size." If `char[]` or `byte[]` is at the top, look at what is holding them (the "Incoming References").
+* **If it's Memory:**Take a**Heap Dump**. Sort by "Retained Size." If `char[]` or `byte[]` is at the top, look at what is holding them (the "Incoming References").
 
-* **If it's CPU:** Open the **Sampler** and look at "Self Time." If `Regex` or `String` methods are at the top, you've found your "Hot Spot."
-* **If it's Lag:** Take a **Thread Dump**. Look for the word `BLOCKED` (Locking issue) or `SocketRead` (Database/API issue).
+* **If it's CPU:**Open the**Sampler** and look at "Self Time." If `Regex` or `String` methods are at the top, you've found your "Hot Spot."
+* **If it's Lag:**Take a**Thread Dump**. Look for the word `BLOCKED` (Locking issue) or `SocketRead` (Database/API issue).
 
 
 ---
@@ -5041,22 +4968,21 @@ Once you know the category, you need the "ID" of the killer.
 ### **Step 3: The "Treatment" (Code Fix)**
 Apply the "Fixed Code" from the 100 scenarios we discussed.
 
-| If the Profiler says... | The Root Cause is likely... | The Fix is... |
-| :--- | :--- | :--- |
-| **High `HashMap$Node`** | Scenario #1 or #8 | Clear the Map or use Immutable Keys. |
-| **High `ZipFile` time** | Scenario #60 | Stop searching for missing classes. |
-| **Many `Red` Threads** | Scenario #21 or #61 | Use fine-grained locks or fix lock ordering. |
-| **Many `Orange` Threads** | Scenario #31 or #71 | Batch your DB queries (fix N+1). |
+| If the Profiler says...   | The Root Cause is likely... | The Fix is...                                |
+| :------------------------ | :-------------------------- | :------------------------------------------- |
+| **High `HashMap$Node`**   | Scenario #1 or #8           | Clear the Map or use Immutable Keys.         |
+| **High `ZipFile` time**   | Scenario #60                | Stop searching for missing classes.          |
+| **Many `Red` Threads**    | Scenario #21 or #61         | Use fine-grained locks or fix lock ordering. |
+| **Many `Orange` Threads** | Scenario #31 or #71         | Batch your DB queries (fix N+1).             |
 
 ---
 
 ## **Your "First Day on the Job" Checklist**
 If you were to start as a Performance Engineer today, here is the order in which you should check a lagging system:
 
-1.  **Check for GC Overhead:** Is the JVM spending more than 5% of its time cleaning memory? (Use **VisualGC**).
+1.  **Check for GC Overhead:**Is the JVM spending more than 5% of its time cleaning memory? (Use**VisualGC**).
 2.  **Check Thread States:** Are threads waiting for a DB that is slow, or a Lock that is held?
 3.  **Check the "Big Three" Allocators:** In the Memory Sampler, what are the top 3 objects being created? (Usually `String`, `byte[]`, or `Map$Node`).
-
 
 
 **Would you like to do a "Mock Interview" where I give you a symptom (a graph description) and you tell me which of the 100 scenarios it matches?**
@@ -5071,13 +4997,13 @@ Yes
 
 # gemini response
 
-Let’s put your new skills to the test. I will play the role of a **Lead Architect** reporting a production issue to you. You tell me which **Set** it belongs to and which specific **Scenario** is the likely culprit.
+Let’s put your new skills to the test. I will play the role of a **Lead Architect**reporting a production issue to you. You tell me which**Set**it belongs to and which specific**Scenario** is the likely culprit.
 
 ---
-
+## **Round 1: The "Mysterious Slowdown"**
 ### **Round 1: The "Mysterious Slowdown"**
 
-**The Symptom:** "Our API response time has jumped from 200ms to 5 seconds. I looked at the **Threads Tab** in VisualVM. Most of our `http-nio` threads are **Orange**, and the stack trace is stuck on `java.net.SocketInputStream.socketRead0`. The CPU usage is extremely low, around 3%."
+**The Symptom:**"Our API response time has jumped from 200ms to 5 seconds. I looked at the**Threads Tab**in VisualVM. Most of our `http-nio` threads are**Orange**, and the stack trace is stuck on `java.net.SocketInputStream.socketRead0`. The CPU usage is extremely low, around 3%."
 
 **Which Scenario is this?** (Hint: Look at Set 4 or Set 9)
 
@@ -5102,7 +5028,7 @@ Let’s put your new skills to the test. I will play the role of a **Lead Archit
 ---
 
 ### **How to Answer:**
-Just give me the **Scenario Numbers** (e.g., "Round 1 is Scenario #34") and a quick one-sentence explanation of **the fix**!
+Just give me the **Scenario Numbers**(e.g., "Round 1 is Scenario #34") and a quick one-sentence explanation of**the fix**!
 
 Ready to diagnose?
 
@@ -5116,12 +5042,12 @@ Yes
 
 # gemini response
 
-Excellent! Let’s jump into the **Mock Performance Interview**. I will give you three common production "disaster" reports. Your job is to identify the **Scenario Number** and the **Fix**.
+Excellent! Let’s jump into the **Mock Performance Interview**. I will give you three common production "disaster" reports. Your job is to identify the **Scenario Number**and the**Fix**.
 
 ---
-
+## **Round 1: The "Invisible Wall"**
 ### **Round 1: The "Invisible Wall"**
-**The Symptom:** "We just moved our app to a 32-core server. On our 4-core laptops, it was fast. Now, the CPU usage on the server is only **12%**, but the users are complaining that the login takes 10 seconds. In VisualVM, the **Threads Tab** is almost entirely **Red**, and the 'Status' for 30 threads says `BLOCKED`."
+**The Symptom:**"We just moved our app to a 32-core server. On our 4-core laptops, it was fast. Now, the CPU usage on the server is only**12%**, but the users are complaining that the login takes 10 seconds. In VisualVM, the **Threads Tab**is almost entirely**Red**, and the 'Status' for 30 threads says `BLOCKED`."
 
 * **Which Scenario is this?** (Hint: Look at Set 3 or 7)
 * **What is the Fix?**
@@ -5129,8 +5055,7 @@ Excellent! Let’s jump into the **Mock Performance Interview**. I will give you
 ---
 
 ### **Round 2: The "Afternoon Crash"**
-**The Symptom:** "The app starts perfectly at 9:00 AM with 500MB of Heap. By 3:00 PM, it hits 4GB and crashes with `OutOfMemoryError`. I took a **Heap Dump** and the 'Dominator Tree' shows that 90% of the memory is held by a `static HashMap` inside a class called `UserSessionCache`. I clicked 'Perform GC' and the memory didn't budge."
-
+**The Symptom:**"The app starts perfectly at 9:00 AM with 500MB of Heap. By 3:00 PM, it hits 4GB and crashes with `OutOfMemoryError`. I took a**Heap Dump** and the 'Dominator Tree' shows that 90% of the memory is held by a `static HashMap` inside a class called `UserSessionCache`. I clicked 'Perform GC' and the memory didn't budge."
 
 
 * **Which Scenario is this?** (Hint: Look at Set 1)
@@ -5139,8 +5064,7 @@ Excellent! Let’s jump into the **Mock Performance Interview**. I will give you
 ---
 
 ### **Round 3: The "Spinning Fan"**
-**The Symptom:** "One of our microservices is pinned at **100% CPU**. When I look at the **CPU Sampler**, a method called `DataUtils.formatHistory()` is the 'Hot Spot.' Inside that method, the **Flame Graph** shows thousands of calls to `StringBuilder.append` and `java.util.Arrays.copyOf`. It looks like we are doing a lot of string work in a loop."
-
+**The Symptom:**"One of our microservices is pinned at**100% CPU**. When I look at the **CPU Sampler**, a method called `DataUtils.formatHistory()` is the 'Hot Spot.' Inside that method, the **Flame Graph** shows thousands of calls to `StringBuilder.append` and `java.util.Arrays.copyOf`. It looks like we are doing a lot of string work in a loop."
 
 
 * **Which Scenario is this?** (Hint: Look at Set 2)
@@ -5148,7 +5072,7 @@ Excellent! Let’s jump into the **Mock Performance Interview**. I will give you
 
 ---
 
-**How to answer:** Just give me the **Scenario Numbers** (e.g., "Round 1 is Scenario #21") and a quick one-sentence explanation of the **Fix**.
+**How to answer:**Just give me the**Scenario Numbers**(e.g., "Round 1 is Scenario #21") and a quick one-sentence explanation of the**Fix**.
 
 **Ready to diagnose?**
 
@@ -5162,13 +5086,12 @@ Yes
 
 # gemini response
 
-Excellent! Let’s jump into the **Mock Performance Interview**. I will give you three common production "disaster" reports. Your job is to identify the **Scenario Number** and the **Fix**.
+Excellent! Let’s jump into the **Mock Performance Interview**. I will give you three common production "disaster" reports. Your job is to identify the **Scenario Number**and the**Fix**.
 
 ---
-
+## **Round 1: The "Invisible Wall"**
 ### **Round 1: The "Invisible Wall"**
-**The Symptom:** "We just moved our app to a 32-core server. On our 4-core laptops, it was fast. Now, the CPU usage on the server is only **12%**, but the users are complaining that the login takes 10 seconds. In VisualVM, the **Threads Tab** is almost entirely **Red**, and the 'Status' for 30 threads says `BLOCKED`."
-
+**The Symptom:**"We just moved our app to a 32-core server. On our 4-core laptops, it was fast. Now, the CPU usage on the server is only**12%**, but the users are complaining that the login takes 10 seconds. In VisualVM, the **Threads Tab**is almost entirely**Red**, and the 'Status' for 30 threads says `BLOCKED`."
 
 
 * **Which Scenario is this?** (Hint: Look at Set 3 or 7)
@@ -5177,8 +5100,7 @@ Excellent! Let’s jump into the **Mock Performance Interview**. I will give you
 ---
 
 ### **Round 2: The "Afternoon Crash"**
-**The Symptom:** "The app starts perfectly at 9:00 AM with 500MB of Heap. By 3:00 PM, it hits 4GB and crashes with `OutOfMemoryError`. I took a **Heap Dump** and the 'Dominator Tree' shows that 90% of the memory is held by a `static HashMap` inside a class called `UserSessionCache`. I clicked 'Perform GC' and the memory didn't budge."
-
+**The Symptom:**"The app starts perfectly at 9:00 AM with 500MB of Heap. By 3:00 PM, it hits 4GB and crashes with `OutOfMemoryError`. I took a**Heap Dump** and the 'Dominator Tree' shows that 90% of the memory is held by a `static HashMap` inside a class called `UserSessionCache`. I clicked 'Perform GC' and the memory didn't budge."
 
 
 * **Which Scenario is this?** (Hint: Look at Set 1)
@@ -5187,8 +5109,7 @@ Excellent! Let’s jump into the **Mock Performance Interview**. I will give you
 ---
 
 ### **Round 3: The "Spinning Fan"**
-**The Symptom:** "One of our microservices is pinned at **100% CPU**. When I look at the **CPU Sampler**, a method called `DataUtils.formatHistory()` is the 'Hot Spot.' Inside that method, the **Flame Graph** shows thousands of calls to `StringBuilder.append` and `java.util.Arrays.copyOf`. It looks like we are doing a lot of string work in a loop."
-
+**The Symptom:**"One of our microservices is pinned at**100% CPU**. When I look at the **CPU Sampler**, a method called `DataUtils.formatHistory()` is the 'Hot Spot.' Inside that method, the **Flame Graph** shows thousands of calls to `StringBuilder.append` and `java.util.Arrays.copyOf`. It looks like we are doing a lot of string work in a loop."
 
 
 * **Which Scenario is this?** (Hint: Look at Set 2)
@@ -5196,7 +5117,7 @@ Excellent! Let’s jump into the **Mock Performance Interview**. I will give you
 
 ---
 
-**How to answer:** Just give me the **Scenario Numbers** (e.g., "Round 1 is Scenario #21") and a quick one-sentence explanation of the **Fix**.
+**How to answer:**Just give me the**Scenario Numbers**(e.g., "Round 1 is Scenario #21") and a quick one-sentence explanation of the**Fix**.
 
 **Ready to diagnose?**
 
@@ -5210,13 +5131,12 @@ Yes
 
 # gemini response
 
-Excellent! Let’s jump into the **Mock Performance Interview**. I will give you three common production "disaster" reports. Your job is to identify the **Scenario Number** and the **Fix**.
+Excellent! Let’s jump into the **Mock Performance Interview**. I will give you three common production "disaster" reports. Your job is to identify the **Scenario Number**and the**Fix**.
 
 ---
-
+## **Round 1: The "Invisible Wall"**
 ### **Round 1: The "Invisible Wall"**
-**The Symptom:** "We just moved our app to a 32-core server. On our 4-core laptops, it was fast. Now, the CPU usage on the server is only **12%**, but the users are complaining that the login takes 10 seconds. In VisualVM, the **Threads Tab** is almost entirely **Red**, and the 'Status' for 30 threads says `BLOCKED`."
-
+**The Symptom:**"We just moved our app to a 32-core server. On our 4-core laptops, it was fast. Now, the CPU usage on the server is only**12%**, but the users are complaining that the login takes 10 seconds. In VisualVM, the **Threads Tab**is almost entirely**Red**, and the 'Status' for 30 threads says `BLOCKED`."
 
 
 * **Which Scenario is this?** (Hint: Look at Set 3 or 7)
@@ -5225,8 +5145,7 @@ Excellent! Let’s jump into the **Mock Performance Interview**. I will give you
 ---
 
 ### **Round 2: The "Afternoon Crash"**
-**The Symptom:** "The app starts perfectly at 9:00 AM with 500MB of Heap. By 3:00 PM, it hits 4GB and crashes with `OutOfMemoryError`. I took a **Heap Dump** and the 'Dominator Tree' shows that 90% of the memory is held by a `static HashMap` inside a class called `UserSessionCache`. I clicked 'Perform GC' and the memory didn't budge."
-
+**The Symptom:**"The app starts perfectly at 9:00 AM with 500MB of Heap. By 3:00 PM, it hits 4GB and crashes with `OutOfMemoryError`. I took a**Heap Dump** and the 'Dominator Tree' shows that 90% of the memory is held by a `static HashMap` inside a class called `UserSessionCache`. I clicked 'Perform GC' and the memory didn't budge."
 
 
 * **Which Scenario is this?** (Hint: Look at Set 1)
@@ -5235,8 +5154,7 @@ Excellent! Let’s jump into the **Mock Performance Interview**. I will give you
 ---
 
 ### **Round 3: The "Spinning Fan"**
-**The Symptom:** "One of our microservices is pinned at **100% CPU**. When I look at the **CPU Sampler**, a method called `DataUtils.formatHistory()` is the 'Hot Spot.' Inside that method, the **Flame Graph** shows thousands of calls to `StringBuilder.append` and `java.util.Arrays.copyOf`. It looks like we are doing a lot of string work in a loop."
-
+**The Symptom:**"One of our microservices is pinned at**100% CPU**. When I look at the **CPU Sampler**, a method called `DataUtils.formatHistory()` is the 'Hot Spot.' Inside that method, the **Flame Graph** shows thousands of calls to `StringBuilder.append` and `java.util.Arrays.copyOf`. It looks like we are doing a lot of string work in a loop."
 
 
 * **Which Scenario is this?** (Hint: Look at Set 2)
@@ -5244,6 +5162,6 @@ Excellent! Let’s jump into the **Mock Performance Interview**. I will give you
 
 ---
 
-**How to answer:** Just give me the **Scenario Numbers** (e.g., "Round 1 is Scenario #21") and a quick one-sentence explanation of the **Fix**.
+**How to answer:**Just give me the**Scenario Numbers**(e.g., "Round 1 is Scenario #21") and a quick one-sentence explanation of the**Fix**.
 
 **Ready to diagnose?**

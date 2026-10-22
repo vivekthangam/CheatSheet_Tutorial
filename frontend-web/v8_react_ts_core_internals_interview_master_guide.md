@@ -1,4 +1,5 @@
-[🏠 Back to Home](../README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [🟨 JavaScript Master Guide](javascript_master_guide.md) | [🟦 TypeScript Master Guide](typescript_master_guide.md) | [⚛️ React Master Guide](react_master_guide.md) | [🎨 CSS & Sass Master Guide](css_sass_master_guide.md)
+| [🏠 Back to Home](../README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [🟨 JavaScript Master Guide](javascript_master_guide.md) | [🟦 TypeScript Master Guide](typescript_master_guide.md) | [⚛️ React Master Guide](react_master_guide.md) | [🎨 CSS & Sass Master Guide](css_sass_master_guide.md) |
+| ------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------ |
 
 # 🚀 The Tier-1 Product Engineering Bible: V8 & JIT Engines, React Fiber Internals & TypeScript Compiler Architecture
 ## From Absolute Zero to Staff-Level Mastery + 30 Brutal Tier-1 Interview Questions & Scenarios
@@ -10,7 +11,7 @@
 
 > **Target Audience & Mental Stance:**
 > This guide is crafted for engineers who want to crack Tier-1 Product-Based Companies (Google, Meta, Apple, Netflix, Stripe, Datadog, Uber, Airbnb).
-> **Assume Zero Prior Knowledge:** We start from the physical hardware, CPU registers, and memory pointers, building intuition from the ground up, and then step directly into the exact internal source code of Google's **V8**, Meta's **React Fiber**, and Microsoft's **TypeScript `checker.ts`**.
+> **Assume Zero Prior Knowledge:**We start from the physical hardware, CPU registers, and memory pointers, building intuition from the ground up, and then step directly into the exact internal source code of Google's**V8**, Meta's **React Fiber**, and Microsoft's **TypeScript `checker.ts`**.
 > Every concept is grounded in the **"WHY"**, followed by **brutal, tricky interview questions** where 95% of candidates fail, showing you the exact trap, the underlying engine mechanics, and the standout Staff-level answer.
 
 ---
@@ -67,9 +68,9 @@ x86-64 Machine Code:  mov rax, [rbx+0x10]; imul rax, [rbx+0x18];
 Hardware CPU:         Transistors toggle electrical voltage (0s and 1s)
 ```
 
-1. **Pure Interpreters (e.g., Early Ruby, Python):** Read instructions line by line and execute them via C++ functions. **Pros:** Starts running instantly. **Cons:** 50x–100x slower than C.
-2. **Ahead-Of-Time (AOT) Compilers (e.g., C, C++, Rust, Go):** Take weeks to optimize everything into a static binary executable before running. **Pros:** Maximum raw CPU speed. **Cons:** Cannot adapt to dynamic runtime changes and has no instant start in the browser.
-3. **Just-In-Time (JIT) Compilers (Google V8, Java HotSpot):** The best of both worlds. V8 **starts running code immediately** using an interpreter, profiles which functions are called repeatedly ("hot code"), and compiles only those hot functions directly into **blazing-fast machine code** while the app is actively running!
+1. **Pure Interpreters (e.g., Early Ruby, Python):**Read instructions line by line and execute them via C++ functions.**Pros:**Starts running instantly.**Cons:** 50x–100x slower than C.
+2. **Ahead-Of-Time (AOT) Compilers (e.g., C, C++, Rust, Go):**Take weeks to optimize everything into a static binary executable before running.**Pros:**Maximum raw CPU speed.**Cons:** Cannot adapt to dynamic runtime changes and has no instant start in the browser.
+3. **Just-In-Time (JIT) Compilers (Google V8, Java HotSpot):**The best of both worlds. V8**starts running code immediately**using an interpreter, profiles which functions are called repeatedly ("hot code"), and compiles only those hot functions directly into**blazing-fast machine code** while the app is actively running!
 
 ---
 
@@ -77,7 +78,7 @@ Hardware CPU:         Transistors toggle electrical voltage (0s and 1s)
 
 Google Chrome and Node.js use V8. In 2024–2026, V8 does not just use one interpreter and one compiler; it uses a **4-tier execution pipeline**:
 
-```mermaid
+```mermaid`
 flowchart TD
     JS[Source Code JS] --> Scanner[Scanner / Lexer]
     Scanner --> Parser[Parser]
@@ -119,7 +120,7 @@ flowchart TD
 
 ### The Problem: Why Dynamic Objects Are Slow
 In C++ or Java, an object's memory layout is known at compile time:
-```cpp
+```cpp`
 struct Point {
     int x; // Always offset +0 bytes
     int y; // Always offset +4 bytes
@@ -163,7 +164,7 @@ Map Transition Tree:
 
 ### The Golden Production Rule: Object Shape Consistency
 If you initialize properties in a different order:
-```javascript
+```javascript`
 const objA = {}; objA.x = 1; objA.y = 2; // Shape: M0 -> M1 -> M2
 const objB = {}; objB.y = 2; objB.x = 1; // Shape: M0 -> M3 -> M4
 ```
@@ -194,14 +195,14 @@ IC State Transitions:
 1. **Monomorphic (Fastest - 1 CPU cycle):**
    - V8 inspects the call site: Every object passed here has had `Map M2`.
    - V8 patches the machine code directly:
-     ```assembly
+     ```assembly`
      cmp [rax + MapOffset], Map_M2  ; Verify shape matches M2
      jne bailout                    ; If not, jump to slow path
      mov rax, [rax + Offset_1]      ; Load price directly from offset!
      ```
-2. **Polymorphic (Fast - 2 to 4 Shapes):**
+1. **Polymorphic (Fast - 2 to 4 Shapes):**
    - V8 generates a small decision tree: `if (map === M2) return offset 1; else if (map === M4) return offset 0;`.
-3. **Megamorphic (Slow - Hash Lookup):**
+2. **Megamorphic (Slow - Hash Lookup):**
    - If 5 or more different Shapes pass through the exact same call site, V8 gives up. It wipes out the inline cache and falls back to a global hash lookup.
 
 ---
@@ -225,7 +226,7 @@ V8 Heap Memory Layout:
 
 ### 1. Minor GC (Scavenger - Cheney Copying Algorithm)
 - Most objects die young (90% of allocations are temporary loop variables or closures).
-- The Young Generation is split into two equal halves: **From-Space** and **To-Space**.
+- The Young Generation is split into two equal halves: **From-Space**and**To-Space**.
 - Allocations happen linearly in From-Space using a high-speed **bump pointer**.
 - When From-Space fills up:
   1. The Scavenger traces surviving (reachable) objects.
@@ -239,7 +240,7 @@ When Old Generation fills up, V8 runs Major GC using **Tri-Color Marking**:
 - **Grey:** Visited object, but its referenced children have not been checked yet.
 - **Black:** Visited object and all its referenced children have been scanned. Reachable and safe.
 
-```mermaid
+```mermaid`
 flowchart LR
     Root[Roots: Window/Stack] --> BlackNode[Black Node: Scanned]
     BlackNode --> GreyNode[Grey Node: In Queue]
@@ -254,7 +255,7 @@ flowchart LR
 
 ## 1.6 The Browser Event Loop & Frame Budgeting
 
-The browser runs at **60 Hz (16.6ms per frame)** or **120 Hz (8.33ms per frame)**.
+The browser runs at **60 Hz (16.6ms per frame)**or**120 Hz (8.33ms per frame)**.
 If the JavaScript thread blocks for more than 16.6ms, the browser skips frames, causing visible stutter (jank).
 
 ```
@@ -273,10 +274,10 @@ Single 16.6ms Browser Frame Lifecycle:
 ```
 
 ### The Critical Difference Between Microtasks and Macrotasks
-- **Macrotasks (`setTimeout`, `setInterval`, `setImmediate`, I/O):** The browser picks **one single macrotask** from the queue, executes it, and then checks if it needs to render the screen.
-- **Microtasks (`Promise.then`, `queueMicrotask`):** When the call stack empties, the browser **DRAINS THE ENTIRE MICROTASK QUEUE TO ZERO** before yielding control to anything else.
+- **Macrotasks (`setTimeout`, `setInterval`, `setImmediate`, I/O):**The browser picks**one single macrotask** from the queue, executes it, and then checks if it needs to render the screen.
+- **Microtasks (`Promise.then`, `queueMicrotask`):**When the call stack empties, the browser**DRAINS THE ENTIRE MICROTASK QUEUE TO ZERO** before yielding control to anything else.
 - If a microtask schedules another microtask:
-  ```javascript
+  ```javascript`
   function infiniteMicrotasks() {
     Promise.resolve().then(infiniteMicrotasks);
   }
@@ -315,7 +316,7 @@ Fiber is a virtual stack frame architecture. It transforms recursive rendering i
 
 A Fiber node is a plain JavaScript object representing a unit of work. Here is the exact internal anatomy from React's source code:
 
-```typescript
+```typescript`
 interface Fiber {
   // 1. DOM & Component Identity
   tag: WorkTag;              // 0: FunctionComponent, 1: ClassComponent, 5: HostComponent ('div')
@@ -398,7 +399,7 @@ React Double-Buffering Architecture:
 
 Reconciliation in React is strictly split into two phases with radically different execution rules:
 
-```mermaid
+```mermaid`
 flowchart TD
     Update[State Update Triggered] --> Phase1[PHASE 1: RENDER PHASE]
     subgraph Phase1 [Phase 1: Render Phase - Asynchronous & Interruptible]
@@ -430,15 +431,15 @@ Once rendering finishes, React enters the Commit Phase. **This cannot be interru
    - Calls `parentDOM.appendChild()`, `removeChild()`, updates element attributes.
    - Detaches old layout effect cleanup functions.
 3. **Layout Phase:** Runs `useLayoutEffect` synchronously. At this millisecond, DOM is updated in memory, but the browser has not painted pixels to the screen yet!
-4. **Passive Effects:** Schedules `useEffect` cleanup and callback to run **asynchronously** after the browser paints.
+4. **Passive Effects:**Schedules `useEffect` cleanup and callback to run**asynchronously** after the browser paints.
 
 ---
 
 ## 2.5 The 31-Lane Priority Scheduler & Cooperative Time-Slicing
 
-React uses a **32-bit bitmask** called **Lanes** to represent task urgency:
+React uses a **32-bit bitmask**called**Lanes** to represent task urgency:
 
-```text
+```text`
 32-bit Integer Lane Hierarchy:
 0b00000000000000000000000000000001 (Bit 0)  -> SyncLane (Discrete clicks, keydown, urgent)
 0b00000000000000000000000000000010 (Bit 1)  -> InputContinuousLane (Mouse drag, scrolling)
@@ -449,14 +450,15 @@ React uses a **32-bit bitmask** called **Lanes** to represent task urgency:
 
 ### Why Bitmasks?
 Checking or combining priorities is a single CPU instruction:
-- Combine lanes: `allLanes = laneA | laneB`
+| - Combine lanes: `allLanes = laneA` | laneB`` |
+| ----------------------------------- | ------- |
 - Check priority: `hasPriority = (currentLanes & SyncLane) !== 0`
 - Extract highest priority lane: `highestLane = lanes & -lanes` (Two's complement bitwise magic!)
 
 ### Cooperative Time-Slicing via `MessageChannel`
 React does **not** use `setTimeout(fn, 0)` to yield because browsers clamp `setTimeout` to a 4ms minimum delay.
 Instead, React uses **`MessageChannel`**:
-```javascript
+```javascript`
 const channel = new MessageChannel();
 channel.port1.onmessage = function performWorkUntilDeadline() {
   const currentTime = performance.now();
@@ -522,7 +524,7 @@ If Hook 2 is inside an `if (condition)` that evaluated to `false` on re-render:
 
 TypeScript does not exist at runtime. Every interface, type alias, generic argument, and type assertion is **100% erased** by the emitter.
 
-```mermaid
+```mermaid`
 flowchart LR
     Source[.ts Source Code] --> Scanner[1. Scanner]
     Scanner -->|Tokens| Parser[2. Parser]
@@ -535,7 +537,7 @@ flowchart LR
 
 1. **Scanner:** Lexes UTF-8 source text into `SyntaxKind` tokens (e.g., `NumericLiteral`, `FunctionKeyword`).
 2. **Parser:** Builds the Abstract Syntax Tree (`Node` hierarchy).
-3. **Binder:** Traverses the AST in one pass and creates **`Symbol`** records for every declared identifier. Links declarations to their lexical scope.
+3. **Binder:**Traverses the AST in one pass and creates**`Symbol`** records for every declared identifier. Links declarations to their lexical scope.
 4. **Checker (`checker.ts`):** The core engine (>50,000 LOC). Computes assignability, evaluates conditional types, instantiates generics, and enforces variance.
 5. **Emitter:** Strips types and outputs pure ECMAScript code and declaration files.
 
@@ -551,12 +553,12 @@ If type $A$ has all properties required by type $B$, then $A$ is a subtype of $B
 Let $S \le T$ ($S$ is a subtype of $T$, e.g., `Dog` extends `Animal`).
 How does a generic container `F<T>` behave?
 
-| Variance Type | Definition | TypeScript Rule | Real-World Example |
-|---|---|---|---|
-| **Covariant** | $F(S) \le F(T)$ (Preserves Direction) | **Return types** of functions | If a function returns `Dog`, it safely satisfies a consumer expecting an `Animal`. |
-| **Contravariant** | $F(T) \le F(S)$ (Reverses Direction) | **Parameters** under `--strictFunctionTypes` | A handler accepting **any `Animal`** can safely be passed where a `Dog` handler is requested! |
-| **Invariant** | $F(S) \le F(T)$ only if $S = T$ | Types in both input and output positions | `type Transform<T> = (arg: T) => T` |
-| **Bivariant** | Both Covariant & Contravariant | **Method syntax** `method(x: T): void` | Deliberately allowed for backwards compatibility with `Array.prototype.push`. |
+| Variance Type     | Definition                            | TypeScript Rule                             | Real-World Example                                                                           |
+| ----------------- | ------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Covariant**| $F(S) \le F(T)$ (Preserves Direction) |**Return types** of functions               | If a function returns `Dog`, it safely satisfies a consumer expecting an `Animal`.           |
+| **Contravariant**| $F(T) \le F(S)$ (Reverses Direction)  |**Parameters**under `--strictFunctionTypes` | A handler accepting**any `Animal`** can safely be passed where a `Dog` handler is requested! |
+| **Invariant**     | $F(S) \le F(T)$ only if $S = T$       | Types in both input and output positions    | `type Transform<T> = (arg: T) => T`                                                          |
+| **Bivariant**| Both Covariant & Contravariant        |**Method syntax** `method(x: T): void`      | Deliberately allowed for backwards compatibility with `Array.prototype.push`.                |
 
 ---
 
@@ -564,7 +566,7 @@ How does a generic container `F<T>` behave?
 
 TypeScript's type system is a pure, functional, **Turing-complete programming language** evaluated at compile time.
 
-```typescript
+```typescript`
 // Pattern Matching with infer: Extracting Array Element Type
 type ElementOf<T> = T extends (infer Item)[] ? Item : T;
 
@@ -597,7 +599,7 @@ Each instantiation allocates `Type` and `RelationCache` objects in Node.js memor
 ### Q1: Why does `arr.push(1.5)` permanently downgrade a JavaScript Array in V8, and why can it never be optimized back?
 - **The Trap:** Most candidates say: *"JavaScript arrays are dynamic, so V8 just stores whatever you push."*
 - **From Scratch Intuition:** Imagine an egg carton molded specifically to hold eggs (integers). If you pour a cup of soup (floating-point number) into one slot, the carton is ruined. Even if you scoop the soup out, you can never trust the carton to be clean again.
-- **Engine Reality:** V8 stores arrays using **ElementsKind**:
+- **Engine Reality:**V8 stores arrays using**ElementsKind**:
   1. `PACKED_SMI_ELEMENTS`: Fast unboxed 31-bit Small Integers. Contiguous memory, zero pointers.
   2. `PACKED_DOUBLE_ELEMENTS`: Hardware 64-bit IEEE-754 floats.
   3. `PACKED_ELEMENTS`: Generic pointers to heap objects.
@@ -606,7 +608,7 @@ Each instantiation allocates `Type` and `RelationCache` objects in Node.js memor
   - Once an array transitions to `PACKED_DOUBLE`, deleting the float or pushing integers **never transitions it back**. Every subsequent read incurs unboxing overhead.
 - **Tier-1 Staff Answer:** "V8 tracks array internal representation through an `ElementsKind` lattice. Pushing a float into an SMI array forces V8 to allocate a new heap backing store and re-tag the array as `PACKED_DOUBLE_ELEMENTS`. Because transition lattice paths in V8 are strictly unidirectional to keep transition checks $O(1)$, the array can never be demoted back to SMI, permanently disabling specialized integer JIT vectorization."
 
-```javascript
+```javascript`
 // Production Demonstration
 const arr = [1, 2, 3]; // ElementsKind: PACKED_SMI_ELEMENTS
 arr.push(4.5);          // PERMANENT TRANSITION: PACKED_DOUBLE_ELEMENTS
@@ -619,7 +621,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 - **The Trap:** Candidates think `delete` is good for garbage collection because it frees the property memory.
 - **Engine Reality:**
   - `delete obj.prop` deletes a property from the middle of a hidden class transition tree.
-  - Rather than computing a complex reverse transition tree, V8 immediately demotes the object from **Fast Mode** to **Slow Dictionary Mode (Normalized Object)**.
+  - Rather than computing a complex reverse transition tree, V8 immediately demotes the object from **Fast Mode**to**Slow Dictionary Mode (Normalized Object)**.
   - The object's properties are converted into a standalone hash table. TurboFan **completely disables inline caching** for all future property accesses on that object!
   - Setting `obj.prop = undefined` preserves the Hidden Class Map and maintains 1-cycle monomorphic inline caching.
 
@@ -635,7 +637,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 - **The Trap:** Candidates believe: *"V8 garbage collects any variable that isn't referenced by that specific closure."*
 - **Engine Reality (The Lexical Scope Context Leak):**
   - In V8, closures in the same parent scope share a **single heap-allocated `Context` object**.
-  ```javascript
+  ```javascript`
   function createLeak() {
     const hugePayload = new Uint8Array(50_000_000); // 50 MB
     const smallCounter = 1;
@@ -661,9 +663,9 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 ---
 
 ### Q5: What is a "Megamorphic Call Site" and how do you diagnose it in production Node.js services?
-- **Engine Reality:** When a call site in a hot function sees 5 or more distinct V8 Hidden Classes (Maps), the Inline Cache state transitions to **Megamorphic**. V8 stops generating specialized machine code assembly and falls back to a global hash lookup, causing a 30x performance drop.
+- **Engine Reality:**When a call site in a hot function sees 5 or more distinct V8 Hidden Classes (Maps), the Inline Cache state transitions to**Megamorphic**. V8 stops generating specialized machine code assembly and falls back to a global hash lookup, causing a 30x performance drop.
 - **Diagnosis:** Run Node.js with the flag `--trace-ic`. Look for lines tagged `[LoadIC in ... => megamorphic]`.
-- **Production Solution:** Enforce invariant constructor shapes or pass normalized classes to keep the call site **Monomorphic**.
+- **Production Solution:**Enforce invariant constructor shapes or pass normalized classes to keep the call site**Monomorphic**.
 
 ---
 
@@ -698,7 +700,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
   - On 64-bit systems, V8 uses **Pointer Tagging**.
   - If the lowest bit of a 64-bit register is `0`, V8 treats the top 32 bits as an unboxed **Small Integer (SMI)** (from $-2^{31}$ to $2^{31}-1$).
   - SMIs do not require heap allocation. They are stored directly inside the pointer variable itself!
-  - If a number exceeds 31 bits (e.g. `2 ** 31`), V8 is forced to allocate a **HeapNumber** object on the heap, wrapping the number in a pointer. This triggers GC allocation pressure.
+  - If a number exceeds 31 bits (e.g. `2 **31`), V8 is forced to allocate a**HeapNumber** object on the heap, wrapping the number in a pointer. This triggers GC allocation pressure.**
 
 ---
 
@@ -714,7 +716,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 
 ### Q11: Why does React call your component function twice in Strict Mode?
 - **The Trap:** Candidates think: *"It's a bug in React dev mode"* or *"To check for performance."*
-- **Engine Reality:** In Concurrent React, the **Render Phase is interruptible and can be executed multiple times** before a commit occurs. If a component function has side effects (e.g., mutating a global variable, pushing to an outside array), running the render phase multiple times will corrupt application memory!
+- **Engine Reality:**In Concurrent React, the**Render Phase is interruptible and can be executed multiple times** before a commit occurs. If a component function has side effects (e.g., mutating a global variable, pushing to an outside array), running the render phase multiple times will corrupt application memory!
 - **Strict Mode Mechanism:** React intentionally mounts, unmounts, and re-renders components twice in development to deliberately expose unhandled side effects and missing cleanups before shipping to production.
 
 ---
@@ -747,8 +749,8 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 
 ### Q15: Why does setting state during render (`if (cond) setState(x)`) sometimes work inside the same component, but throws an error if done in a child?
 - **Engine Reality:**
-  - Inside the **same** component, calling `setState` during render triggers a special React loop called **Render-Phase Updates**. React re-runs that component function immediately (up to a limit of 25 times) before descending to children.
-  - Setting a **parent's** or **child's** state during render is strictly forbidden because it violates the top-down unidirectional data flow of Fiber reconciliation, corrupting the `workInProgress` tree flags and throwing:
+  - Inside the **same**component, calling `setState` during render triggers a special React loop called**Render-Phase Updates**. React re-runs that component function immediately (up to a limit of 25 times) before descending to children.
+  - Setting a **parent's**or**child's** state during render is strictly forbidden because it violates the top-down unidirectional data flow of Fiber reconciliation, corrupting the `workInProgress` tree flags and throwing:
     `Cannot update a component while rendering a different component.`
 
 ---
@@ -757,7 +759,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 - **The Trap:** Candidates say: *"useLayoutEffect runs first."*
 - **Engine Reality (The Rendering Timeline):**
   1. React mutates the real DOM (`parent.appendChild`).
-  2. **`useLayoutEffect` runs synchronously.** The DOM is updated in memory, but the browser has **NOT painted pixels to the screen yet**! If you measure `element.getBoundingClientRect()` and update state, React recalculates styles before the screen draws, preventing visible UI flickering.
+  2. **`useLayoutEffect` runs synchronously.**The DOM is updated in memory, but the browser has**NOT painted pixels to the screen yet**! If you measure `element.getBoundingClientRect()` and update state, React recalculates styles before the screen draws, preventing visible UI flickering.
   3. The browser runs **Style Recalculation $\to$ Layout/Reflow $\to$ Paint $\to$ GPU Composite** (pixels visible to human eye).
   4. **`useEffect` runs asynchronously** after the paint has finished, preventing expensive computations from blocking the user from seeing the initial screen.
 
@@ -789,7 +791,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 ### Q19: What is the difference between Client Hydration, Selective Hydration, and RSC Streaming?
 - **Engine Reality:**
   - **Traditional Hydration:** The server sends full HTML. The client downloads the entire JS bundle, parses it, recreates the full Fiber tree in memory, and attaches event listeners to every single DOM node. If a bundle is 5MB, the page is non-interactive ("uncanny valley") for seconds.
-  - **Selective Hydration (React 18):** Uses `<Suspense>` boundaries. Components inside Suspense hydrate independently. If a user clicks on an unhydrated button, React **prioritizes that specific component's hydration first**!
+  - **Selective Hydration (React 18):**Uses `<Suspense>` boundaries. Components inside Suspense hydrate independently. If a user clicks on an unhydrated button, React**prioritizes that specific component's hydration first**!
   - **React Server Components (RSC):** The components render *only* on the server. Zero JS is shipped to the client for those components. They stream down as a structured Flight Protocol stream, completely bypassing client-side hydration!
 
 ---
@@ -807,7 +809,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 ### Q21: Why does passing an object literal directly to a function trigger an error, but passing it via a variable succeeds?
 - **The Trap:** Candidates think: *"TypeScript has a bug or treats variables more leniently."*
 - **Engine Reality (Excess Property Checks):**
-  ```typescript
+  ```typescript`
   interface Config { width: number; }
   function init(c: Config) {}
 
@@ -826,18 +828,23 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 - **Engine Reality:**
   - In type theory, mutable arrays must be **Invariant**. If `Dog extends Animal`, allowing `Dog[]` to be passed where `Animal[]` is expected allows someone to execute `animals.push(new Cat())`, corrupting the dog array with a cat!
   - TypeScript chose to make arrays **Covariant** for developer ergonomics:
-    ```typescript
+    ```typescript`
     const dogs: Dog[] = [new Dog()];
     const animals: Animal[] = dogs; // Allowed in TS!
     ```
   - If TypeScript enforced mathematical invariance, passing an array of specific models to a generic rendering function would require constant manual casting.
 
+| --- | --- |
+| --- | --- |
 ---
 
-### Q23: Why does `keyof (A | B)` evaluate to the INTERSECTION of keys rather than the union?
+| --- | --- |
+| ---------------------------- | ---------------------------------------------------------------- |
+| ### Q23: Why does `keyof (A` | B)` evaluate to the INTERSECTION of keys rather than the union?` |
 - **Engine Reality:**
-  - A variable of union type `let x: A | B` can be either `A` OR `B` at runtime.
-  - To be 100% type-safe without runtime type-narrowing, the **only properties you can safely read** off `x` are the properties guaranteed to exist on **both** variants!
+| - A variable of union type `let x: A` | B` can be either `A` OR `B` at runtime.` |
+| --- | --- |
+  - To be 100% type-safe without runtime type-narrowing, the **only properties you can safely read**off `x` are the properties guaranteed to exist on**both** variants!
   - Therefore, the type checker defines:
     $$\text{keyof } (A \mid B) = (\text{keyof } A) \cap (\text{keyof } B)$$
   - To obtain the union of all keys across both variants, you must distribute: `T extends any ? keyof T : never`.
@@ -854,7 +861,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 ### Q25: Why does TypeScript allow assigning a function with FEWER parameters to a callback expecting MORE parameters?
 - **The Trap:** Candidates think: *"Parameter contravariance should reject this."*
 - **Engine Reality:**
-  ```typescript
+  ```typescript`
   const numbers = [10, 20, 30];
   numbers.map(x => x * 2); // Function accepts 1 arg. But map passes (value, index, array)!
   ```
@@ -866,7 +873,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 
 ### Q26: How does the `satisfies` operator (TS 4.9+) prevent type widening compared to type annotations (`:`)?
 - **Engine Reality:**
-  ```typescript
+  ```typescript`
   type Colors = 'red' | 'blue' | 'green';
   // With Type Annotation: Widens to string | RGB!
   const themeA: Record<Colors, string | [number, number, number]> = {
@@ -892,7 +899,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 - **Engine Reality:**
   - TypeScript's structural type system treats `type UserId = string` and `type OrderId = string` as identical.
   - Attach a compile-time-only brand tag using `unique symbol`:
-  ```typescript
+  ```typescript`
   declare const BrandTag: unique symbol;
   type Brand<T, B extends string> = T & { readonly [BrandTag]: B };
 
@@ -914,7 +921,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
   2. Numeric enums are not type-safe: `let s: Status = 9999` compiles without error.
   3. **`const enum`** inlines values, but breaks single-file transpilers under `--isolatedModules` (Babel, SWC, Vite).
   - **The Production Fix:** Use Plain Objects with `as const`:
-    ```typescript
+    ```typescript`
     export const UserRole = { ADMIN: 'ADMIN', USER: 'USER' } as const;
     export type UserRole = (typeof UserRole)[keyof typeof UserRole];
     ```
@@ -931,7 +938,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 
 ### Q30: How does type narrowing get invalidated across asynchronous gaps (after `await`)?
 - **The Trap:** Candidates write:
-  ```typescript
+  ```typescript`
   let item: string | null = getItem();
   if (item !== null) {
     await fetch('/log');
@@ -948,7 +955,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 
 ## 🎯 Verification & Master Summary
 
-```text
+```text`
 ================================================================================
 TIER-1 ARCHITECTURAL MASTER GUIDE: COMPLETE TRACK SUMMARY
 ================================================================================

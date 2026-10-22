@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🦀 Rust Scenarios Guide](rust_golang_scenarios_master_guide.md) | [🐹 Golang Scenarios Guide](rust_golang_scenarios_master_guide.md)
+| [🏠 Back to Home](README.md) | [🦀 Rust Scenarios Guide](rust_golang_scenarios_master_guide.md) | [🐹 Golang Scenarios Guide](rust_golang_scenarios_master_guide.md) |
+| ---------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
 
 # 🦀🐹 Rust & Golang: Systems & High-Concurrency Technical Terms Encyclopedia
 
@@ -52,17 +53,17 @@ Every single term in this guide strictly follows the **6-Part Zero-Ambiguity Bre
 # Section 1: Rust Core Memory & Ownership Terms
 
 ---
-
+## 1.1 Ownership, Move Semantics & Affine Types
 ### 1.1 Ownership, Move Semantics & Affine Types
 - **Plain-English Definition & Real-World Analogy:**
-  In Rust, every value in memory has a single, unique **Owner** (a variable). When the owner variable goes out of scope, the memory is **automatically freed immediately**.
-  *Real-World Analogy:* A physical car title. Only ONE person can hold the legal title to a car at a time. If you sell (move) the car to your friend, **you no longer own it**. If you try to drive it, the police arrest you (the Rust compiler halts with a compilation error).
+  In Rust, every value in memory has a single, unique **Owner**(a variable). When the owner variable goes out of scope, the memory is**automatically freed immediately**.
+  * Real-World Analogy:* A physical car title. Only ONE person can hold the legal title to a car at a time. If you sell (move) the car to your friend, **you no longer own it**. If you try to drive it, the police arrest you (the Rust compiler halts with a compilation error).
 - **Why It Exists & What It Solves:**
   - In C/C++, developers must manually call `free()` or `delete`, leading to **Use-After-Free vulnerabilities, Double-Free crashes, and Memory Leaks** (70% of all Microsoft and Google security CVEs!).
   - In Java/Go, a Garbage Collector continuously stops threads to clean memory, causing CPU spikes and latency pauses.
   - Rust solves both: **Zero Garbage Collector + 100% Memory Safety at compile time!**
 - **How It Works Under the Hood:**
-```rust
+```rust`
 let s1 = String::from("hello"); // s1 owns the heap buffer pointer
 let s2 = s1; // MOVE: Ownership transfers to s2!
 
@@ -76,8 +77,8 @@ When `s1` is assigned to `s2`, Rust simply copies the 24-byte stack metadata (po
 ### 1.2 The Borrow Checker: `&T` vs `&mut T` (Aliasing XOR Mutability)
 - **The Golden Rule of Rust Concurrency & Memory:**
   You may have:
-  - **Option A:** As many **Immutable references (`&T`)** as you want.
-  - **Option B:** Exactly **ONE Mutable reference (`&mut T`)**.
+  - **Option A:**As many**Immutable references (`&T`)** as you want.
+  - **Option B:**Exactly**ONE Mutable reference (`&mut T`)**.
   - **NEVER BOTH AT THE SAME TIME!**
   $$\text{Aliasing} \oplus \text{Mutability} = \text{Data Race Freedom}$$
 - **Why It Exists:**
@@ -87,9 +88,9 @@ When `s1` is assigned to `s2`, Rust simply copies the 24-byte stack metadata (po
 
 ### 1.3 Lifetimes (`'a`) & Lifetime Elision
 - **Plain-English Definition:**
-  A **Lifetime** is the duration of code execution for which a reference is valid in memory. Rust's compiler uses lifetime annotations (`'a`) to guarantee that **no reference ever outlives the data it points to** (preventing Dangling Pointers).
+  A **Lifetime**is the duration of code execution for which a reference is valid in memory. Rust's compiler uses lifetime annotations (`'a`) to guarantee that**no reference ever outlives the data it points to** (preventing Dangling Pointers).
 - **Under-the-Hood Mechanics:**
-```rust
+```rust`
 // 'a specifies that the returned reference lives as long as the shorter of x or y!
 fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
     if x.len() > y.len() { x } else { y }
@@ -111,12 +112,12 @@ If you attempt to return a reference to a local variable created inside a functi
 
 ### 1.5 Static vs Dynamic Dispatch: Generics vs Trait Objects (`dyn Trait`)
 - **Static Dispatch (Generics `fn process<T: Trait>(item: T)`):**
-  - Resolved at **Compile Time** via **Monomorphization**.
+  - Resolved at **Compile Time**via**Monomorphization**.
   - The compiler generates a dedicated, specialized copy of the function for every concrete type used.
   - *Pros:* ⚡ Maximum execution speed; functions can be inlined by LLVM. Zero vtable overhead.
   - *Cons:* Larger binary size ("code bloat").
 - **Dynamic Dispatch (Trait Objects `&dyn Trait` or `Box<dyn Trait>`):**
-  - Resolved at **Runtime** via a **vtable (virtual method table)** pointer.
+  - Resolved at **Runtime**via a**vtable (virtual method table)** pointer.
   - A "Fat Pointer" (16 bytes: 8 bytes data pointer + 8 bytes vtable pointer).
   - *Pros:* Enables heterogeneous collections (e.g. `Vec<Box<dyn Widget>>`).
   - *Cons:* Minor vtable lookup CPU overhead; cannot be inlined.
@@ -127,7 +128,7 @@ If you attempt to return a reference to a local variable created inside a functi
 - **The Paradox:** What if you have an immutable reference `&T`, but legitimately need to mutate an internal counter or cache?
 - **Interior Mutability Pattern:**
   - **`Cell<T>`:** For types that implement `Copy`. Moves values in and out without references.
-  - **`RefCell<T>`:** Moves borrow checking from **compile time to runtime**!
+  - **`RefCell<T>`:**Moves borrow checking from**compile time to runtime**!
     - Calls `.borrow()` (immutable) and `.borrow_mut()` (mutable).
     - If you violate the borrowing rules at runtime, `RefCell` panics: `already borrowed: BorrowMutError`!
   - **`UnsafeCell<T>`:** The foundational primitive inside the Rust standard library that allows bypassing immutability; powers `Mutex` and `RwLock`.
@@ -137,13 +138,13 @@ If you attempt to return a reference to a local variable created inside a functi
 # Section 2: Rust Concurrency, Async & Tokio Framework Terms
 
 ---
-
+## 2.1 Concurrency Markers: `Send` and `Sync` Traits
 ### 2.1 Concurrency Markers: `Send` and `Sync` Traits
 Rust prevents multi-threading race conditions using two built-in auto-traits:
-1. **`Send`:** Safe to **transfer ownership** of this type to another OS thread.
+1. **`Send`:**Safe to**transfer ownership** of this type to another OS thread.
    - Almost all types are `Send`.
    - *Exception:* `Rc<T>` is NOT `Send` because its reference counter is non-atomic!
-2. **`Sync`:** Safe to **share references** (`&T`) between multiple concurrent OS threads.
+2. **`Sync`:**Safe to**share references** (`&T`) between multiple concurrent OS threads.
    - A type `T` is `Sync` if and only if `&T` is `Send`.
    - *Exception:* `RefCell<T>` is NOT `Sync` because its runtime borrow counter is non-atomic!
 
@@ -155,8 +156,8 @@ Rust prevents multi-threading race conditions using two built-in auto-traits:
 - **`Arc<Mutex<T>>`:**
   Enforces mutual exclusion. Only ONE thread can access data at any time.
 - **`Arc<RwLock<T>>`:**
-  Allows **multiple concurrent readers** OR **one exclusive writer**.
-  *Best for:* Read-heavy caches (99% reads, 1% writes).
+  Allows **multiple concurrent readers**OR**one exclusive writer**.
+  * Best for:* Read-heavy caches (99% reads, 1% writes).
 
 ---
 
@@ -164,7 +165,7 @@ Rust prevents multi-threading race conditions using two built-in auto-traits:
 - **Rust's Unique Async Model (Pull-Based / Zero Allocation):**
   In JavaScript or C#, when you call an async function, a task is created immediately on the event loop.
   In Rust, **a `Future` does NOTHING until you `.await` it!**
-  ```rust
+  ```rust`
   pub trait Future {
       type Output;
       fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output>;
@@ -189,9 +190,9 @@ Rust prevents multi-threading race conditions using two built-in auto-traits:
 # Section 3: Golang Runtime & Memory Architecture Terms
 
 ---
-
+## 3.1 The GMP Scheduler: Goroutines (G), Machines (M), Processors (P)
 ### 3.1 The GMP Scheduler: Goroutines (G), Machines (M), Processors (P)
-The Go runtime does not map Goroutines 1:1 to OS threads. It uses an **$M:N$ Work-Stealing Multiplexer** called the **GMP Scheduler**:
+The Go runtime does not map Goroutines 1:1 to OS threads. It uses an **$M:N$ Work-Stealing Multiplexer**called the**GMP Scheduler**:
 ```
 [ Goroutines (G) ] (2KB user-space green threads, millions can exist)
        |
@@ -201,7 +202,7 @@ The Go runtime does not map Goroutines 1:1 to OS threads. It uses an **$M:N$ Wor
        v
 [ Machines (M) ]   (Physical OS Kernel Threads managed by OS scheduler)
 ```
-1. **G (Goroutine):** Lightweight green thread. Starts with only **2 KB of stack space** (dynamically grows up to 1GB).
+1. **G (Goroutine):**Lightweight green thread. Starts with only**2 KB of stack space** (dynamically grows up to 1GB).
 2. **M (Machine):** A physical OS thread created by the OS kernel.
 3. **P (Processor):** A logical resource required to execute Go code. The number of `P`s equals `runtime.GOMAXPROCS` (CPU cores).
 4. Each `P` owns a **Local Run Queue (LRQ)** holding up to 256 pending goroutines.
@@ -228,7 +229,7 @@ The Go runtime does not map Goroutines 1:1 to OS threads. It uses an **$M:N$ Wor
   During compilation, the Go compiler analyzes variable scopes:
   - If a variable's reference never leaves the function, it is allocated on the **Stack**.
   - If a variable is returned as a pointer, stored in a global variable, or passed to an interface (`fmt.Println(x)`), it **"Escapes to the Heap"**!
-```go
+```go`
 func createRecord() *Record {
     r := Record{ID: 101} // Escapes to heap because pointer is returned!
     return &r 
@@ -249,7 +250,7 @@ Go uses a non-generational, concurrent **Tri-Color Mark-and-Sweep Garbage Collec
 
 ### 3.5 The "Interface Nil" Trap (`iface` vs `eface`)
 - **The Infamous Bug:**
-  ```go
+  ```go`
   func getError() error {
       var err *MyCustomError = nil // Typed pointer is nil
       return err                   // Returns as 'error' interface
@@ -268,18 +269,18 @@ Go uses a non-generational, concurrent **Tri-Color Mark-and-Sweep Garbage Collec
   `iface = { tab: *itab (Type Information), data: unsafe.Pointer (Value) }`
   An interface variable is strictly `nil` **ONLY if BOTH Type (`tab`) AND Value (`data`) are `nil`**!
   Because `err` holds Type = `*MyCustomError`, the interface itself is **NOT `nil`**, causing the `if err != nil` check to pass!
-  *Rule:* **Always return raw untyped `nil` on success: `return nil`!**
+  * Rule:* **Always return raw untyped `nil` on success: `return nil`!**
 
 ---
 
 # Section 4: Golang Concurrency & Synchronization Terms
 
 ---
-
+## 4.1 Channels Under the Hood: `hchan`, Ring Buffer & `sudog` Wait Queues
 ### 4.1 Channels Under the Hood: `hchan`, Ring Buffer & `sudog` Wait Queues
 - **A Channel is NOT Magic; it is a Mutex-Protected Struct on the Heap:**
   When you write `ch := make(chan int, 5)`, Go allocates a **`hchan`** struct in heap memory:
-  ```go
+  ```go`
   type hchan struct {
       qcount   uint           // total data in the queue
       dataqsiz uint           // size of the circular buffer
@@ -315,7 +316,7 @@ Go uses a non-generational, concurrent **Tri-Color Mark-and-Sweep Garbage Collec
   This prevents starvation, ensuring a busy channel does not monopolize processing while other ready channels starve.
 - **Non-Blocking Channel Operations:**
   Adding a `default:` case makes the `select` non-blocking:
-  ```go
+  ```go`
   select {
   case msg := <-ch:
       process(msg)
@@ -338,7 +339,7 @@ Go uses a non-generational, concurrent **Tri-Color Mark-and-Sweep Garbage Collec
 ### 4.5 `context.Context`: Cancellation Tree Propagation & Timeouts
 - **Mental Model:**
   A tree-like propagation mechanism carrying deadlines, cancellation signals, and request-scoped values across API boundaries and goroutines.
-```go
+```go`
 ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 defer cancel() // Guarantees resources are freed!
 
@@ -351,14 +352,17 @@ res, err := httpClient.Do(req)
 
 ## 🧭 Rust vs Go Concurrency Comparison Matrix
 
-| Feature | Rust (Tokio) | Golang (GMP) |
-| :--- | :--- | :--- |
-| **Concurrency Unit** | Async Tasks (`Future` state machines) | Goroutines (`G`, user-space green threads) |
-| **Memory Safety** | Compile-Time Borrow Checker (Zero Cost) | Runtime Garbage Collector (Concurrent GC) |
-| **Execution Model** | Pull-Based (Futures do nothing until polled) | Push-Based (Goroutines start immediately) |
-| **Thread Scheduling** | Tokio Work-Stealing Multi-Thread Runtime | Go Runtime GMP Work-Stealing Scheduler |
-| **Synchronization** | `Arc<Mutex<T>>`, Channels (`tokio::sync::mpsc`) | Channels (`hchan`), `sync.Mutex`, `sync.WaitGroup` |
-| **Performance Profile** | ⚡ Native C-level speed, zero GC pauses | 🚀 High speed with sub-millisecond GC pauses |
+| Feature                 | Rust (Tokio)                                    | Golang (GMP)                                       |
+| :---------------------- | :---------------------------------------------- | :------------------------------------------------- |
+| **Concurrency Unit**    | Async Tasks (`Future` state machines)           | Goroutines (`G`, user-space green threads)         |
+| **Memory Safety**       | Compile-Time Borrow Checker (Zero Cost)         | Runtime Garbage Collector (Concurrent GC)          |
+| **Execution Model**     | Pull-Based (Futures do nothing until polled)    | Push-Based (Goroutines start immediately)          |
+| **Thread Scheduling**   | Tokio Work-Stealing Multi-Thread Runtime        | Go Runtime GMP Work-Stealing Scheduler             |
+| **Synchronization**     | `Arc<Mutex<T>>`, Channels (`tokio::sync::mpsc`) | Channels (`hchan`), `sync.Mutex`, `sync.WaitGroup` |
+| **Performance Profile** | ⚡ Native C-level speed, zero GC pauses          | 🚀 High speed with sub-millisecond GC pauses       |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🦀 Rust Scenarios Guide](rust_golang_scenarios_master_guide.md) | [🐹 Golang Scenarios Guide](rust_golang_scenarios_master_guide.md)
+| [🏠 Back to Home](README.md) | [🦀 Rust Scenarios Guide](rust_golang_scenarios_master_guide.md) | [🐹 Golang Scenarios Guide](rust_golang_scenarios_master_guide.md) |
+| --- | --- | --- |

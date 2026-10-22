@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [🐧 Linux Mastery Guide](linux.md) | [📜 Bash & Shell Scripting](linux.md#-linux-mastery-part-7---bash-scripting-and-automation) | [💻 IT Tech Words](it_tech_words_master_guide.md)
+| [🏠 Back to Home](README.md) | [🐧 Linux Mastery Guide](linux.md) | [📜 Bash & Shell Scripting](linux.md#-linux-mastery-part-7---bash-scripting-and-automation) | [💻 IT Tech Words](it_tech_words_master_guide.md) |
+| ---------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 
 # 📝 Vi, Vim & Nano Master Guide: Terminal Text Editing & DevOps Production Surgery
-
+## *(The Complete Guide to Terminal Text Editors: Modal Navigation, Regex Surgery, Visual Block Editing, Production Configuration, Sudo Tricks & War Room Rescues)*
 ### *(The Complete Guide to Terminal Text Editors: Modal Navigation, Regex Surgery, Visual Block Editing, Production Configuration, Sudo Tricks & War Room Rescues)*
 
 [![Terminal Editors](https://img.shields.io/badge/Terminal-Vi%20%7C%20Vim%20%7C%20Nano-blue.svg?style=for-the-badge)]()
@@ -57,20 +58,20 @@ In cloud infrastructure, container environments, bare-metal servers, and live pr
 │ nvim (Neovim)    │ Modal (Async Lua ecosystem)   │ Modern Workstations & Servers │
 └──────────────────┴───────────────────────────────┴───────────────────────────────┘
 ```
-
+## Comprehensive Technical Matrix
 ### Comprehensive Technical Matrix
 
-| Dimension | `nano` | `vi` (Original / BusyBox) | `vim` (Vi IMproved) |
-| :--- | :--- | :--- | :--- |
-| **Mental Model** | Modeless (WYSIWYG) | Modal (Command, Insert, Ex) | Modal (Command, Insert, Visual, Ex) |
-| **Learning Curve** | 5 minutes | Moderate | Steep (Lifelong mastery) |
-| **Footprint / Binary Size** | ~200 KB - 500 KB | ~30 KB - 100 KB (Tiny) | ~2 MB - 30 MB |
-| **Presence in Minimal Containers (Alpine / Scratch / Distroless)** | ❌ Rarely installed | ✅ Almost always (`/bin/vi` via BusyBox) | ⚠️ Often needs `apt install vim` |
-| **Syntax Highlighting** | Basic (via `.nanorc`) | ❌ None | ✅ Rich, language-aware |
-| **Visual Column / Block Editing** | ❌ No | ❌ No | ✅ Yes (`Ctrl+v`) |
-| **Extensibility & Plugins** | ❌ Minimal | ❌ None | ✅ Vimscript, Python, Lua |
-| **Regex & Global Substitution** | Basic Regex | Standard ed/ex Regex | Powerful POSIX/Perl-like Regex |
-| **Primary Use Case** | Quick config edit by beginners | Emergency single-user mode / Alpine pods | Full software engineering & SRE surgery |
+| Dimension                                                          | `nano`                         | `vi` (Original / BusyBox)                | `vim` (Vi IMproved)                     |
+| :----------------------------------------------------------------- | :----------------------------- | :--------------------------------------- | :-------------------------------------- |
+| **Mental Model**                                                   | Modeless (WYSIWYG)             | Modal (Command, Insert, Ex)              | Modal (Command, Insert, Visual, Ex)     |
+| **Learning Curve**                                                 | 5 minutes                      | Moderate                                 | Steep (Lifelong mastery)                |
+| **Footprint / Binary Size**                                        | ~200 KB - 500 KB               | ~30 KB - 100 KB (Tiny)                   | ~2 MB - 30 MB                           |
+| **Presence in Minimal Containers (Alpine / Scratch / Distroless)** | ❌ Rarely installed             | ✅ Almost always (`/bin/vi` via BusyBox)  | ⚠️ Often needs `apt install vim`        |
+| **Syntax Highlighting**                                            | Basic (via `.nanorc`)          | ❌ None                                   | ✅ Rich, language-aware                  |
+| **Visual Column / Block Editing**                                  | ❌ No                           | ❌ No                                     | ✅ Yes (`Ctrl+v`)                        |
+| **Extensibility & Plugins**                                        | ❌ Minimal                      | ❌ None                                   | ✅ Vimscript, Python, Lua                |
+| **Regex & Global Substitution**                                    | Basic Regex                    | Standard ed/ex Regex                     | Powerful POSIX/Perl-like Regex          |
+| **Primary Use Case**                                               | Quick config edit by beginners | Emergency single-user mode / Alpine pods | Full software engineering & SRE surgery |
 
 ---
 
@@ -147,12 +148,12 @@ In `nano`, whatever you type immediately appears on the screen as text (just lik
 ### Searching & Replacing
 - **`Ctrl + W` (Where Is)**: Search for a string. Type the term and press `Enter`.
 - **`Alt + W` (Find Next)**: Repeat the last search forward.
-- **`Ctrl + \` (Search and Replace)**: Prompts for search term, then replacement string. Then prompts for confirmation: `(Y)es`, `(N)o`, `(A)ll`, `^C` (Cancel).
+- **`Ctrl + \` (Search and Replace)**: Prompts for search term, then replacement string. Then prompts for confirmation: `(Y)es`, `(N)o`, `(A)ll`, `^C` (Cancel).`
 
 ### Precision Navigation
 - **`Ctrl + _` (or `Ctrl + G` - Go to Line)**: Jump directly to a line number and column (`line,column`).
 - **`Ctrl + C` (CurPos)**: Displays current line number, column, and total character count.
-- **`Alt + \` (First Line)**: Jump to the very beginning of the file.
+- **`Alt + \` (First Line)**: Jump to the very beginning of the file.`
 - **`Alt + /` (Last Line)**: Jump to the very end of the file.
 - **`Ctrl + Y` (Page Up)**: Scroll up one full screen.
 - **`Ctrl + V` (Page Down)**: Scroll down one full screen.
@@ -161,7 +162,7 @@ In `nano`, whatever you type immediately appears on the screen as text (just lik
 
 By default, stock `nano` does not show line numbers, uses physical tabs, and lacks mouse support. You can configure it via `/etc/nanorc` (global) or `~/.nanorc` (user-level):
 
-```ini
+```ini`
 # ~/.nanorc - Production Sysadmin Configuration
 
 # Display line numbers on the left margin
@@ -200,7 +201,8 @@ include "/usr/share/nano/*.nanorc"
 >
 > **How to prevent this:**
 > Always launch nano with the `-w` (no wrap) flag when editing production configuration files:
-> ```bash
+>
+```bash`
 > nano -w /etc/kubernetes/manifests/kube-apiserver.yaml
 > ```
 
@@ -310,24 +312,24 @@ Professional engineers never take their fingers off the home row (`ASDF JKL;`):
 
 ### Motion Cheat Table
 
-| Key | Movement Direction | Description |
-| :--- | :--- | :--- |
-| `h` / `j` / `k` / `l` | Left / Down / Up / Right | Character and line navigation |
-| `w` | Forward | Jump forward to the start of the next word |
-| `b` | Backward | Jump backward to the start of the previous word |
-| `e` | End | Jump forward to the end of the current word |
-| `0` | Hard start | Jump to the very first character of the line (column 0) |
-| `^` | Soft start | Jump to the first non-blank character of the line |
-| `$` | End | Jump to the last character of the line |
-| `gg` | Top | Jump to line 1 (start of file) |
-| `G` | Bottom | Jump to the last line of the file |
-| `42G` or `:42` | Line Jump | Jump directly to line 42 |
-| `H` / `M` / `L` | High / Middle / Low | Jump to top, middle, or bottom of currently visible screen |
-| `Ctrl + u` | Up | Scroll up half a screen |
-| `Ctrl + d` | Down | Scroll down half a screen |
-| `Ctrl + b` | Back | Scroll up full screen |
-| `Ctrl + f` | Forward | Scroll down full screen |
-| `%` | Match Bracket | Jump to matching `( )`, `{ }`, or `[ ]` |
+| Key                   | Movement Direction       | Description                                                |
+| :-------------------- | :----------------------- | :--------------------------------------------------------- |
+| `h` / `j` / `k` / `l` | Left / Down / Up / Right | Character and line navigation                              |
+| `w`                   | Forward                  | Jump forward to the start of the next word                 |
+| `b`                   | Backward                 | Jump backward to the start of the previous word            |
+| `e`                   | End                      | Jump forward to the end of the current word                |
+| `0`                   | Hard start               | Jump to the very first character of the line (column 0)    |
+| `^`                   | Soft start               | Jump to the first non-blank character of the line          |
+| `$`                   | End                      | Jump to the last character of the line                     |
+| `gg`                  | Top                      | Jump to line 1 (start of file)                             |
+| `G`                   | Bottom                   | Jump to the last line of the file                          |
+| `42G` or `:42`        | Line Jump                | Jump directly to line 42                                   |
+| `H` / `M` / `L`       | High / Middle / Low      | Jump to top, middle, or bottom of currently visible screen |
+| `Ctrl + u`            | Up                       | Scroll up half a screen                                    |
+| `Ctrl + d`            | Down                     | Scroll down half a screen                                  |
+| `Ctrl + b`            | Back                     | Scroll up full screen                                      |
+| `Ctrl + f`            | Forward                  | Scroll down full screen                                    |
+| `%`                   | Match Bracket            | Jump to matching `( )`, `{ }`, or `[ ]`                    |
 
 ## 4.4 Text Surgery: Deletion, Yanking (Copy), Pasting & Registers
 
@@ -370,7 +372,7 @@ Text objects allow surgical modifications regardless of where your cursor is pos
 Pattern: [Action: c, d, y, v] + [Scope: i (inside) or a (around)] + [Target: w, ", ', (, {, t]
 ```
 
-```python
+```python`
 # Cursor is on the letter 'u' in "production_cluster"
 database_host = "production_cluster.internal.net"
 ```
@@ -393,14 +395,14 @@ database_host = "production_cluster.internal.net"
 
 $$\text{Syntax: } :[\text{range}]\text{s}/[\text{pattern}]/[\text{replacement}]/[\text{flags}]$$
 
-| Command | Scope & Meaning |
-| :--- | :--- |
-| `:s/foo/bar/` | Replace first occurrence of `foo` with `bar` on **current line only** |
-| `:s/foo/bar/g` | Replace all occurrences of `foo` with `bar` on **current line only** |
-| `:%s/foo/bar/g` | Replace all occurrences of `foo` with `bar` throughout the **entire file** (`%`) |
-| `:%s/foo/bar/gc` | Replace all throughout file, but **prompt for confirmation** (`c`) on each match |
-| `:%s/\<foo\>/bar/g` | Replace only exact full word `foo` (matches `foo`, ignores `foobar` or `myfoo`) |
-| `:10,30s/foo/bar/g` | Replace all occurrences only between lines 10 and 30 |
+| Command                            | Scope & Meaning                                                                     |
+| :--------------------------------- | :---------------------------------------------------------------------------------- |
+| `:s/foo/bar/`                      | Replace first occurrence of `foo` with `bar` on **current line only**               |
+| `:s/foo/bar/g`                     | Replace all occurrences of `foo` with `bar` on **current line only**                |
+| `:%s/foo/bar/g`                    | Replace all occurrences of `foo` with `bar` throughout the **entire file** (`%`)    |
+| `:%s/foo/bar/gc`                   | Replace all throughout file, but **prompt for confirmation** (`c`) on each match    |
+| `:%s/\<foo\>/bar/g`                | Replace only exact full word `foo` (matches `foo`, ignores `foobar` or `myfoo`)     |
+| `:10,30s/foo/bar/g`                | Replace all occurrences only between lines 10 and 30                                |
 | `:%s/http:\/\/old/https:\/\/new/g` | Using alternate delimiter to avoid escaping slashes: `:%s#http://old#https://new#g` |
 
 ## 4.7 Visual Mode & Multi-Line Column Editing (`Ctrl + v`)
@@ -420,7 +422,7 @@ One of the most powerful features in Vim is **Visual Block Mode** (`Ctrl + v`). 
 1. Move to column 1.
 2. Press **`Ctrl + v`**.
 3. Move `j` down 50 lines, and `l` right 2 columns (to select `# `).
-4. Press **`d`** or **`x`**. All 50 comments disappear instantly.
+4. Press **`d`**or**`x`**. All 50 comments disappear instantly.
 
 ## 4.8 Splits, Tabs, and Buffers
 
@@ -448,7 +450,7 @@ Vim allows you to work across multiple files in a single terminal session:
 Have you ever edited `/etc/nginx/nginx.conf` for 20 minutes, only to see `:w` output: `E212: Can't open file for writing`?
 
 Instead of discarding your work:
-```vim
+```vim`
 :w !sudo tee % > /dev/null
 ```
 - `:w !`: Pipe buffer contents to an external shell command.
@@ -465,29 +467,29 @@ function test() {
             var z = 3;
 ```
 **The Solution:**
-```vim
+```vim`
 :set paste
 ```
 Paste your code, then turn it off:
-```vim
+```vim`
 :set nopaste
 ```
-*(Or configure `set pastetoggle=<F2>` in your `.vimrc` to toggle with one key).*
+* (Or configure `set pastetoggle=<F2>` in your `.vimrc` to toggle with one key).*
 
 ### 3. Stripping Windows `^M` Carriage Returns:
 When scripts written on Windows are brought into Linux, they fail with `: bad interpreter: No such file or directory` due to CRLF `\r\n` line breaks:
-```vim
+```vim`
 :%s/\r$//g
 ```
 Or simply set the file format:
-```vim
+```vim`
 :set ff=unix
 :wq
 ```
 
 ### 4. Reading Shell Command Output Directly into Vim:
 Need to paste current server IP, timestamp, or directory tree into your notes?
-```vim
+```vim`
 :r !date
 :r !curl -s https://api.ipify.org
 :r !kubectl get pods -n kube-system
@@ -498,7 +500,7 @@ The output of the command is instantly inserted below your current line!
 
 Place this `.vimrc` on every production bastion host and developer box:
 
-```vim
+```vim`
 " ~/.vimrc - Production DevOps & SRE Configuration
 
 " Disable legacy Vi compatibility mode (Enables modern Vim features)
@@ -547,7 +549,7 @@ set noswapfile       " Avoid .swp files in ephemeral cloud containers
 ---
 
 # 5. Production War Room Incidents & RCAs
-
+## Incident 1: The Nano Auto-Wrap SSH Key Disaster
 ### Incident 1: The Nano Auto-Wrap SSH Key Disaster
 
 ```
@@ -625,8 +627,8 @@ set noswapfile       " Avoid .swp files in ephemeral cloud containers
 ---
 
 # 6. Senior DevOps & SRE Interview Bank (25 Questions & Explanations)
-
-#### Q1: Why is `vi` present on almost every minimal Linux container (including BusyBox/Alpine), while `vim` and `nano` are frequently missing?
+## Q1: Why is `vi` present on almost every minimal Linux container (including BusyBox/Alpine), while `vim` and `nano` are frequently missing?
+### Q1: Why is `vi` present on almost every minimal Linux container (including BusyBox/Alpine), while `vim` and `nano` are frequently missing?
 > **Answer**: `vi` is codified in the IEEE POSIX 1003.1 standard specification for Unix-like operating systems. Minimal container base images (like Alpine Linux) bundle BusyBox, which includes a stripped-down, tiny C implementation of POSIX `vi` (~30KB binary). `vim` and `nano` are external optional packages with dynamic shared library dependencies (like `libncurses` and `libtinfo`) that increase attack surface and image size.
 
 #### Q2: What is the difference between `i`, `a`, `I`, `A`, `o`, and `O` in Vim?
@@ -706,7 +708,8 @@ set noswapfile       " Avoid .swp files in ephemeral cloud containers
 
 #### Q20: How do you convert all tabs to spaces in an existing file in Vim?
 > **Answer**:
-> ```vim
+>
+```vim`
 > :set expandtab
 > :retab
 > ```
@@ -733,11 +736,11 @@ set noswapfile       " Avoid .swp files in ephemeral cloud containers
 ---
 
 # 7. Bonus Engineering Note: Resolving Rust `ring v0.17.14` Windows GCC Build Failures
-
+## The Problem
 ### The Problem
 During automated CI/CD builds (e.g., GitHub Actions Windows runners `actions-runner\_work\...`), compiling crates that depend on `ring v0.17.14` fails with:
 
-```text
+```text`
 error: failed to run custom build command for `ring v0.17.14`
 Caused by:
 process didn't exit successfully: `...\ring-d72078008ea44400\build-script-build` (exit code: 1)
@@ -756,7 +759,7 @@ error occurred in cc-rs: command did not execute successfully (status code exit 
 
 #### Fix 1: Switch Target to MSVC (Recommended for Windows CI)
 Ensure your GitHub Actions workflow or local environment targets the native MSVC toolchain:
-```yaml
+```yaml`
 # In GitHub Actions Workflow (.github/workflows/build.yml)
 - name: Install Rust toolchain
   uses: dtolnay/rust-toolchain@stable
@@ -769,7 +772,7 @@ Ensure your GitHub Actions workflow or local environment targets the native MSVC
 
 #### Fix 2: If GNU ABI is Mandatory, Install MinGW Properly
 If your project strictly requires `x86_64-pc-windows-gnu`:
-```yaml
+```yaml`
 - name: Setup MinGW
   uses: egor-tensin/setup-mingw@v2
   with:
@@ -781,7 +784,7 @@ If your project strictly requires `x86_64-pc-windows-gnu`:
 
 #### Fix 3: Clean Stale GCC Environment Variables
 In your runner step or PowerShell before calling `cargo`:
-```powershell
+```powershell`
 $env:CC = ""
 $env:CC_x86_64_pc_windows_gnu = ""
 $env:CFLAGS = ""

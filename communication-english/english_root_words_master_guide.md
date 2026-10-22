@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [💬 500 Real-World Scenarios Guide](spoken_english_500_scenarios_master_guide.md) | [🗣️ Spoken English & Grammar Guide](spoken_english_tamil_to_global_master_guide.md) | [💬 English Phrases Guide](english_phrases_master_guide.md) | [🎭 English Idioms Guide](english_idioms_master_guide.md) | [🎓 IELTS/TOEFL Vocabulary Guide](ielts_toefl_advanced_vocabulary_master_guide.md)
-
+| [🏠 Back to Home](README.md) | [💬 500 Real-World Scenarios Guide](spoken_english_500_scenarios_master_guide.md) | [🗣️ Spoken English & Grammar Guide](spoken_english_tamil_to_global_master_guide.md) | [💬 English Phrases Guide](english_phrases_master_guide.md) | [🎭 English Idioms Guide](english_idioms_master_guide.md) | [🎓 IELTS/TOEFL Vocabulary Guide](ielts_toefl_advanced_vocabulary_master_guide.md) |
+| ---------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+## *(Unlock 1,000+ Advanced English & Tech Words by Mastering Greek and Latin Roots)*
 # 🧬 English Root Words & Etymology Master Guide
-### *(Unlock 1,000+ Advanced English & Tech Words by Mastering Greek and Latin Roots)*
+## *(Unlock 1,000+ Advanced English & Tech Words by Mastering Greek and Latin Roots)*
 
 [![Vocabulary](https://img.shields.io/badge/Vocabulary-Etymology%20%26%20Root%20Words-blue.svg?style=for-the-badge)]()
 [![Origins](https://img.shields.io/badge/Origins-Greek%20%26%20Latin%20Morphology-brightgreen.svg?style=for-the-badge)]()
@@ -60,7 +61,7 @@ Every complex English word functions like a modular microservice built from thre
                    = SUBSCRIPTION (சந்தா / பதிவு)
                (Literally: "Writing your name UNDER a contract")
 ```
-
+## High-Frequency Prefixes to Know:
 ### High-Frequency Prefixes to Know:
 - **`DE-`**: Down / away / reverse (*Deconstruct, Degrade, Debug, Decouple*)
 - **`DIS-`**: Apart / not / opposite (*Disconnect, Dismiss, Disagree, Dispatch*)
@@ -764,18 +765,18 @@ Every complex English word functions like a modular microservice built from thre
 
 Every day, software engineers use technical terms without realizing they are simple combinations of Greek and Latin roots:
 
-| Technical Computer Term | Underlying Roots | Literal Translation | Architectural Meaning in Plain English |
-| :--- | :--- | :--- | :--- |
-| **`Polymorphism`** | `POLY` (many) + `MORPH` (shape/form) | Many forms | An interface that takes multiple concrete forms (`Payment` $\to$ `UPI`, `Card`). |
-| **`Asynchronous`** | `A-` (not) + `SYN` (together) + `CHRON` (time) | Not at the same time | Tasks executing without blocking the caller waiting for completion. |
-| **`Immutable`** | `IN-` (not) + `MUT` (change) + `-ABLE` | Unable to be changed | An object whose internal state cannot be modified after instantiation (Java Record / String). |
-| **`Monolith`** | `MONO` (single) + `LITH` (stone) | Single giant stone | An application whose services are bundled into one massive codebase and deployment. |
-| **`Microservices`**| `MICRO` (small) + `SERV` (slave/serve) | Small helper units | Distributed, independently deployable services that each own a single domain. |
-| **`Cryptography`** | `CRYPTO` (hidden) + `GRAPH` (write) | Hidden writing | Encrypting plain text into ciphertext so unauthorized parties cannot read it. |
-| **`Telemetry`** | `TELE` (distant) + `METR` (measure) | Measuring from afar | Emitting metrics, traces, and logs from remote production servers to Datadog. |
-| **`Transaction`** | `TRANS` (across) + `ACT` (do) | Driving across to completion | An atomic unit of database operations that either completely succeeds or rolls back. |
-| **`Deprecate`** | `DE-` (down/against) + `PREC` (pray/beg) | Pray against using | Marking an old API method as discouraged because a superior alternative exists. |
-| **`Recursion`** | `RE-` (back) + `CUR` (run) | Running back again | A method that invokes itself until reaching a base termination condition. |
+| Technical Computer Term | Underlying Roots                               | Literal Translation          | Architectural Meaning in Plain English                                                        |
+| :---------------------- | :--------------------------------------------- | :--------------------------- | :-------------------------------------------------------------------------------------------- |
+| **`Polymorphism`**      | `POLY` (many) + `MORPH` (shape/form)           | Many forms                   | An interface that takes multiple concrete forms (`Payment` $\to$ `UPI`, `Card`).              |
+| **`Asynchronous`**      | `A-` (not) + `SYN` (together) + `CHRON` (time) | Not at the same time         | Tasks executing without blocking the caller waiting for completion.                           |
+| **`Immutable`**         | `IN-` (not) + `MUT` (change) + `-ABLE`         | Unable to be changed         | An object whose internal state cannot be modified after instantiation (Java Record / String). |
+| **`Monolith`**          | `MONO` (single) + `LITH` (stone)               | Single giant stone           | An application whose services are bundled into one massive codebase and deployment.           |
+| **`Microservices`**     | `MICRO` (small) + `SERV` (slave/serve)         | Small helper units           | Distributed, independently deployable services that each own a single domain.                 |
+| **`Cryptography`**      | `CRYPTO` (hidden) + `GRAPH` (write)            | Hidden writing               | Encrypting plain text into ciphertext so unauthorized parties cannot read it.                 |
+| **`Telemetry`**         | `TELE` (distant) + `METR` (measure)            | Measuring from afar          | Emitting metrics, traces, and logs from remote production servers to Datadog.                 |
+| **`Transaction`**       | `TRANS` (across) + `ACT` (do)                  | Driving across to completion | An atomic unit of database operations that either completely succeeds or rolls back.          |
+| **`Deprecate`**         | `DE-` (down/against) + `PREC` (pray/beg)       | Pray against using           | Marking an old API method as discouraged because a superior alternative exists.               |
+| **`Recursion`**         | `RE-` (back) + `CUR` (run)                     | Running back again           | A method that invokes itself until reaching a base termination condition.                     |
 
 ---
 

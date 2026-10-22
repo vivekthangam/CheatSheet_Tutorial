@@ -23,7 +23,7 @@
   - `BeanFactory` is the raw IoC engine (`org.springframework.beans.factory.BeanFactory`). It performs **lazy initialization** by default; singleton beans are only instantiated when `getBean()` is explicitly called. It consumes minimal memory and lacks AOP proxy auto-generation, event publishing, and i18n message resolution.
   - `ApplicationContext` (`org.springframework.context.ApplicationContext`) extends `BeanFactory` and provides **eager pre-instantiation** of singletons during startup (`finishBeanFactoryInitialization`). It automatically detects and registers `BeanPostProcessor` and `BeanFactoryPostProcessor` beans, wires `ApplicationEventPublisher`, and integrates `MessageSource`.
 - **Production Code:**
-  ```java
+  ```java`
   // 1. Lightweight Raw BeanFactory (Low Memory Edge Footprint)
   DefaultListableBeanFactory beanFactory = new DefaultListableBeanFactory();
   RootBeanDefinition beanDef = new RootBeanDefinition(SensorTelemetryService.class);
@@ -55,7 +55,7 @@
   7. **Initialization:**
      - `InitializingBean.afterPropertiesSet()`
      - Custom `initMethod` defined in `@Bean(initMethod = "init")`
-  8. **BeanPostProcessor (Post-Initialization):** `postProcessAfterInitialization()`. **Crucial:** This is where Spring AOP, transaction proxies, and security proxies wrap the raw bean in dynamic proxy objects!
+  8. **BeanPostProcessor (Post-Initialization):**`postProcessAfterInitialization()`.**Crucial:** This is where Spring AOP, transaction proxies, and security proxies wrap the raw bean in dynamic proxy objects!
   9. **Ready for Service:** Bean is available in the container.
   10. **Destruction:** On context shutdown:
       - `@PreDestroy` methods executed.
@@ -67,10 +67,10 @@
 ### Q3: Why Self-Invocation (`this.method()`) Bypasses Spring `@Transactional` and AOP Proxies
 - **Scenario:** A developer writes a service where `public void processBatch()` calls `this.saveRecord()` which is annotated with `@Transactional(propagation = Propagation.REQUIRES_NEW)`. In production, when `saveRecord()` throws a `RuntimeException`, the record is NOT committed in a separate transaction, and no transaction rollback occurs. Why?
 - **Underlying Mechanism & Root Cause:**
-  - Spring AOP uses **Dynamic Proxies** (JDK dynamic proxy or CGLIB). When an external class calls `orderService.processBatch()`, the caller interacts with the **proxy wrapper**, which intercepts the call, starts a transaction, and delegates to the target object.
+  - Spring AOP uses **Dynamic Proxies**(JDK dynamic proxy or CGLIB). When an external class calls `orderService.processBatch()`, the caller interacts with the**proxy wrapper**, which intercepts the call, starts a transaction, and delegates to the target object.
   - However, when `processBatch()` calls `this.saveRecord()`, `this` references the **raw target instance**, NOT the proxy! The method invocation executes as a standard Java local stack frame dispatch, completely bypassing the Spring AOP interceptor chain (`TransactionInterceptor`).
 - **Production Solutions:**
-  ```java
+  ```java`
   @Service
   public class OrderService {
       // Approach 1: Self-injection (Spring 4.3+ allows injecting the proxy into itself)
@@ -123,7 +123,7 @@
   - A singleton bean is instantiated **once** during context startup. Its dependencies are injected during that single instantiation phase.
   - Even though `AuditToken` is marked `@Scope("prototype")`, Spring only retrieves an instance **once** when wiring the `OrderService`. For all subsequent calls, `OrderService` uses the previously wired instance.
 - **Production Solutions:**
-  ```java
+  ```java`
   // Solution 1: Use Scoped Proxy Mode (Spring generates a dynamic proxy that delegates each call)
   @Component
   @Scope(value = ConfigurableBeanFactory.SCOPE_PROTOTYPE, proxyMode = ScopedProxyMode.TARGET_CLASS)
@@ -150,12 +150,12 @@
 ### Q6: Custom `BeanPostProcessor` vs `BeanFactoryPostProcessor`
 - **Scenario:** You need to decrypt sensitive database credentials in `@Value("${db.password}")` before any data source beans are instantiated, and you also want to validate custom security annotations on service methods. Which post-processor interfaces do you use?
 - **Architecture Distinction:**
-  1. **`BeanFactoryPostProcessor`:** Operates on **BeanDefinition metadata** before any bean instances are created. It can read and alter configuration properties, change bean classes, or add definitions.
+  1. **`BeanFactoryPostProcessor`:**Operates on**BeanDefinition metadata** before any bean instances are created. It can read and alter configuration properties, change bean classes, or add definitions.
      - *Use Case:* Property placeholder decryption, dynamic datasource registration.
-  2. **`BeanPostProcessor`:** Operates on **actual bean object instances** during their lifecycle (before and after `initMethod`).
+  2. **`BeanPostProcessor`:**Operates on**actual bean object instances** during their lifecycle (before and after `initMethod`).
      - *Use Case:* Dynamic proxy generation (AOP), injecting custom dependencies, validating annotations (`@Secured`, `@LogExecutionTime`).
 - **Production Implementation:**
-  ```java
+  ```java`
   // BeanFactoryPostProcessor: Modifies metadata before instantiation
   @Component
   public class DecryptingBeanFactoryPostProcessor implements BeanFactoryPostProcessor {
@@ -191,9 +191,9 @@
 
 ### Q7: Spring Event Propagation: `@EventListener` vs `@TransactionalEventListener`
 - **Scenario:** An order processing service publishes an `OrderPlacedEvent`. The notification listener sends an email confirmation. If the order database transaction rolls back due to an inventory shortage right after publishing the event, the customer receives an email for an order that never existed!
-- **Root Cause:** Standard `@EventListener` executes **synchronously on the caller thread** inside the active transaction boundary. The event listener executes immediately when `publishEvent()` is called, before the transaction commits.
+- **Root Cause:**Standard `@EventListener` executes**synchronously on the caller thread** inside the active transaction boundary. The event listener executes immediately when `publishEvent()` is called, before the transaction commits.
 - **Production Solution:** Use `@TransactionalEventListener` bound to `AFTER_COMMIT`:
-  ```java
+  ```java`
   @Component
   public class OrderNotificationListener {
 
@@ -232,7 +232,7 @@
 - **Scenario:** Distributed tracing IDs (`traceId`) vanish in application logs whenever a method annotated with `@Async` is executed, breaking request tracing in Grafana/Loki.
 - **Root Cause:** SLF4J MDC (Mapped Diagnostic Context) uses a `ThreadLocal` storage model. When `@Async` routes execution to an internal `ThreadPoolTaskExecutor` worker thread, the worker thread has a clean `ThreadLocal` map with no trace metadata.
 - **Production Solution:** Implement a `TaskDecorator` to clone MDC context across thread boundaries:
-  ```java
+  ```java`
   @Configuration
   @EnableAsync
   public class AsyncConfig {
@@ -286,7 +286,7 @@
   - Instead, Spring injects a **Lazy Resolution Proxy** (a synthetic subclass generated via CGLIB).
   - The actual bean creation and target retrieval are deferred until the first method on `serviceB` is invoked at runtime.
 - **Production Code:**
-  ```java
+  ```java`
   @Service
   public class ServiceA {
       private final ServiceB serviceB;
@@ -307,7 +307,7 @@
 ### Q12: Spring Conditional Annotations Internals (`@ConditionalOnProperty` vs Custom `Condition`)
 - **Scenario:** Build a custom conditional annotation `@ConditionalOnFeatureFlag("billing.v2")` that queries an external Consul / Redis key-value store during container startup to decide whether a bean should be registered.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Target({ElementType.TYPE, ElementType.METHOD})
   @Retention(RetentionPolicy.RUNTIME)
   @Conditional(FeatureFlagCondition.class)
@@ -341,7 +341,7 @@
 ### Q13: Spring Transaction Synchronization: `TransactionSynchronizationManager`
 - **Scenario:** You need to upload an invoice file to AWS S3, but only AFTER the local PostgreSQL database transaction has successfully committed. If S3 upload fails, you want to log a critical alert. How do you hook into the transaction commit lifecycle programmatically?
 - **Production Solution:**
-  ```java
+  ```java`
   @Service
   public class InvoiceService {
 
@@ -379,7 +379,7 @@
   2. **`within`:** Coarse-grained and extremely fast. Limits matching to join points within specified types or packages (`within(com.app.service..*)`). Evaluated during type matching without checking individual method descriptors.
   3. **`@annotation`:** Matches methods marked with a specific annotation (`@annotation(org.springframework.web.bind.annotation.GetMapping)`). Fast because Spring checks reflection annotations directly.
 - **Best Practice:** Combine `within` with `@annotation` to accelerate Spring startup times:
-  ```java
+  ```java`
   @Pointcut("within(com.enterprise.service..*) && @annotation(audited)")
   public void auditedServiceMethod(Audited audited) {}
   ```
@@ -389,7 +389,7 @@
 ### Q15: Custom Scope Implementation in Spring
 - **Scenario:** Implement a custom "Tenant" scope in Spring where beans are scoped per enterprise client (`tenant_id`), guaranteeing separate state per tenant in a multi-tenant application.
 - **Production Implementation:**
-  ```java
+  ```java`
   public class TenantScope implements Scope {
       private final ThreadLocal<Map<String, Object>> tenantBeans = ThreadLocal.withInitial(HashMap::new);
 
@@ -447,7 +447,7 @@
 ### Q17: Dynamic Bean Registration at Runtime using `BeanDefinitionRegistryPostProcessor`
 - **Scenario:** You are building an API integration platform. At startup, the application queries an external registry database for active third-party client integrations and must dynamically register a dedicated `RestClient` bean for each client without hardcoding `@Bean` methods.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Component
   public class DynamicClientRegistrar implements BeanDefinitionRegistryPostProcessor {
 
@@ -474,7 +474,7 @@
 ### Q18: Custom Argument Resolver in Spring MVC (`HandlerMethodArgumentResolver`)
 - **Scenario:** A microservice receives an incoming HTTP header `X-User-Context: {"userId": 101, "role": "ADMIN"}`. Instead of parsing this JSON manually in every controller, implement a custom argument resolver that injects a typed `UserContext` record directly into controller parameters.
 - **Production Implementation:**
-  ```java
+  ```java`
   public record UserContext(Long userId, String role) {}
 
   @Component
@@ -518,7 +518,7 @@
 ### Q19: Exception Handling Architecture: `@ExceptionHandler` vs `@ControllerAdvice` vs `ResponseStatusExceptionResolver`
 - **Scenario:** Design an enterprise, RFC 7807 compliant Problem Details error handling subsystem in Spring Boot 3.x that intercepts business validation errors, database constraint violations, and unexpected runtime panics.
 - **Production Implementation:**
-  ```java
+  ```java`
   @RestControllerAdvice
   public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
@@ -549,7 +549,7 @@
   - When Kubernetes sends `SIGTERM`, the shutdown hook triggers `AbstractApplicationContext.close()`.
   - It destroys beans in the **reverse order of their creation and dependency wiring**, ensuring dependent beans are drained before their database or connection pool dependencies are destroyed!
 - **Production Implementation:**
-  ```java
+  ```java`
   @Service
   public class NetworkBufferConsumer implements DisposableBean {
       private final BlockingQueue<Payload> queue = new LinkedBlockingQueue<>();
@@ -577,7 +577,7 @@
 ### Q21: Spring AOP Around Advice: Mutating Arguments and Swallowing Exceptions
 - **Scenario:** Implement an `@Around` aspect that intercepts external payment gateway calls, logs the encrypted request/response payloads, and retries the invocation up to 3 times on `SocketTimeoutException`.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Aspect
   @Component
   public class PaymentRetryAspect {
@@ -608,7 +608,7 @@
 
 ### Q22: Spring SpEL (Spring Expression Language) Security & Evaluation Contexts
 - **Scenario:** A developer uses SpEL to dynamically evaluate user-defined discount rules:
-  ```java
+  ```java`
   ExpressionParser parser = new SpelExpressionParser();
   Expression exp = parser.parseExpression(userInputRule);
   Boolean eligible = exp.getValue(context, Boolean.class);
@@ -616,7 +616,7 @@
   Security audit flags Remote Code Execution (RCE) via `T(java.lang.Runtime).getRuntime().exec('rm -rf /')`. How do you fix this vulnerability?
 - **Root Cause:** By default, `StandardEvaluationContext` exposes full reflection and class loading capabilities (`T(...)`).
 - **Production Solution:** Use `SimpleEvaluationContext`, which restricts SpEL expressions to property read/write access and safe operators, completely disallowing Java class instantiation and reflection:
-  ```java
+  ```java`
   // SECURE SPEL EVALUATION
   ExpressionParser parser = new SpelExpressionParser();
   EvaluationContext secureContext = SimpleEvaluationContext.forReadOnlyDataBinding()
@@ -641,7 +641,7 @@
      - Can convert between any arbitrary source `S` and target `T` (e.g., `Long` $\to$ `Instant`, `String` $\to$ `Money`).
      - Universal singleton across the entire container.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Component
   public class StringToMoneyConverter implements Converter<String, Money> {
       @Override
@@ -660,7 +660,7 @@
   - Spring uses CGLIB to dynamically subclass the singleton bean at runtime and override the method annotated with `@Lookup`.
   - Every time `createWorker()` is called, Spring redirects the call to `beanFactory.getBean(NotificationWorker.class)`.
 - **Production Code:**
-  ```java
+  ```java`
   @Service
   public abstract class NotificationService {
 
@@ -679,7 +679,7 @@
 ### Q25: Profiles & Environment Abstraction: Custom Active Profiles Resolver
 - **Scenario:** In Kubernetes, pod environments are injected via `/etc/config/cluster-environment` file rather than system properties or environment variables. How do you dynamically activate Spring profiles based on file contents during early startup?
 - **Production Implementation:**
-  ```java
+  ```java`
   public class KubernetesProfileEnvironmentPostProcessor implements EnvironmentPostProcessor {
       @Override
       public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
@@ -703,7 +703,7 @@
 - **Scenario:** A controller accepts `POST /bulk-users` with a `List<CreateUserRequest>`. Adding `@Valid` before `List<CreateUserRequest>` fails to validate the individual user objects in the list. Why, and how is it fixed?
 - **Root Cause:** In standard Java, `List` does not implement Jakarta validation constraints. `@Valid` validates the `List` instance itself (e.g. not null), but does not automatically traverse into elements unless `@Validated` is placed on the Controller class.
 - **Production Solutions:**
-  ```java
+  ```java`
   // Solution 1: Add @Validated at the controller level
   @RestController
   @Validated // Enables Spring's MethodValidationPostProcessor for method parameter collections
@@ -728,7 +728,7 @@
   - By default (`proxyBeanMethods = true`), Spring generates a CGLIB subclass around the `@Configuration` class. When `@Bean` method A calls `@Bean` method B (`dataSource()`), the CGLIB interceptor checks if the bean exists in the singleton cache first, guaranteeing that only one instance of `dataSource()` is ever created.
   - In **Lite Mode** (`proxyBeanMethods = false`):
     - CGLIB subclass generation is completely bypassed (saving $\approx 20\text{ms}$ startup time and Metaspace memory).
-    - **Trap:** Direct inter-bean calls (`return new SecurityFilter(userDetailsService())`) will invoke `userDetailsService()` as a regular Java method, creating a **duplicate, unmanaged instance**!
+    - **Trap:**Direct inter-bean calls (`return new SecurityFilter(userDetailsService())`) will invoke `userDetailsService()` as a regular Java method, creating a**duplicate, unmanaged instance**!
 - **Rule of Thumb:** Use `proxyBeanMethods = false` only when beans declare dependencies exclusively through method parameter injection.
 
 ---
@@ -757,7 +757,7 @@
   - `BeanFactory` is the **IoC container root interface** (`getBean()`, `containsBean()`).
   - `FactoryBean<T>` is a **special bean** that acts as a factory for producing other complex beans (e.g., `SqlSessionFactoryBean`, `ProxyFactoryBean`, `JndiObjectFactoryBean`).
 - **Retrieval Mechanics:**
-  ```java
+  ```java`
   // Produces an instance of ComplexSecurityService:
   public class SecurityServiceFactoryBean implements FactoryBean<ComplexSecurityService> {
       @Override public ComplexSecurityService getObject() { return new ComplexSecurityService(); }
@@ -780,12 +780,12 @@
 - **Ordering Rules:**
   1. Low values have higher priority (`Ordered.HIGHEST_PRECEDENCE = Integer.MIN_VALUE`, `Ordered.LOWEST_PRECEDENCE = Integer.MAX_VALUE`).
   2. `@Order` controls list/collection injection ordering:
-     ```java
+     ```java`
      // Spring populates the list sorted according to each filter's @Order value!
      @Autowired
      private List<PaymentValidator> validators;
      ```
-  3. **Critical Trap:** `@Order` does NOT resolve injection ambiguity when injecting a single bean (`PaymentValidator validator`). To resolve single-bean ambiguity, you MUST use `@Primary` or `@Qualifier("paypalValidator")`.
+  1. **Critical Trap:** `@Order` does NOT resolve injection ambiguity when injecting a single bean (`PaymentValidator validator`). To resolve single-bean ambiguity, you MUST use `@Primary` or `@Qualifier("paypalValidator")`.
 
 ---
 
@@ -832,12 +832,12 @@
 - **Scenario:** Your company requires all 50 microservices to enforce standard request encryption, distributed rate limiting, and custom telemetry headers. Build a reusable, auto-configuring `enterprise-telemetry-spring-boot-starter`.
 - **Production Implementation Structure:**
   1. **Properties Definition:**
-     ```java
+     ```java`
      @ConfigurationProperties(prefix = "enterprise.telemetry")
      public record TelemetryProperties(boolean enabled, String serviceName, int maxRequestsPerSec) {}
      ```
-  2. **Service Bean:**
-     ```java
+  1. **Service Bean:**
+     ```java`
      public class TelemetryFilter implements Filter {
          private final TelemetryProperties props;
          public TelemetryFilter(TelemetryProperties props) { this.props = props; }
@@ -850,8 +850,8 @@
          }
      }
      ```
-  3. **Auto-Configuration Class:**
-     ```java
+  1. **Auto-Configuration Class:**
+     ```java`
      @AutoConfiguration
      @EnableConfigurationProperties(TelemetryProperties.class)
      @ConditionalOnProperty(prefix = "enterprise.telemetry", name = "enabled", havingValue = "true", matchIfMissing = true)
@@ -865,9 +865,9 @@
          }
      }
      ```
-  4. **Registration File:**
+  1. **Registration File:**
      Create file `src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` containing:
-     ```text
+     ```text`
      com.enterprise.telemetry.autoconfigure.TelemetryAutoConfiguration
      ```
 
@@ -880,7 +880,7 @@
   - **Worker Threads (`min-spare`, `max`):** Grab accepted sockets and parse HTTP request/response.
   - **Accept Count Queue (OS backlog):** Queue for TCP connections when all worker threads are busy.
 - **Production Tuning Configuration:**
-  ```properties
+  ```properties`
   # Embedded Tomcat Thread Pool Tuning for High-Throughput Service
   server.tomcat.threads.max=400
   server.tomcat.threads.min-spare=50
@@ -899,7 +899,7 @@
 ### Q35: Spring Boot Actuator: Custom Endpoints, Security, and Metrics Exporter
 - **Scenario:** Build a custom Actuator endpoint `/actuator/feature-toggles` that allows SREs to inspect and update runtime feature flags, and secure sensitive Actuator endpoints while exposing `/actuator/health` publicly.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Component
   @Endpoint(id = "feature-toggles")
   public class FeatureToggleEndpoint {
@@ -916,7 +916,7 @@
       }
   }
   ```
-  ```java
+  ```java`
   // SecurityFilterChain Configuration for Actuator
   @Bean
   public SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http) throws Exception {
@@ -953,7 +953,7 @@
   - GraalVM Ahead-Of-Time (AOT) compiler performs **closed-world analysis**. It removes unused classes, methods, and fields to minimize native binary size.
   - Dynamically invoked code (Java reflection, dynamic proxies, resources, serialization) cannot be detected via static reachability analysis unless explicitly declared via **Runtime Hints**.
 - **Production Solution:** Implement `RuntimeHintsRegistrar`:
-  ```java
+  ```java`
   public class CustomReflectionHintsRegistrar implements RuntimeHintsRegistrar {
       @Override
       public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
@@ -975,13 +975,13 @@
 ### Q38: Spring Boot Graceful Shutdown & Kubernetes Traffic Draining
 - **Scenario:** During deployment rollouts, downstream clients observe intermittent HTTP 502 (Bad Gateway) errors for 1–2 seconds when Kubernetes terminates old pods. How do you configure Spring Boot 3 for zero-downtime draining?
 - **Production Configuration:**
-  ```properties
+  ```properties`
   # Enables graceful shutdown in Spring Boot
   server.shutdown=graceful
   # Maximum time allowed for in-flight requests to complete before forced termination
   spring.lifecycle.timeout-per-shutdown-phase=30s
   ```
-  ```yaml
+  ```yaml`
   # Kubernetes Pod Spec: PreStop hook prevents race condition with kube-proxy endpoint eviction
   lifecycle:
     preStop:
@@ -994,7 +994,7 @@
 ### Q39: Externalized Configuration with `@ConfigurationProperties` and Record Validation
 - **Scenario:** Modernize legacy mutable `@ConfigurationProperties` classes using Java 17+ `record`s with compile-time immutability and JSR-380 validation.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Validated
   @ConfigurationProperties(prefix = "app.security")
   public record SecuritySettings(
@@ -1017,7 +1017,7 @@
 ### Q40: Database Multi-DataSource Routing with `AbstractRoutingDataSource`
 - **Scenario:** Implement dynamic read-write splitting where read queries (`@Transactional(readOnly = true)`) route automatically to PostgreSQL read replicas, while write transactions route to the primary master database.
 - **Production Implementation:**
-  ```java
+  ```java`
   public enum DataSourceType { MASTER, REPLICA }
 
   public class DynamicRoutingDataSource extends AbstractRoutingDataSource {
@@ -1072,7 +1072,7 @@
      - Configures in-memory database (H2/Testcontainers), initializes Hibernate `EntityManager`, scans `@Entity` and Spring Data `@Repository` interfaces.
      - Does NOT load web controllers or regular services. Tests are automatically `@Transactional` and roll back at the end of each test method.
 - **Production Code:**
-  ```java
+  ```java`
   @WebMvcTest(OrderController.class)
   class OrderControllerTest {
       @Autowired private MockMvc mockMvc;
@@ -1094,7 +1094,7 @@
 ### Q42: Diagnosing `APPLICATION FAILED TO START` with Custom `FailureAnalyzer`
 - **Scenario:** When a microservice fails to connect to the internal secret management server during startup, developers see a cryptic 200-line stack trace. Build a custom `FailureAnalyzer` that prints an actionable, human-readable error description and remediation steps.
 - **Production Implementation:**
-  ```java
+  ```java`
   public class VaultConnectionFailureAnalyzer extends AbstractFailureAnalyzer<VaultConnectionException> {
 
       @Override
@@ -1114,7 +1114,7 @@
 ### Q43: Spring Boot Actuator Custom Composite HealthIndicator
 - **Scenario:** An application depends on both Redis and an external Credit Card Processing API. You need to expose a granular `/actuator/health` endpoint that checks both dependencies concurrently with a 2-second timeout, marking the app `DOWN` if the external API is unreachable.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Component("creditCardApi")
   public class CreditCardApiHealthIndicator implements HealthIndicator {
       private final RestClient restClient = RestClient.create();
@@ -1160,14 +1160,14 @@
 ### Q45: Structured Logging in Spring Boot 3.4+ (ECS / Logstash JSON)
 - **Scenario:** High-scale Kubernetes clusters send logs to ElasticSearch. Parsing raw multi-line string logs is fragile and slow. How do you configure Spring Boot 3.4+ native structured logging without external logstash-logback appender dependencies?
 - **Production Configuration (Spring Boot 3.4+ Native):**
-  ```properties
+  ```properties`
   # Native Structured Logging configuration in application.properties
   logging.structured.format.console=ecs
   # Or use logstash format:
   # logging.structured.format.console=logstash
   ```
   Produces machine-parsable JSON output out of the box:
-  ```json
+  ```json`
   {"@timestamp":"2026-09-16T04:30:00.123Z","log.level":"INFO","message":"Order 1001 processed","service.name":"order-service","trace.id":"a1b2c3d4"}
   ```
 
@@ -1176,7 +1176,7 @@
 ### Q46: Custom Micrometer Metrics: Gauge vs Counter vs Timer
 - **Scenario:** Instrument a checkout microservice with real-time business telemetry: track total payment volume (Counter), measure external gateway latency distribution with percentiles (Timer), and monitor active in-memory cart count (Gauge).
 - **Production Implementation:**
-  ```java
+  ```java`
   @Service
   public class CheckoutMetricsService {
       private final Counter paymentSuccessCounter;
@@ -1213,7 +1213,7 @@
 ### Q47: Jackson Serialization Tuning in Spring Boot
 - **Scenario:** Prevent date serialization into numeric epoch arrays (`[2026, 9, 16]`), reject JSON payloads with unexpected unknown fields to stop injection, and use snake_case globally.
 - **Production Configuration:**
-  ```properties
+  ```properties`
   # Application Properties Jackson Tuning
   spring.jackson.property-naming-strategy=SNAKE_CASE
   spring.jackson.deserialization.fail-on-unknown-properties=true
@@ -1221,7 +1221,7 @@
   spring.jackson.default-property-inclusion=non_null
   ```
   Or via `Jackson2ObjectMapperBuilderCustomizer`:
-  ```java
+  ```java`
   @Bean
   public Jackson2ObjectMapperBuilderCustomizer jacksonCustomizer() {
       return builder -> builder
@@ -1237,7 +1237,7 @@
 - **Scenario:** Production incident occurs on node `order-service-pod-3`. Developers need `DEBUG` logs for `com.enterprise.billing` immediately without restarting the pod.
 - **Production Solution:**
   Use Actuator's `/actuator/loggers` endpoint:
-  ```bash
+  ```bash`
   # 1. Inspect current logging level:
   curl -X GET http://localhost:8080/actuator/loggers/com.enterprise.billing
 
@@ -1258,7 +1258,7 @@
 - **Scenario:** Team A merges migration `V1_2__add_index.sql`. Team B merges `V1_3__add_column.sql`. During deployment, `V1_3` deploys to production before `V1_2`. Flyway fails startup with `FlywayException: Validate failed: Detected applied migration not resolved locally`.
 - **Root Cause:** By default, Flyway strictly enforces linear sequential version numbers.
 - **Production Solution:** Enable out-of-order execution in multi-branch CI/CD environments:
-  ```properties
+  ```properties`
   spring.flyway.out-of-order=true
   spring.flyway.validate-on-migrate=true
   spring.flyway.baseline-on-migrate=true
@@ -1270,7 +1270,7 @@
 ### Q50: Spring Boot Testcontainers Integration with `@ServiceConnection`
 - **Scenario:** In Spring Boot 3.1+, developers no longer need verbose `@DynamicPropertySource` to wire Testcontainers ports into Spring Boot properties. How does `@ServiceConnection` streamline real PostgreSQL/Redis integration testing?
 - **Production Implementation:**
-  ```java
+  ```java`
   @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
   @Testcontainers
   class OrderIntegrationTest {
@@ -1297,7 +1297,7 @@
 
 ### Q51: Mocking Spring Beans with `@MockBean` vs `@SpyBean`: Context Invalidation Overhead
 - **Scenario:** Adding `@MockBean private PaymentClient paymentClient;` to 10 test classes causes the entire test execution time to jump from 30 seconds to 6 minutes. Why?
-- **Root Cause:** Spring's TestContext framework caches `ApplicationContext` instances across test classes based on context configuration keys. When a test class defines a `@MockBean`, it modifies the bean definition of the context. Spring **cannot reuse the cached context** and is forced to destroy and recreate a brand-new `ApplicationContext` from scratch for each test class!
+- **Root Cause:**Spring's TestContext framework caches `ApplicationContext` instances across test classes based on context configuration keys. When a test class defines a `@MockBean`, it modifies the bean definition of the context. Spring**cannot reuse the cached context** and is forced to destroy and recreate a brand-new `ApplicationContext` from scratch for each test class!
 - **Production Best Practice:** Create an abstract base test class (`BaseIntegrationTest`) defining all shared `@MockBean` dependencies so the same modified context can be reused across all test suites.
 
 ---
@@ -1305,7 +1305,7 @@
 ### Q52: Multi-Profile YAML Configuration with Document Separators
 - **Scenario:** Structure local development, staging, and production environment configurations into a clean, single `application.yml` file using Spring Boot 2.4+ profile activation rules.
 - **Production Implementation:**
-  ```yaml
+  ```yaml`
   # Global Base Configuration
   spring:
     application:
@@ -1340,7 +1340,7 @@
 ### Q53: Disabling JMX to Accelerate Container Startup & Save Memory
 - **Scenario:** In Kubernetes containers, JMX monitoring is rarely used (Prometheus Actuator scraping is preferred), but JMX adds 300ms to startup time and registers dozens of MBeans.
 - **Production Solution:**
-  ```properties
+  ```properties`
   spring.jmx.enabled=false
   ```
 
@@ -1352,7 +1352,7 @@
 - **HikariCP Pool Formula:**
   $$\text{Pool Size} = (2 \times \text{CPU Cores}) + \text{Effective Spindle Count}$$
 - **Production Configuration:**
-  ```properties
+  ```properties`
   spring.datasource.hikari.maximum-pool-size=25
   spring.datasource.hikari.minimum-idle=10
   spring.datasource.hikari.idle-timeout=300000
@@ -1365,7 +1365,7 @@
 ### Q55: Switching Embedded Server: Tomcat to Undertow for High Concurrency
 - **Scenario:** You need to switch from Tomcat to Undertow to reduce memory consumption and leverage Undertow's high-performance non-blocking XNIO buffer pool.
 - **Production Configuration (`pom.xml`):**
-  ```xml
+  ```xml`
   <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
@@ -1389,7 +1389,7 @@
 - **Trade-Off Analysis:**
   1. **Buildpacks (`mvn spring-boot:build-image`):** Zero Dockerfile maintenance, automatically builds OCI-compliant distroless images, applies JVM memory calculation scripts automatically, but has less flexibility for OS packages.
   2. **Layered Dockerfile (Recommended for Enterprise Control):**
-  ```dockerfile
+  ```dockerfile`
   # Stage 1: Extract layers
   FROM eclipse-temurin:21-jre-alpine as builder
   WORKDIR /app
@@ -1412,7 +1412,7 @@
 ### Q57: Handling Sensitive Properties with Vault / Secret Encryption
 - **Scenario:** Store database credentials securely without committing plaintext passwords to Git.
 - **Production Solution:** Use Spring Cloud Vault or environment-variable injection:
-  ```properties
+  ```properties`
   spring.datasource.password=${DB_PASSWORD}
   ```
 
@@ -1421,7 +1421,7 @@
 ### Q58: Customizing Default Error Attributes in Spring Boot
 - **Scenario:** Remove stack traces and exception class names from HTTP 500 error responses in production to prevent security reconnaissance.
 - **Production Configuration:**
-  ```properties
+  ```properties`
   server.error.include-stacktrace=never
   server.error.include-exception=false
   server.error.include-message=never
@@ -1432,7 +1432,7 @@
 ### Q59: Application Startup Tracking with `ApplicationStartup` and JFR
 - **Scenario:** Profile which Spring beans take the longest to initialize during container startup using Java Flight Recorder (JFR).
 - **Production Code:**
-  ```java
+  ```java`
   public static void main(String[] args) {
       SpringApplication app = new SpringApplication(Application.class);
       app.setApplicationStartup(new FlightRecorderApplicationStartup());
@@ -1458,9 +1458,9 @@
 - **Scenario:** In Spring Security 6 (Spring Boot 3), `WebSecurityConfigurerAdapter` has been completely deleted. How is the security architecture configured using component-based `SecurityFilterChain` beans?
 - **Deep Technical Mechanics:**
   - In Spring Security 6, security rules are declared as `@Bean public SecurityFilterChain filterChain(HttpSecurity http)`.
-  - Multiple `SecurityFilterChain` beans can coexist in the same application, each matched against different URL patterns using `http.securityMatcher("/api/**")`.
+  - Multiple `SecurityFilterChain` beans can coexist in the same application, each matched against different URL patterns using `http.securityMatcher("/api/**")`.**
 - **Production Implementation:**
-  ```java
+  ```java`
   @Configuration
   @EnableWebSecurity
   @EnableMethodSecurity // Enables @PreAuthorize, @PostAuthorize
@@ -1510,7 +1510,7 @@
 ### Q63: JWT Stateless Authentication Filter Implementation
 - **Scenario:** Implement a high-performance, thread-safe `OncePerRequestFilter` that intercepts incoming JWT Bearer tokens, validates signatures, extracts claims, and populates the `SecurityContextHolder`.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Component
   public class JwtAuthenticationFilter extends OncePerRequestFilter {
       private final JwtTokenService jwtTokenService;
@@ -1557,7 +1557,7 @@
   1. Every time a refresh token is used, it is **invalidated immediately**, and a brand new refresh token + access token pair is issued.
   2. If an invalidated refresh token is ever used again, it indicates **token theft**! The entire token family for that user session is immediately blacklisted in Redis.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Service
   public class TokenRotationService {
       @Autowired private StringRedisTemplate redis;
@@ -1589,11 +1589,11 @@
 ### Q65: CSRF in Modern Web Architectures: When to Disable vs Enable
 - **Scenario:** Why is `csrf.disable()` safe for mobile apps and Postman sending `Authorization: Bearer <token>`, but dangerous for web SPA applications storing session tokens in HTTP-only cookies?
 - **Root Cause & Security Rules:**
-  - **CSRF (Cross-Site Request Forgery)** relies on the browser **automatically attaching cookies** to cross-origin requests.
+  - **CSRF (Cross-Site Request Forgery)**relies on the browser**automatically attaching cookies** to cross-origin requests.
   - If authentication tokens are stored in `Authorization: Bearer` headers, browsers **never** attach them automatically cross-origin. Therefore, pure stateless Bearer APIs are inherently immune to CSRF, and disabling CSRF is safe.
   - However, if the session or JWT is stored in an `HttpOnly` cookie, malicious sites can forge requests (`<img src="https://bank.com/transfer?amount=1000">`), and the browser *will* send the cookie!
 - **Production Cookie CSRF Configuration:**
-  ```java
+  ```java`
   @Bean
   public SecurityFilterChain cookieSecurityFilterChain(HttpSecurity http) throws Exception {
       return http
@@ -1613,7 +1613,7 @@
   - Browsers send an unauthenticated HTTP `OPTIONS` preflight request before sending the actual `POST` request.
   - If the CORS filter runs *after* Spring Security's `AuthorizationFilter`, Spring Security rejects the unauthenticated `OPTIONS` request with HTTP 403 before CORS headers can be written!
 - **Production Solution:** Configure CORS directly on `HttpSecurity` to place `CorsFilter` before authentication:
-  ```java
+  ```java`
   @Bean
   public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
       return http
@@ -1647,7 +1647,7 @@
   - `hasRole('ADMIN')` automatically appends the prefix **`ROLE_`** (`ROLE_ADMIN`). If the underlying `GrantedAuthority` is `"ADMIN"` without the prefix, access is denied!
   - `hasAuthority('ADMIN')` matches the exact string without any prefix.
 - **Production Code:**
-  ```java
+  ```java`
   // Matches GrantedAuthority("ROLE_ADMIN")
   @PreAuthorize("hasRole('ADMIN')")
   public void deleteAccount(Long id) {}
@@ -1675,7 +1675,7 @@
 ### Q69: Password Hashing Architecture: BCrypt vs Argon2id with `DelegatingPasswordEncoder`
 - **Scenario:** Modernize password storage in an enterprise application from legacy SHA-256 to Argon2id while supporting seamless lazy migration of existing user passwords.
 - **Production Solution:** Use `DelegatingPasswordEncoder`:
-  ```java
+  ```java`
   @Bean
   public PasswordEncoder passwordEncoder() {
       Map<String, PasswordEncoder> encoders = new HashMap<>();
@@ -1696,7 +1696,7 @@
 ### Q70: OAuth2 Resource Server with JWT Validation (`NimbusJwtDecoder`)
 - **Scenario:** Configure a Spring Boot 3 Resource Server to validate JWTs issued by Okta / Keycloak using JWKS (JSON Web Key Set) public keys and map custom claims (`roles`) into Spring Security authorities.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Configuration
   public class OAuth2ResourceServerConfig {
 
@@ -1732,7 +1732,7 @@
 ### Q71: Asynchronous Security Context Propagation
 - **Scenario:** An async worker thread executing a `@Async` method throws `AccessDeniedException` because `SecurityContextHolder.getContext().getAuthentication()` returns `null`.
 - **Production Solution:** Configure `DelegatingSecurityContextAsyncTaskExecutor`:
-  ```java
+  ```java`
   @Bean
   public AsyncTaskExecutor threadPoolTaskExecutor() {
       ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -1747,7 +1747,7 @@
 ### Q72: Session Fixation Protection & Concurrent Session Management
 - **Scenario:** Prevent Session Fixation attacks when authenticating users and enforce a hard limit of at most 1 active concurrent web session per user account.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Bean
   public SecurityFilterChain sessionSecurity(HttpSecurity http) throws Exception {
       return http
@@ -1771,10 +1771,10 @@
 ### Q73: Handling Security Exceptions: `AuthenticationEntryPoint` vs `AccessDeniedHandler`
 - **Scenario:** What is the technical difference between `AuthenticationEntryPoint` and `AccessDeniedHandler`? How do you return custom JSON error structures for HTTP 401 and HTTP 403?
 - **Core Distinction:**
-  - **`AuthenticationEntryPoint`:** Triggered when an **unauthenticated** anonymous user attempts to access a protected resource $\to$ Returns **HTTP 401 Unauthorized**.
-  - **`AccessDeniedHandler`:** Triggered when an **authenticated** user has insufficient privileges (e.g. `USER` trying to access `ADMIN` resource) $\to$ Returns **HTTP 403 Forbidden**.
+  - **`AuthenticationEntryPoint`:**Triggered when an**unauthenticated**anonymous user attempts to access a protected resource $\to$ Returns**HTTP 401 Unauthorized**.
+  - **`AccessDeniedHandler`:**Triggered when an**authenticated**user has insufficient privileges (e.g. `USER` trying to access `ADMIN` resource) $\to$ Returns**HTTP 403 Forbidden**.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Component
   public class CustomSecurityExceptionHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 
@@ -1804,7 +1804,7 @@
 ### Q74: Spring Security Dynamic Authorization using `AuthorizationManager` in Spring 6
 - **Scenario:** In Spring Security 6, `AccessDecisionManager` and voters are deprecated. Implement dynamic, database-driven URL authorization using `AuthorizationManager<RequestAuthorizationContext>`.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Component
   public class DynamicUrlAuthorizationManager implements AuthorizationManager<RequestAuthorizationContext> {
       @Autowired private PermissionRepository permissionRepo;
@@ -1833,7 +1833,7 @@
 ### Q75: Reactive Spring Security 6 with WebFlux
 - **Scenario:** Configure reactive security for a Spring WebFlux application running on Netty with non-blocking JWT authentication.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Configuration
   @EnableWebFluxSecurity
   public class ReactiveSecurityConfig {
@@ -1858,7 +1858,7 @@
 ### Q76: Multi-Tenant Authentication with Dynamic `AuthenticationManagerResolver`
 - **Scenario:** A SaaS enterprise platform supports multiple corporate tenants. Each tenant maintains their own identity provider (Okta for Tenant A, Azure AD for Tenant B). How does a single resource server dynamically resolve the correct JWT issuer and key set at runtime?
 - **Production Implementation:**
-  ```java
+  ```java`
   @Configuration
   public class MultiTenantSecurityConfig {
 
@@ -1889,7 +1889,7 @@
   2. Authenticator signs challenge using private hardware key stored in secure enclave.
   3. Server validates signature against stored public key via `PublicKeyCredential`.
 - **Production Configuration:**
-  ```java
+  ```java`
   @Bean
   public SecurityFilterChain passkeyFilterChain(HttpSecurity http) throws Exception {
       return http
@@ -1908,7 +1908,7 @@
 ### Q78: Attribute-Based Access Control (ABAC) with Custom SpEL Expression Evaluator
 - **Scenario:** Role-Based Access Control (RBAC) is insufficient: a financial manager can only approve loan applications if `application.department == user.department` and `application.amount <= user.approvalLimit`. How do you implement ABAC?
 - **Production Implementation:**
-  ```java
+  ```java`
   @Component("loanSecurity")
   public class LoanSecurityEvaluator {
 
@@ -1934,7 +1934,7 @@
 ### Q79: Securing WebSockets and STOMP Messaging in Spring Security
 - **Scenario:** Secure a real-time financial trading dashboard using WebSockets with Spring Security. How do you authenticate connection upgrades and enforce message destination authorization?
 - **Production Implementation:**
-  ```java
+  ```java`
   @Configuration
   @EnableWebSocketSecurity
   public class WebSocketSecurityConfig {
@@ -1956,7 +1956,7 @@
 ### Q80: Mutual TLS (mTLS) Authentication and Client Certificate Extraction
 - **Scenario:** High-security zero-trust microservice-to-microservice traffic requires mutual TLS (mTLS). Spring Boot must authenticate the client's X.509 certificate and extract the Common Name (CN).
 - **Production Implementation:**
-  ```java
+  ```java`
   @Bean
   public SecurityFilterChain mtlsFilterChain(HttpSecurity http) throws Exception {
       return http
@@ -1981,9 +1981,9 @@
 
 ### Q81: Preventing Timing Attacks in Credential Checking (`MessageDigest.isEqual`)
 - **Scenario:** Why does `password.equals(storedPassword)` or standard string comparison expose systems to side-channel timing attacks, and how does Spring Security prevent it?
-- **Root Cause:** Standard `String.equals()` returns `false` on the **first mismatched byte**. An attacker measuring nanosecond response times can guess passwords character-by-character based on latency differences.
-- **Production Solution:** Use `MessageDigest.isEqual()`, which executes in **constant time** regardless of where differences occur:
-  ```java
+- **Root Cause:**Standard `String.equals()` returns `false` on the**first mismatched byte**. An attacker measuring nanosecond response times can guess passwords character-by-character based on latency differences.
+- **Production Solution:**Use `MessageDigest.isEqual()`, which executes in**constant time** regardless of where differences occur:
+  ```java`
   public static boolean constantTimeEquals(String a, String b) {
       return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
   }
@@ -1994,7 +1994,7 @@
 ### Q82: Content Security Policy (CSP) & HSTS Headers Tuning
 - **Scenario:** A security audit requires strict HTTP response headers to block cross-site scripting (XSS), clickjacking, and packet sniffing.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Bean
   public SecurityFilterChain securityHeadersFilterChain(HttpSecurity http) throws Exception {
       return http
@@ -2017,7 +2017,7 @@
 ### Q83: OAuth2 Login with Social Providers and Auto-Provisioning User Accounts
 - **Scenario:** Implement OpenID Connect (OIDC) Single Sign-On with Google / GitHub, automatically provisioning a local database user profile upon first successful login.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Service
   public class CustomOidcUserService extends OidcUserService {
       @Autowired private UserRepository userRepository;
@@ -2052,7 +2052,7 @@
 ### Q85: Spring Security Audit Logging with Application Events
 - **Scenario:** Track and publish security audit logs for compliance (SOC2/PCI-DSS) on all successful logins, bad password attempts, and unauthorized access denials.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Component
   public class SecurityAuditEventListener {
       private static final Logger auditLog = LoggerFactory.getLogger("SECURITY_AUDIT");
@@ -2085,7 +2085,7 @@
 ### Q86: Rate Limiting Login Endpoints with Bucket4j to Prevent Brute Force Attacks
 - **Scenario:** Protect `/api/v1/auth/login` against credential stuffing attacks by capping attempts to 5 requests per minute per client IP using an in-memory or Redis-backed token bucket.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Component
   public class RateLimitingFilter extends OncePerRequestFilter {
       private final Map<String, Bucket> ipBuckets = new ConcurrentHashMap<>();
@@ -2119,7 +2119,7 @@
 ### Q87: Secure Logout with Complete Cookie Erasure & Distributed Invalidation
 - **Scenario:** When a user logs out, how do you ensure that cookies are wiped, the Spring Security session is destroyed, and the JWT token is blacklisted in Redis?
 - **Production Implementation:**
-  ```java
+  ```java`
   @Bean
   public SecurityFilterChain logoutFilterChain(HttpSecurity http, RedisTemplate<String, String> redis) throws Exception {
       return http
@@ -2181,8 +2181,8 @@
 ### Q91: Persistence Context Internals: First-Level Cache, Dirty Checking, and Flush vs Commit
 - **Scenario:** A developer updates an entity field: `user.setEmail("new@enterprise.com")` inside a `@Transactional` method, but never calls `userRepository.save(user)`. Surprisingly, the database IS updated when the method returns! Why?
 - **Deep Technical Mechanics:**
-  - **First-Level Cache (1L Cache):** Scope of the Hibernate `Session` / `EntityManager`. Any entity fetched is stored in the 1L cache along with an **initial state snapshot**.
-  - **Automatic Dirty Checking:** At the end of the transaction (or before running queries that might read stale data), Hibernate triggers a **flush**. It compares every managed entity in the 1L cache against its initial snapshot. If differences are detected, Hibernate automatically generates and queues the SQL `UPDATE` statement!
+  - **First-Level Cache (1L Cache):**Scope of the Hibernate `Session` / `EntityManager`. Any entity fetched is stored in the 1L cache along with an**initial state snapshot**.
+  - **Automatic Dirty Checking:**At the end of the transaction (or before running queries that might read stale data), Hibernate triggers a**flush**. It compares every managed entity in the 1L cache against its initial snapshot. If differences are detected, Hibernate automatically generates and queues the SQL `UPDATE` statement!
   - **`flush()` vs `commit()`:**
     - `flush()` synchronizes in-memory entity changes to the database by executing SQL `INSERT`/`UPDATE`/`DELETE` statements on the JDBC connection, but does NOT commit the transaction.
     - `commit()` commits the underlying database transaction, making changes permanent and releasing locks.
@@ -2192,7 +2192,7 @@
 ### Q92: Eliminating the N+1 Query Problem: `@EntityGraph` vs `JOIN FETCH` vs `@BatchSize`
 - **Scenario:** Querying 100 orders executes 1 initial query followed by 100 separate queries to fetch customer details (`1 + 100 = 101` queries), crashing database performance. Compare all 3 solutions.
 - **Technical Comparison & Code:**
-  ```java
+  ```java`
   public interface OrderRepository extends JpaRepository<Order, Long> {
 
       // Solution 1: JPQL JOIN FETCH (Forces single inner/left join in SQL)
@@ -2219,7 +2219,7 @@
 ### Q93: DTO Projections: Interface Projections vs Class-Based Records
 - **Scenario:** An `Employee` table has 60 columns. An API endpoint only needs `id`, `name`, and `departmentName`. Compare Closed Interface Projections vs Java 17+ Record Projections.
 - **Technical Comparison:**
-  ```java
+  ```java`
   // Approach 1: Closed Interface Projection (Spring generates dynamic proxy)
   public interface EmployeeSummaryView {
       Long getId();
@@ -2247,7 +2247,7 @@
   2. **Managed (Persistent):** Associated with an active `Session`. Changes are tracked by Dirty Checking; calling `repository.save()` or fetching from DB makes it managed.
   3. **Detached:** Session is closed (e.g. transaction ended). The entity has a DB identity, but changes are no longer tracked.
   4. **Removed:** Marked for deletion via `entityManager.remove()`. SQL `DELETE` is executed during flush.
-  - **`merge()` Gotcha:** `entityManager.merge(detachedEntity)` does NOT make `detachedEntity` managed! Instead, it copies its state into a **new managed instance** retrieved from the DB and returns that new instance.
+  - **`merge()` Gotcha:**`entityManager.merge(detachedEntity)` does NOT make `detachedEntity` managed! Instead, it copies its state into a**new managed instance** retrieved from the DB and returns that new instance.
 
 ---
 
@@ -2257,9 +2257,9 @@
   1. **`REQUIRED` (Default):** Joins existing transaction if present; creates new one if absent. If sub-method throws rollback exception, the entire transaction is marked rollback-only.
   2. **`REQUIRES_NEW`:** Suspends existing outer transaction, starts an entirely new, independent physical transaction with its own database connection. Commits or rolls back independently.
      - *Use Case:* Independent audit logging, billing per item.
-  3. **`NESTED`:** Uses JDBC **Savepoints**. Rolls back only to the savepoint if the nested method fails, allowing the outer transaction to continue without rolling back.
+  3. **`NESTED`:**Uses JDBC**Savepoints**. Rolls back only to the savepoint if the nested method fails, allowing the outer transaction to continue without rolling back.
 - **Production Code:**
-  ```java
+  ```java`
   @Service
   public class InvoiceBatchProcessor {
       @Autowired private SingleInvoiceService singleService;
@@ -2290,12 +2290,12 @@
 ### Q96: Database Transaction Isolation Levels & Concurrency Anomalies
 - **Scenario:** Explain Dirty Reads, Non-Repeatable Reads, and Phantom Reads, and how SQL isolation levels prevent them.
 - **Anomaly Matrix:**
-  | Isolation Level | Dirty Read | Non-Repeatable Read | Phantom Read |
-  | :--- | :--- | :--- | :--- |
-  | **Read Uncommitted** | Permitted | Permitted | Permitted |
-  | **Read Committed** (Postgres/Oracle default) | **Prevented** | Permitted | Permitted |
-  | **Repeatable Read** (MySQL InnoDB default) | **Prevented** | **Prevented** | **Prevented** (via Next-Key Locks) |
-  | **Serializable** | **Prevented** | **Prevented** | **Prevented** |
+| Isolation Level                             | Dirty Read    | Non-Repeatable Read | Phantom Read                       |
+| :------------------------------------------ | :------------ | :------------------ | :--------------------------------- |
+| **Read Uncommitted**                        | Permitted     | Permitted           | Permitted                          |
+| **Read Committed**(Postgres/Oracle default) | **Prevented** | Permitted           | Permitted                          |
+| **Repeatable Read**(MySQL InnoDB default)   | **Prevented**|**Prevented**|**Prevented** (via Next-Key Locks) |
+| **Serializable**|**Prevented**|**Prevented**|**Prevented**                      |
 - **Definitions:**
   - **Dirty Read:** Transaction A reads uncommitted data written by Transaction B (which later rolls back).
   - **Non-Repeatable Read:** Transaction A reads row 1, Transaction B updates row 1 and commits; Transaction A re-reads row 1 and sees different values.
@@ -2315,7 +2315,7 @@
      - Generates `SELECT ... FOR UPDATE`, acquiring exclusive row lock in the DB.
      - Guarantees sequential execution without retry storms, but holds DB locks longer.
 - **Production Code:**
-  ```java
+  ```java`
   public interface InventoryRepository extends JpaRepository<Inventory, Long> {
 
       @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -2329,7 +2329,7 @@
 ### Q98: Soft Delete Implementation in Hibernate 6 with `@SQLDelete` & `@SQLRestriction`
 - **Scenario:** In Hibernate 6, `@Where(clause = "deleted = false")` was deprecated. How do you implement global transparent soft deletion with Hibernate 6's `@SQLRestriction`?
 - **Production Implementation:**
-  ```java
+  ```java`
   @Entity
   @Table(name = "customers")
   @SQLDelete(sql = "UPDATE customers SET deleted = true, deleted_at = NOW() WHERE id = ?")
@@ -2347,7 +2347,7 @@
 ### Q99: Hibernate Second-Level Cache (L2 Cache) with Redisson
 - **Scenario:** An application queries product categories 50,000 times per minute, but categories change only once a week. How do you cache entities across Hibernate Sessions in a distributed Redis cluster?
 - **Configuration & Annotations:**
-  ```java
+  ```java`
   @Entity
   @Table(name = "categories")
   @Cacheable
@@ -2357,7 +2357,7 @@
       private String name;
   }
   ```
-  ```properties
+  ```properties`
   spring.jpa.properties.hibernate.cache.use_second_level_cache=true
   spring.jpa.properties.hibernate.cache.region.factory_class=org.redisson.hibernate.RedissonRegionFactory
   spring.jpa.properties.hibernate.cache.redisson.config=classpath:redisson.yaml
@@ -2368,7 +2368,7 @@
 ### Q100: Spring Data JPA Auditing: `@CreatedDate` & `AuditorAware`
 - **Scenario:** Automatically populate `@CreatedBy`, `@CreatedDate`, `@LastModifiedBy`, and `@LastModifiedDate` on all JPA entities using the active Spring Security authenticated user.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Configuration
   @EnableJpaAuditing(auditorAwareRef = "auditorProvider")
   public class JpaAuditConfig {
@@ -2396,7 +2396,7 @@
 ### Q101: Spring Data Specifications & Criteria API for Dynamic Search Filters
 - **Scenario:** Build an e-commerce product search supporting dynamic filters: optional category, price range (`minPrice`, `maxPrice`), and search query keyword matching title or description.
 - **Production Implementation:**
-  ```java
+  ```java`
   public class ProductSpecifications {
 
       public static Specification<Product> filterBy(String category, BigDecimal minPrice, BigDecimal maxPrice, String keyword) {
@@ -2450,7 +2450,7 @@
 ### Q104: Bulk Batch Updates & Inserts in Hibernate without OOM
 - **Scenario:** Inserting 100,000 records using `userRepository.saveAll(list)` crashes with `OutOfMemoryError: Java heap space` because Hibernate keeps all 100,000 managed entities in the First-Level Cache.
 - **Production Solution:** Clear the Persistence Context periodically:
-  ```java
+  ```java`
   @Transactional
   public void bulkInsertUsers(List<User> users) {
       int batchSize = 50;
@@ -2463,7 +2463,7 @@
       }
   }
   ```
-  ```properties
+  ```properties`
   spring.jpa.properties.hibernate.jdbc.batch_size=50
   spring.jpa.properties.hibernate.order_inserts=true
   spring.jpa.properties.hibernate.order_updates=true
@@ -2474,7 +2474,7 @@
 ### Q105: Hibernate 6 Multi-Tenancy with Discriminator Column (`@TenantId`)
 - **Scenario:** In Hibernate 6, multi-tenancy can be configured at the row level with zero boilerplate using the new official `@TenantId` annotation.
 - **Production Implementation:**
-  ```java
+  ```java`
   @Entity
   public class Order {
       @Id @GeneratedValue private Long id;
@@ -2502,12 +2502,12 @@
 **Scenario:** An Order Service receives an order checkout request. It must persist the order in PostgreSQL and publish an `OrderCreatedEvent` to Apache Kafka for inventory allocation and billing. If the database commit succeeds but Kafka publishing fails (due to network timeout, broker crash, or partition rebalance), inventory is never reserved (data inconsistency). Conversely, if the message is published before the database commit and the database transaction rolls back (e.g., due to a constraint violation), inventory is reserved for a phantom order. How does the Transactional Outbox pattern solve this dual-write problem, and how is it implemented in Spring Boot with Change Data Capture (CDC)?
 
 **Answer:**
-The **Dual-Write Problem** occurs whenever an application attempts to atomically update two disparate distributed systems (such as a relational database and a message broker) without a distributed two-phase commit (2PC/XA) transaction manager. Because 2PC is notoriously slow, non-scalable, and unsupported by modern cloud message brokers like Kafka, the **Transactional Outbox Pattern** provides guaranteed **at-least-once message delivery** using local ACID database transactions.
+The **Dual-Write Problem**occurs whenever an application attempts to atomically update two disparate distributed systems (such as a relational database and a message broker) without a distributed two-phase commit (2PC/XA) transaction manager. Because 2PC is notoriously slow, non-scalable, and unsupported by modern cloud message brokers like Kafka, the**Transactional Outbox Pattern**provides guaranteed**at-least-once message delivery** using local ACID database transactions.
 
 #### Architecture:
 1. **Outbox Table:** An `outbox_events` table is created in the same database and schema as business entities (`orders`).
 2. **Atomic Local Transaction:** In a single `@Transactional` method, the application inserts the business entity (`orders`) AND inserts a record into `outbox_events`.
-3. **Transaction Log Mining (CDC):** A Change Data Capture engine (such as **Debezium** running on Kafka Connect) monitors the database's Write-Ahead Log (PostgreSQL WAL / MySQL Binlog). Debezium detects new rows committed to `outbox_events` and immediately publishes them to the appropriate Kafka topic with millisecond latency.
+3. **Transaction Log Mining (CDC):**A Change Data Capture engine (such as**Debezium** running on Kafka Connect) monitors the database's Write-Ahead Log (PostgreSQL WAL / MySQL Binlog). Debezium detects new rows committed to `outbox_events` and immediately publishes them to the appropriate Kafka topic with millisecond latency.
 4. **Outbox Event Router:** Debezium's Outbox Event Router transforms the table row into a structured Kafka event (routing key, payload, headers, destination topic).
 
 ```
@@ -2538,7 +2538,7 @@ The **Dual-Write Problem** occurs whenever an application attempts to atomically
 
 #### Production Implementation:
 
-```sql
+```sql`
 -- PostgreSQL Outbox Schema
 CREATE TABLE outbox_events (
     id UUID PRIMARY KEY,
@@ -2550,7 +2550,7 @@ CREATE TABLE outbox_events (
 );
 ```
 
-```java
+```java`
 @Entity
 @Table(name = "outbox_events")
 public class OutboxEvent {
@@ -2587,7 +2587,7 @@ public class OutboxEvent {
 }
 ```
 
-```java
+```java`
 @Service
 public class OrderService {
 
@@ -2638,7 +2638,7 @@ public class OrderService {
 ```
 
 #### Debezium Outbox Configuration (Kafka Connect):
-```json
+```json`
 {
   "name": "outbox-connector",
   "config": {
@@ -2669,7 +2669,7 @@ What is happening under the hood with ByteBuddy, why does this exception occur, 
 
 **Answer:**
 #### 1. Under the Hood: ByteBuddy Proxy Mechanics
-When an entity relationship is marked with `FetchType.LAZY`, Hibernate does not load the associated target entity from the database upon querying the parent. Instead, Hibernate generates a **dynamic runtime subclass** of the target class using **ByteBuddy**.
+When an entity relationship is marked with `FetchType.LAZY`, Hibernate does not load the associated target entity from the database upon querying the parent. Instead, Hibernate generates a **dynamic runtime subclass**of the target class using**ByteBuddy**.
 - For instance, `Customer` becomes `Customer$ByteBuddy$a1b2c3d4`.
 - This generated proxy extends `Customer` and implements `org.hibernate.proxy.HibernateProxy`.
 - Inside the proxy, an instance of `ByteBuddyInterceptor` (implementing `LazyInitializer`) manages lazy state:
@@ -2699,16 +2699,16 @@ Order Object
 
 #### 3. Bad Fixes vs Production Solutions:
 
-| Solution | Quality | Why? |
-| :--- | :--- | :--- |
-| `spring.jackson.serialization.fail-on-empty-beans=false` | **Anti-Pattern** | Emits empty `{}` in JSON for uninitialized proxies; risks subsequent `LazyInitializationException`. |
-| `jackson-datatype-hibernate6` module | **Tolerable Workaround** | Replaces uninitialized proxies with `null` in JSON output, but still couples domain persistence models directly to API contracts. |
-| **DTO Projections (MapStruct / Records)** | **Production Standard** | Completely decouples persistence entities from API transport; fetches exactly the required fields in single query. |
+| Solution                                                 | Quality                  | Why?                                                                                                                              |
+| :------------------------------------------------------- | :----------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `spring.jackson.serialization.fail-on-empty-beans=false` | **Anti-Pattern**         | Emits empty `{}` in JSON for uninitialized proxies; risks subsequent `LazyInitializationException`.                               |
+| `jackson-datatype-hibernate6` module                     | **Tolerable Workaround** | Replaces uninitialized proxies with `null` in JSON output, but still couples domain persistence models directly to API contracts. |
+| **DTO Projections (MapStruct / Records)**|**Production Standard**  | Completely decouples persistence entities from API transport; fetches exactly the required fields in single query.                |
 
 #### Production Solution: DTO Projections with Java Records
 Entities must never be directly returned from Spring MVC or WebFlux `@RestController` endpoints:
 
-```java
+```java`
 // 1. Immutable API Contract
 public record OrderDto(
     Long id,
@@ -2724,10 +2724,10 @@ public record CustomerDto(
 ) {}
 ```
 
-```java
+```java`
 // 2. Repository with explicit fetch join or projection
 public interface OrderRepository extends JpaRepository<Order, Long> {
-    
+
     @Query("""
         SELECT new com.example.dto.OrderDto(
             o.id, o.orderNumber, o.totalAmount,
@@ -2742,7 +2742,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 ```
 
 If unproxying is strictly necessary in generic framework code:
-```java
+```java`
 public static <T> T unproxy(T entity) {
     if (entity instanceof HibernateProxy proxy) {
         return (T) proxy.getHibernateLazyInitializer().getImplementation();
@@ -2785,12 +2785,12 @@ Request ---> [L1: Caffeine (JVM Cache)]  ---(Hit: <1µs)---> Return Response
 
 #### Production Implementation:
 
-```java
+```java`
 // Invalidation Message
 public record CacheEvictMessage(String cacheName, Object key) implements Serializable {}
 ```
 
-```java
+```java`
 @Component
 public class MultiLevelCacheManager implements Cache {
 
@@ -2875,7 +2875,7 @@ public class MultiLevelCacheManager implements Cache {
 }
 ```
 
-```java
+```java`
 // Redis Pub/Sub Invalidation Subscriber
 @Component
 public class CacheInvalidationSubscriber implements MessageListener {
@@ -2922,7 +2922,7 @@ HikariCP maintains a fixed pool of physical JDBC database connections (controlle
 
 #### 3. HikariCP `leakDetectionThreshold` Mechanics
 HikariCP provides a dedicated diagnostics mechanism:
-```properties
+```properties`
 # Set threshold to 5000ms (5 seconds). Any connection held longer than this logs a stack trace.
 # Default is 0 (disabled). Minimum allowed is 2000ms.
 spring.datasource.hikari.leak-detection-threshold=5000
@@ -2957,7 +2957,7 @@ To identify starved threads when pool exhaustion occurs:
     at com.zaxxer.hikari.util.ConcurrentBag.borrow(ConcurrentBag.java:175)
     at com.zaxxer.hikari.pool.HikariPool.getConnection(HikariPool.java:162)
 ```
-3. Look for active threads in state `RUNNABLE` or `SOCKET_READ` that are holding connections while executing non-database tasks (like `SocketInputStream.read()` from an external REST client).
+1. Look for active threads in state `RUNNABLE` or `SOCKET_READ` that are holding connections while executing non-database tasks (like `SocketInputStream.read()` from an external REST client).
 
 ---
 
@@ -2969,7 +2969,7 @@ Spring Data JPA provides `JpaSpecificationExecutor<T>`, which leverages the JPA 
 
 #### Implementation:
 
-```java
+```java`
 // 1. Filter Request Record
 public record CustomerSearchCriteria(
     String name,
@@ -2981,7 +2981,7 @@ public record CustomerSearchCriteria(
 ) {}
 ```
 
-```java
+```java`
 // 2. Reusable Specification Predicate Builder
 public class CustomerSpecifications {
 
@@ -3024,14 +3024,14 @@ public class CustomerSpecifications {
 }
 ```
 
-```java
+```java`
 // 3. Repository
 @Repository
 public interface CustomerRepository extends JpaRepository<Customer, Long>, JpaSpecificationExecutor<Customer> {
 }
 ```
 
-```java
+```java`
 // 4. Service with Dynamic Pagination
 @Service
 public class CustomerSearchService {
@@ -3045,7 +3045,7 @@ public class CustomerSearchService {
     @Transactional(readOnly = true)
     public Page<CustomerSummaryDto> searchCustomers(CustomerSearchCriteria criteria, Pageable pageable) {
         Specification<Customer> spec = CustomerSpecifications.buildSpecification(criteria);
-        
+
         return customerRepository.findAll(spec, pageable)
                 .map(c -> new CustomerSummaryDto(c.getId(), c.getFirstName(), c.getEmail(), c.getStatus()));
     }
@@ -3075,7 +3075,7 @@ Setting `readOnly = true` is not merely documentation; it triggers a cascade of 
 ```
 
 #### 1. Hibernate Engine Optimizations (Largest Performance Gain):
-- **Dirty Checking Elimination:** When an entity is loaded inside a normal read-write transaction, Hibernate creates a **defensive snapshot** of its initial state in memory. At commit time, Hibernate must perform an $O(N)$ reflection-based dirty check comparing all entity properties against the snapshot. With `readOnly = true`, Hibernate **skips snapshot generation entirely**, reducing persistence context memory consumption by ~50% and eliminating CPU cycles spent on dirty checking.
+- **Dirty Checking Elimination:**When an entity is loaded inside a normal read-write transaction, Hibernate creates a**defensive snapshot**of its initial state in memory. At commit time, Hibernate must perform an $O(N)$ reflection-based dirty check comparing all entity properties against the snapshot. With `readOnly = true`, Hibernate**skips snapshot generation entirely**, reducing persistence context memory consumption by ~50% and eliminating CPU cycles spent on dirty checking.
 - **`FlushMode.MANUAL`:** Hibernate sets the Session flush mode to `FlushMode.MANUAL`. Hibernate will never automatically flush dirty entities to the database prior to queries or at transaction commit.
 
 #### 2. JDBC Driver Optimizations:
@@ -3087,7 +3087,7 @@ Setting `readOnly = true` is not merely documentation; it triggers a cascade of 
 #### 3. Infrastructure Routing (Master vs Read-Replica):
 - When using dynamic routing data sources (like `AbstractRoutingDataSource`), the routing key can inspect `TransactionSynchronizationManager.isCurrentTransactionReadOnly()` to automatically route read-only queries to **Read Replicas**, reserving the Primary Master exclusively for mutating write transactions.
 
-```java
+```java`
 public class ReplicaRoutingDataSource extends AbstractRoutingDataSource {
     @Override
     protected Object determineCurrentLookupKey() {
@@ -3125,7 +3125,7 @@ Spring Batch 5 architecture uses **Chunk-Oriented Processing**:
 
 #### Production Spring Batch 5 Configuration:
 
-```java
+```java`
 @Configuration
 public class TransactionBatchConfig {
 
@@ -3176,7 +3176,7 @@ public class TransactionBatchConfig {
 }
 ```
 
-```java
+```java`
 @Component
 public class TransactionSkipListener implements SkipListener<RawTransactionRecord, ProcessedTransaction> {
 
@@ -3210,16 +3210,16 @@ Because distributed 2PC transactions violate service autonomy and create catastr
 
 #### Comparison:
 
-| Dimension | Choreography (Event-Driven) | Orchestration (Central Coordinator) |
-| :--- | :--- | :--- |
-| **Mechanics** | Services listen to Kafka/RabbitMQ events and independently decide next action. | A central coordinator (e.g. Temporal, Camunda, or dedicated Spring Service) directs all services via RPC/Messaging. |
-| **Coupling** | Loosely coupled; services only know about domain events. | High coupling to coordinator, but services remain simple workers. |
-| **Visibility / Tracing** | Difficult to trace flow; state is distributed across services. | High visibility; central coordinator maintains state machine and audit log. |
-| **Cyclic Dependency** | High risk of cyclic event loops as system grows. | No cyclic dependencies; flow is modeled as a Directed Acyclic Graph (DAG). |
-| **Best Used For** | Simple workflows (2-3 services). | Complex enterprise business processes (4+ services, complex branches). |
+| Dimension                | Choreography (Event-Driven)                                                    | Orchestration (Central Coordinator)                                                                                 |
+| :----------------------- | :----------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| **Mechanics**            | Services listen to Kafka/RabbitMQ events and independently decide next action. | A central coordinator (e.g. Temporal, Camunda, or dedicated Spring Service) directs all services via RPC/Messaging. |
+| **Coupling**             | Loosely coupled; services only know about domain events.                       | High coupling to coordinator, but services remain simple workers.                                                   |
+| **Visibility / Tracing** | Difficult to trace flow; state is distributed across services.                 | High visibility; central coordinator maintains state machine and audit log.                                         |
+| **Cyclic Dependency**    | High risk of cyclic event loops as system grows.                               | No cyclic dependencies; flow is modeled as a Directed Acyclic Graph (DAG).                                          |
+| **Best Used For**        | Simple workflows (2-3 services).                                               | Complex enterprise business processes (4+ services, complex branches).                                              |
 
 #### Compensating Transaction Design Principles:
-1. **Compensations Can Fail:** A refund call to Stripe can return a 500 error. Compensations **must be retried indefinitely** until success or manual intervention.
+1. **Compensations Can Fail:**A refund call to Stripe can return a 500 error. Compensations**must be retried indefinitely** until success or manual intervention.
 2. **Idempotency is Mandatory:** A compensating transaction might be invoked multiple times; it must produce the exact same outcome.
 3. **Cannot Blindly Revert:** If a customer's balance was $100, credited $50, and spent $30 before cancellation, setting balance back to $100 loses the $30 spend. A compensation must apply a delta (`balance - $50`).
 
@@ -3236,7 +3236,7 @@ Because distributed 2PC transactions violate service autonomy and create catastr
    |-- 5. Compensate: Cancel Order --------> [Order Service]   (Reverses Step 1)
 ```
 
-```java
+```java`
 // Orchestrator Implementation
 @Service
 public class OrderCheckoutSagaOrchestrator {
@@ -3274,13 +3274,13 @@ public class OrderCheckoutSagaOrchestrator {
         } catch (Exception e) {
             // STEP 3 FAILED: Execute Compensations in Reverse Order
             log.warn("Inventory reservation failed for Saga {}. Triggering compensations...", sagaId);
-            
+
             // Compensate Step 2: Refund Payment
             paymentClient.compensateRefund(paymentTransactionId, request.totalAmount());
-            
+
             // Compensate Step 1: Cancel Order
             orderClient.compensateCancelOrder(orderId, "Inventory Insufficient");
-            
+
             throw new SagaExecutionException("Inventory reservation failed; Compensated successfully", e);
         }
 
@@ -3320,7 +3320,7 @@ Client Call
 
 #### Production Implementation:
 
-```java
+```java`
 // 1. Enable Retry in Configuration
 @Configuration
 @EnableRetry
@@ -3328,7 +3328,7 @@ public class RetryConfig {
 }
 ```
 
-```java
+```java`
 @Service
 public class AccountTransferService {
 
@@ -3406,7 +3406,7 @@ OS Network Notification (epoll) ---> Triggers onNext(result) --------+
 
 #### Production Comparison:
 
-```java
+```java`
 // Spring Data R2DBC Repository
 public interface ReactiveCustomerRepository extends R2dbcRepository<Customer, Long> {
 
@@ -3417,7 +3417,7 @@ public interface ReactiveCustomerRepository extends R2dbcRepository<Customer, Lo
 }
 ```
 
-```java
+```java`
 // Reactive Controller with Non-Blocking Streaming
 @RestController
 @RequestMapping("/api/v1/customers")
@@ -3449,7 +3449,7 @@ In distributed systems, **exactly-once messaging end-to-end is impossible withou
 3. In a single `@Transactional` method, the consumer attempts to insert the `idempotency_key` and execute the business mutation.
 4. If a duplicate message arrives, the insert triggers a `DataIntegrityViolationException` (Duplicate Key Error), which rolls back the transaction and acknowledges the Kafka offset without double-processing.
 
-```sql
+```sql`
 CREATE TABLE processed_messages (
     idempotency_key VARCHAR(255) PRIMARY KEY,
     topic VARCHAR(255) NOT NULL,
@@ -3459,7 +3459,7 @@ CREATE TABLE processed_messages (
 );
 ```
 
-```java
+```java`
 @Component
 public class PaymentKafkaConsumer {
 
@@ -3492,7 +3492,7 @@ public class PaymentKafkaConsumer {
 }
 ```
 
-```java
+```java`
 @Service
 public class PaymentProcessingService {
 
@@ -3544,7 +3544,7 @@ This is the classic **Read-After-Write (Read-Your-Writes) Consistency Problem**.
 When a user performs a write, the server sets a short-lived cookie or session attribute: `last_write_timestamp = System.currentTimeMillis()`.
 For any subsequent read request within a grace period (e.g. 3 seconds), the routing data source pins the user's queries to the **Primary Master**, bypassing read replicas.
 
-```java
+```java`
 public class ReplicationLagAwareRoutingDataSource extends AbstractRoutingDataSource {
 
     private static final long WRITE_GRACE_PERIOD_MS = 3000; // 3 seconds
@@ -3588,7 +3588,7 @@ Modern enterprise engines (PostgreSQL with LSN, MySQL with GTID) allow passing t
 
 #### Production Configuration:
 
-```xml
+```xml`
 <!-- pom.xml -->
 <dependency>
     <groupId>org.hibernate.orm</groupId>
@@ -3596,7 +3596,7 @@ Modern enterprise engines (PostgreSQL with LSN, MySQL with GTID) allow passing t
 </dependency>
 ```
 
-```java
+```java`
 // 1. Custom Revision Entity capturing the logged-in Spring Security User
 @Entity
 @RevisionEntity(SecurityRevisionListener.class)
@@ -3611,7 +3611,7 @@ public class CustomRevisionEntity extends DefaultRevisionEntity {
 }
 ```
 
-```java
+```java`
 // 2. Revision Listener injecting Security Context
 public class SecurityRevisionListener implements RevisionListener {
     @Override
@@ -3623,7 +3623,7 @@ public class SecurityRevisionListener implements RevisionListener {
 }
 ```
 
-```java
+```java`
 // 3. Audited Domain Entity
 @Entity
 @Table(name = "patient_records")
@@ -3643,7 +3643,7 @@ public class PatientRecord {
 }
 ```
 
-```java
+```java`
 // 4. Querying Historical Revisions with AuditReader
 @Service
 public class AuditService {
@@ -3653,7 +3653,7 @@ public class AuditService {
 
     public List<PatientRecord> getPatientRecordHistory(Long patientId) {
         AuditReader auditReader = AuditReaderFactory.get(entityManager);
-        
+
         // Retrieve all historical versions of the entity
         List<Number> revisions = auditReader.getRevisions(PatientRecord.class, patientId);
 
@@ -3668,7 +3668,7 @@ public class AuditService {
 
 ### Q119: Why should you never execute external HTTP calls or long-running computations inside `@Transactional`, and how do you decouple them?
 **Scenario:** A developer writes the following code:
-```java
+```java`
 @Transactional
 public void processOrder(OrderRequest request) {
     Order order = orderRepository.save(new Order(request));
@@ -3693,10 +3693,10 @@ During a payment gateway degradation where response times increase from 500ms to
 #### 3. Production Refactoring with `TransactionTemplate`:
 Split the workflow into three distinct phases:
 1. **Pre-commit:** Persist initial state in short transaction (or omit).
-2. **External RPC:** Execute slow HTTP call completely **outside** any database transaction.
+2. **External RPC:**Execute slow HTTP call completely**outside** any database transaction.
 3. **Post-commit:** Update final state in a short, dedicated database transaction.
 
-```java
+```java`
 @Service
 public class OrderProcessingService {
 
@@ -3749,7 +3749,7 @@ public class OrderProcessingService {
 
 ### Q120: How does `@TransactionalEventListener` with `TransactionPhase.AFTER_COMMIT` prevent race conditions when publishing events to Kafka?
 **Scenario:** An application publishes a domain event to Kafka when a user registers:
-```java
+```java`
 @Transactional
 public void registerUser(UserRegistrationDto dto) {
     User user = userRepository.save(new User(dto));
@@ -3781,12 +3781,12 @@ Consumer Thread:   [Consumes Event]                                             
 #### 2. The Solution: `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)`
 Spring provides `@TransactionalEventListener`, which defers event execution until the enclosing database transaction has **successfully completed its physical commit**. If the transaction rolls back, the event is automatically discarded.
 
-```java
+```java`
 // 1. Spring Domain Event Record
 public record UserRegisteredEvent(Long userId, String email) {}
 ```
 
-```java
+```java`
 @Service
 public class UserService {
 
@@ -3810,7 +3810,7 @@ public class UserService {
 }
 ```
 
-```java
+```java`
 @Component
 public class UserRegisteredEventListener {
 
@@ -3834,10 +3834,10 @@ public class UserRegisteredEventListener {
 **Scenario:** In high-throughput architectures, traditional push-based message processing causes downstream consumers to run out of memory (OOM), while pure pull-based polling wastes CPU cycles. How does the Reactive Streams specification standardize non-blocking backpressure across asynchronous boundaries?
 
 **Answer:**
-The **Reactive Streams Specification** is a standard created by Netflix, Pivotal, Lightbend, and the Eclipse Foundation (now integrated into standard Java 9 as `java.util.concurrent.Flow`). It defines a contract for asynchronous stream processing with non-blocking **backpressure**.
+The **Reactive Streams Specification**is a standard created by Netflix, Pivotal, Lightbend, and the Eclipse Foundation (now integrated into standard Java 9 as `java.util.concurrent.Flow`). It defines a contract for asynchronous stream processing with non-blocking**backpressure**.
 
 #### The 4 Core Interfaces:
-```java
+```java`
 public interface Publisher<T> {
     void subscribe(Subscriber<? super T> s);
 }
@@ -3888,7 +3888,7 @@ Subscriber                             Publisher
 
 ### Q122: In Project Reactor, what are the differences between `Mono` vs `Flux`, Cold vs Hot Publishers, and Assembly vs Subscription time?
 **Scenario:** A developer writes:
-```java
+```java`
 public Mono<User> getUser(String id) {
     Mono<User> userMono = webClient.get().uri("/users/" + id).retrieve().bodyToMono(User.class);
     System.out.println("User retrieved!");
@@ -3901,24 +3901,24 @@ In testing, `"User retrieved!"` prints to the console, but no HTTP request is ev
 #### 1. Assembly Time vs Subscription Time:
 > **"Nothing happens until you subscribe!"**
 
-- **Assembly Time:** When you construct a reactive pipeline (e.g. `webClient.get().retrieve().bodyToMono(...)`), you are merely defining a **declarative blueprint/execution graph**. No network I/O, database queries, or method executions occur during assembly.
-- **Subscription Time:** Execution begins **only when a subscriber triggers demand** via `.subscribe()`, or when Spring WebFlux subscribes to the pipeline when handling an HTTP request.
+- **Assembly Time:**When you construct a reactive pipeline (e.g. `webClient.get().retrieve().bodyToMono(...)`), you are merely defining a**declarative blueprint/execution graph**. No network I/O, database queries, or method executions occur during assembly.
+- **Subscription Time:**Execution begins**only when a subscriber triggers demand** via `.subscribe()`, or when Spring WebFlux subscribes to the pipeline when handling an HTTP request.
 - In the scenario, `"User retrieved!"` prints because constructing the pipeline executes synchronously, but the actual HTTP call is never made until subscribed!
 
 #### 2. `Mono<T>` vs `Flux<T>`:
-- **`Mono<T>`:** A specialized Reactive Streams `Publisher` that emits at most **0 or 1 item**, followed by `onComplete()` or `onError()`. Used for single-value operations (e.g., `findById()`, HTTP POST response).
-- **`Flux<T>`:** A Reactive Streams `Publisher` that emits **0 to $N$ items** (potentially infinite), followed by completion or error. Used for collections, event streams, and real-time data feeds.
+- **`Mono<T>`:**A specialized Reactive Streams `Publisher` that emits at most**0 or 1 item**, followed by `onComplete()` or `onError()`. Used for single-value operations (e.g., `findById()`, HTTP POST response).
+- **`Flux<T>`:**A Reactive Streams `Publisher` that emits**0 to $N$ items** (potentially infinite), followed by completion or error. Used for collections, event streams, and real-time data feeds.
 
 #### 3. Cold vs Hot Publishers:
 
-| Feature | Cold Publisher (Default) | Hot Publisher |
-| :--- | :--- | :--- |
-| **Data Generation** | Generates data **new for each subscriber**. | Generates data **independent of subscribers**. |
-| **Analogy** | A Netflix movie: Starts from the beginning for each viewer. | A Live TV Broadcast: Viewers see what is currently broadcasting. |
-| **Replayability** | Each subscriber receives all historical items from beginning. | Late subscribers miss past events unless a replay buffer is attached. |
-| **Examples** | `Flux.just()`, `Flux.fromIterable()`, database queries, HTTP calls. | `Sinks.many().multicast()`, Kafka consumer streams, stock ticker feeds. |
+| Feature             | Cold Publisher (Default)                                            | Hot Publisher                                                           |
+| :------------------ | :------------------------------------------------------------------ | :---------------------------------------------------------------------- |
+| **Data Generation**| Generates data**new for each subscriber**.                          | Generates data**independent of subscribers**.                          |
+| **Analogy**         | A Netflix movie: Starts from the beginning for each viewer.         | A Live TV Broadcast: Viewers see what is currently broadcasting.        |
+| **Replayability**   | Each subscriber receives all historical items from beginning.       | Late subscribers miss past events unless a replay buffer is attached.   |
+| **Examples**        | `Flux.just()`, `Flux.fromIterable()`, database queries, HTTP calls. | `Sinks.many().multicast()`, Kafka consumer streams, stock ticker feeds. |
 
-```java
+```java`
 // Converting Cold to Hot with Sinks
 Sinks.Many<PriceUpdate> priceSink = Sinks.many().multicast().onBackpressureBuffer();
 
@@ -3949,7 +3949,7 @@ Fast Producer (100k items/s) ---> [ Backpressure Policy ] ---> Slow Consumer (10
 #### 1. `onBackpressureBuffer()`:
 Buffers overflowing items in an in-memory queue.
 - **Risk:** Unbounded buffer will cause `OutOfMemoryError`. Always supply a maximum buffer size and a buffer overflow callback!
-```java
+```java`
 flux.onBackpressureBuffer(
     10000, // Maximum items to buffer
     droppedItem -> log.warn("Buffer full! Dropping item: {}", droppedItem),
@@ -3960,7 +3960,7 @@ flux.onBackpressureBuffer(
 #### 2. `onBackpressureDrop()`:
 Immediately discards emitted items if the downstream subscriber has zero pending demand (`request(n)` is satisfied).
 - **Use Case:** Metric counters, real-time analytics where losing intermediary data points is acceptable.
-```java
+```java`
 fastMarketFeed
     .onBackpressureDrop(dropped -> log.debug("Dropping price tick: {}", dropped))
     .publishOn(Schedulers.boundedElastic())
@@ -3970,7 +3970,7 @@ fastMarketFeed
 #### 3. `onBackpressureLatest()`:
 Similar to drop, but continuously retains the **most recently emitted item**. When the slow consumer is finally ready for the next item, it receives the freshest data point rather than an outdated one.
 - **Use Case:** Live financial tickers, GPS coordinates, IoT sensor readings (where only the current value matters).
-```java
+```java`
 gpsLocationStream
     .onBackpressureLatest()
     .concatMap(location -> slowDbWriter.save(location));
@@ -3980,7 +3980,7 @@ gpsLocationStream
 
 ### Q124: What is the Netty EventLoop Thread Model in Spring WebFlux, why must you never block it, and how does `Schedulers.boundedElastic()` isolate blocking calls?
 **Scenario:** A developer writes a WebFlux REST controller and calls a legacy authentication library:
-```java
+```java`
 @GetMapping("/profile")
 public Mono<UserProfile> getProfile(@RequestParam String userId) {
     // Legacy library uses Thread.sleep() or blocking HTTP call!
@@ -4001,7 +4001,7 @@ Unlike Spring MVC (which allocates a dedicated thread per request from a large p
 #### 2. The Solution: Offloading to `Schedulers.boundedElastic()`:
 When calling legacy blocking APIs is unavoidable, you must explicitly offload the blocking execution to a dedicated, bounded worker thread pool using `publishOn()` or `subscribeOn()`:
 
-```java
+```java`
 @GetMapping("/profile")
 public Mono<UserProfile> getProfile(@RequestParam String userId) {
     return Mono.fromCallable(() -> legacyBlockingClient.fetchProfile(userId))
@@ -4019,7 +4019,7 @@ public Mono<UserProfile> getProfile(@RequestParam String userId) {
 #### 3. Automated Detection with BlockHound:
 **BlockHound** is a Java bytecode manipulation agent that dynamically instruments standard blocking JDK calls (`Socket.connect()`, `FileInputStream.read()`, `Thread.sleep()`). If any blocking method is executed on a thread marked as non-blocking (like Netty EventLoops), BlockHound immediately throws an exception:
 
-```java
+```java`
 // Setup in application startup or unit tests
 @SpringBootApplication
 public class WebFluxApplication {
@@ -4048,18 +4048,18 @@ Generation 3 (Spring 6 / Boot 3): RestClient ---> Synchronous, modern fluent API
 
 #### Detailed Comparison:
 
-| Feature | `RestTemplate` | `WebClient` | `RestClient` |
-| :--- | :--- | :--- | :--- |
-| **Introduced In** | Spring 3.0 (2009) | Spring 5.0 (2017) | Spring 6.1 / Boot 3.2 (2023) |
-| **Execution Model** | Synchronous, 1 thread per request | Asynchronous & Non-blocking | Synchronous (Pluggable HTTP library) |
-| **API Design Style** | Template method (`getForObject`) | Fluent, functional reactive | Modern fluent builder (`get().uri().retrieve()`) |
-| **Reactive Support** | None (Blocks caller) | Native (`Mono`, `Flux`, Backpressure) | None (Blocking) |
-| **Runtime Dependency**| `spring-web` | `spring-webflux` + Netty | `spring-web` (No WebFlux required!) |
-| **Lifecycle Status** | **Maintenance Mode** | **Active & Recommended** for Reactive | **Active & Recommended** for Synchronous |
+| Feature                | `RestTemplate`                    | `WebClient`                           | `RestClient`                                     |
+| :--------------------- | :-------------------------------- | :------------------------------------ | :----------------------------------------------- |
+| **Introduced In**      | Spring 3.0 (2009)                 | Spring 5.0 (2017)                     | Spring 6.1 / Boot 3.2 (2023)                     |
+| **Execution Model**    | Synchronous, 1 thread per request | Asynchronous & Non-blocking           | Synchronous (Pluggable HTTP library)             |
+| **API Design Style**   | Template method (`getForObject`)  | Fluent, functional reactive           | Modern fluent builder (`get().uri().retrieve()`) |
+| **Reactive Support**   | None (Blocks caller)              | Native (`Mono`, `Flux`, Backpressure) | None (Blocking)                                  |
+| **Runtime Dependency** | `spring-web`                      | `spring-webflux` + Netty              | `spring-web` (No WebFlux required!)              |
+| **Lifecycle Status**|**Maintenance Mode**|**Active & Recommended**for Reactive  | **Active & Recommended** for Synchronous         |
 
 #### Code Comparison:
 
-```java
+```java`
 // 1. Modern Synchronous Client: RestClient (Spring Boot 3.2+)
 @Service
 public class UserService {
@@ -4086,7 +4086,7 @@ public class UserService {
 }
 ```
 
-```java
+```java`
 // 2. Modern Asynchronous Reactive Client: WebClient
 @Service
 public class ReactiveUserService {
@@ -4109,6 +4109,6 @@ public class ReactiveUserService {
 ```
 
 #### Production Decision Matrix:
-1. **Building a Reactive (WebFlux) Service?** Use **`WebClient`**.
-2. **Building a Standard Blocking (Servlet / Spring MVC) Service?** Use **`RestClient`**.
-3. **Legacy code using `RestTemplate`?** Refactor to **`RestClient`** using `RestClient.create(restTemplate)`. Do not write new code using `RestTemplate`.
+1. **Building a Reactive (WebFlux) Service?**Use**`WebClient`**.
+2. **Building a Standard Blocking (Servlet / Spring MVC) Service?**Use**`RestClient`**.
+3. **Legacy code using `RestTemplate`?**Refactor to**`RestClient`** using `RestClient.create(restTemplate)`. Do not write new code using `RestTemplate`.

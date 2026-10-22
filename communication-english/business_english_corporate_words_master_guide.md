@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [💻 IT Tech Words Guide](it_tech_words_master_guide.md) | [🎓 IELTS Vocabulary Guide](ielts_toefl_advanced_vocabulary_master_guide.md) | [📖 IELTS 500 Lexicon](ielts_500_words_master_guide.md) | [💬 500 Spoken English Scenarios](spoken_english_500_scenarios_master_guide.md) | [🎭 Idioms & Metaphors Guide](english_idioms_master_guide.md) | [💬 Phrases Guide](english_phrases_master_guide.md)
-
+| [🏠 Back to Home](README.md) | [💻 IT Tech Words Guide](it_tech_words_master_guide.md) | [🎓 IELTS Vocabulary Guide](ielts_toefl_advanced_vocabulary_master_guide.md) | [📖 IELTS 500 Lexicon](ielts_500_words_master_guide.md) | [💬 500 Spoken English Scenarios](spoken_english_500_scenarios_master_guide.md) | [🎭 Idioms & Metaphors Guide](english_idioms_master_guide.md) | [💬 Phrases Guide](english_phrases_master_guide.md) |
+| ---------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- |
+## *(High-Impact Corporate Terminology, Silicon Valley Jargon & Executive Idioms with Tamil Intuition, Real Workplace Dialogues & Email Templates)*
 # 💼 Business English & Corporate Words Master Guide (Global IT, Fortune 500 & Silicon Valley Executive Fluency)
-### *(High-Impact Corporate Terminology, Silicon Valley Jargon & Executive Idioms with Tamil Intuition, Real Workplace Dialogues & Email Templates)*
+## *(High-Impact Corporate Terminology, Silicon Valley Jargon & Executive Idioms with Tamil Intuition, Real Workplace Dialogues & Email Templates)*
 
 [![Corporate Vocabulary](https://img.shields.io/badge/Business%20English-Executive%20Fluency-blue.svg?style=for-the-badge)]()
 [![Silicon Valley Jargon](https://img.shields.io/badge/Workplace-Silicon%20Valley%20%26%20Fortune%20500-orange.svg?style=for-the-badge)]()
@@ -56,7 +57,7 @@ American executives and global managers do not communicate in dry textbook Engli
 # 2. Category 1: Strategy, Leadership & Visionary Architecture (Words 1–15)
 
 ---
-
+## 1. **Bandwidth** `[BAND-width]` *(Noun)*
 ### 1. **Bandwidth** `[BAND-width]` *(Noun)*
 - **Tamil Meaning**: ஒரு பணியாளரிடம் இருக்கும் வேலை நேரம், சக்தி மற்றும் கவனிக்கும் திறன் (Mental energy or capacity).
 - **Business Definition**: The capacity, time, or mental energy needed to handle additional tasks or projects.
@@ -206,7 +207,7 @@ American executives and global managers do not communicate in dry textbook Engli
 # 3. Category 2: Agile Execution, Project Management & Engineering Operations (Words 16–30)
 
 ---
-
+## 16. **Bottleneck** `[BOT-l-nek]` *(Noun / Verb)*
 ### 16. **Bottleneck** `[BOT-l-nek]` *(Noun / Verb)*
 - **Tamil Meaning**: பாட்டிலின் குறுகிய கழுத்து போல், ஒட்டுமொத்த உற்பத்தி வேகத்தையும் தடுத்து மந்தமாக்கும் ஒற்றை அடைப்பு.
 - **Business Definition**: A point of congestion in a system or process that stops or slows down overall progress.
@@ -251,7 +252,7 @@ American executives and global managers do not communicate in dry textbook Engli
 - **Tamil Meaning**: பழைய பதிப்பு அல்லது சேவையை படிப்படியாக கைவிட்டு, அதிகாரப்பூர்வமாக நிறுத்துதல்.
 - **Business Definition**: To declare an API or feature obsolete and actively phase it out of production service.
 - **Natural Collocations**: *Deprecate an API, sunset a legacy platform, plan the sunset, officially deprecated*.
-- 💻 *Tech Engineering*: *"We will **deprecate** v1 of our REST API in Q3 and officially **sunset** the underlying server cluster by December 31st."*
+- 💻 *Tech Engineering*: *"We will **deprecate**v1 of our REST API in Q3 and officially**sunset** the underlying server cluster by December 31st."*
 - 👔 *Executive Leadership*: *"Google announced plans to **sunset** its enterprise messaging tool in favor of a consolidated Google Workspace suite."*
 - 💼 *Daily Office/Email*: *"Please ensure our mobile client ceases calling the **deprecated** user profile endpoint before next week's release."*
 
@@ -274,7 +275,7 @@ American executives and global managers do not communicate in dry textbook Engli
 - **Business Definition**:
   - *Greenfield*: Developing a system or project from scratch with no existing legacy code or infrastructure constraints.
   - *Brownfield*: Developing or upgrading software in an environment constrained by existing legacy code and databases.
-- 💻 *Tech Engineering*: *"Building our new fraud detection microservice is a true **greenfield** project, whereas modernizing the billing engine is a delicate **brownfield** migration."*
+- 💻 *Tech Engineering*: *"Building our new fraud detection microservice is a true **greenfield**project, whereas modernizing the billing engine is a delicate**brownfield** migration."*
 - 👔 *Executive Leadership*: *"Greenfield initiatives move rapidly at first, but brownfield migrations are where corporate enterprise engineering discipline is truly tested."*
 
 ---
@@ -359,7 +360,7 @@ American executives and global managers do not communicate in dry textbook Engli
 # 4. Category 3: Collaboration, Meetings & Diplomatic Communication (Words 31–45)
 
 ---
-
+## 31. **Touch Base** `[tuhch beys]` *(Verb Phrase)*
 ### 31. **Touch Base** `[tuhch beys]` *(Verb Phrase)*
 - **Tamil Meaning**: ஒருவரோடு தொடர்பு கொண்டு நிலைமையை சுருக்கமாக விசாரித்து அறிதல்.
 - **Business Definition**: To briefly make contact, reconnect, or communicate with someone to check progress.
@@ -508,7 +509,7 @@ American executives and global managers do not communicate in dry textbook Engli
 # 5. Category 4: Problem Solving, Innovation & Strategic Risk (Words 46–60)
 
 ---
-
+## 46. **Due Diligence** `[doo DIL-i-juhns]` *(Noun)*
 ### 46. **Due Diligence** `[doo DIL-i-juhns]` *(Noun)*
 - **Tamil Meaning**: ஒரு ஒப்பந்தம் அல்லது முதலீடு செய்வதற்கு முன், அனைத்து சட்ட மற்றும் நிதி விவரங்களையும் முன்கூட்டியே தீவிரமாக ஆராய்தல்.
 - **Business Definition**: A comprehensive appraisal of a business or technical asset undertaken by a prospective buyer or partner prior to signing a contract.
@@ -647,7 +648,7 @@ American executives and global managers do not communicate in dry textbook Engli
 # 6. Category 5: Finance, Venture Capital & Unit Economics (Words 61–75)
 
 ---
-
+## 61. **Burn Rate** `[BURN reyt]` *(Noun)*
 ### 61. **Burn Rate** `[BURN reyt]` *(Noun)*
 - **Tamil Meaning**: ஒரு ஸ்டார்ட்அப் நிறுவனம் லாபம் ஈட்டும் முன், தன் வங்கிக் கணக்கிலிருந்து மாதம் மாதம் செலவழிக்கும் பணத்தின் வேகம்.
 - **Business Definition**: The rate at which a new company spends its venture capital financing before generating positive operational cash flow.
@@ -682,7 +683,7 @@ American executives and global managers do not communicate in dry textbook Engli
 - **Business Definition**:
   - *Headwinds*: Economic, regulatory, or competitive factors that slow down growth.
   - *Tailwinds*: Favorable market conditions that boost profits, velocity, and success.
-- 👔 *Executive Leadership*: *"Rising interest rates create macroeconomic **headwinds** for mortgages, but remote work provides tremendous **tailwinds** for cloud SaaS."*
+- 👔 *Executive Leadership*: *"Rising interest rates create macroeconomic **headwinds**for mortgages, but remote work provides tremendous**tailwinds** for cloud SaaS."*
 - 💻 *Tech Engineering*: *"Legacy database technical debt presented severe **headwinds** during our microservices migration."*
 
 ---
@@ -694,7 +695,7 @@ American executives and global managers do not communicate in dry textbook Engli
 - **Business Definition**:
   - *Top Line*: Total gross sales or revenue generated by a business.
   - *Bottom Line*: Net income, profit, or final outcome after all expenses, deductions, and taxes are paid.
-- 👔 *Executive Leadership*: *"Our Q3 results showed healthy 25% **top-line** revenue expansion, but supply chain inflation compressed our **bottom-line** net margin."*
+- 👔 *Executive Leadership*: *"Our Q3 results showed healthy 25% **top-line**revenue expansion, but supply chain inflation compressed our**bottom-line** net margin."*
 - 💼 *Daily Office/Email*: *"The **bottom line** for our squad is simple: we must achieve 99.99% checkout availability before Black Friday."*
 
 ---
@@ -706,7 +707,7 @@ American executives and global managers do not communicate in dry textbook Engli
 - **Business Definition**:
   - *CapEx*: Money an enterprise spends to buy, maintain, or improve fixed physical assets (buildings, physical server racks).
   - *OpEx*: Ongoing, day-to-day operational expenses needed to run a business (cloud server bills, SaaS subscriptions).
-- 💻 *Tech Engineering*: *"Migrating from self-hosted data center hardware to AWS shifted our balance sheet from heavy upfront **CapEx** to flexible monthly **OpEx**."*
+- 💻 *Tech Engineering*: *"Migrating from self-hosted data center hardware to AWS shifted our balance sheet from heavy upfront **CapEx**to flexible monthly**OpEx**."*
 
 ---
 
@@ -788,33 +789,33 @@ American executives and global managers do not communicate in dry textbook Engli
 
 # 7. Category 6: The Top 25 Corporate Acronyms Decoded
 
-| Acronym | Full Form | Tamil Meaning & Real Workplace Context |
-| :--- | :--- | :--- |
-| **ROI** | Return on Investment | போட்ட முதலீட்டிற்கு கிடைக்கும் லாபம். (*"Does this cloud migration have a clear ROI?"*) |
-| **KPI** | Key Performance Indicator | ஒரு பணியாளரின் அல்லது திட்டத்தின் வெற்றியை அளவிடும் முக்கிய இலக்கு. (*"Our primary KPI is 99.99% uptime."*) |
-| **OKR** | Objectives and Key Results | நிறுவனத்தின் பெரிய தொலைநோக்கு குறிக்கோள்களும் அதை அளவிடும் முடிவுகளும். (*"Google aligns company OKRs quarterly."*) |
-| **SLA** | Service Level Agreement | ஒரு சேவை நிறுவனம் வாடிக்கையாளருக்கு உத்தரவாதம் அளிக்கும் சேவை தரம். (*"Our SLA guarantees response within 15 minutes."*) |
-| **MVP** | Minimum Viable Product | ஆரம்பக்கட்ட அடிப்படை தயாரிப்பு. (*"Let's launch the MVP first."*) |
-| **POC** | Proof of Concept | தொழில்நுட்ப சாத்தியத்தை நிரூபிக்கும் வெள்ளோட்டம். (*"Build a quick POC before committing."*) |
-| **RFP** | Request for Proposal | அரசு அல்லது பெரிய நிறுவனம் ஒப்பந்ததாரர்களிடம் இருந்து ஏலம் கோரும் ஆவணம். (*"We submitted our bid for the bank's cloud RFP."*) |
-| **ARR / MRR** | Annual / Monthly Recurring Revenue | சாப்ட்வேர் சந்தா மூலம் மாதம்/ஆண்டுக்கு தொடர்ந்து வரும் வருமானம். (*"Our ARR surpassed $20M this quarter."*) |
-| **CAGR** | Compound Annual Growth Rate | பல ஆண்டு கூட்டு வளர்ச்சி விகிதம். (*"Fintech in India is growing at a 24% CAGR."*) |
-| **YoY / QoQ**| Year-over-Year / Quarter-over-Quarter| சென்ற ஆண்டோடு / காலாண்டோடு ஒப்பிடும் வளர்ச்சி. (*"Our checkout volume grew 40% YoY."*) |
-| **SaaS** | Software-as-a-Service | கிளவுட் சந்தா அடிப்படையில் வழங்கப்படும் மென்பொருள். (*"Salesforce is a pioneer in enterprise SaaS."*) |
-| **B2B / B2C**| Business-to-Business / Business-to-Consumer| நிறுவனங்களுக்கு விற்பது / நேரடி பொதுமக்களுக்கு விற்பது. (*"Stripe is primarily a B2B payment infrastructure."*) |
-| **EBITDA** | Earnings Before Interest, Taxes, Depreciation & Amortization | வரிகள் மற்றும் கடன்கள் கழிக்கும் முன் நிறுவனத்தின் தூய செயல்பாட்டு லாபம். |
-| **P&L** | Profit and Loss | நிறுவனத்தின் வரவு செலவு லாப நஷ்ட அறிக்கை. (*"Each VP holds ownership over their departmental P&L."*) |
-| **GTM** | Go-To-Market | ஒரு புதிய தயாரிப்பை வாடிக்கையாளர்களிடம் கொண்டு சேர்க்கும் முழு வியூகம். (*"Our GTM strategy targets high-growth fintechs."*) |
-| **TAM** | Total Addressable Market | ஒரு தயாரிப்புக்கு இருக்கும் ஒட்டுமொத்த உலகளாவிய சந்தை மதிப்பு. (*"The global cybersecurity TAM is over $200 billion."*) |
-| **BAU** | Business As Usual | அவசர வேலைகள் இன்றி வழக்கமாக நடக்கும் அன்றாட செயல்பாடுகள். (*"Once the migration is complete, we return to BAU."*) |
-| **EOD / COB**| End of Day / Close of Business | அன்றைய வேலை நாள் முடிவதற்குள் (மாலை 5:00 மணிக்குள்). (*"Please submit your pull request by EOD today."*) |
-| **WFH / RTO**| Work From Home / Return to Office | வீட்டிலிருந்து வேலை / மீண்டும் அலுவலகம் திரும்புதல். (*"The company announced a 3-day RTO policy."*) |
-| **PTO** | Paid Time Off | ஊதியத்துடன் கூடிய முறையான விடுப்பு. (*"I will be on PTO starting next Monday."*) |
-| **NDA** | Non-Disclosure Agreement | ரகசியங்களை வெளியே சொல்ல மாட்டேன் என்ற சட்ட ஒப்பந்தம். (*"All contractors must sign an NDA prior to onboarding."*) |
-| **CSAT** | Customer Satisfaction Score | வாடிக்கையாளர் திருப்தி அளவீட்டு எண். (*"Our CSAT score reached an all-time high of 94%."*) |
-| **RACI** | Responsible, Accountable, Consulted, Informed | ஒரு திட்டத்தில் யார் எதற்கு பொறுப்பு என்பதை வரையறுக்கும் மேட்ரிக்ஸ். |
-| **MoSCoW** | Must-have, Should-have, Could-have, Won't-have | அஜைல் திட்டத்தில் வேலைகளை முன்னுரிமைப்படுத்தும் முறை. |
-| **PR / MR** | Pull Request / Merge Request | கிட்ஹப்பில் சக ஊழியர்களின் ஆய்வுக்காக சமர்ப்பிக்கப்படும் குறியீடு. |
+| Acronym       | Full Form                                                    | Tamil Meaning & Real Workplace Context                                                                                        |
+| :------------ | :----------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| **ROI**       | Return on Investment                                         | போட்ட முதலீட்டிற்கு கிடைக்கும் லாபம். (*"Does this cloud migration have a clear ROI?"*)                                       |
+| **KPI**       | Key Performance Indicator                                    | ஒரு பணியாளரின் அல்லது திட்டத்தின் வெற்றியை அளவிடும் முக்கிய இலக்கு. (*"Our primary KPI is 99.99% uptime."*)                   |
+| **OKR**       | Objectives and Key Results                                   | நிறுவனத்தின் பெரிய தொலைநோக்கு குறிக்கோள்களும் அதை அளவிடும் முடிவுகளும். (*"Google aligns company OKRs quarterly."*)           |
+| **SLA**       | Service Level Agreement                                      | ஒரு சேவை நிறுவனம் வாடிக்கையாளருக்கு உத்தரவாதம் அளிக்கும் சேவை தரம். (*"Our SLA guarantees response within 15 minutes."*)      |
+| **MVP**       | Minimum Viable Product                                       | ஆரம்பக்கட்ட அடிப்படை தயாரிப்பு. (*"Let's launch the MVP first."*)                                                             |
+| **POC**       | Proof of Concept                                             | தொழில்நுட்ப சாத்தியத்தை நிரூபிக்கும் வெள்ளோட்டம். (*"Build a quick POC before committing."*)                                  |
+| **RFP**       | Request for Proposal                                         | அரசு அல்லது பெரிய நிறுவனம் ஒப்பந்ததாரர்களிடம் இருந்து ஏலம் கோரும் ஆவணம். (*"We submitted our bid for the bank's cloud RFP."*) |
+| **ARR / MRR** | Annual / Monthly Recurring Revenue                           | சாப்ட்வேர் சந்தா மூலம் மாதம்/ஆண்டுக்கு தொடர்ந்து வரும் வருமானம். (*"Our ARR surpassed $20M this quarter."*)                   |
+| **CAGR**      | Compound Annual Growth Rate                                  | பல ஆண்டு கூட்டு வளர்ச்சி விகிதம். (*"Fintech in India is growing at a 24% CAGR."*)                                            |
+| **YoY / QoQ** | Year-over-Year / Quarter-over-Quarter                        | சென்ற ஆண்டோடு / காலாண்டோடு ஒப்பிடும் வளர்ச்சி. (*"Our checkout volume grew 40% YoY."*)                                        |
+| **SaaS**      | Software-as-a-Service                                        | கிளவுட் சந்தா அடிப்படையில் வழங்கப்படும் மென்பொருள். (*"Salesforce is a pioneer in enterprise SaaS."*)                         |
+| **B2B / B2C** | Business-to-Business / Business-to-Consumer                  | நிறுவனங்களுக்கு விற்பது / நேரடி பொதுமக்களுக்கு விற்பது. (*"Stripe is primarily a B2B payment infrastructure."*)               |
+| **EBITDA**    | Earnings Before Interest, Taxes, Depreciation & Amortization | வரிகள் மற்றும் கடன்கள் கழிக்கும் முன் நிறுவனத்தின் தூய செயல்பாட்டு லாபம்.                                                     |
+| **P&L**       | Profit and Loss                                              | நிறுவனத்தின் வரவு செலவு லாப நஷ்ட அறிக்கை. (*"Each VP holds ownership over their departmental P&L."*)                          |
+| **GTM**       | Go-To-Market                                                 | ஒரு புதிய தயாரிப்பை வாடிக்கையாளர்களிடம் கொண்டு சேர்க்கும் முழு வியூகம். (*"Our GTM strategy targets high-growth fintechs."*)  |
+| **TAM**       | Total Addressable Market                                     | ஒரு தயாரிப்புக்கு இருக்கும் ஒட்டுமொத்த உலகளாவிய சந்தை மதிப்பு. (*"The global cybersecurity TAM is over $200 billion."*)       |
+| **BAU**       | Business As Usual                                            | அவசர வேலைகள் இன்றி வழக்கமாக நடக்கும் அன்றாட செயல்பாடுகள். (*"Once the migration is complete, we return to BAU."*)             |
+| **EOD / COB** | End of Day / Close of Business                               | அன்றைய வேலை நாள் முடிவதற்குள் (மாலை 5:00 மணிக்குள்). (*"Please submit your pull request by EOD today."*)                      |
+| **WFH / RTO** | Work From Home / Return to Office                            | வீட்டிலிருந்து வேலை / மீண்டும் அலுவலகம் திரும்புதல். (*"The company announced a 3-day RTO policy."*)                          |
+| **PTO**       | Paid Time Off                                                | ஊதியத்துடன் கூடிய முறையான விடுப்பு. (*"I will be on PTO starting next Monday."*)                                              |
+| **NDA**       | Non-Disclosure Agreement                                     | ரகசியங்களை வெளியே சொல்ல மாட்டேன் என்ற சட்ட ஒப்பந்தம். (*"All contractors must sign an NDA prior to onboarding."*)             |
+| **CSAT**      | Customer Satisfaction Score                                  | வாடிக்கையாளர் திருப்தி அளவீட்டு எண். (*"Our CSAT score reached an all-time high of 94%."*)                                    |
+| **RACI**      | Responsible, Accountable, Consulted, Informed                | ஒரு திட்டத்தில் யார் எதற்கு பொறுப்பு என்பதை வரையறுக்கும் மேட்ரிக்ஸ்.                                                          |
+| **MoSCoW**    | Must-have, Should-have, Could-have, Won't-have               | அஜைல் திட்டத்தில் வேலைகளை முன்னுரிமைப்படுத்தும் முறை.                                                                         |
+| **PR / MR**   | Pull Request / Merge Request                                 | கிட்ஹப்பில் சக ஊழியர்களின் ஆய்வுக்காக சமர்ப்பிக்கப்படும் குறியீடு.                                                            |
 
 ---
 
@@ -835,7 +836,7 @@ Study how blunt, literal, or broken Indian English thoughts are transformed into
 │ on Thursday morning?"                                                  │
 └────────────────────────────────────────────────────────────────────────┘
 ```
-
+## 15 High-Impact Corporate Transformations:
 ### 15 High-Impact Corporate Transformations:
 
 #### 1. When refusing extra work due to deadline pressure:
@@ -901,7 +902,7 @@ Study how blunt, literal, or broken Indian English thoughts are transformed into
 ---
 
 # 9. Real-World Corporate Meeting Scripts & Roleplay Dialogues
-
+## 🎭 Scenario A: Pushing back politely against an unrealistic sprint deadline
 ### 🎭 Scenario A: Pushing back politely against an unrealistic sprint deadline
 
 > **Product Manager (PM)**: *"Karthik, the client wants real-time biometric face authentication added to our mobile checkout by next Monday."*
@@ -909,7 +910,7 @@ Study how blunt, literal, or broken Indian English thoughts are transformed into
 > **Lead Software Engineer (Karthik)**:
 > *"I appreciate the business value of biometric checkout, Sarah. However, given that our squad is already committed to delivering the payment retry logic and Kafka consumers, introducing biometric authentication right now represents **severe scope creep**.
 >
-> If we try to rush this by Monday, we risk taking on heavy **technical debt** and introducing **single points of failure** in checkout. I recommend we deliver the core payment MVP as planned for Monday, and schedule biometrics as a dedicated, well-tested milestone for Sprint 14. That way, we protect both product stability and our contractual SLA."*
+> If we try to rush this by Monday, we risk taking on heavy **technical debt**and introducing**single points of failure** in checkout. I recommend we deliver the core payment MVP as planned for Monday, and schedule biometrics as a dedicated, well-tested milestone for Sprint 14. That way, we protect both product stability and our contractual SLA."*
 >
 > **Product Manager**: *"That makes total sense, Karthik. Let's keep Monday's scope clean and socialize the biometric timeline with the enterprise client today."*
 

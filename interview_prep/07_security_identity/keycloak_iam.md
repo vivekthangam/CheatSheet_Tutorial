@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: Keycloak Evolution: WildFly to Quarkus Native Architecture
+## Scenario 1: Keycloak Evolution: WildFly to Quarkus Native Architecture
 **Interviewer Evaluation:** Assesses understanding of modern Keycloak 17+ (Quarkus runtime) vs legacy WildFly versions, memory footprints, build-time optimizations, and container packaging.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **Legacy Keycloak on WildFly (Keycloak $\le 16$)**:
    - Heavy enterprise application server runtime.
    - Long startup times (60–90 seconds); high baseline memory consumption (1GB+ RAM).
@@ -38,7 +38,7 @@
 2. **Modern Keycloak on Quarkus (Keycloak 17+)**:
    - Built on **Quarkus (Supersonic Subatomic Java)**.
    - **Build-Time Optimization (`kc.sh build`)**: Pre-computes classpaths, JPA entities, and dependency injection at build time into an immutable container image.
-   - **Blazing Fast Startup**: Container boots in **under 3 to 5 seconds** and cuts memory consumption by **50-70%** (baseline 300MB RAM).
+   - **Blazing Fast Startup**: Container boots in **under 3 to 5 seconds**and cuts memory consumption by**50-70%** (baseline 300MB RAM).
    - Configured via environment variables (`KC_*`) or `keycloak.conf`.
 
 ```
@@ -77,10 +77,10 @@ Keycloak Architecture Evolution:
 
 ---
 
-### Scenario 3: Authorization Code Flow with PKCE (Proof Key for Code Exchange)
+## Scenario 3: Authorization Code Flow with PKCE (Proof Key for Code Exchange)
 **Interviewer Evaluation:** Evaluates token security in public clients (Single Page Apps, Mobile Apps) and mitigating authorization code interception attacks.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Public clients cannot securely store a `client_secret` (decompiled mobile apps or browser JavaScript expose secrets).
 - **PKCE Mechanics**:
   1. Client generates a cryptographically random secret string: **`code_verifier`** (high entropy).
@@ -109,10 +109,10 @@ PKCE Exchange Sequence:
 
 ---
 
-### Scenario 4: Infinispan Distributed Caching & Cluster Discovery in Kubernetes
+## Scenario 4: Infinispan Distributed Caching & Cluster Discovery in Kubernetes
 **Interviewer Evaluation:** Assesses clustered session state, user session replication, avoiding Sticky Sessions, and Kubernetes DNS Ping.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Keycloak uses an embedded **Infinispan** distributed data grid to store:
 - User sessions (`sessions`).
 - Authentication sessions (`authenticationSessions`).
@@ -141,15 +141,15 @@ Infinispan Clustered Mesh across Kubernetes Pods:
 
 ---
 
-### Critical Keycloak Configuration Directives (`kc.sh`)
+## Critical Keycloak Configuration Directives (`kc.sh`)
 
-| Parameter / Directive | Production Setting | Operational Purpose |
-| :--- | :--- | :--- |
-| `KC_CACHE_STACK` | `kubernetes` | Enables JGroups DNS_PING peer discovery |
-| `KC_PROXY` | `edge` | Tells Keycloak TLS terminates at ALB/Ingress |
-| `KC_HOSTNAME_STRICT` | `true` | Prevents Host Header injection attacks |
-| `KC_DB` | `postgres` | Production relational store for persistent metadata |
-| `KC_HTTP_ENABLED` | `true` | Allows plaintext HTTP behind internal secure reverse proxies |
+| Parameter / Directive | Production Setting | Operational Purpose                                          |
+| :-------------------- | :----------------- | :----------------------------------------------------------- |
+| `KC_CACHE_STACK`      | `kubernetes`       | Enables JGroups DNS_PING peer discovery                      |
+| `KC_PROXY`            | `edge`             | Tells Keycloak TLS terminates at ALB/Ingress                 |
+| `KC_HOSTNAME_STRICT`  | `true`             | Prevents Host Header injection attacks                       |
+| `KC_DB`               | `postgres`         | Production relational store for persistent metadata          |
+| `KC_HTTP_ENABLED`     | `true`             | Allows plaintext HTTP behind internal secure reverse proxies |
 
 ---
 

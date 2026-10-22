@@ -1,26 +1,27 @@
 # Distributed Systems: Apache Kafka Event-Driven Streaming Master Cheatsheet
 
-> **Curriculum Milestone**: Distributed Event Streaming & Messaging Core  
-> **Topic Coverage**: Kafka Broker Internals, KRaft Consensus, Producer Idempotence, Exactly-Once Semantics (EOS), Consumer Group Rebalancing (`CooperativeStickyAssignor`), Dead Letter Topics (DLT), High Availability, and Poison Pill Remediation.  
-> 🛠️ **Real-World Project Cheatsheet:** [Jump to Attached Payment Event Streaming Cheatsheet](#-real-world-production-project--code-cheatsheet-resilient-payment-event-streaming) | [Companion IDE Project](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_kafka_events/)  
-> 🔗 **Flagship Guides:**  
-> - [Spring for Apache Kafka & Event-Driven Architecture (2,500+ Lines)](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_kafka_events.md)  
-> - [Distributed Messaging & Event Queues Master Guide (1,500+ Lines)](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/06_messaging_distributed/messaging_distributed_systems.md)  
+> **Curriculum Milestone**: Distributed Event Streaming & Messaging Core
+> **Topic Coverage**: Kafka Broker Internals, KRaft Consensus, Producer Idempotence, Exactly-Once Semantics (EOS), Consumer Group Rebalancing (`CooperativeStickyAssignor`), Dead Letter Topics (DLT), High Availability, and Poison Pill Remediation.
+| > 🛠️ **Real-World Project Cheatsheet:** [Jump to Attached Payment Event Streaming Cheatsheet](#-real-world-production-project--code-cheatsheet-resilient-payment-event-streaming) | [Companion IDE Project](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_kafka_events/) |
+| --- | --- |
+> 🔗 **Flagship Guides:**
+> - [Spring for Apache Kafka & Event-Driven Architecture (2,500+ Lines)](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_kafka_events.md)
+> - [Distributed Messaging & Event Queues Master Guide (1,500+ Lines)](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/06_messaging_distributed/messaging_distributed_systems.md)
 > - [Apache Kafka Architecture, Storage Internals & Stream Engineering](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/06_messaging_distributed/kafka_internals.md)
 
 ---
 
 ## 🛠️ Real-World Production Project & Code Cheatsheet: Resilient Payment Event Streaming
 
-> **Attached Domain Project:** `Mission-Critical Financial Payment Event Streaming Engine` (`com.cheatsheet.kafka`)  
-> **Companion Code Mirror:** [`code/02_spring_framework/spring_kafka_events/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_kafka_events/)  
+> **Attached Domain Project:** `Mission-Critical Financial Payment Event Streaming Engine` (`com.cheatsheet.kafka`)
+> **Companion Code Mirror:** [`code/02_spring_framework/spring_kafka_events/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_kafka_events/)
 > **Key Technologies Demonstrated:** Idempotent Producer, Exactly-Once Semantics (EOS), `CooperativeStickyAssignor`, Manual Immediate Acknowledgment (`AckMode.MANUAL_IMMEDIATE`), `DefaultErrorHandler` with Exponential DLT Routing, Poison-Pill Deserialization Armor, Transactional Outbox Pattern Bridge.
 
 ---
 
 ### 1. Complete Runnable Topic Code Cheatsheet (Payment Event Streaming)
 
-```java
+```java`
 package com.cheatsheet.kafka.engine;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -162,42 +163,42 @@ public class PaymentEventStreamingEngine {
 
 ### 2. Positive vs Negative Execution Paths (Failure Boundaries)
 
-| Pipeline Phase | Positive Path (Staff-Grade Standard) | Negative Path (Chaos & Failure Invariants) | Detection & Automated Recovery Mechanism |
-| :--- | :--- | :--- | :--- |
-| **Producer Record Dispatch** | `acks=all` waits for quorum of In-Sync Replicas; message committed in $< 5\text{ms}$. | Network partition isolates broker; message pending in `RecordAccumulator`. | Producer retries with exponential backoff up to `delivery.timeout.ms=120s`; throws `TimeoutException` if ISR unreachable. |
-| **Consumer Partition Balancing** | Rolling deployment triggers incremental migration via `CooperativeStickyAssignor`. | Eager rebalance causes Stop-The-World pause across all consumers for 45s. | GroupCoordinator only revokes displaced partitions in 2-phase non-blocking handshake; unaffected partitions continue streaming. |
-| **Corrupt Payload Ingress** | Well-formed JSON deserialized into typed Java record. | Bad producer emits malformed byte array ("Poison Pill"). | `ErrorHandlingDeserializer` catches parse error before listener; routes directly to `.DLT` without crashing consumer thread. |
-| **Long-Running Database I/O** | Downstream processing finishes within 200ms; thread polls next batch. | Downstream DB locks for 350s ($> \text{max.poll.interval.ms}=300\text{s}$). | Heartbeat thread stays alive, but Coordinator evicts consumer from group; logs `CommitFailedException`. |
-| **Offset Commit Integrity** | Offsets committed synchronously upon database commit (`AckMode.MANUAL_IMMEDIATE`). | Auto-commit fires every 5s; application crashes while batch half-processed. | Strict manual acknowledgment ensures uncommitted messages are safely re-delivered to another healthy consumer instance. |
+| Pipeline Phase                   | Positive Path (Staff-Grade Standard)                                                  | Negative Path (Chaos & Failure Invariants)                                  | Detection & Automated Recovery Mechanism                                                                                        |
+| :------------------------------- | :------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| **Producer Record Dispatch**     | `acks=all` waits for quorum of In-Sync Replicas; message committed in $< 5\text{ms}$. | Network partition isolates broker; message pending in `RecordAccumulator`.  | Producer retries with exponential backoff up to `delivery.timeout.ms=120s`; throws `TimeoutException` if ISR unreachable.       |
+| **Consumer Partition Balancing** | Rolling deployment triggers incremental migration via `CooperativeStickyAssignor`.    | Eager rebalance causes Stop-The-World pause across all consumers for 45s.   | GroupCoordinator only revokes displaced partitions in 2-phase non-blocking handshake; unaffected partitions continue streaming. |
+| **Corrupt Payload Ingress**      | Well-formed JSON deserialized into typed Java record.                                 | Bad producer emits malformed byte array ("Poison Pill").                    | `ErrorHandlingDeserializer` catches parse error before listener; routes directly to `.DLT` without crashing consumer thread.    |
+| **Long-Running Database I/O**    | Downstream processing finishes within 200ms; thread polls next batch.                 | Downstream DB locks for 350s ($> \text{max.poll.interval.ms}=300\text{s}$). | Heartbeat thread stays alive, but Coordinator evicts consumer from group; logs `CommitFailedException`.                         |
+| **Offset Commit Integrity**      | Offsets committed synchronously upon database commit (`AckMode.MANUAL_IMMEDIATE`).    | Auto-commit fires every 5s; application crashes while batch half-processed. | Strict manual acknowledgment ensures uncommitted messages are safely re-delivered to another healthy consumer instance.         |
 
 ---
 
 ### 3. Real-World Mistakes, Outage Bugs & Fixes (BugLab)
 
-* **Bug 1: Sequential Blocking I/O Inside Listener Exceeding `max.poll.interval.ms`**  
-  * *Root Cause*: Synchronous calls took 500ms per record on 500-record batch = 250s, triggering unexpected consumer group rebalance storms.  
+* **Bug 1: Sequential Blocking I/O Inside Listener Exceeding `max.poll.interval.ms`**
+  * *Root Cause*: Synchronous calls took 500ms per record on 500-record batch = 250s, triggering unexpected consumer group rebalance storms.
   * *Fix*: Offload batch processing to bounded parallel worker pool with strict per-message timeouts.
-* **Bug 2: `acks=all` with Default `min.insync.replicas=1` Losing Data**  
-  * *Root Cause*: Leader broker acknowledged single-node write and crashed before replication.  
+* **Bug 2: `acks=all` with Default `min.insync.replicas=1` Losing Data**
+  * *Root Cause*: Leader broker acknowledged single-node write and crashed before replication.
   * *Fix*: Always enforce `min.insync.replicas=2` on topic/broker level when using `replication.factor=3`.
-* **Bug 3: Poison Pill Halting Consumer Group with Infinite Deserialization Loop**  
-  * *Root Cause*: Unhandled JSON parse exception threw before user listener code was reached, restarting poll at same offset.  
+* **Bug 3: Poison Pill Halting Consumer Group with Infinite Deserialization Loop**
+  * *Root Cause*: Unhandled JSON parse exception threw before user listener code was reached, restarting poll at same offset.
   * *Fix*: Configure `ErrorHandlingDeserializer` delegating invalid payloads directly to `.DLT`.
 
 ---
 
 ### 4. Security Vulnerabilities & Mitigations (SecurityLab)
 
-* **Sec 1: Plaintext Transport Sniffing**: Plaintext port 9092 exposes sensitive transaction payloads on internal subnet.  
+* **Sec 1: Plaintext Transport Sniffing**: Plaintext port 9092 exposes sensitive transaction payloads on internal subnet.
   * *Mitigation*: Enable mTLS mutual authentication with SASL/SCRAM-SHA-512 over port 9093.
-* **Sec 2: Replay Attack on Payment Consumer**: Attacker replays captured transaction event.  
+* **Sec 2: Replay Attack on Payment Consumer**: Attacker replays captured transaction event.
   * *Mitigation*: Validate timestamp skew threshold ($\le 300\text{s}$) and enforce distributed atomic nonce deduplication in Redis (`SETNX`).
 
 ---
 
 ### 5. Architectural Anti-Patterns & Refactorings (DesignLab)
 
-* **Arch 1: Dual-Write Hazard inside `@Transactional`**: Direct `kafkaTemplate.send()` risks emitting events for transactions that roll back.  
+* **Arch 1: Dual-Write Hazard inside `@Transactional`**: Direct `kafkaTemplate.send()` risks emitting events for transactions that roll back.
   * *Refactor*: Implement Transactional Outbox Pattern with Debezium CDC for guaranteed atomicity.
-* **Arch 2: Unkeyed Messages Creating Out-of-Order Execution**: Null key round-robins across partitions, destroying entity event order.  
+* **Arch 2: Unkeyed Messages Creating Out-of-Order Execution**: Null key round-robins across partitions, destroying entity event order.
   * *Refactor*: Provide deterministic entity identifier as partition key to preserve FIFO order within partition.

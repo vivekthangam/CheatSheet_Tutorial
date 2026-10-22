@@ -1,7 +1,8 @@
-[🏠 Back to Home](../README.md) | [⚡ Java Master Guide](java_master_guide.md) | [🔍 Reflection & Proxies Guide](java_reflection_annotations_proxies_master_guide.md) | [🧵 Concurrency Guide](java_thread.md) | [⚙️ JIT Compiler Guide](jvm_jit_compiler_master_guide.md)
+| [🏠 Back to Home](../README.md) | [⚡ Java Master Guide](java_master_guide.md) | [🔍 Reflection & Proxies Guide](java_reflection_annotations_proxies_master_guide.md) | [🧵 Concurrency Guide](java_thread.md) | [⚙️ JIT Compiler Guide](jvm_jit_compiler_master_guide.md) |
+| --- | --- | --- | --- | --- |
 
 # ⚡ Java Foreign Function & Memory (FFM) API & Project Panama Master Guide
-
+## *(The Dual-Track Engineering Handbook: From Zero-Jargon Foundations to Staff-Level Native Interop: Arenas, MemorySegments, MemoryLayouts, C Downcalls, Java Upcalls, Zero-Copy Off-Heap Buffers, and Replacing JNI / sun.misc.Unsafe)*
 ### *(The Dual-Track Engineering Handbook: From Zero-Jargon Foundations to Staff-Level Native Interop: Arenas, MemorySegments, MemoryLayouts, C Downcalls, Java Upcalls, Zero-Copy Off-Heap Buffers, and Replacing JNI / sun.misc.Unsafe)*
 
 [![Java Standard](https://img.shields.io/badge/Java-21%20Preview%20%7C%2022%20LTS%20%7C%2025%20LTS-ED8B00.svg?style=for-the-badge&logo=openjdk&logoColor=white)]()
@@ -47,16 +48,16 @@
 
 # Module 0: The Complete Jargon-Busting Glossary
 
-| Term / Acronym | Plain-English Meaning | Everyday Analogy | Low-Level Technical Definition | What Breaks If You Get This Wrong? |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Project Panama** | The OpenJDK initiative to bridge the gap between Java and native code/memory without writing C. | Replacing a tedious translator who writes physical letters with an instantaneous direct radio link. | The OpenJDK project that delivers the Foreign Function & Memory (FFM) API (JEP 454) in Java 22, superseding JNI and `sun.misc.Unsafe`. | Relying on legacy JNI forces compiling complex native C stubs per OS architecture, risking JVM segmentation faults. |
-| **`Arena`** | A controlled lifecycle scope that allocates and automatically releases native off-heap memory. | A rented storage locker with an automatic timer; when your lease expires, all contents are cleared instantly. | An abstraction introduced in Java 22 that controls the allocation and lifetime of one or more `MemorySegment`s, guaranteeing spatial and temporal safety. | Accessing a memory segment after its parent Arena is closed throws `IllegalStateException`, preventing memory corruption. |
-| **`MemorySegment`** | A contiguous region of memory (on-heap or off-heap) with strict boundaries and lifecycle ownership. | A fenced-off plot of land with physical boundary markers and a security guard checking deeds. | A strongly typed, bounds-checked abstraction modeling a contiguous region of memory, backed by native memory, on-heap arrays, or memory-mapped files. | Attempting to read past the segment byte size throws `IndexOutOfBoundsException`, preventing buffer overflows. |
-| **`MemoryLayout`** | A formal description of how data fields, arrays, and padding bytes are structured in binary memory. | A blueprint for an engine block showing the exact millimeter positions of pistons and oil channels. | An API modeling binary data structures using `ValueLayout` (primitives), `GroupLayout` (C structs/unions), and `SequenceLayout` (arrays) with explicit byte alignment. | Miscalculating struct member byte offsets reads corrupted gibberish or triggers hardware alignment faults. |
-| **Downcall** | Calling a foreign native C/C++ function from Java code. | Placing an outbound call to an external supplier from your internal corporate telephone. | A native invocation mechanism where a Java `MethodHandle` transitions execution to a foreign function pointer address via calling conventions (ABI). | Passing mismatched parameter types or wrong calling conventions corrupts CPU registers, causing immediate crashes. |
-| **Upcall Stub** | Passing a Java method or lambda as a function pointer callback to be executed by native C code. | Giving an external contractor an emergency hotline to call back into your internal office. | A callable native function pointer created by `Linker.upcallStub()` that wraps a Java `MethodHandle`, handling native-to-Java ABI argument marshaling. | If the Arena backing the Upcall Stub is closed before the native C code calls it, the native code jumps to unmapped memory (SIGSEGV). |
-| **Temporal Safety** | Guaranteeing that native memory cannot be accessed after it has been freed (No Use-After-Free). | Attempting to enter a hotel room with an electronic keycard after your checkout time has passed. | Safety enforcement where any memory read/write operation verifies that the backing `Arena` scope is still open, throwing managed exceptions if closed. | In C/JNI, accessing freed memory causes silent data corruption or security vulnerabilities; Panama guarantees temporal safety. |
-| **Spatial Safety** | Guaranteeing that memory operations cannot read or write outside the allocated bounds (No Buffer Overflow). | A bowling lane with raised gutter guards that physically prevent the ball from rolling into neighboring lanes. | Safety enforcement verifying `offset + size <= segment.byteSize()`, eliminating buffer over-reads and buffer over-writes. | In C/JNI, out-of-bounds writes overwrite adjacent heap data or return pointers; Panama blocks this with Java exceptions. |
+| Term / Acronym      | Plain-English Meaning                                                                                       | Everyday Analogy                                                                                               | Low-Level Technical Definition                                                                                                                                         | What Breaks If You Get This Wrong?                                                                                                    | -   |
+| :------------------ | :---------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ | :-- |
+| **Project Panama**  | The OpenJDK initiative to bridge the gap between Java and native code/memory without writing C.             | Replacing a tedious translator who writes physical letters with an instantaneous direct radio link.            | The OpenJDK project that delivers the Foreign Function & Memory (FFM) API (JEP 454) in Java 22, superseding JNI and `sun.misc.Unsafe`.                                 | Relying on legacy JNI forces compiling complex native C stubs per OS architecture, risking JVM segmentation faults.                   | -   |
+| **`Arena`**         | A controlled lifecycle scope that allocates and automatically releases native off-heap memory.              | A rented storage locker with an automatic timer; when your lease expires, all contents are cleared instantly.  | An abstraction introduced in Java 22 that controls the allocation and lifetime of one or more `MemorySegment`s, guaranteeing spatial and temporal safety.              | Accessing a memory segment after its parent Arena is closed throws `IllegalStateException`, preventing memory corruption.             | -   |
+| **`MemorySegment`** | A contiguous region of memory (on-heap or off-heap) with strict boundaries and lifecycle ownership.         | A fenced-off plot of land with physical boundary markers and a security guard checking deeds.                  | A strongly typed, bounds-checked abstraction modeling a contiguous region of memory, backed by native memory, on-heap arrays, or memory-mapped files.                  | Attempting to read past the segment byte size throws `IndexOutOfBoundsException`, preventing buffer overflows.                        | -   |
+| **`MemoryLayout`**  | A formal description of how data fields, arrays, and padding bytes are structured in binary memory.         | A blueprint for an engine block showing the exact millimeter positions of pistons and oil channels.            | An API modeling binary data structures using `ValueLayout` (primitives), `GroupLayout` (C structs/unions), and `SequenceLayout` (arrays) with explicit byte alignment. | Miscalculating struct member byte offsets reads corrupted gibberish or triggers hardware alignment faults.                            | -   |
+| **Downcall**        | Calling a foreign native C/C++ function from Java code.                                                     | Placing an outbound call to an external supplier from your internal corporate telephone.                       | A native invocation mechanism where a Java `MethodHandle` transitions execution to a foreign function pointer address via calling conventions (ABI).                   | Passing mismatched parameter types or wrong calling conventions corrupts CPU registers, causing immediate crashes.                    | -   |
+| **Upcall Stub**     | Passing a Java method or lambda as a function pointer callback to be executed by native C code.             | Giving an external contractor an emergency hotline to call back into your internal office.                     | A callable native function pointer created by `Linker.upcallStub()` that wraps a Java `MethodHandle`, handling native-to-Java ABI argument marshaling.                 | If the Arena backing the Upcall Stub is closed before the native C code calls it, the native code jumps to unmapped memory (SIGSEGV). | -   |
+| **Temporal Safety** | Guaranteeing that native memory cannot be accessed after it has been freed (No Use-After-Free).             | Attempting to enter a hotel room with an electronic keycard after your checkout time has passed.               | Safety enforcement where any memory read/write operation verifies that the backing `Arena` scope is still open, throwing managed exceptions if closed.                 | In C/JNI, accessing freed memory causes silent data corruption or security vulnerabilities; Panama guarantees temporal safety.        | -   |
+| **Spatial Safety**  | Guaranteeing that memory operations cannot read or write outside the allocated bounds (No Buffer Overflow). | A bowling lane with raised gutter guards that physically prevent the ball from rolling into neighboring lanes. | Safety enforcement verifying `offset + size <= segment.byteSize()`, eliminating buffer over-reads and buffer over-writes.                                              | In C/JNI, out-of-bounds writes overwrite adjacent heap data or return pointers; Panama blocks this with Java exceptions.              | -   |
 
 ---
 
@@ -80,7 +81,7 @@ For over two decades (Java 1.1 to Java 21), when Java developers needed to call 
 
 ### Choice 2: `sun.misc.Unsafe`
 Developers bypassed JNI by using undocumented internal APIs:
-```java
+```java`
 // ❌ DANGEROUS & INTERNAL
 Field f = Unsafe.class.getDeclaredField("theUnsafe");
 f.setAccessible(true);
@@ -100,7 +101,7 @@ long address = unsafe.allocateMemory(1024); // Off-heap allocation!
 2. **Deterministic Off-Heap Memory**: Allocate gigabytes of native off-heap memory with **zero Garbage Collection pauses**!
 3. **Ironclad Safety**: The JVM guarantees that off-heap memory cannot crash the process: spatial bounds checks prevent buffer overflows, and temporal bounds checks prevent use-after-free!
 
-```mermaid
+```mermaid`
 graph LR
     subgraph Panama ["Java 22+ Project Panama"]
         J["Pure Java Code"] --> M["MethodHandle (Linker.downcallHandle)"]
@@ -115,7 +116,7 @@ graph LR
 
 ## 2.1 The `Arena` Hierarchy: Confined, Shared, Automatic, Global
 
-An `Arena` controls **when** and **how** native memory is allocated and freed.
+An `Arena` controls **when**and**how** native memory is allocated and freed.
 
 ```
                                   ┌─────────────────────────────┐
@@ -137,7 +138,7 @@ An `Arena` controls **when** and **how** native memory is allocated and freed.
 ```
 
 ### 1. `Arena.ofConfined()` (Fastest, Deterministic, Single-Threaded):
-```java
+```java`
 // Native memory allocated here is bound strictly to the current thread
 try (Arena arena = Arena.ofConfined()) {
     MemorySegment segment = arena.allocate(1024);
@@ -147,7 +148,7 @@ try (Arena arena = Arena.ofConfined()) {
 ```
 
 ### 2. `Arena.ofShared()` (Thread-Safe, Multi-Threaded):
-```java
+```java`
 // Memory can be read and written by multiple worker threads simultaneously
 try (Arena arena = Arena.ofShared()) {
     MemorySegment sharedBuffer = arena.allocate(4096);
@@ -164,7 +165,7 @@ A `MemorySegment` guarantees:
 1. **Spatial Bounds**: `segment.get(ValueLayout.JAVA_INT, 1024)` on a 100-byte segment throws `IndexOutOfBoundsException`.
 2. **Temporal Bounds**: Calling `segment.get(...)` after `arena.close()` throws `IllegalStateException: Already closed`.
 
-```java
+```java`
 try (Arena arena = Arena.ofConfined()) {
     MemorySegment seg = arena.allocate(10); // 10 bytes allocated
     seg.set(ValueLayout.JAVA_INT, 8, 12345); // 💥 CRASH: int requires 4 bytes, offset 8+4=12 > 10!
@@ -177,7 +178,7 @@ try (Arena arena = Arena.ofConfined()) {
 # Track 3: Struct Memory Layouts & Byte Alignment
 
 In C, structures have alignment requirements:
-```c
+```c`
 struct Order {
     int64_t id;      // 8 bytes (offset 0)
     double price;    // 8 bytes (offset 8)
@@ -189,7 +190,7 @@ struct Order {
 
 In Java 22+ Panama, you define this struct natively using `MemoryLayout`:
 
-```java
+```java`
 GroupLayout orderLayout = MemoryLayout.structLayout(
     ValueLayout.JAVA_LONG.withName("id"),
     ValueLayout.JAVA_DOUBLE.withName("price"),
@@ -206,7 +207,7 @@ try (Arena arena = Arena.ofConfined()) {
     MemorySegment order = arena.allocate(orderLayout);
     idHandle.set(order, 0L, 1001L);
     priceHandle.set(order, 0L, 99.95);
-    
+
     System.out.println("Order ID: " + idHandle.get(order, 0L));
 }
 ```
@@ -219,7 +220,7 @@ try (Arena arena = Arena.ofConfined()) {
 
 The `Linker` provides the bridge between JVM types and native CPU register calling conventions (System V AMD64 ABI on Linux/macOS, Microsoft x64 ABI on Windows):
 
-```java
+```java`
 Linker linker = Linker.nativeLinker();
 SymbolLookup stdlib = linker.defaultLookup();
 ```
@@ -228,7 +229,7 @@ SymbolLookup stdlib = linker.defaultLookup();
 
 ## 4.2 Downcalls: Calling C Standard Library (`strlen`) via MethodHandle
 
-```java
+```java`
 // 1. Find address of native symbol 'strlen' in C standard library
 MemorySegment strlenAddr = stdlib.find("strlen").orElseThrow();
 
@@ -256,7 +257,7 @@ try (Arena arena = Arena.ofConfined()) {
 Imagine calling C `qsort(void *base, size_t nmemb, size_t size, int (*compar)(const void *, const void *))`.
 How do you pass a Java method into the C `compar` function pointer?
 
-```java
+```java`
 // 1. Define Java comparator method
 public static int javaCompare(MemorySegment addrA, MemorySegment addrB) {
     int a = addrA.get(ValueLayout.JAVA_INT, 0);
@@ -284,7 +285,7 @@ qsortHandle.invokeExact(nativeArray, (long) count, (long) ValueLayout.JAVA_INT.b
 
 The complete production-ready framework implementation is available in:
 [`java-core/frameworks/PanamaNativeMemoryEngineDemo.java`](file:///d:/project/github/1/CheatSheet_Tutorial/java-core/frameworks/PanamaNativeMemoryEngineDemo.java).
-
+## Features Demonstrated:
 ### Features Demonstrated:
 1. **Deterministic Arena Management**: Allocating structured C structs off-heap with `Arena.ofConfined()`.
 2. **C Standard Library Downcall**: Calling native `strlen` without JNI C code.
@@ -295,16 +296,16 @@ The complete production-ready framework implementation is available in:
 
 # Track 6: Panama vs JNI vs sun.misc.Unsafe Comparative Matrix
 
-| Feature / Dimension | Project Panama (Java 22+ FFM API) | Legacy JNI | sun.misc.Unsafe |
-| :--- | :--- | :--- | :--- |
-| **C/C++ Code Required** | **Zero (100% Pure Java)** | Mandatory (C headers, CMake, compilers) | Zero (Pure Java) |
-| **Safety Guarantees** | Spatial + Temporal (Zero SIGSEGV) | None (Any bug crashes JVM) | None (Silent heap corruption) |
-| **Memory Allocation** | Off-heap with Arenas (`Confined/Shared`) | On-heap or manual malloc/free | Manual `allocateMemory` / `freeMemory` |
-| **GC Pause Overhead** | **0 ms (Off-heap bypasses GC)** | 0 ms (Manual native memory) | 0 ms (Manual native memory) |
-| **Cross-Platform Build** | Single portable Java JAR | Separate `.so`, `.dll`, `.dylib` per OS | Platform independent bytecode |
-| **Call Boundary Overhead** | Low (JIT optimizes downcall call-site) | High (JNIEnv marshaling & safepoints) | Lowest (Direct intrinsic bytecode) |
-| **Upcall Callback Support** | Built-in via `linker.upcallStub()` | Complex via `CallStaticVoidMethod` JNIEnv | None |
-| **JDK Support Status** | **Official Standard (JEP 454)** | Deprecated for new development | **Permanently deprecated & restricted** |
+| Feature / Dimension         | Project Panama (Java 22+ FFM API)        | Legacy JNI                                | sun.misc.Unsafe                         |
+| :-------------------------- | :--------------------------------------- | :---------------------------------------- | :-------------------------------------- |
+| **C/C++ Code Required**|**Zero (100% Pure Java)**                | Mandatory (C headers, CMake, compilers)   | Zero (Pure Java)                        |
+| **Safety Guarantees**       | Spatial + Temporal (Zero SIGSEGV)        | None (Any bug crashes JVM)                | None (Silent heap corruption)           |
+| **Memory Allocation**       | Off-heap with Arenas (`Confined/Shared`) | On-heap or manual malloc/free             | Manual `allocateMemory` / `freeMemory`  |
+| **GC Pause Overhead**|**0 ms (Off-heap bypasses GC)**          | 0 ms (Manual native memory)               | 0 ms (Manual native memory)             |
+| **Cross-Platform Build**    | Single portable Java JAR                 | Separate `.so`, `.dll`, `.dylib` per OS   | Platform independent bytecode           |
+| **Call Boundary Overhead**  | Low (JIT optimizes downcall call-site)   | High (JNIEnv marshaling & safepoints)     | Lowest (Direct intrinsic bytecode)      |
+| **Upcall Callback Support** | Built-in via `linker.upcallStub()`       | Complex via `CallStaticVoidMethod` JNIEnv | None                                    |
+| **JDK Support Status**|**Official Standard (JEP 454)**| Deprecated for new development            |**Permanently deprecated & restricted** |
 
 ---
 
@@ -337,7 +338,7 @@ Always enforce `.withByteAlignment(8)` on `MemoryLayout` definitions and use `Me
 ---
 
 # Track 8: Senior & Staff Engineer Interview Bank (30 Deep Scenarios)
-
+## Q1: What is the Foreign Function & Memory (FFM) API, and what JEP finalized it?
 ### Q1: What is the Foreign Function & Memory (FFM) API, and what JEP finalized it?
 * **Answer**: The FFM API is Project Panama's standardized Java API enabling Java programs to interoperate with code outside the Java runtime (foreign functions) and safely access off-heap memory (foreign memory). It was finalized as a standard feature in Java 22 under **JEP 454**, superseding incubating JEPs 412, 419, 424, 434, and 442.
 
@@ -424,7 +425,7 @@ Always enforce `.withByteAlignment(8)` on `MemoryLayout` definitions and use `Me
 
 ### Q28: How does Panama handle struct arrays?
 * **Answer**: By creating a `SequenceLayout` of a `GroupLayout`:
-```java
+```java`
 SequenceLayout arrayLayout = MemoryLayout.sequenceLayout(100, structLayout);
 ```
 Element VarHandles are indexed using `MemoryLayout.PathElement.sequenceElement()`.

@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [☕ Spring Scenarios](spring_200_scenarios_master_guide.md)
+| [🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [☕ Spring Scenarios](spring_200_scenarios_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
 
 # 🌐 Microservices & Distributed Systems: 200+ Production Interview Scenarios Master Guide
 
@@ -7,7 +8,7 @@
 [![Resilience4j](https://img.shields.io/badge/Fault%20Tolerance-Resilience4j-blue.svg?style=for-the-badge)](https://resilience4j.readme.io/)
 [![Level](https://img.shields.io/badge/Tier-1%20Panels-Staff%20%2F%20Principal-red.svg?style=for-the-badge)](https://github.com/)
 
-An exhaustive, battle-tested compilation of **real-world production interview scenarios** covering modern Distributed Systems engineering: **Distributed Transactions (Two-Phase Commit vs Saga Orchestration/Choreography), Transactional Outbox with Debezium Change Data Capture (CDC), Distributed Rate Limiting (Token Bucket & Sliding Window Log), Resilience4j Circuit Breakers and Bulkhead isolation, Java 21 Virtual Threads vs Reactive Streams vs Go Goroutines concurrency models, Service Mesh Envoy sidecars, and W3C Distributed Trace Context propagation**.
+An exhaustive, battle-tested compilation of **real-world production interview scenarios**covering modern Distributed Systems engineering:**Distributed Transactions (Two-Phase Commit vs Saga Orchestration/Choreography), Transactional Outbox with Debezium Change Data Capture (CDC), Distributed Rate Limiting (Token Bucket & Sliding Window Log), Resilience4j Circuit Breakers and Bulkhead isolation, Java 21 Virtual Threads vs Reactive Streams vs Go Goroutines concurrency models, Service Mesh Envoy sidecars, and W3C Distributed Trace Context propagation**.
 
 Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**:
 1. **Exact Question Asked by Tier-1 Product Panels (with detailed scenario context)**
@@ -32,7 +33,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: Distributed Transactions, 2PC & Saga Patterns
-
+## Q1: Why is Two-Phase Commit (2PC) an anti-pattern in modern cloud-native microservices, and how does the Saga Pattern guarantee Eventual Consistency?
 ### Q1: Why is Two-Phase Commit (2PC) an anti-pattern in modern cloud-native microservices, and how does the Saga Pattern guarantee Eventual Consistency?
 - **Scenario Context:** A fintech platform splits a monolithic payment system into three independent microservices: `OrderService` (PostgreSQL), `PaymentService` (Stripe + MySQL), and `InventoryService` (MongoDB). An architect proposes using an XA Two-Phase Commit (2PC) transaction coordinator across all three services to guarantee ACID compliance. During a load test of 5,000 req/s, database connection pools lock up, latency climbs from 40ms to 28 seconds, and the coordinator crashes, leaving databases permanently locked.
 - **What the Interviewer Evaluates:** Understanding why 2PC violates CAP and availability, blocking lock amplification, transaction coordinator single point of failure (SPOF), and how Saga orchestration uses semantic compensating transactions.
@@ -45,11 +46,11 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
        - **Coordinator SPOF:** If the coordinator crashes between Phase 1 and Phase 2, participants are left in doubt, holding row locks indefinitely (**In-Doubt State**).
        - **Heterogeneous Limitations:** Third-party APIs (Stripe, Twilio, external logistics) cannot participate in XA transactions.
   - **The Saga Pattern Architecture (Eventual Consistency):**
-    - Breaks a global transaction into a sequence of **local ACID transactions** ($T_1, T_2, \dots, T_n$).
+    - Breaks a global transaction into a sequence of **local ACID transactions** ($T\_1, T\_2, \dots, T\_n$).
     - Each local transaction updates its own database and publishes an event or message to trigger the next step.
-    - If step $T_k$ fails (e.g., payment rejected at $T_3$), the Saga executes a backward chain of **Compensating Transactions** ($C_{k-1}, \dots, C_1$) to undo changes semantically (e.g., refund credit card, cancel reservation).
+    - If step $T\_k$ fails (e.g., payment rejected at $T\_3$), the Saga executes a backward chain of **Compensating Transactions** ($C\_{k-1}, \dots, C\_1$) to undo changes semantically (e.g., refund credit card, cancel reservation).
     - **No distributed locks are held!** System availability remains $O(1)$ per local node.
-- **Follow-Up Trap:** *"Can a compensating transaction ($C_k$) fail, and what must the system do if it does?"*
+- **Follow-Up Trap:** *"Can a compensating transaction ($C\_k$) fail, and what must the system do if it does?"*
   - *Winning Answer:* "Yes! Compensating transactions can fail due to network partitions or transient database errors. Therefore, compensating transactions **MUST be idempotent and retryable indefinitely until they succeed**. If retries are permanently exhausted, the Saga state machine emits a critical alert to a Dead Letter Queue (DLQ) for human intervention in an operations dashboard."
 
 #### Production Code Example - Q1: Orchestrated Saga State Machine with Idempotent Compensations
@@ -60,7 +61,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Simulate an Inventory failure triggering automatic backward compensating refunds.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.saga;
 
 import java.util.*;
@@ -141,7 +142,7 @@ public class OrderSagaOrchestrator {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 [SAGA-START] Beginning transaction sequence for Order: 4f1a28cb-b09e-4e4f-b6ec-7d0e80816912
 [STEP-1] Order recorded in PENDING state.
 [STEP-2] Authorizing payment of $250.0 via Stripe...
@@ -157,10 +158,10 @@ Zero locks held, zero database connection pool starvation.
 ---
 
 # Category 2: Transactional Outbox, CDC & Dual-Write Mitigation
-
+## Q2: How does the Dual-Write Problem cause catastrophic data divergence, and how does the Transactional Outbox Pattern with Debezium solve it?
 ### Q2: How does the Dual-Write Problem cause catastrophic data divergence, and how does the Transactional Outbox Pattern with Debezium solve it?
 - **Scenario Context:** An enterprise order service handles checkout. In a single REST request, the code runs:
-  ```java
+  ```java`
   orderRepository.save(order); // DB write 1
   kafkaTemplate.send("orders-topic", order); // Message write 2
   ```
@@ -175,14 +176,14 @@ Zero locks held, zero database connection pool starvation.
   - **The Transactional Outbox Pattern Architecture:**
     1. **Single Local ACID Transaction:**
        - Within the **same database transaction**, the application writes the business entity to the `orders` table AND writes an event message to an `outbox` table in PostgreSQL:
-         ```sql
+         ```sql`
          BEGIN TRANSACTION;
          INSERT INTO orders (id, total, status) VALUES (...);
          INSERT INTO outbox (id, aggregate_type, payload) VALUES (...);
          COMMIT;
          ```
        - This is 100% atomic—both succeed or both fail together!
-    2. **Asynchronous Log-Based Change Data Capture (Debezium):**
+    1. **Asynchronous Log-Based Change Data Capture (Debezium):**
        - Debezium connects to the PostgreSQL **Write-Ahead Log (WAL)** via logical replication (`pgoutput`).
        - As soon as the transaction commits to the WAL, Debezium reads the row change event directly from disk buffers and publishes it to Apache Kafka with **At-Least-Once Delivery guarantees**.
        - The application **NEVER writes directly to Kafka**!
@@ -197,7 +198,7 @@ Zero locks held, zero database connection pool starvation.
   3. Validate that duplicate event re-delivery is discarded safely without duplicate processing.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.outbox;
 
 import java.util.*;
@@ -258,7 +259,7 @@ public class TransactionalOutboxEngine {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 [DB-TRANSACTION] BEGIN TRANSACTION
 [DB-TRANSACTION] COMMIT: Order + Outbox written to WAL atomically.
 
@@ -275,9 +276,9 @@ Zero dual-write inconsistency, zero phantom orders.
 ---
 
 # Category 3: Distributed Rate Limiting & Flow Control
-
+## Q3: How do you implement a Distributed Token Bucket Rate Limiter in Redis that handles 100,000 req/s without race conditions?
 ### Q3: How do you implement a Distributed Token Bucket Rate Limiter in Redis that handles 100,000 req/s without race conditions?
-- **Scenario Context:** An API Gateway serves an external B2B client contracted for 1,000 requests per second. Using standard Redis `INCR` with an expiry causes a **Window Reset Spike** where a client exhausts 1,000 requests in the last 10ms of second 1 and another 1,000 requests in the first 10ms of second 2 (2,000 req / 20ms burst), taking down backend servers.
+- **Scenario Context:**An API Gateway serves an external B2B client contracted for 1,000 requests per second. Using standard Redis `INCR` with an expiry causes a**Window Reset Spike** where a client exhausts 1,000 requests in the last 10ms of second 1 and another 1,000 requests in the first 10ms of second 2 (2,000 req / 20ms burst), taking down backend servers.
 - **What the Interviewer Evaluates:** Fixed window vs Sliding Window Log vs Token Bucket algorithm, atomic Redis Lua scripts, and single-round-trip rate limit calculation.
 - **Standout Technical Answer:**
   - **Why Fixed Window (`INCR`) Fails:**
@@ -289,10 +290,10 @@ Zero dual-write inconsistency, zero phantom orders.
   - **High-Performance Redis Lua Implementation:**
     - Storing a background refill timer in Redis is inefficient ($O(N)$ CPU load).
     - **Mathematical Lazy Refill:**
-      When a request arrives at timestamp $T_{\text{now}}$:
-      $$\Delta T = T_{\text{now}} - T_{\text{last\_refill}}$$
+      When a request arrives at timestamp $T\_{\text{now}}$:
+      $$\Delta T = T\_{\text{now}} - T\_{\text{last\_refill}}$$
       $$\text{New Tokens} = \min(B, \ \text{Current Tokens} + \Delta T \times R)$$
-    - Executing this inside an **Atomic Redis Lua Script** guarantees that the token refill and decrement happen in **a single Redis engine execution pass with zero race conditions** and exactly 1 network round-trip ($<1\text{ms}$)!
+    - Executing this inside an **Atomic Redis Lua Script**guarantees that the token refill and decrement happen in**a single Redis engine execution pass with zero race conditions** and exactly 1 network round-trip ($<1\text{ms}$)!
 - **Follow-Up Trap:** *"What is the memory and time complexity of Redis Token Bucket compared to Sliding Window Log?"*
   - *Winning Answer:* "Sliding Window Log stores every request timestamp in a Redis Sorted Set (`ZADD`), consuming $O(N)$ memory per client. Under high traffic (100,000 req/s), Redis runs out of memory. Token Bucket stores only two numbers: `last_tokens` and `last_updated_timestamp`, requiring **constant $O(1)$ memory (16 bytes) and $O(1)$ CPU time**!"
 
@@ -304,7 +305,7 @@ Zero dual-write inconsistency, zero phantom orders.
   3. Validate exact 429 rejection when the token bucket is depleted.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.ratelimit;
 
 public class DistributedTokenBucket {
@@ -382,7 +383,7 @@ public class DistributedTokenBucket {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 [RATE-LIMITER] Initialized: Capacity=5, Refill=2 tokens/sec.
 Request #1: 200 OK (Processed)
 Request #2: 200 OK (Processed)
@@ -399,7 +400,7 @@ $O(1)$ constant memory footprint, zero boundary reset spike vulnerabilities.
 ---
 
 # Category 4: Fault Tolerance, Circuit Breakers & Bulkheads
-
+## Q4: How does Resilience4j Circuit Breaker state machine (CLOSED $\to$ OPEN $\to$ HALF-OPEN) prevent Cascading Service Failures under thread exhaustion?
 ### Q4: How does Resilience4j Circuit Breaker state machine (CLOSED $\to$ OPEN $\to$ HALF-OPEN) prevent Cascading Service Failures under thread exhaustion?
 - **Scenario Context:** Service A calls Service B over HTTP. Service B experiences a database deadlock, causing requests to hang for 30 seconds before timing out. Service A uses Tomcat with a max thread pool of 200 threads. Within 10 seconds, all 200 threads in Service A are blocked waiting for Service B to respond. Service A stops responding to all other user traffic, crashing its own health check and triggering a cascading failure across the entire platform.
 - **What the Interviewer Evaluates:** Thread pool exhaustion mechanics, sliding window failure rate calculation (Count-based vs Time-based), circuit breaker state transitions, and Bulkhead thread isolation.
@@ -433,7 +434,7 @@ $O(1)$ constant memory footprint, zero boundary reset spike vulnerabilities.
   3. Validate that calls in OPEN state fail-fast immediately without touching the network.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.resilience;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -514,7 +515,7 @@ public class CircuitBreakerSimulator {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 --- Phase 1: Downstream Healthy ---
 200 OK: Downstream Response Received
 
@@ -533,7 +534,7 @@ Zero network socket reads initiated, thread pool protected from exhaustion.
 ---
 
 # Category 5: Concurrency Models: Virtual Threads vs Reactive vs Go
-
+## Q5: What is the low-level mechanical difference between Java 21 Virtual Threads (Loom), Spring WebFlux (Reactive Streams), and Go Goroutines?
 ### Q5: What is the low-level mechanical difference between Java 21 Virtual Threads (Loom), Spring WebFlux (Reactive Streams), and Go Goroutines?
 - **Scenario Context:** An enterprise architect must design a high-throughput payment proxy handling 50,000 concurrent streaming HTTP connections. The team is debating between:
   1. Standard Spring Boot on OS Platform Threads.
@@ -551,7 +552,7 @@ Zero network socket reads initiated, thread pool protected from exhaustion.
     - *The Drawbacks:* "Callback hell", colored functions (Mono/Flux vs imperative), stack traces become unreadable, and any accidental blocking call (e.g. `Thread.sleep` or JDBC) **freezes the entire EventLoop**!
   - **3. Java 21 Virtual Threads (M:N User-Mode Scheduling):**
     - Managed entirely by the **JVM, not the OS kernel**.
-    - Stack size: Grows dynamically from **hundreds of bytes** up to megabytes. You can spawn **1,000,000 Virtual Threads** on 4GB of RAM!
+    - Stack size: Grows dynamically from **hundreds of bytes**up to megabytes. You can spawn**1,000,000 Virtual Threads** on 4GB of RAM!
     - **Mounting & Unmounting:**
       - Runs on top of a small pool of OS "Carrier Threads" (`ForkJoinPool`).
       - When a Virtual Thread hits blocking I/O (e.g. `socket.read()`):
@@ -570,7 +571,7 @@ Zero network socket reads initiated, thread pool protected from exhaustion.
   3. Validate sub-second completion with negligible RAM overhead.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.concurrency;
 
 import java.time.Duration;
@@ -611,7 +612,7 @@ public class VirtualThreadBenchmark {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 [BENCHMARK] Launching 10000 concurrent tasks on Java 21 Virtual Threads...
 [BENCHMARK-SUCCESS] Completed 10000 tasks in 218ms!
 Memory overhead per thread: ~1 KB (Total Heap delta: < 25 MB).
@@ -621,7 +622,7 @@ If run on OS Platform Threads: 10,000 * 1MB = 10 GB RAM required -> OutOfMemoryE
 ---
 
 # Category 6: Service Mesh, Istio mTLS & Distributed Tracing
-
+## Q6: How does W3C Trace Context (`traceparent`) propagate across asynchronous Kafka and HTTP boundaries, and how does Envoy handle zero-trust mTLS?
 ### Q6: How does W3C Trace Context (`traceparent`) propagate across asynchronous Kafka and HTTP boundaries, and how does Envoy handle zero-trust mTLS?
 - **Scenario Context:** An enterprise e-commerce transaction spans: `Frontend` $\to$ `API Gateway (Envoy)` $\to$ `OrderService` $\to$ `Kafka Topic` $\to$ `BillingWorker` $\to$ `Payment Gateway`. An error occurs during billing. When querying Grafana/Tempo, the trace is broken: the Kafka consumer starts a brand-new trace ID, making it impossible to correlate the billing failure with the user's initial click.
 - **What the Interviewer Evaluates:** OpenTelemetry (OTel) context propagation specifications, W3C `traceparent` header format, Kafka RecordHeader injection, and Envoy sidecar mTLS termination.
@@ -655,7 +656,7 @@ If run on OS Platform Threads: 10,000 * 1MB = 10 GB RAM required -> OutOfMemoryE
   3. Extract trace context in consumer to maintain continuous distributed transaction timeline.
 
 - **Sample Code:**
-```java
+```java`
 package com.enterprise.tracing;
 
 import java.nio.charset.StandardCharsets;
@@ -723,7 +724,7 @@ public class DistributedTracingEngine {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 [PRODUCER] Injected W3C traceparent into Kafka: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
 [CONSUMER] Extracted Trace ID: 4bf92f3577b34da6a3ce929d0e0e4736
 [CONSUMER] Parent Span ID:    00f067aa0ba902b7
@@ -739,15 +740,15 @@ End-to-end distributed trace linked seamlessly across network and messaging boun
 ### Incident A: The Non-Compensating Saga Partial State Disaster
 - **Root Cause Forensics:** An airline booking system executed flight reservation, hotel booking, and rental car booking via an asynchronous choreography Saga. The flight booking succeeded, but the hotel booking failed due to a credit limit exception. The developer forgot to register an event handler for `HOTEL_FAILED` in the flight booking service. The customer was charged $850 for a non-refundable flight they could not use because their hotel was never confirmed. Over a holiday weekend, 1,400 customers experienced partial bookings, resulting in $1.1M in credit card chargebacks and brand damage.
 - **Immediate Mitigation:** Deployed a manual SQL script cancelling orphaned flights and issued full automated customer refunds.
-- **Permanent Architectural Fix:** Replaced choreography with an **Orchestrated Saga State Machine** using temporal workflow engines (Temporal / Cadence), enforcing strict compile-time verification that every state transition has an explicit, tested compensating rollback action.
+- **Permanent Architectural Fix:**Replaced choreography with an**Orchestrated Saga State Machine** using temporal workflow engines (Temporal / Cadence), enforcing strict compile-time verification that every state transition has an explicit, tested compensating rollback action.
 
 ### Incident B: The Dual-Write Lost Order Meltdown
 - **Root Cause Forensics:** A luxury goods e-commerce platform received 8,000 orders/minute during a Black Friday event. The checkout service ran: `orderRepo.save(order)` followed immediately by `kafkaProducer.send(topic, order)`. Under sudden network congestion, Kafka's connection buffer filled, and `send()` blocked until throwing a `TimeoutException`. The order was saved in MySQL, but never published to Kafka. The warehouse never shipped the products. 3 weeks later, 4,200 angry customers called support demanding their purchases.
 - **Immediate Mitigation:** Ran an offline batch script comparing MySQL `orders` table timestamps with Kafka consumer offsets to backfill missing orders.
-- **Permanent Architectural Fix:** Implemented the **Transactional Outbox Pattern with Debezium CDC**. The application writes exclusively to the local database; Debezium guarantees 100% reliable event streaming from PostgreSQL WAL directly to Kafka with zero dual-write vulnerability.
+- **Permanent Architectural Fix:**Implemented the**Transactional Outbox Pattern with Debezium CDC**. The application writes exclusively to the local database; Debezium guarantees 100% reliable event streaming from PostgreSQL WAL directly to Kafka with zero dual-write vulnerability.
 
 ### Incident C: The Thread Pinning Cascading Freeze
-- **Root Cause Forensics:** A bank migrated their backend to Java 21 Virtual Threads to increase throughput. A senior developer wrapped an authentication token cache in a `synchronized` block that invoked an external LDAP server via network socket reads. When the LDAP server slowed down during an IT maintenance window, 500 Virtual Threads entered the `synchronized` method and blocked. Because `synchronized` pins the Virtual Thread to its OS Carrier Thread, **all 16 Carrier Threads in the ForkJoinPool were completely pinned and frozen**. The entire JVM stopped processing any HTTP requests, taking down online banking for 45 minutes.
+- **Root Cause Forensics:**A bank migrated their backend to Java 21 Virtual Threads to increase throughput. A senior developer wrapped an authentication token cache in a `synchronized` block that invoked an external LDAP server via network socket reads. When the LDAP server slowed down during an IT maintenance window, 500 Virtual Threads entered the `synchronized` method and blocked. Because `synchronized` pins the Virtual Thread to its OS Carrier Thread,**all 16 Carrier Threads in the ForkJoinPool were completely pinned and frozen**. The entire JVM stopped processing any HTTP requests, taking down online banking for 45 minutes.
 - **Immediate Mitigation:** Restarted pods and increased carrier pool size via `-Djdk.virtualThreadScheduler.maxPoolSize=256`.
 - **Permanent Architectural Fix:** Audited the entire codebase with `-Djdk.tracePinnedThreads=full` and replaced all `synchronized` blocks around blocking I/O with `ReentrantLock`.
 
@@ -755,16 +756,18 @@ End-to-end distributed trace linked seamlessly across network and messaging boun
 
 ## ⚖️ Production Distributed Systems Diagnostic Matrix
 
-| Engineering Symptom | Root Cause Mechanics | Production Remedy / Invariant |
-| :--- | :--- | :--- |
-| **Database locks hanging indefinitely** | XA 2PC coordinator crash during Phase 1/2 | Replace 2PC with Saga Pattern + Compensating Transactions |
-| **Record in DB but missing from Kafka** | Dual-write failure: DB committed, Kafka send failed | Implement Transactional Outbox Pattern with Debezium CDC |
-| **Rate limit reset burst ($2\times$ traffic)** | Fixed-window counter resetting at integer second | Use Token Bucket with continuous lazy refill via Redis Lua |
-| **All Tomcat threads blocked on 1 service** | Downstream slow response exhausting caller thread pool | Configure Resilience4j Circuit Breaker (Fast-Fail) + Bulkhead |
-| **Carrier thread pool freeze in Java 21** | Thread Pinning: `synchronized` block holding socket read | Replace `synchronized` with `ReentrantLock` |
-| **Trace context broken across Kafka** | W3C `traceparent` not injected into message headers | Explicitly inject/extract `traceparent` as Kafka `RecordHeader` |
-| **Duplicate processing of financial event** | At-least-once message delivery on network blip | Implement database Idempotency Key check (`ON CONFLICT DO NOTHING`) |
+| Engineering Symptom                            | Root Cause Mechanics                                     | Production Remedy / Invariant                                       |
+| :--------------------------------------------- | :------------------------------------------------------- | :------------------------------------------------------------------ |
+| **Database locks hanging indefinitely**        | XA 2PC coordinator crash during Phase 1/2                | Replace 2PC with Saga Pattern + Compensating Transactions           |
+| **Record in DB but missing from Kafka**        | Dual-write failure: DB committed, Kafka send failed      | Implement Transactional Outbox Pattern with Debezium CDC            |
+| **Rate limit reset burst ($2\times$ traffic)** | Fixed-window counter resetting at integer second         | Use Token Bucket with continuous lazy refill via Redis Lua          |
+| **All Tomcat threads blocked on 1 service**    | Downstream slow response exhausting caller thread pool   | Configure Resilience4j Circuit Breaker (Fast-Fail) + Bulkhead       |
+| **Carrier thread pool freeze in Java 21**      | Thread Pinning: `synchronized` block holding socket read | Replace `synchronized` with `ReentrantLock`                         |
+| **Trace context broken across Kafka**          | W3C `traceparent` not injected into message headers      | Explicitly inject/extract `traceparent` as Kafka `RecordHeader`     |
+| **Duplicate processing of financial event**    | At-least-once message delivery on network blip           | Implement database Idempotency Key check (`ON CONFLICT DO NOTHING`) |
 
 ---
 
-[🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [☕ Spring Scenarios](spring_200_scenarios_master_guide.md)
+| ---------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
+| --- | --- | --- | --- | --- |
+| [🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [☕ Spring Scenarios](spring_200_scenarios_master_guide.md) |

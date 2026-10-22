@@ -99,7 +99,7 @@ $$\mathbf{\text{Total Container Memory}} = \text{Heap} + \text{Metaspace} + (\te
 Since Java 8u191, Java 11, Java 17, and Java 21, the JVM is container-aware via `-XX:+UseContainerSupport` (enabled by default).
 
 ### Recommended Production Flags:
-```bash
+```bash`
 JAVA_OPTS="\
   -XX:+UseContainerSupport \
   -XX:MaxRAMPercentage=75.0 \
@@ -114,7 +114,7 @@ JAVA_OPTS="\
 ```
 
 * **Why `MaxRAMPercentage=75.0`?**
-  If your Pod memory limit is **2,048 MB**, HotSpot caps the Heap at **1,536 MB** (75%), leaving **512 MB** (25%) for Metaspace, thread stacks, direct byte buffers, and JIT code cache.
+  If your Pod memory limit is **2,048 MB**, HotSpot caps the Heap at **1,536 MB**(75%), leaving**512 MB** (25%) for Metaspace, thread stacks, direct byte buffers, and JIT code cache.
 * **Why `-XX:+ExitOnOutOfMemoryError`?**
   If an application runs out of heap, HotSpot terminates the process immediately, allowing Kubernetes to restart the Pod cleanly instead of leaving a zombie process returning HTTP 500 errors.
 * **Why `-Dnetworkaddress.cache.ttl=30`?**
@@ -126,12 +126,12 @@ JAVA_OPTS="\
 
 Kubernetes 1.25+ and modern Linux distributions (RHEL 9, Ubuntu 22.04+, Amazon Linux 2023) use **cgroups v2**:
 
-| Feature | cgroups v1 | cgroups v2 |
-| :--- | :--- | :--- |
-| **Path** | `/sys/fs/cgroup/memory/memory.limit_in_bytes` | `/sys/fs/cgroup/memory.max` |
-| **Hierarchy** | Separate controllers per subsystem | Unified single hierarchy |
-| **Memory Pressure** | Hard cut-offs; OOM Killer triggers abruptly | Memory pressure stalls (`memory.high` throttling before OOM) |
-| **JVM Support** | Java 8u191+, 11.0.16+, 17.0.3+ | Java 11.0.16+, 17.0.3+, 21+ |
+| Feature             | cgroups v1                                    | cgroups v2                                                   |
+| :------------------ | :-------------------------------------------- | :----------------------------------------------------------- |
+| **Path**            | `/sys/fs/cgroup/memory/memory.limit_in_bytes` | `/sys/fs/cgroup/memory.max`                                  |
+| **Hierarchy**       | Separate controllers per subsystem            | Unified single hierarchy                                     |
+| **Memory Pressure** | Hard cut-offs; OOM Killer triggers abruptly   | Memory pressure stalls (`memory.high` throttling before OOM) |
+| **JVM Support**     | Java 8u191+, 11.0.16+, 17.0.3+                | Java 11.0.16+, 17.0.3+, 21+                                  |
 
 ---
 
@@ -152,7 +152,7 @@ $$\text{Quota} = \text{Limits} \times \text{Period} = 2 \times 100\text{ms} = \m
 In standard Spring Boot fat JARs (`app.jar`), business code and third-party dependencies are packed into a single 80 MB file. Every 1-line code change forces Docker to upload and download 80 MB!
 
 Spring Boot provides **Layered JARs** to optimize caching:
-```bash
+```bash`
 # Extract layers from Spring Boot JAR
 java -Djarmode=tools -jar application.jar extract --layers --launcher
 ```
@@ -166,7 +166,7 @@ Layers generated:
 
 ## 2.2 Production Multi-Stage Dockerfile (Eclipse Temurin JRE)
 
-```dockerfile
+```dockerfile`
 # ==============================================================================
 # Stage 1: Build & Layer Extraction
 # ==============================================================================
@@ -227,7 +227,7 @@ ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS org.springframework.boot.loader.launch.
 
 For zero-trust security environments, Distroless images contain **only the JRE and runtime libraries**—no package manager, no shell (`/bin/sh`), and no curl.
 
-```dockerfile
+```dockerfile`
 FROM gcr.io/distroless/java21-debian12:nonroot
 WORKDIR /app
 
@@ -252,14 +252,14 @@ ENTRYPOINT ["java", \
 
 ## 2.4 GraalVM Native Image vs. HotSpot Comparison
 
-| Metric | Standard JVM (HotSpot) | GraalVM Native Image (AOT) |
-| :--- | :--- | :--- |
-| **Startup Time** | 3.5 – 12 seconds | **0.035 – 0.080 seconds (35–80ms)** |
-| **Memory Footprint (RSS)** | 350 MB – 800 MB | **35 MB – 90 MB** |
-| **Image Size** | 220 MB – 350 MB | **35 MB – 65 MB** |
-| **Build Time** | 30 – 90 seconds | 4 – 9 minutes |
-| **Peak Throughput** | Tier-1 (JIT runtime optimization) | Tier-1.5 (PGO required for matching JIT) |
-| **Best Used For** | High-throughput long-running APIs | Serverless, Knative, scale-from-zero pods |
+| Metric                     | Standard JVM (HotSpot)            | GraalVM Native Image (AOT)                |
+| :------------------------- | :-------------------------------- | :---------------------------------------- |
+| **Startup Time**| 3.5 – 12 seconds                  |**0.035 – 0.080 seconds (35–80ms)**       |
+| **Memory Footprint (RSS)**| 350 MB – 800 MB                   |**35 MB – 90 MB**                         |
+| **Image Size**| 220 MB – 350 MB                   |**35 MB – 65 MB**                         |
+| **Build Time**             | 30 – 90 seconds                   | 4 – 9 minutes                             |
+| **Peak Throughput**        | Tier-1 (JIT runtime optimization) | Tier-1.5 (PGO required for matching JIT)  |
+| **Best Used For**          | High-throughput long-running APIs | Serverless, Knative, scale-from-zero pods |
 
 ---
 
@@ -309,7 +309,7 @@ To achieve 100% zero-drop rolling deployments, three configurations must work to
 ```
 
 ### 1. Spring Boot Configuration (`application.yml`):
-```yaml
+```yaml`
 server:
   port: 8080
   shutdown: graceful  # Rejects new connections, finishes in-flight requests
@@ -320,7 +320,7 @@ spring:
 ```
 
 ### 2. Kubernetes Pod Spec (`deployment.yaml`):
-```yaml
+```yaml`
 spec:
   terminationGracePeriodSeconds: 60  # Must be > (preStop sleep + Spring timeout)
   containers:
@@ -336,7 +336,7 @@ spec:
 # Track 4: Health Probes Mastery (Liveness vs. Readiness vs. Startup)
 
 Spring Boot Actuator integrates natively with Kubernetes probes via:
-```yaml
+```yaml`
 management:
   endpoints:
     web:
@@ -356,11 +356,11 @@ management:
 
 ## 4.1 Probe Architecture Comparison Matrix
 
-| Probe Type | Actuator Endpoint | What It Checks | Action on Failure | Golden Rule |
-| :--- | :--- | :--- | :--- | :--- |
-| **Startup Probe** | `/actuator/health/liveness` | Has Spring completed context initialization? | Delays liveness & readiness checks | Set high `failureThreshold` for slow boots (60s) |
-| **Liveness Probe** | `/actuator/health/liveness` | Is internal JVM process stuck in a deadlock? | **Kills and restarts the container!** | **NEVER check external DB, Redis, or Kafka!** |
-| **Readiness Probe**| `/actuator/health/readiness`| Is the Pod ready to accept incoming HTTP traffic? | **Removes Pod IP from Service routing** | Checks DB pool, cache connections, warmup state |
+| Probe Type          | Actuator Endpoint            | What It Checks                                    | Action on Failure                       | Golden Rule                                      |
+| :------------------ | :--------------------------- | :------------------------------------------------ | :-------------------------------------- | :----------------------------------------------- |
+| **Startup Probe**   | `/actuator/health/liveness`  | Has Spring completed context initialization?      | Delays liveness & readiness checks      | Set high `failureThreshold` for slow boots (60s) |
+| **Liveness Probe**| `/actuator/health/liveness`  | Is internal JVM process stuck in a deadlock?      |**Kills and restarts the container!**|**NEVER check external DB, Redis, or Kafka!**    |
+| **Readiness Probe**| `/actuator/health/readiness` | Is the Pod ready to accept incoming HTTP traffic? |**Removes Pod IP from Service routing** | Checks DB pool, cache connections, warmup state  |
 
 > [!CAUTION]
 > **The Liveness Probe Cascading Meltdown Trap**:
@@ -378,7 +378,7 @@ management:
 
 ## 5.1 Production `deployment.yaml`
 
-```yaml
+```yaml`
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -407,7 +407,7 @@ spec:
         prometheus.io/port: "8081"
     spec:
       terminationGracePeriodSeconds: 60
-      
+
       # Pod Anti-Affinity: Spread replicas across different physical nodes
       affinity:
         podAntiAffinity:
@@ -432,7 +432,7 @@ spec:
         - name: spring-api
           image: ghcr.io/enterprise/spring-api-service:1.0.0@sha256:4f3c...
           imagePullPolicy: IfNotPresent
-          
+
           ports:
             - name: http
               containerPort: 8080
@@ -521,7 +521,7 @@ spec:
 
 ## 5.2 Production `hpa.yaml` (Horizontal Pod Autoscaler)
 
-```yaml
+```yaml`
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -566,7 +566,7 @@ spec:
 
 ## 5.3 Production `pdb.yaml` (Pod Disruption Budget)
 
-```yaml
+```yaml`
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -583,8 +583,8 @@ spec:
 
 # Track 6: Docker & Kubernetes CLI Rosetta Stone
 
-### Docker Diagnostic Commands for Java
-```bash
+## Docker Diagnostic Commands for Java
+```bash`
 # 1. Inspect live container memory usage against cgroup limit
 docker stats <container_id>
 
@@ -602,7 +602,7 @@ docker buildx build --platform linux/amd64,linux/arm64 -t myrepo/spring-api:1.0.
 ```
 
 ### Kubernetes Diagnostic Commands for Java
-```bash
+```bash`
 # 1. Capture thread dump from running Java Pod without restarting
 kubectl exec -it <pod_name> -n production -- jcmd 1 Thread.print > threaddump.txt
 
@@ -626,7 +626,7 @@ kubectl get endpointslices -l kubernetes.io/service-name=spring-api-service -n p
 
 # Track 7: 10 Deep Production Failure Modes & War Stories
 
-### 1. The Read-Only Root Filesystem Tomcat `/tmp` Crash
+## 1. The Read-Only Root Filesystem Tomcat `/tmp` Crash
 * **Failure**: Container crashes during boot with `java.io.IOException: Permission denied` creating temporary Tomcat work directories.
 * **Mechanism**: Security policy set `readOnlyRootFilesystem: true`, but Spring Boot embedded Tomcat requires writing `.war`/temp files to `/tmp`.
 * **Fix**: Mount an `emptyDir: {}` volume at `/tmp`.
@@ -640,7 +640,7 @@ kubectl get endpointslices -l kubernetes.io/service-name=spring-api-service -n p
 * **Failure**: Traffic spikes $\to$ HPA scales Pods from 5 to 50 $\to$ Database crashes under 5,000 active connections ($50 \times 100\text{ Hikari connections}$).
 * **Mechanism**: Sizing HikariCP pool at 100 per pod without calculating database max connections limit:
   $$\text{Total Connections} = \text{Max Replicas} \times \text{maximumPoolSize}$$
-* **Fix**: Reduce `maximumPoolSize` to 10–20, and deploy **PgBouncer** or **AWS RDS Proxy** in front of PostgreSQL.
+* **Fix**: Reduce `maximumPoolSize` to 10–20, and deploy **PgBouncer**or**AWS RDS Proxy** in front of PostgreSQL.
 
 ### 4. Premature Pod Termination Dropping Active HTTP Traffic
 * **Failure**: Rolling deployment causes 0.5% packet drop and 502 errors at Ingress.
@@ -720,7 +720,7 @@ kubectl get endpointslices -l kubernetes.io/service-name=spring-api-service -n p
 ## Post-Mortem 1: The Black Friday 137 OOMKilled Rolling Deployment Cascade
 * **Incident Summary**: During high-volume Black Friday sales, a routine canary release triggered a rolling deployment. Within 3 minutes, all 24 production Pods were OOMKilled, resulting in a 14-minute total checkout outage.
 * **Root Cause Analysis**:
-  ```yaml
+  ```yaml`
   # Flawed Configuration
   resources:
     limits:
@@ -736,7 +736,7 @@ kubectl get endpointslices -l kubernetes.io/service-name=spring-api-service -n p
 * **Incident Summary**: Every CI/CD automated deployment produced a brief 3 to 5-second burst of HTTP 502 errors, generating 2,000+ failed user checkouts per day.
 * **Root Cause Analysis**:
   The Pod specification lacked a `preStop` hook:
-  ```yaml
+  ```yaml`
   # Flawed Deployment Spec
   containers:
     - name: api

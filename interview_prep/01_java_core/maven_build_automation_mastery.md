@@ -1,15 +1,16 @@
 # Master Guide: Apache Maven Build Automation, Dependency Engine & Reactor Architecture (J15 / GAP-15)
 
-> **Document ID:** `J15` | `GAP-15`  
-> **Status:** Production-Grade Reference  
-> **Focus:** Maven 3/4 Lifecycles, 23 Build Phases, Super POM, Aether / Maven Resolver Directed Acyclic Graph (DAG), "Nearest-Definition Wins" Dependency Mediation, Bill of Materials (BOM) & `<dependencyManagement>`, Dependency Scopes & Transitivity Matrix, Plugin Goal Bindings, Maven Shade Bytecode Relocation, Maven Enforcer Guardrails, Multi-Module Reactor Optimization (`-pl`, `-am`, `-T`), 55 Real-World Scenarios, 10 War-Room Incident Post-Mortems  
-> **Target Audience:** Senior Java Backend Engineers, Build & Release Engineers, Platform Engineers, Principal Architects  
+| > **Document ID:** `J15` | `GAP-15` |
+| --- | --- |
+> **Status:** Production-Grade Reference
+> **Focus:** Maven 3/4 Lifecycles, 23 Build Phases, Super POM, Aether / Maven Resolver Directed Acyclic Graph (DAG), "Nearest-Definition Wins" Dependency Mediation, Bill of Materials (BOM) & `<dependencyManagement>`, Dependency Scopes & Transitivity Matrix, Plugin Goal Bindings, Maven Shade Bytecode Relocation, Maven Enforcer Guardrails, Multi-Module Reactor Optimization (`-pl`, `-am`, `-T`), 55 Real-World Scenarios, 10 War-Room Incident Post-Mortems
+> **Target Audience:** Senior Java Backend Engineers, Build & Release Engineers, Platform Engineers, Principal Architects
 
 ---
 
 ## Executive Summary & Architecture Overview
 
-Apache Maven is the bedrock build automation and software comprehension tool for enterprise Java ecosystems. Beyond simple script execution, Maven enforces a declarative **Project Object Model (POM)** and a standardized **build lifecycle convention** that allows hundreds of developers and distributed CI/CD pipelines to build, test, package, and release complex multi-module systems deterministically.
+Apache Maven is the bedrock build automation and software comprehension tool for enterprise Java ecosystems. Beyond simple script execution, Maven enforces a declarative **Project Object Model (POM)**and a standardized**build lifecycle convention** that allows hundreds of developers and distributed CI/CD pipelines to build, test, package, and release complex multi-module systems deterministically.
 
 However, modern enterprise systems frequently suffer from severe build and dependency pathology:
 1. **Dependency Hell & Classpath Collisions**: Runtime `java.lang.NoSuchMethodError`, `ClassNotFoundException`, and `AbstractMethodError` caused by diamond dependency divergence, where transitive libraries resolve to incompatible versions.
@@ -17,43 +18,43 @@ However, modern enterprise systems frequently suffer from severe build and depen
 3. **Multi-Module Reactor Bloat**: Massive monoliths whose build times exceed 45 minutes because of sequential execution, improper reactor graph dependencies, and redundant phase executions.
 4. **Security Vulnerabilities in Transitive Trees**: Unnoticed introduction of compromised libraries (e.g., Log4Shell CVE-2021-44228) pulling malicious classes into production fat JARs through deep transitive edges.
 
-To conquer these challenges, Staff Engineers must understand the low-level mechanics of Maven: how the **Aether / Eclipse Sisu dependency resolution engine** constructs dependency trees, the exact mathematical algorithm behind **Nearest Definition Wins**, how the **Reactor** topologically sorts multi-module dependency graphs into execution sequences, how **bytecode relocation in Maven Shade** prevents constant-pool class namespace collisions, and how **Maven Daemon (`mvnd`)** utilizes GraalVM native execution and persistent worker pools to achieve sub-second incremental builds.
+To conquer these challenges, Staff Engineers must understand the low-level mechanics of Maven: how the **Aether / Eclipse Sisu dependency resolution engine**constructs dependency trees, the exact mathematical algorithm behind**Nearest Definition Wins**, how the **Reactor**topologically sorts multi-module dependency graphs into execution sequences, how**bytecode relocation in Maven Shade**prevents constant-pool class namespace collisions, and how**Maven Daemon (`mvnd`)** utilizes GraalVM native execution and persistent worker pools to achieve sub-second incremental builds.
 
 ---
 
 ## Track 0: Enterprise Jargon-Buster & Terminology Matrix
 
-| Term | Technical Definition | Common Misconception | Production & Architectural Impact |
-| :--- | :--- | :--- | :--- |
-| **`Project Object Model (POM)`** | The fundamental declarative XML configuration file (`pom.xml`) describing project coordinates, dependencies, build plugins, and profiles. | Thinking it is just an execution script like Ant or Bash. | Immutable blueprint evaluated into the in-memory `MavenProject` model during build initialization. |
-| **`Super POM`** | The root POM embedded inside Maven's `maven-model-builder.jar` from which all POMs inherit default configurations, repositories, and plugins. | Believing an empty `pom.xml` has no default repositories or phase plugins. | Defines default directory structures (`src/main/java`), default plugins (Compiler, Surefire, Jar), and Maven Central URL. |
-| **`Effective POM`** | The fully interpolated, in-memory composite model produced by merging the Super POM, parent POMs, BOMs, active profiles, and current `pom.xml`. | Assuming what is written in `pom.xml` is all that Maven executes. | Inspectable via `mvn help:effective-pom`; essential for debugging mystery plugin versions and inherited repositories. |
-| **`GAV Coordinates`** | The unique three-part tuple (`groupId:artifactId:version`) identifying an artifact in the global Maven coordinate space. | Believing `groupId` must match the Java package name exactly. | Used by Maven Resolver to generate storage paths inside local `~/.m2` and remote artifact repositories. |
-| **`Lifecycle`** | A high-level, independent sequence of phases defining a build workflow. Maven has 3 built-in lifecycles: `clean`, `default`, and `site`. | Confusing lifecycles with build phases. | Executing a phase triggers all preceding phases in that specific lifecycle, but never phases in other lifecycles. |
-| **`Build Phase`** | A named stage in a lifecycle representing an execution milestone (e.g., `validate`, `compile`, `test`, `package`, `verify`, `install`, `deploy`). | Assuming phases directly execute Java code themselves. | Phases contain zero execution code; they act as hooks to which plugin goals are bound. |
-| **`Plugin`** | An artifact containing one or more Mojos (Maven plain Old Java Objects) that provide the actual execution logic for build phases. | Believing Maven core performs compilation and testing. | Maven core is just an execution harness; plugins (`maven-compiler-plugin`, `maven-surefire-plugin`) do the work. |
-| **`Plugin Goal (Mojo)`** | A specific unit of work within a plugin (e.g., `compiler:compile`, `surefire:test`, `shade:shade`). | Thinking a plugin only does one task. | Can be bound to lifecycle phases or invoked directly via the CLI (`mvn clean compile`). |
-| **`Aether / Maven Resolver`** | The underlying graph engine (originally Eclipse Aether, now Apache Maven Artifact Resolver) responsible for fetching, caching, and mediating dependencies. | Believing Maven downloads JARs by simple URL string concatenation. | Constructs directed graphs, computes checksums, manages parallel downloads, and resolves version conflicts. |
-| **`Nearest Definition Wins`** | The deterministic conflict resolution algorithm selecting the dependency version closest to the root project in the dependency tree. | Assuming Maven selects the newest or highest semantic version. | If `App -> A -> Lib 1.0` (depth 2) and `App -> B -> C -> Lib 2.0` (depth 3), Maven chooses `Lib 1.0`, even if older! |
-| **`First Declaration Wins`** | The tie-breaking rule when conflicting dependency definitions exist at the exact same depth in the tree. | Believing order in `pom.xml` does not matter. | The dependency declared earlier in the `<dependencies>` block of `pom.xml` wins, leading to order-dependent bugs. |
-| **`Bill of Materials (BOM)`** | A specialized packaging POM (`<packaging>pom</packaging>`) defining a curated set of compatible library versions in `<dependencyManagement>`. | Assuming importing a BOM automatically downloads all listed JARs. | Only establishes default version constraints; JARs are only downloaded if explicitly declared in child POMs. |
-| **`<dependencyManagement>`** | Configuration mechanism centralizing dependency version, scope, and exclusions without adding them to the immediate compile classpath. | Thinking it adds dependencies directly to the project classpath. | Enforces unified versions across multi-module projects; child modules declare dependencies without `<version>`. |
-| **`Compile Scope`** | Default dependency scope; library is available on all classpaths (compile, test, runtime) and is transitively exported. | Believing all dependencies should use compile scope. | Causes severe JAR bloat in distributions when internal APIs or testing libraries are transitively exported. |
-| **`Provided Scope`** | Dependency is required to compile project sources but is expected to be provided by the runtime environment (JDK, Servlet container). | Believing provided dependencies are bundled into the resulting JAR/WAR. | Excluded from the final packaged artifact; missing container runtime causes `NoClassDefFoundError`. |
-| **`Runtime Scope`** | Dependency is not required for source code compilation but is mandatory during execution (e.g., JDBC drivers, SLF4J binding). | Marking JDBC drivers as `compile` scope. | Prevents application code from accidentally importing implementation classes instead of interfaces. |
-| **`Test Scope`** | Dependency is only available on the test compilation and execution classpaths (e.g., JUnit 5, Mockito, AssertJ). | Marking libraries as compile scope because tests need them. | Never bundled into production distribution artifacts and never exported transitively. |
-| **`System Scope`** | Dependency explicitly points to a local file on disk via `<systemPath>`. Marked for deprecation in Maven 4. | Using system scope for proprietary or unreleased in-house JARs. | Fatal to CI/CD and cross-platform reproducibility; breaks when paths differ across Windows/Linux. |
-| **`Import Scope`** | Special scope used exclusively within `<dependencyManagement>` with `<type>pom</type>` to import another project's dependency management rules. | Using import scope inside standard `<dependencies>`. | Enables Spring Boot, Jackson, and AWS SDK BOM integration without single-inheritance POM restrictions. |
-| **`Reactor`** | Maven core engine that parses all submodules in a multi-module project, resolves inter-module dependencies, and computes the build DAG. | Believing Maven builds modules in folder alphabetical order. | Sorts modules topologically; detects circular module dependencies and halts immediately if cycles exist. |
-| **`Reactor Flags (-pl, -am, -amd)`** | Advanced CLI switches to target specific projects (`-pl`), also make dependencies (`-am`), and make dependents (`-amd`). | Building the entire multi-module repository for a one-line change. | Speeds up local developer iterations from 20 minutes to 15 seconds by building only the modified slice. |
-| **`Parallel Builds (-T)`** | Multi-threaded build switch (`-T 1C` = 1 thread per CPU core; `-T 4` = 4 threads) executing independent reactor modules concurrently. | Assuming parallel builds make single-module builds faster. | Parallels occur across independent modules in the reactor DAG, requiring thread-safe plugins. |
-| **`Maven Shade Plugin`** | Packaging plugin that unpacks all dependency JARs into a single "Uber-JAR" (fat JAR) and applies bytecode package relocation. | Confusing with standard `maven-jar-plugin` or `maven-assembly-plugin`. | Prevents classpath collisions by rewriting bytecode package names (e.g., `com.google.common` $\to$ `my.shaded.guava`). |
-| **`Maven Enforcer Plugin`** | Governance plugin asserting strict architectural and build rules (e.g., banned dependencies, JDK version, duplicate classes). | Assuming code linters (Checkstyle) verify build configuration integrity. | Prevents corrupt or insecure configurations from reaching CI; breaks build on dependency drift. |
-| **`Surefire vs Failsafe`** | `maven-surefire-plugin` runs unit tests during `test` phase; `maven-failsafe-plugin` runs integration tests during `integration-test`/`verify`. | Running integration tests with Surefire. | Surefire halts the build immediately on test failure, preventing cleanup/teardown in post-integration phases. |
-| **`Maven Daemon (mvnd)`** | A tool built on GraalVM providing a background resident JVM process and client CLI to avoid JVM warmup latency. | Believing it changes POM syntax or plugin compatibility. | Reuses JIT-compiled plugin bytecode and in-memory caches, accelerating multi-module builds by $3\times$ to $10\times$. |
-| **`SNAPSHOT`** | A dynamic, mutable version identifier indicating an active development build that can be refreshed automatically from remotes. | Using SNAPSHOT dependencies in production releases. | Destroys build reproducibility; two builds with the exact same commit hash can pull different snapshot binaries. |
-| **`Local Repository Cache`** | Disk directory (default `~/.m2/repository`) caching downloaded artifacts, metadata, and locally installed modules. | Assuming wiping `~/.m2` fixes deep pom configuration bugs. | Speeds up builds by avoiding repeated network fetches; vulnerable to corrupt partial downloads and metadata locks. |
-| **`Google Jib`** | Build plugin creating optimized OCI/Docker container images directly from Java projects without requiring a Docker daemon. | Believing building containers requires a local `Dockerfile` and root Docker permissions. | Splits application into reproducible, cached layers (dependencies, resources, classes) for lightning-fast container builds. |
+| Term                                 | Technical Definition                                                                                                                                       | Common Misconception                                                                     | Production & Architectural Impact                                                                                           |
+| :----------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| **`Project Object Model (POM)`**     | The fundamental declarative XML configuration file (`pom.xml`) describing project coordinates, dependencies, build plugins, and profiles.                  | Thinking it is just an execution script like Ant or Bash.                                | Immutable blueprint evaluated into the in-memory `MavenProject` model during build initialization.                          |
+| **`Super POM`**                      | The root POM embedded inside Maven's `maven-model-builder.jar` from which all POMs inherit default configurations, repositories, and plugins.              | Believing an empty `pom.xml` has no default repositories or phase plugins.               | Defines default directory structures (`src/main/java`), default plugins (Compiler, Surefire, Jar), and Maven Central URL.   |
+| **`Effective POM`**                  | The fully interpolated, in-memory composite model produced by merging the Super POM, parent POMs, BOMs, active profiles, and current `pom.xml`.            | Assuming what is written in `pom.xml` is all that Maven executes.                        | Inspectable via `mvn help:effective-pom`; essential for debugging mystery plugin versions and inherited repositories.       |
+| **`GAV Coordinates`**                | The unique three-part tuple (`groupId:artifactId:version`) identifying an artifact in the global Maven coordinate space.                                   | Believing `groupId` must match the Java package name exactly.                            | Used by Maven Resolver to generate storage paths inside local `~/.m2` and remote artifact repositories.                     |
+| **`Lifecycle`**                      | A high-level, independent sequence of phases defining a build workflow. Maven has 3 built-in lifecycles: `clean`, `default`, and `site`.                   | Confusing lifecycles with build phases.                                                  | Executing a phase triggers all preceding phases in that specific lifecycle, but never phases in other lifecycles.           |
+| **`Build Phase`**                    | A named stage in a lifecycle representing an execution milestone (e.g., `validate`, `compile`, `test`, `package`, `verify`, `install`, `deploy`).          | Assuming phases directly execute Java code themselves.                                   | Phases contain zero execution code; they act as hooks to which plugin goals are bound.                                      |
+| **`Plugin`**                         | An artifact containing one or more Mojos (Maven plain Old Java Objects) that provide the actual execution logic for build phases.                          | Believing Maven core performs compilation and testing.                                   | Maven core is just an execution harness; plugins (`maven-compiler-plugin`, `maven-surefire-plugin`) do the work.            |
+| **`Plugin Goal (Mojo)`**             | A specific unit of work within a plugin (e.g., `compiler:compile`, `surefire:test`, `shade:shade`).                                                        | Thinking a plugin only does one task.                                                    | Can be bound to lifecycle phases or invoked directly via the CLI (`mvn clean compile`).                                     |
+| **`Aether / Maven Resolver`**        | The underlying graph engine (originally Eclipse Aether, now Apache Maven Artifact Resolver) responsible for fetching, caching, and mediating dependencies. | Believing Maven downloads JARs by simple URL string concatenation.                       | Constructs directed graphs, computes checksums, manages parallel downloads, and resolves version conflicts.                 |
+| **`Nearest Definition Wins`**        | The deterministic conflict resolution algorithm selecting the dependency version closest to the root project in the dependency tree.                       | Assuming Maven selects the newest or highest semantic version.                           | If `App -> A -> Lib 1.0` (depth 2) and `App -> B -> C -> Lib 2.0` (depth 3), Maven chooses `Lib 1.0`, even if older!        |
+| **`First Declaration Wins`**         | The tie-breaking rule when conflicting dependency definitions exist at the exact same depth in the tree.                                                   | Believing order in `pom.xml` does not matter.                                            | The dependency declared earlier in the `<dependencies>` block of `pom.xml` wins, leading to order-dependent bugs.           |
+| **`Bill of Materials (BOM)`**        | A specialized packaging POM (`<packaging>pom</packaging>`) defining a curated set of compatible library versions in `<dependencyManagement>`.              | Assuming importing a BOM automatically downloads all listed JARs.                        | Only establishes default version constraints; JARs are only downloaded if explicitly declared in child POMs.                |
+| **`<dependencyManagement>`**         | Configuration mechanism centralizing dependency version, scope, and exclusions without adding them to the immediate compile classpath.                     | Thinking it adds dependencies directly to the project classpath.                         | Enforces unified versions across multi-module projects; child modules declare dependencies without `<version>`.             |
+| **`Compile Scope`**                  | Default dependency scope; library is available on all classpaths (compile, test, runtime) and is transitively exported.                                    | Believing all dependencies should use compile scope.                                     | Causes severe JAR bloat in distributions when internal APIs or testing libraries are transitively exported.                 |
+| **`Provided Scope`**                 | Dependency is required to compile project sources but is expected to be provided by the runtime environment (JDK, Servlet container).                      | Believing provided dependencies are bundled into the resulting JAR/WAR.                  | Excluded from the final packaged artifact; missing container runtime causes `NoClassDefFoundError`.                         |
+| **`Runtime Scope`**                  | Dependency is not required for source code compilation but is mandatory during execution (e.g., JDBC drivers, SLF4J binding).                              | Marking JDBC drivers as `compile` scope.                                                 | Prevents application code from accidentally importing implementation classes instead of interfaces.                         |
+| **`Test Scope`**                     | Dependency is only available on the test compilation and execution classpaths (e.g., JUnit 5, Mockito, AssertJ).                                           | Marking libraries as compile scope because tests need them.                              | Never bundled into production distribution artifacts and never exported transitively.                                       |
+| **`System Scope`**                   | Dependency explicitly points to a local file on disk via `<systemPath>`. Marked for deprecation in Maven 4.                                                | Using system scope for proprietary or unreleased in-house JARs.                          | Fatal to CI/CD and cross-platform reproducibility; breaks when paths differ across Windows/Linux.                           |
+| **`Import Scope`**                   | Special scope used exclusively within `<dependencyManagement>` with `<type>pom</type>` to import another project's dependency management rules.            | Using import scope inside standard `<dependencies>`.                                     | Enables Spring Boot, Jackson, and AWS SDK BOM integration without single-inheritance POM restrictions.                      |
+| **`Reactor`**                        | Maven core engine that parses all submodules in a multi-module project, resolves inter-module dependencies, and computes the build DAG.                    | Believing Maven builds modules in folder alphabetical order.                             | Sorts modules topologically; detects circular module dependencies and halts immediately if cycles exist.                    |
+| **`Reactor Flags (-pl, -am, -amd)`** | Advanced CLI switches to target specific projects (`-pl`), also make dependencies (`-am`), and make dependents (`-amd`).                                   | Building the entire multi-module repository for a one-line change.                       | Speeds up local developer iterations from 20 minutes to 15 seconds by building only the modified slice.                     |
+| **`Parallel Builds (-T)`**           | Multi-threaded build switch (`-T 1C` = 1 thread per CPU core; `-T 4` = 4 threads) executing independent reactor modules concurrently.                      | Assuming parallel builds make single-module builds faster.                               | Parallels occur across independent modules in the reactor DAG, requiring thread-safe plugins.                               |
+| **`Maven Shade Plugin`**             | Packaging plugin that unpacks all dependency JARs into a single "Uber-JAR" (fat JAR) and applies bytecode package relocation.                              | Confusing with standard `maven-jar-plugin` or `maven-assembly-plugin`.                   | Prevents classpath collisions by rewriting bytecode package names (e.g., `com.google.common` $\to$ `my.shaded.guava`).      |
+| **`Maven Enforcer Plugin`**          | Governance plugin asserting strict architectural and build rules (e.g., banned dependencies, JDK version, duplicate classes).                              | Assuming code linters (Checkstyle) verify build configuration integrity.                 | Prevents corrupt or insecure configurations from reaching CI; breaks build on dependency drift.                             |
+| **`Surefire vs Failsafe`**           | `maven-surefire-plugin` runs unit tests during `test` phase; `maven-failsafe-plugin` runs integration tests during `integration-test`/`verify`.            | Running integration tests with Surefire.                                                 | Surefire halts the build immediately on test failure, preventing cleanup/teardown in post-integration phases.               |
+| **`Maven Daemon (mvnd)`**            | A tool built on GraalVM providing a background resident JVM process and client CLI to avoid JVM warmup latency.                                            | Believing it changes POM syntax or plugin compatibility.                                 | Reuses JIT-compiled plugin bytecode and in-memory caches, accelerating multi-module builds by $3\times$ to $10\times$.      |
+| **`SNAPSHOT`**                       | A dynamic, mutable version identifier indicating an active development build that can be refreshed automatically from remotes.                             | Using SNAPSHOT dependencies in production releases.                                      | Destroys build reproducibility; two builds with the exact same commit hash can pull different snapshot binaries.            |
+| **`Local Repository Cache`**         | Disk directory (default `~/.m2/repository`) caching downloaded artifacts, metadata, and locally installed modules.                                         | Assuming wiping `~/.m2` fixes deep pom configuration bugs.                               | Speeds up builds by avoiding repeated network fetches; vulnerable to corrupt partial downloads and metadata locks.          |
+| **`Google Jib`**                     | Build plugin creating optimized OCI/Docker container images directly from Java projects without requiring a Docker daemon.                                 | Believing building containers requires a local `Dockerfile` and root Docker permissions. | Splits application into reproducible, cached layers (dependencies, resources, classes) for lightning-fast container builds. |
 
 ---
 
@@ -66,7 +67,7 @@ Imagine a modern aircraft assembly factory. To build a commercial jet, you do no
 - When the aircraft attempts flight, structural resonance fractures the mismatched bolts, causing catastrophic failure.
 - If someone asks "What exact blueprints and components went into building tail number N742AX?", nobody knows.
 
-```mermaid
+```mermaid`
 flowchart LR
     subgraph Manual_Chaos ["Manual Build Chaos (Ant / Shell Scripts)"]
         A1[Developer Workstation] -->|Manual Download| B1[Random JARs in /lib]
@@ -109,7 +110,7 @@ Maven solved this by introducing:
 
 Let us examine the anatomy of a real, production-ready single-module Maven POM for Java 21:
 
-```xml
+```xml`
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -133,14 +134,14 @@ Let us examine the anatomy of a real, production-ready single-module Maven POM f
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        
+
         <!-- Pinned Dependency Versions -->
         <slf4j.version>2.0.12</slf4j.version>
         <logback.version>1.5.3</logback.version>
         <junit.jupiter.version>5.10.2</junit.jupiter.version>
         <assertj.version>3.25.3</assertj.version>
         <mockito.version>5.11.0</mockito.version>
-        
+
         <!-- Pinned Plugin Versions (Banning Unpinned Defaults) -->
         <maven-compiler-plugin.version>3.12.1</maven-compiler-plugin.version>
         <maven-surefire-plugin.version>3.2.5</maven-surefire-plugin.version>
@@ -228,7 +229,7 @@ Let us examine the anatomy of a real, production-ready single-module Maven POM f
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
             </plugin>
-            
+
             <!-- Architectural Guardrail: Maven Enforcer Plugin -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -275,7 +276,7 @@ Let us examine the anatomy of a real, production-ready single-module Maven POM f
 
 A Maven lifecycle is a deterministic state machine. Calling a phase invokes every single preceding phase in that specific lifecycle in strict sequential order. However, phases in different lifecycles are completely decoupled.
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph CLEAN_LIFECYCLE ["1. Clean Lifecycle"]
         C1[pre-clean] --> C2[clean: delete target/]
@@ -325,36 +326,36 @@ flowchart TD
 
 #### Detailed Phase Execution Table
 
-| Lifecycle | Phase Name | Default Bound Plugin Goal (for packaging `jar`) | Operational Description |
-| :--- | :--- | :--- | :--- |
-| **`clean`** | `pre-clean` | None | Executes tasks required before actual cleaning occurs. |
-| | `clean` | `maven-clean-plugin:clean` | Deletes the project output directory (default: `target/`). |
-| | `post-clean` | None | Executes tasks required immediately after cleaning. |
-| **`default`** | `validate` | None | Validates project structure and verifies that all required information is available. |
-| | `initialize` | None | Initializes build state (e.g., setting properties, creating directories). |
-| | `generate-sources` | None | Generates source code included in compilation (e.g., Avro, Protobuf, OpenAPI). |
-| | `process-sources` | None | Processes source code (e.g., filtering values, applying formatters). |
-| | `generate-resources`| None | Generates resources to be included in the artifact. |
-| | `process-resources`| `maven-resources-plugin:resources` | Copies and filters resource files from `src/main/resources` to `target/classes`. |
-| | `compile` | `maven-compiler-plugin:compile` | Compiles main Java source code from `src/main/java` into `target/classes`. |
-| | `process-classes` | None | Post-processes compiled bytecode (e.g., bytecode enhancement, AspectJ weaving). |
-| | `generate-test-sources` | None | Generates test source files. |
-| | `process-test-sources` | None | Processes test source files. |
-| | `test-compile` | `maven-compiler-plugin:testCompile` | Compiles test source code from `src/test/java` into `target/test-classes`. |
-| | `process-test-classes` | None | Post-processes compiled test bytecode. |
-| | `test` | `maven-surefire-plugin:test` | Executes unit tests using a configured test framework (JUnit 5, TestNG). |
-| | `prepare-package` | None | Performs operations necessary to prepare for packaging before actual creation. |
-| | `package` | `maven-jar-plugin:jar` | Bundles compiled bytecode into the distributable format (`jar`, `war`, `ear`). |
-| | `pre-integration-test` | None | Sets up integration test environments (e.g., launching Testcontainers, mocking servers). |
-| | `integration-test`| `maven-failsafe-plugin:integration-test` | Executes integration tests against the packaged application artifact. |
-| | `post-integration-test` | None | Tears down integration test environments (e.g., stopping servers, dumping logs). |
-| | `verify` | `maven-failsafe-plugin:verify` | Checks integration test results; fails the build if tests failed during execution. |
-| | `install` | `maven-install-plugin:install` | Copies the packaged artifact into the local repository (`~/.m2/repository`). |
-| | `deploy` | `maven-deploy-plugin:deploy` | Copies the final artifact to remote artifact repository (Nexus, Artifactory). |
-| **`site`** | `pre-site` | None | Prepares site generation. |
-| | `site` | `maven-site-plugin:site` | Generates project documentation and reports. |
-| | `post-site` | None | Post-processes generated site files. |
-| | `site-deploy` | `maven-site-plugin:deploy` | Deploys the generated site documentation to a remote web server. |
+| Lifecycle     | Phase Name              | Default Bound Plugin Goal (for packaging `jar`) | Operational Description                                                                  |
+| :------------ | :---------------------- | :---------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| **`clean`**   | `pre-clean`             | None                                            | Executes tasks required before actual cleaning occurs.                                   |
+|               | `clean`                 | `maven-clean-plugin:clean`                      | Deletes the project output directory (default: `target/`).                               |
+|               | `post-clean`            | None                                            | Executes tasks required immediately after cleaning.                                      |
+| **`default`** | `validate`              | None                                            | Validates project structure and verifies that all required information is available.     |
+|               | `initialize`            | None                                            | Initializes build state (e.g., setting properties, creating directories).                |
+|               | `generate-sources`      | None                                            | Generates source code included in compilation (e.g., Avro, Protobuf, OpenAPI).           |
+|               | `process-sources`       | None                                            | Processes source code (e.g., filtering values, applying formatters).                     |
+|               | `generate-resources`    | None                                            | Generates resources to be included in the artifact.                                      |
+|               | `process-resources`     | `maven-resources-plugin:resources`              | Copies and filters resource files from `src/main/resources` to `target/classes`.         |
+|               | `compile`               | `maven-compiler-plugin:compile`                 | Compiles main Java source code from `src/main/java` into `target/classes`.               |
+|               | `process-classes`       | None                                            | Post-processes compiled bytecode (e.g., bytecode enhancement, AspectJ weaving).          |
+|               | `generate-test-sources` | None                                            | Generates test source files.                                                             |
+|               | `process-test-sources`  | None                                            | Processes test source files.                                                             |
+|               | `test-compile`          | `maven-compiler-plugin:testCompile`             | Compiles test source code from `src/test/java` into `target/test-classes`.               |
+|               | `process-test-classes`  | None                                            | Post-processes compiled test bytecode.                                                   |
+|               | `test`                  | `maven-surefire-plugin:test`                    | Executes unit tests using a configured test framework (JUnit 5, TestNG).                 |
+|               | `prepare-package`       | None                                            | Performs operations necessary to prepare for packaging before actual creation.           |
+|               | `package`               | `maven-jar-plugin:jar`                          | Bundles compiled bytecode into the distributable format (`jar`, `war`, `ear`).           |
+|               | `pre-integration-test`  | None                                            | Sets up integration test environments (e.g., launching Testcontainers, mocking servers). |
+|               | `integration-test`      | `maven-failsafe-plugin:integration-test`        | Executes integration tests against the packaged application artifact.                    |
+|               | `post-integration-test` | None                                            | Tears down integration test environments (e.g., stopping servers, dumping logs).         |
+|               | `verify`                | `maven-failsafe-plugin:verify`                  | Checks integration test results; fails the build if tests failed during execution.       |
+|               | `install`               | `maven-install-plugin:install`                  | Copies the packaged artifact into the local repository (`~/.m2/repository`).             |
+|               | `deploy`                | `maven-deploy-plugin:deploy`                    | Copies the final artifact to remote artifact repository (Nexus, Artifactory).            |
+| **`site`**    | `pre-site`              | None                                            | Prepares site generation.                                                                |
+|               | `site`                  | `maven-site-plugin:site`                        | Generates project documentation and reports.                                             |
+|               | `post-site`             | None                                            | Post-processes generated site files.                                                     |
+|               | `site-deploy`           | `maven-site-plugin:deploy`                      | Deploys the generated site documentation to a remote web server.                         |
 
 ---
 
@@ -362,12 +363,12 @@ flowchart TD
 
 When Module A depends on Module B, and Module B depends on Library C, what is the resulting scope of Library C in Module A? This **Transitivity Matrix** governs classpath composition:
 
-| Declared Scope in Module B $\to$<br/>Target Scope in Module A $\downarrow$ | `compile` | `provided` | `runtime` | `test` |
-| :--- | :---: | :---: | :---: | :---: |
-| **`compile`** | **`compile`** | *None (Not exported)* | **`runtime`** | *None (Not exported)* |
-| **`provided`** | **`provided`** | *None (Not exported)* | **`provided`** | *None (Not exported)* |
-| **`runtime`** | **`runtime`** | *None (Not exported)* | **`runtime`** | *None (Not exported)* |
-| **`test`** | **`test`** | *None (Not exported)* | **`test`** | *None (Not exported)* |
+| Declared Scope in Module B $\to$<br/>Target Scope in Module A $\downarrow$ | `compile`      | `provided`            | `runtime`      | `test`                |
+| :------------------------------------------------------------------------- | :------------: | :-------------------: | :------------: | :-------------------: |
+| **`compile`**|**`compile`**| *None (Not exported)* |**`runtime`**  | *None (Not exported)* |
+| **`provided`**|**`provided`**| *None (Not exported)* |**`provided`** | *None (Not exported)* |
+| **`runtime`**|**`runtime`**| *None (Not exported)* |**`runtime`**  | *None (Not exported)* |
+| **`test`**|**`test`**| *None (Not exported)* |**`test`**     | *None (Not exported)* |
 
 #### Key Architectural Rules:
 1. **`provided` and `test` dependencies are NEVER transitive**: If library `B` has `<scope>test</scope>` on Mockito or `<scope>provided</scope>` on `servlet-api`, module `A` will **never** see Mockito or `servlet-api` on its classpath.
@@ -377,9 +378,9 @@ When Module A depends on Module B, and Module B depends on Library C, what is th
 
 ### 2.3 Multi-Module Architecture: Inheritance vs Aggregation
 
-A common enterprise design mistake is confusing **POM Inheritance** with **POM Aggregation (Multi-Module)**.
+A common enterprise design mistake is confusing **POM Inheritance**with**POM Aggregation (Multi-Module)**.
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph AGGREGATION ["Aggregation: Master Root Reactor POM"]
         RootPOM["root/pom.xml<br/>packaging: pom<br/>modules: core, service, web"]
@@ -400,12 +401,12 @@ flowchart TD
     end
 ```
 
-| Dimension | Aggregator POM (`<modules>`) | Parent POM (`<parent>`) | Combined Enterprise Pattern |
-| :--- | :--- | :--- | :--- |
-| **Primary Goal** | **Batch Build Orchestration**: Tells Maven to build multiple subdirectories in a single command. | **Configuration Sharing**: Shares dependency management, plugin configs, properties, and licenses. | The root project POM acts as **both** the aggregator (`<modules>`) and parent (`<parent>`). |
-| **XML Declaration** | `<modules><module>submodule-a</module></modules>` | `<parent><groupId>...</groupId><artifactId>...</artifactId></parent>` | Submodules point to `../pom.xml` via `<relativePath>`. |
-| **Directory Coupling** | Must physically reside on the file system relative to the aggregator path. | Can be resolved from the local `~/.m2` or remote repository without existing locally. | Enables standalone submodule builds without cloning the entire monorepo. |
-| **Artifact Packaging** | Must always be `<packaging>pom</packaging>`. | Must always be `<packaging>pom</packaging>`. | Clean separation between library modules (`jar`) and coordinators (`pom`). |
+| Dimension              | Aggregator POM (`<modules>`)                                                                     | Parent POM (`<parent>`)                                                                            | Combined Enterprise Pattern                                                                 |
+| :--------------------- | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| **Primary Goal**|**Batch Build Orchestration**: Tells Maven to build multiple subdirectories in a single command. | **Configuration Sharing**: Shares dependency management, plugin configs, properties, and licenses. | The root project POM acts as **both** the aggregator (`<modules>`) and parent (`<parent>`). |
+| **XML Declaration**    | `<modules><module>submodule-a</module></modules>`                                                | `<parent><groupId>...</groupId><artifactId>...</artifactId></parent>`                              | Submodules point to `../pom.xml` via `<relativePath>`.                                      |
+| **Directory Coupling** | Must physically reside on the file system relative to the aggregator path.                       | Can be resolved from the local `~/.m2` or remote repository without existing locally.              | Enables standalone submodule builds without cloning the entire monorepo.                    |
+| **Artifact Packaging** | Must always be `<packaging>pom</packaging>`.                                                     | Must always be `<packaging>pom</packaging>`.                                                       | Clean separation between library modules (`jar`) and coordinators (`pom`).                  |
 
 ---
 
@@ -419,15 +420,15 @@ When building the dependency graph, Maven's resolver engine traverses the tree u
 
 Consider the following dependency tree for an application `PaymentService`:
 
-```mermaid
+```mermaid`
 graph TD
     Root["PaymentService (Depth 0)"]
-    
+
     Root -->|"1. depends on"| LibA["library-auth:1.0 (Depth 1)"]
     Root -->|"2. depends on"| LibB["library-billing:2.0 (Depth 1)"]
-    
+
     LibA -->|"transitive"| Jackson1["jackson-databind:2.14.0 (Depth 2)"]
-    
+
     LibB -->|"transitive"| LibC["library-common:1.5 (Depth 2)"]
     LibC -->|"transitive"| Jackson2["jackson-databind:2.16.1 (Depth 3)"]
 
@@ -447,7 +448,7 @@ com.fasterxml.jackson.databind.json.JsonMapper.builder()'
 
 #### Tie-Breaking: First Declaration Wins
 If both dependencies reside at the exact same depth:
-```mermaid
+```mermaid`
 graph TD
     Root["App (Depth 0)"]
     Root -->|"Declared Line 45"| DepA["module-a:1.0 (Depth 1)"]
@@ -459,7 +460,7 @@ Because both Guava versions reside at Depth 2, Maven evaluates the lexical order
 
 #### How Staff Engineers Fix It:
 Force the depth to **0** by explicitly declaring the required version directly in the root POM's `<dependencies>` or `<dependencyManagement>`:
-```xml
+```xml`
 <dependencies>
     <!-- Overrides transitive resolution because Depth 0 < Depth 2 -->
     <dependency>
@@ -476,9 +477,9 @@ Force the depth to **0** by explicitly declaring the required version directly i
 
 When authoring shared SDKs or distributed worker agents (e.g., Flink, Spark, custom Spring starters), bundling dependencies like Guava, Netty, or Jackson directly into a fat JAR causes classpath collisions if the host application uses a different version.
 
-The **Maven Shade Plugin** solves this via **bytecode relocation**: it parses compiled `.class` files, updates the constant pool, and rewrites bytecode opcodes to reference a newly namespaced package.
+The **Maven Shade Plugin**solves this via**bytecode relocation**: it parses compiled `.class` files, updates the constant pool, and rewrites bytecode opcodes to reference a newly namespaced package.
 
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant Dev as Maven Compiler
@@ -496,7 +497,7 @@ sequenceDiagram
 ```
 
 #### Production Configuration:
-```xml
+```xml`
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-shade-plugin</artifactId>
@@ -559,7 +560,7 @@ Traditional `mvn` execution suffers from substantial performance overhead:
 2. **JIT Compilation Loss**: The HotSpot C1 and C2 JIT compilers recompile plugin bytecode (e.g., Maven Compiler, Surefire, Resources) from scratch on every run, throwing away optimized native machine code upon process exit.
 3. **Repeated Model Parsing**: Multi-module POM resolution reparses thousands of XML files from disk into memory.
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph MVND_CLIENT ["Native Client: mvnd (GraalVM SubstrateVM)"]
         CLI[Terminal CLI / IDE] -->|Sub-millisecond launch| Socket[Local UNIX Domain Socket / Named Pipe]
@@ -569,7 +570,7 @@ flowchart TD
         Socket --> Dispatcher[mvnd Daemon Dispatcher]
         Dispatcher --> Worker1[Warm Worker Thread Pool]
         Dispatcher --> Worker2[Warm Worker Thread Pool]
-        
+
         subgraph JIT_CACHE ["Warm C2 JIT Machine Code & In-Memory Cache"]
             P1["Pre-compiled Plugins (Compiler, Surefire, Shade)"]
             P2["In-Memory Pom Model Cache"]
@@ -609,11 +610,11 @@ flowchart TD
 
 #### Scenario 3: Decoupled Lifecycles: Why `mvn compile` Does Not Clean
 * **Question:** If you modify code and run `mvn compile`, why might deleted classes still cause errors in downstream builds?
-* **Answer:** Maven's `clean` and `default` (build) lifecycles are completely independent. Running `mvn compile` triggers the phases `validate` $\to$ `initialize` $\to$ `generate-sources` $\to$ `process-sources` $\to$ `generate-resources` $\to$ `process-resources` $\to$ `compile`. It **never** invokes the `clean` lifecycle. Therefore, `.class` files from previously compiled, renamed, or deleted Java classes remain inside `target/classes/`. If other code or packaging steps scan `target/classes`, stale classes get bundled into the distribution. To guarantee a clean slate, you must explicitly invoke both lifecycles: `mvn clean compile`.
+* **Answer:**Maven's `clean` and `default` (build) lifecycles are completely independent. Running `mvn compile` triggers the phases `validate` $\to$ `initialize` $\to$ `generate-sources` $\to$ `process-sources` $\to$ `generate-resources` $\to$ `process-resources` $\to$ `compile`. It**never** invokes the `clean` lifecycle. Therefore, `.class` files from previously compiled, renamed, or deleted Java classes remain inside `target/classes/`. If other code or packaging steps scan `target/classes`, stale classes get bundled into the distribution. To guarantee a clean slate, you must explicitly invoke both lifecycles: `mvn clean compile`.
 
 #### Scenario 4: The Role and Mechanics of `<packaging>pom</packaging>`
 * **Question:** What does `<packaging>pom</packaging>` signify in a Maven project, and what happens if you forget it on a parent project?
-* **Answer:** By default, Maven assumes `<packaging>jar</packaging>`. When packaging is set to `pom`, Maven's default lifecycle skips compilation, testing, and JAR creation. Instead, the project serves as an **Aggregator** (orchestrating `<modules>`), a **Parent POM** (sharing dependency and plugin management), or a **Bill of Materials (BOM)**. If you forget `<packaging>pom</packaging>` on a multi-module root project, `maven-compiler-plugin` attempts to find source files in `src/main/java`. Failing to find them, it generates an empty `root-1.0.0.jar` and fails when attempting to attach child module artifacts.
+* **Answer:**By default, Maven assumes `<packaging>jar</packaging>`. When packaging is set to `pom`, Maven's default lifecycle skips compilation, testing, and JAR creation. Instead, the project serves as an**Aggregator**(orchestrating `<modules>`), a**Parent POM**(sharing dependency and plugin management), or a**Bill of Materials (BOM)**. If you forget `<packaging>pom</packaging>` on a multi-module root project, `maven-compiler-plugin` attempts to find source files in `src/main/java`. Failing to find them, it generates an empty `root-1.0.0.jar` and fails when attempting to attach child module artifacts.
 
 #### Scenario 5: What Happens Under the Hood During `mvn validate`?
 * **Question:** What does the `validate` phase actually check, and why is it the very first phase of the default lifecycle?
@@ -629,7 +630,7 @@ flowchart TD
 * **Answer:** `maven-resources-plugin` copies files from `src/main/resources` to `target/classes`. When `<filtering>true</filtering>` is enabled, Maven parses text files and replaces `${property.name}` tokens with values from the POM or CLI.
   * **The Disaster:** If filtering is applied globally across all resources, Maven attempts to parse binary files (e.g., `.p12`, `.jks`, `.png`, `.zip`) as UTF-8 text. As it encounters binary bytes that match delimiter sequences or cannot be parsed as UTF-8 characters, it replaces them with Unicode replacement characters (`\uFFFD`), corrupting the binary files!
   * **The Fix:** Separate resource directories or explicitly configure `<nonFilteredExtensions>`:
-```xml
+```xml`
 <configuration>
     <nonFilteredFileExtensions>
         <nonFilteredFileExtension>p12</nonFilteredFileExtension>
@@ -659,7 +660,7 @@ flowchart TD
 
 #### Scenario 10: Why `test` Scope is Never Transitively Exported
 * **Question:** If Module A depends on Module B (compile scope), and Module B depends on JUnit 5 (test scope), why can't Module A's tests use JUnit 5 without declaring it?
-* **Answer:** By architectural design, Maven's transitivity matrix sets the transitive scope of any `test` dependency to **None** (unreachable). If test dependencies were exported transitively:
+* **Answer:**By architectural design, Maven's transitivity matrix sets the transitive scope of any `test` dependency to**None** (unreachable). If test dependencies were exported transitively:
   1. A multi-module project with 50 submodules would accumulate dozens of incompatible test runners (JUnit 4, JUnit 5, TestNG, Spock) across its classpaths.
   2. Test libraries would leak into production runtime classpaths, vastly increasing attack surfaces and JAR sizes. Each module must explicitly declare the test libraries it uses.
 
@@ -687,14 +688,15 @@ flowchart TD
 
 #### Scenario 14: The Purpose of the Maven Wrapper (`mvnw`)
 * **Question:** What is the Maven Wrapper (`mvnw`), and why should every enterprise repository check it into Git?
-* **Answer:** The Maven Wrapper guarantees that all developers and CI/CD pipelines build the project using the **exact same Maven version**, eliminating "works on my machine" defects caused by differences between Maven 3.6, 3.8, and 3.9.
+* **Answer:**The Maven Wrapper guarantees that all developers and CI/CD pipelines build the project using the**exact same Maven version**, eliminating "works on my machine" defects caused by differences between Maven 3.6, 3.8, and 3.9.
   * It consists of `mvnw` (Linux/macOS shell script), `mvnw.cmd` (Windows script), and `.mvn/wrapper/maven-wrapper.properties`.
   * When invoked (`./mvnw clean package`), the script checks if the specified Maven distribution exists in `~/.m2/wrapper/dists/`. If absent, it downloads and unpacks it automatically before delegating the build.
 
 #### Scenario 15: Understanding `mvn clean` and File Locking on Windows
 * **Question:** Why does `mvn clean` frequently fail with `Failed to delete target/...` on Windows developer machines, and how is it resolved?
 * **Answer:** On Windows, the operating system places mandatory file locks on any file or directory opened by an active process. If an IDE (IntelliJ, Eclipse), background terminal, virus scanner, or rogue background JVM process (e.g., an unkilled Gradle daemon or running Java app) holds an open file handle inside `target/`, `maven-clean-plugin` cannot delete the directory and fails with `IOException: Unable to delete file`.
-  * **Resolution:** Close running application instances, terminate background Java processes via Task Manager / PowerShell (`Get-Process java | Stop-Process`), or configure `maven-clean-plugin` with `<failOnError>false</failOnError>` (though fixing the lock is strongly preferred).
+| * **Resolution:** Close running application instances, terminate background Java processes via Task Manager / PowerShell (`Get-Process java` | Stop-Process`), or configure `maven-clean-plugin` with `<failOnError>false</failOnError>` (though fixing the lock is strongly preferred).` |
+| --- | --- |
 
 ---
 
@@ -708,9 +710,9 @@ flowchart TD
 
 #### Scenario 17: Bill of Materials (BOM) Import Mechanics via `<scope>import</scope>`
 * **Question:** How does Maven allow importing external dependency configurations (e.g., Spring Boot BOM, AWS SDK BOM) without inheriting from their POM via `<parent>`?
-* **Answer:** Java and Maven both enforce **single inheritance**: a `pom.xml` can only have one `<parent>`. If a corporate project must inherit from an internal `corp-parent-pom`, it cannot inherit from `spring-boot-starter-parent`.
+* **Answer:**Java and Maven both enforce**single inheritance**: a `pom.xml` can only have one `<parent>`. If a corporate project must inherit from an internal `corp-parent-pom`, it cannot inherit from `spring-boot-starter-parent`.
   * To solve this, Maven introduced the BOM pattern using `<scope>import</scope>` and `<type>pom</type>` inside `<dependencyManagement>`:
-```xml
+```xml`
 <dependencyManagement>
     <dependencies>
         <dependency>
@@ -739,7 +741,7 @@ flowchart TD
 
 #### Scenario 19: Depth Tie-Breaking: First Declaration Wins
 * **Question:** In the scenario below where both libraries are at depth 2, which version wins, and how can changing the order of dependencies in `pom.xml` break a production release?
-  ```xml
+  ```xml`
   <dependencies>
       <dependency>
           <groupId>com.enterprise</groupId>
@@ -751,7 +753,7 @@ flowchart TD
       </dependency>
   </dependencies>
   ```
-* **Answer:** Because both `guava:30.0` and `guava:32.1` are at Depth 2, Maven evaluates lexical order in `pom.xml`. Since `module-payment` is declared first, **`guava:30.0` wins**.
+* **Answer:**Because both `guava:30.0` and `guava:32.1` are at Depth 2, Maven evaluates lexical order in `pom.xml`. Since `module-payment` is declared first,**`guava:30.0` wins**.
   * If a developer re-orders the XML dependencies (or an automated IDE formatting tool sorts dependencies alphabetically), `module-analytics` comes first, and suddenly `guava:32.1` wins. This subtle shift can change runtime behavior across environments. To prevent this, Staff Engineers declare Guava directly in the project's root `<dependencyManagement>` to force a deterministic version at Depth 0.
 
 #### Scenario 20: `-DskipTests` vs `-Dmaven.test.skip=true`
@@ -771,7 +773,7 @@ flowchart TD
 #### Scenario 22: Targeted Reactor Builds: `-pl`, `-am`, and `-amd`
 * **Question:** In a 50-module monorepo, how do you rebuild only `order-service` and all internal libraries it depends on, without rebuilding the rest of the monorepo?
 * **Answer:** Use the Maven Reactor project list flags:
-  ```bash
+  ```bash`
   mvn clean install -pl :order-service -am
   ```
   - `-pl` (`--projects`): Specifies target module(s) by artifactId (`:order-service`) or relative directory path (`services/order-service`).
@@ -788,7 +790,7 @@ flowchart TD
 #### Scenario 24: Pruning Transitive Bloat via `<exclusions>`
 * **Question:** How do you completely remove a vulnerable or conflicting transitive library from a third-party dependency?
 * **Answer:** Use the `<exclusions>` block inside the `<dependency>` declaration:
-```xml
+```xml`
 <dependency>
     <groupId>org.apache.activemq</groupId>
     <artifactId>activemq-broker</artifactId>
@@ -810,7 +812,7 @@ flowchart TD
 
 #### Scenario 25: Optional Dependencies (`<optional>true</optional>`)
 * **Question:** What does `<optional>true</optional>` do, and when should you declare it on a library?
-* **Answer:** When an artifact marks a dependency as `<optional>true</optional>`, that dependency is used to compile the library, but is **not transitively inherited** by projects that consume the library.
+* **Answer:**When an artifact marks a dependency as `<optional>true</optional>`, that dependency is used to compile the library, but is**not transitively inherited** by projects that consume the library.
   * **Use Case:** A shared caching library (`my-cache-core`) supports both Redis and Hazelcast. It declares both `redisson` and `hazelcast` as `<optional>true</optional>`. When Client Application imports `my-cache-core`, it does not automatically pull down 50MB of Redis and Hazelcast JARs. The client explicitly declares only the driver it actually intends to use.
 
 #### Scenario 26: Dynamic Version Ranges & Why They Break CI Determinism
@@ -823,7 +825,7 @@ flowchart TD
 #### Scenario 27: Environment Profiles (`<profiles>`) & Dynamic Activation
 * **Question:** How do Maven profiles work, and how can they be activated dynamically based on environment conditions?
 * **Answer:** Profiles allow conditionally modifying dependencies, plugins, properties, and resources based on environment triggers:
-```xml
+```xml`
 <profiles>
     <profile>
         <id>coverage</id>
@@ -852,7 +854,7 @@ flowchart TD
 * **Question:** How does Maven achieve bit-for-bit identical byte output across different build machines and timestamps?
 * **Answer:** Traditionally, JAR files generated from the same source code produced different SHA-256 hashes because ZIP file entries contain file creation timestamps and filesystem ordering.
   * Maven introduced **Reproducible Builds** governed by the `project.build.outputTimestamp` property:
-```xml
+```xml`
 <properties>
     <!-- ISO-8601 timestamp or Git commit Unix epoch -->
     <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
@@ -864,22 +866,22 @@ flowchart TD
 * **Question:** How do you detect and update outdated dependencies and plugins across a 50-module project programmatically?
 * **Answer:** Use the `versions-maven-plugin`:
   - Display all dependencies with newer releases:
-    ```bash
+    ```bash`
     mvn versions:display-dependency-updates
     ```
   - Display all plugins with newer releases:
-    ```bash
+    ```bash`
     mvn versions:display-plugin-updates
     ```
   - Update all properties to the latest minor/patch versions:
-    ```bash
+    ```bash`
     mvn versions:update-properties -DallowMajorUpdates=false
     ```
 
 #### Scenario 30: Configuring Enterprise Repository Mirrors in `settings.xml`
 * **Question:** How do you configure Maven to route ALL remote repository requests through a secure internal corporate Artifactory instance?
-* **Answer:** In `~/.m2/settings.xml`, declare a **mirror** matching `*`:
-```xml
+* **Answer:**In `~/.m2/settings.xml`, declare a**mirror** matching `*`:
+```xml`
 <settings>
     <mirrors>
         <mirror>
@@ -914,9 +916,9 @@ flowchart TD
 
 #### Scenario 32: Shading SPI `META-INF/services` Collisions
 * **Question:** When merging multiple JARs into an Uber-JAR with Shade, why do `java.util.ServiceLoader` SPI registrations fail, and how do you fix it?
-* **Answer:** Many Java frameworks (SLF4J, JDBC drivers, Jackson modules) register plugins via `META-INF/services/com.example.ServiceProvider`. By default, when Shade unzips dependencies into the uber-jar directory, each successive JAR **overwrites** identical files in `META-INF/services/`, wiping out all service registrations except the last one!
+* **Answer:**Many Java frameworks (SLF4J, JDBC drivers, Jackson modules) register plugins via `META-INF/services/com.example.ServiceProvider`. By default, when Shade unzips dependencies into the uber-jar directory, each successive JAR**overwrites** identical files in `META-INF/services/`, wiping out all service registrations except the last one!
   * **The Fix:** Attach `ServicesResourceTransformer`:
-```xml
+```xml`
 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
 ```
   This transformer parses text files in `META-INF/services/` and concatenates provider class names together, preserving all SPI registrations.
@@ -926,7 +928,7 @@ flowchart TD
 * **Answer:** Some upstream JARs (e.g., BouncyCastle) are cryptographically signed. Their JARs contain signature files in `META-INF/*.SF`, `META-INF/*.DSA`, and `META-INF/*.RSA`.
   * When Shade unzips all classes and repackages them into a single JAR, the digests in those signature files no longer match the altered archive. When the JVM loads the fat JAR, `JarVerifier` verifies the signature and throws `SecurityException`.
   * **The Fix:** Add an artifact filter stripping all signature files:
-```xml
+```xml`
 <filters>
     <filter>
         <artifact>*:*</artifact>
@@ -942,7 +944,7 @@ flowchart TD
 #### Scenario 34: Maven Enforcer Plugin: Banning Duplicate Classes
 * **Question:** How do you configure `maven-enforcer-plugin` to break CI builds if two dependencies supply the exact same fully qualified class name?
 * **Answer:** Use the `extra-enforcer-rules` extension with `banDuplicateClasses`:
-```xml
+```xml`
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-enforcer-plugin</artifactId>
@@ -976,7 +978,7 @@ flowchart TD
 #### Scenario 35: Enforcing Dependency Convergence
 * **Question:** What is dependency convergence (`<dependencyConvergence>`), and why do enterprise architects mandate it?
 * **Answer:** In standard Maven builds, "Nearest Definition Wins" silently chooses one version when transitive dependencies conflict, discarding the other.
-  * `<dependencyConvergence>` instructs the Enforcer plugin to verify that **every single path** in the dependency graph leads to the exact same version of every artifact. If Module A pulls `jackson-databind:2.14.0` and Module B pulls `2.16.1`, the build **fails immediately**.
+  * `<dependencyConvergence>` instructs the Enforcer plugin to verify that **every single path**in the dependency graph leads to the exact same version of every artifact. If Module A pulls `jackson-databind:2.14.0` and Module B pulls `2.16.1`, the build**fails immediately**.
   * **Architectural Rationale:** Forces engineers to explicitly resolve conflicts in `<dependencyManagement>`, eliminating hidden diamond dependency bugs.
 
 #### Scenario 36: Container Image Building with Google Jib
@@ -990,7 +992,7 @@ flowchart TD
 #### Scenario 37: Multi-Phase JaCoCo Code Coverage Pipeline
 * **Question:** How do you configure JaCoCo to capture combined test coverage across both unit tests (Surefire) and integration tests (Failsafe)?
 * **Answer:** Bind JaCoCo goals across the build lifecycle:
-```xml
+```xml`
 <plugin>
     <groupId>org.jacoco</groupId>
     <artifactId>jacoco-maven-plugin</artifactId>
@@ -1034,7 +1036,7 @@ The following loop was detected: submodule-a -> submodule-b -> submodule-a
   2. Implement `org.apache.maven.plugin.AbstractMojo`.
   3. Annotate class with `@Mojo(name = "audit-licenses", defaultPhase = LifecyclePhase.VERIFY)`.
   4. Inject Maven state using `@Parameter`:
-```java
+```java`
 @Mojo(name = "audit-licenses", defaultPhase = LifecyclePhase.VERIFY)
 public class LicenseAuditMojo extends AbstractMojo {
 
@@ -1075,7 +1077,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 * **Answer:** By default, `mvnd` spawns persistent daemon processes. In ephemeral CI containers (e.g., GitLab Runner, GitHub Actions):
   - Daemon processes can leak memory if containers are reused without process teardown.
   - Configure `~/.m2/mvnd.properties` or CLI flags:
-    ```properties
+    ```properties`
     mvnd.idleTimeout=10s
     mvnd.maxHeapSize=4G
     mvnd.threads=1C
@@ -1128,7 +1130,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 #### Scenario 47: Generating CycloneDX / SPDX Software Bill of Materials (SBOM)
 * **Question:** How do you automate the generation of cryptographically verifiable Software Bill of Materials (SBOM) in Maven CI pipelines?
 * **Answer:** Bind `cyclonedx-maven-plugin` to the `package` phase:
-```xml
+```xml`
 <plugin>
     <groupId>org.cyclonedx</groupId>
     <artifactId>cyclonedx-maven-plugin</artifactId>
@@ -1161,16 +1163,16 @@ public class LicenseAuditMojo extends AbstractMojo {
 * **Question:** In a monorepo with 300 modules where full builds take 40 minutes, how do you execute CI builds in under 2 minutes for pull requests?
 * **Answer:** Use Git commit analysis combined with Maven Reactor flags:
   1. Execute a lightweight shell step in CI:
-     ```bash
+     ```bash`
      CHANGED_MODULES=$(git diff --name-only origin/main...HEAD | xargs -n1 dirname | sort -u)
      # Map modified directories to Maven module paths
      TARGET_PROJECTS=$(python3 tools/map_to_modules.py $CHANGED_MODULES)
      ```
-  2. Execute Maven only on modified modules and their downstream dependents:
-     ```bash
+  1. Execute Maven only on modified modules and their downstream dependents:
+     ```bash`
      mvn clean verify -pl "$TARGET_PROJECTS" -amd -T 1C
      ```
-  3. Dependencies upstream of the changes are resolved from the remote CI artifact cache, avoiding redundant compilation of 250 unaffected modules.
+  1. Dependencies upstream of the changes are resolved from the remote CI artifact cache, avoiding redundant compilation of 250 unaffected modules.
 
 #### Scenario 50: Artifactory Pull-Through Remote Cache Architecture
 * **Question:** What caching topology should platform engineers deploy to protect internal Maven builds from public internet outages and rate limiting?
@@ -1199,7 +1201,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 #### Scenario 52: Automated Breaking API Detection with Revapi
 * **Question:** How do you automatically prevent developers from merging binary-incompatible changes into shared enterprise libraries?
 * **Answer:** Integrate `revapi-maven-plugin` into the `verify` phase:
-```xml
+```xml`
 <plugin>
     <groupId>org.revapi</groupId>
     <artifactId>revapi-maven-plugin</artifactId>
@@ -1225,7 +1227,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 
 #### Scenario 53: Distributed Remote Build Caching for Maven
 * **Question:** How does distributed remote build caching work in modern Maven enterprise environments?
-* **Answer:** Tools like the **Develocity (formerly Gradle Enterprise) Maven Extension** transform Maven into a cache-aware build engine:
+* **Answer:**Tools like the**Develocity (formerly Gradle Enterprise) Maven Extension** transform Maven into a cache-aware build engine:
   1. Every plugin goal computes a cryptographic hash of its inputs: source files, JDK version, compiler flags, and dependency hashes.
   2. Before executing a task (e.g., `compiler:compile` or `surefire:test`), Maven queries a distributed remote cache server with the input hash.
   3. If another CI runner or developer previously built those exact inputs, the cache server streams the compiled `.class` files or test results back over HTTP. The task completes in $5\text{ms}$ with `FROM-CACHE`.
@@ -1236,11 +1238,11 @@ public class LicenseAuditMojo extends AbstractMojo {
   1. Mount a persistent volume claim (PVC) to `/root/.m2/repository` with `ReadWriteMany` (NFS) or cache-bucket sync (AWS S3 via MinIO).
   2. Configure rootless container execution (`USER 10001`) with explicit permissions on the cache directory.
   3. Clean up partial files and snapshot locks before caching:
-     ```bash
+     ```bash`
      find ~/.m2/repository -name "*.lock" -delete
      find ~/.m2/repository -name "_remote.repositories" -delete
      ```
-  4. Limit concurrent write contention by using individual per-executor cache slices or read-only base caches.
+  1. Limit concurrent write contention by using individual per-executor cache slices or read-only base caches.
 
 #### Scenario 55: Migrating Legacy Procedural Builds to Declarative Maven
 * **Question:** What is the step-by-step strategy for migrating a monolithic 20-year-old Ant build with custom procedural scripts into an idiomatic multi-module Maven architecture?
@@ -1265,7 +1267,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 * **Symptoms:** Static container vulnerability scanners (Trivy, Snyk) flagged CRITICAL CVE-2021-44228 in the deployed Kubernetes deployment. SecOps mandated immediate cluster teardown.
 * **Root Cause:** A legacy third-party report generation library (`report-generator:1.2.0`) had a compile-scope transitive dependency on `org.apache.logging.log4j:log4j-core:2.14.1`. Because Maven uses "Nearest Definition Wins", and the project did not manage `log4j-core` in `<dependencyManagement>`, the vulnerable JAR was packaged into the production artifact by `maven-shade-plugin`.
 
-```xml
+```xml`
 <!-- ❌ FLAWED POM: Transitive dependency leaks vulnerable Log4j core -->
 <dependencies>
     <dependency>
@@ -1281,7 +1283,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 </dependencies>
 ```
 
-```xml
+```xml`
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Banning and overriding transitive vulnerable versions -->
 <dependencyManagement>
     <dependencies>
@@ -1323,7 +1325,7 @@ public class LicenseAuditMojo extends AbstractMojo {
   - Because `corp-auth-client` was declared *first* in `pom.xml`, Maven's "First Declaration Wins" tie-breaker chose `guava:19.0`.
   - At runtime, `aws-java-sdk-s3` called a two-argument overload of `Preconditions.checkNotNull()` introduced in Guava 20.0. The JVM ClassLoader loaded Guava 19.0, which lacked that method, throwing `NoSuchMethodError`.
 
-```xml
+```xml`
 <!-- ❌ FLAWED POM: First declaration wins picks ancient Guava 19.0 -->
 <dependencies>
     <dependency>
@@ -1339,7 +1341,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 </dependencies>
 ```
 
-```xml
+```xml`
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Force Depth 0 resolution via dependencyManagement -->
 <dependencyManagement>
     <dependencies>
@@ -1364,7 +1366,7 @@ public class LicenseAuditMojo extends AbstractMojo {
   - While Developer A was preparing the hotfix release, Developer B ran `mvn deploy` on their experimental branch, publishing a new `4.2.0-SNAPSHOT` artifact to Artifactory.
   - The CI production release pipeline ran `mvn clean package -U`. The `-U` flag forced Maven to download Developer B's experimental snapshot JAR, baking unverified code into the production artifact.
 
-```xml
+```xml`
 <!-- ❌ FLAWED POM: Production project referencing mutable SNAPSHOT -->
 <dependencies>
     <dependency>
@@ -1375,7 +1377,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 </dependencies>
 ```
 
-```xml
+```xml`
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Strict immutable semantic versioning -->
 <dependencies>
     <dependency>
@@ -1417,10 +1419,10 @@ public class LicenseAuditMojo extends AbstractMojo {
 * **Symptoms:** The CI build green-lighted and passed with zero test errors. The production deployment instantly failed with `PSQLException: column "account_tier" does not exist`.
 * **Root Cause:**
   - The repository's integration tests were named `CustomerRepositoryIT.java`.
-  - The POM used `maven-surefire-plugin` with default settings (`**/*Test.java`). Surefire completely ignored `*IT.java` files.
+  - The POM used `maven-surefire-plugin` with default settings (`**/*Test.java`). Surefire completely ignored `*IT.java` files.**
   - The build was configured with `mvn clean package`. Because `verify` was never executed and `maven-failsafe-plugin` was not bound, the integration tests **never executed at all**. The pull request merged with zero database validation.
 
-```xml
+```xml`
 <!-- ❌ FLAWED POM: Integration tests never bound to lifecycle -->
 <build>
     <plugins>
@@ -1433,7 +1435,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 </build>
 ```
 
-```xml
+```xml`
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Binding Failsafe to integration-test and verify -->
 <build>
     <plugins>
@@ -1482,7 +1484,7 @@ public class LicenseAuditMojo extends AbstractMojo {
   - Both JARs declared their SPI drivers via `META-INF/services/java.sql.Driver`.
   - When `maven-shade-plugin` unpacked dependencies, H2's `java.sql.Driver` file was processed last, **overwriting** PostgreSQL's registration file. The fat JAR's `META-INF/services/java.sql.Driver` contained only `org.h2.Driver`!
 
-```xml
+```xml`
 <!-- ❌ FLAWED POM: Default Shade execution overwrites SPI service descriptors -->
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
@@ -1497,7 +1499,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 </plugin>
 ```
 
-```xml
+```xml`
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Appending transformer merges all SPI files -->
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
@@ -1530,12 +1532,12 @@ public class LicenseAuditMojo extends AbstractMojo {
   - Each worker thread loaded dozens of Maven plugins and annotation processors into memory.
   - Maven's default `MAVEN_OPTS` allocated only 128MB of Metaspace. With 64 threads loading class metadata simultaneously, Metaspace was exhausted instantly, triggering fatal JVM GC thrashing and OOM.
 
-```properties
+```properties`
 # ❌ FLAWED CONFIGURATION: Unset or default JVM options on 64-core runner
 # MAVEN_OPTS was empty, leaving default JVM ergonomics
 ```
 
-```properties
+```properties`
 # ✅ REFACTORED / PRODUCTION HOTFIX: .mvn/jvm.config checked into repository root
 -Xms4g
 -Xmx16g
@@ -1560,12 +1562,12 @@ public class LicenseAuditMojo extends AbstractMojo {
   - Maven left behind a partial 0-byte file and a `_remote.repositories` entry marking the artifact as resolved.
   - Subsequent builds saw the local file, attempted checksum verification, failed, and threw resolution errors because the cache entry was permanently corrupt.
 
-```bash
+```bash`
 # ❌ FLAWED CI CACHING: Unsanitized caching of internal lock and state files
 # Docker runner simply mapped host ~/.m2 without pre-clearing locks
 ```
 
-```bash
+```bash`
 # ✅ REFACTORED / PRODUCTION HOTFIX: CI sanitization pre-build script
 # 1. Clean up stale lock and resolver tracking files before starting build
 find ~/.m2/repository -name "*.lock" -type f -delete
@@ -1588,7 +1590,7 @@ mvn clean verify -U --batch-mode
   - A developer imported an unreleased proprietary encryption library using `<scope>system</scope>` with a hardcoded Windows file path `<systemPath>D:\libs\vendor-crypto-1.0.jar</systemPath>`.
   - The developer tested locally on Windows, where the file existed. When pushed to GitLab CI running Alpine Linux, the path was invalid.
 
-```xml
+```xml`
 <!-- ❌ FLAWED POM: Hardcoded Windows system path in pom.xml -->
 <dependency>
     <groupId>com.vendor.crypto</groupId>
@@ -1599,7 +1601,7 @@ mvn clean verify -U --batch-mode
 </dependency>
 ```
 
-```xml
+```xml`
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Install to internal repository and use standard GAV -->
 <!-- Step 1: Deploy library to internal Artifactory via CLI:
      mvn deploy:deploy-file -Dfile=vendor-crypto-1.0.jar \
@@ -1635,7 +1637,7 @@ mvn clean verify -U --batch-mode
   - A transient code-coverage reporting plugin (`jacoco-maven-plugin`) was configured without an explicit version in a reporting profile.
   - During the emergency hotfix, the CI build halted, delaying the rollout by 90 minutes while developers debugged unrelated plugin versions.
 
-```xml
+```xml`
 <!-- ❌ FLAWED POM: Missing explicit plugin version in reporting profile -->
 <reporting>
     <plugins>
@@ -1647,7 +1649,7 @@ mvn clean verify -U --batch-mode
 </reporting>
 ```
 
-```xml
+```xml`
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Pin all plugin versions in pluginManagement -->
 <build>
     <pluginManagement>
@@ -1673,7 +1675,7 @@ mvn clean verify -U --batch-mode
   - Developer machines and CI pipelines had `~/.m2/settings.xml` configured with `<mirrorOf>*</mirrorOf>` pointing exclusively to the internal Artifactory.
   - Because `<mirrorOf>*</mirrorOf>` intercepted all requests (even public dependencies like `org.springframework:spring-core`), when Artifactory went down, no developer could build any service, even if they already had internet access to Maven Central.
 
-```xml
+```xml`
 <!-- ❌ FLAWED SETTINGS.XML: Single point of failure mirror without fallback -->
 <mirror>
     <id>corp-artifactory</id>
@@ -1682,7 +1684,7 @@ mvn clean verify -U --batch-mode
 </mirror>
 ```
 
-```xml
+```xml`
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: High-availability fallback & offline build capability -->
 <!-- 1. Enable Maven Offline mode for emergency local compilation: -->
 <!-- mvn clean package -o (uses existing ~/.m2/repository cache without network) -->
@@ -1810,14 +1812,14 @@ mvn clean verify -U --batch-mode
 
 When a build fails in local development or CI, follow this structured diagnostic protocol:
 
-```mermaid
+```mermaid`
 flowchart TD
     A[Build Failure Detected] --> B{Failure Classification}
     B -->|Dependency Conflict / NoSuchMethodError| C[Run Dependency Tree Inspection]
     B -->|Plugin Execution Crash| D[Enable Full Stacktrace & Debug Logging]
     B -->|OOM / Heap / Metaspace| E[Inspect JVM Memory Sizing]
     B -->|Corrupt Artifact / Download Failure| F[Audit Local Cache & Remote Mirrors]
-    
+
     C --> C1["mvn dependency:tree -Dverbose -Dincludes=*groupId*"]
     D --> D1["mvn clean verify -X -e -B"]
     E --> E1["Inspect .mvn/jvm.config (-Xmx, -XX:MaxMetaspaceSize)"]
@@ -1826,20 +1828,20 @@ flowchart TD
 
 #### Step 1: Detailed Dependency Conflict Investigation
 To reveal which hidden transitive dependency causes a collision:
-```bash
+```bash`
 mvn dependency:tree -Dverbose -Dincludes=com.fasterxml.jackson.core:*
 ```
 The `-Dverbose` flag shows versions that were omitted because of conflict or duplicate definitions.
 
 #### Step 2: Debugging Plugin Mojo Execution
 Run with debug output and full exception stack traces in non-interactive batch mode:
-```bash
+```bash`
 mvn clean compile -X -e --batch-mode > build-debug.log
 ```
 
 #### Step 3: Purging Corrupted Local Artifacts
 If an artifact download was interrupted, purge and re-fetch it cleanly:
-```bash
+```bash`
 mvn dependency:purge-local-repository -DmanualIncludes=org.springframework:spring-core
 ```
 
@@ -1927,23 +1929,23 @@ In Maven 4, the build engine splits the model:
 
 The table below catalogs the most critical Maven CLI execution patterns utilized by build engineers and platform architects.
 
-| Command Pattern | Operational Description | Enterprise Use Case |
-| :--- | :--- | :--- |
-| `mvn clean verify -B` | Runs full clean build with verification in batch mode (disabling ANSI color and progress bars). | Standard headless CI/CD pipeline execution. |
-| `mvn -T 1C clean install` | Spawns 1 worker thread per CPU core for parallel multi-module execution. | Accelerates multi-module compilation on multi-core servers. |
-| `mvn clean test -pl :service-api -am` | Builds only `:service-api` and all of its upstream dependencies. | Targeted local developer workflow when modifying a single module. |
-| `mvn clean test -pl :service-api -amd` | Builds `:service-api` and all downstream modules that depend on it. | Validates if changes in an API module break consuming downstream services. |
-| `mvn clean install -rf :failing-module` | Resumes build from the failed module (`-rf` = `--resume-from`). | Avoids re-compiling the first 30 modules after fixing a compiler error in module 31. |
-| `mvn dependency:tree -Dverbose` | Outputs complete dependency tree including omitted/conflicting versions. | Diagnoses diamond dependency collisions and version mediation bugs. |
-| `mvn dependency:analyze` | Inspects bytecode for used-undeclared and unused-declared dependencies. | Prunes classpath bloat and eliminates brittle transitive dependencies. |
-| `mvn dependency:purge-local-repository` | Purges and re-downloads dependencies from remote repositories. | Resolves corrupted `.part` downloads or missing snapshot metadata. |
-| `mvn help:effective-pom` | Evaluates Super POM, parent POMs, and profiles into a single flattened POM. | Inspects inherited plugin versions, repository URLs, and property interpolation. |
-| `mvn help:effective-settings` | Evaluates and prints the active composite `settings.xml` with resolved values. | Verifies active proxies, mirrors, and server configurations on CI workers. |
-| `mvn clean verify -Pprod,docker -DskipTests` | Activates `prod` and `docker` profiles while skipping test execution. | Fast Docker image assembly in staging environments. |
-| `mvn versions:display-dependency-updates` | Scans remote repositories and lists all dependencies with newer releases. | Monthly dependency audit and security update planning. |
-| `mvn -o clean compile` | Runs in offline mode (`-o`), utilizing strictly local `~/.m2` cache. | Air-gapped development and emergency builds during internet outages. |
-| `mvn -U clean compile` | Forces snapshot updates from remote repositories. | Pulls newly deployed snapshots published by team members. |
-| `mvn --encrypt-master-password <pass>` | Encrypts master security password for `settings-security.xml`. | Secure credentials management for enterprise Nexus/Artifactory servers. |
+| Command Pattern                              | Operational Description                                                                         | Enterprise Use Case                                                                  |
+| :------------------------------------------- | :---------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| `mvn clean verify -B`                        | Runs full clean build with verification in batch mode (disabling ANSI color and progress bars). | Standard headless CI/CD pipeline execution.                                          |
+| `mvn -T 1C clean install`                    | Spawns 1 worker thread per CPU core for parallel multi-module execution.                        | Accelerates multi-module compilation on multi-core servers.                          |
+| `mvn clean test -pl :service-api -am`        | Builds only `:service-api` and all of its upstream dependencies.                                | Targeted local developer workflow when modifying a single module.                    |
+| `mvn clean test -pl :service-api -amd`       | Builds `:service-api` and all downstream modules that depend on it.                             | Validates if changes in an API module break consuming downstream services.           |
+| `mvn clean install -rf :failing-module`      | Resumes build from the failed module (`-rf` = `--resume-from`).                                 | Avoids re-compiling the first 30 modules after fixing a compiler error in module 31. |
+| `mvn dependency:tree -Dverbose`              | Outputs complete dependency tree including omitted/conflicting versions.                        | Diagnoses diamond dependency collisions and version mediation bugs.                  |
+| `mvn dependency:analyze`                     | Inspects bytecode for used-undeclared and unused-declared dependencies.                         | Prunes classpath bloat and eliminates brittle transitive dependencies.               |
+| `mvn dependency:purge-local-repository`      | Purges and re-downloads dependencies from remote repositories.                                  | Resolves corrupted `.part` downloads or missing snapshot metadata.                   |
+| `mvn help:effective-pom`                     | Evaluates Super POM, parent POMs, and profiles into a single flattened POM.                     | Inspects inherited plugin versions, repository URLs, and property interpolation.     |
+| `mvn help:effective-settings`                | Evaluates and prints the active composite `settings.xml` with resolved values.                  | Verifies active proxies, mirrors, and server configurations on CI workers.           |
+| `mvn clean verify -Pprod,docker -DskipTests` | Activates `prod` and `docker` profiles while skipping test execution.                           | Fast Docker image assembly in staging environments.                                  |
+| `mvn versions:display-dependency-updates`    | Scans remote repositories and lists all dependencies with newer releases.                       | Monthly dependency audit and security update planning.                               |
+| `mvn -o clean compile`                       | Runs in offline mode (`-o`), utilizing strictly local `~/.m2` cache.                            | Air-gapped development and emergency builds during internet outages.                 |
+| `mvn -U clean compile`                       | Forces snapshot updates from remote repositories.                                               | Pulls newly deployed snapshots published by team members.                            |
+| `mvn --encrypt-master-password <pass>`       | Encrypts master security password for `settings-security.xml`.                                  | Secure credentials management for enterprise Nexus/Artifactory servers.              |
 
 ---
 
@@ -1951,7 +1953,7 @@ The table below catalogs the most critical Maven CLI execution patterns utilized
 
 Below is an authoritative, complete, production-grade root parent POM XML template illustrating centralized `dependencyManagement`, `pluginManagement`, `maven-enforcer-plugin` guardrails, reproducible builds, and multi-module aggregation:
 
-```xml
+```xml`
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -1976,7 +1978,7 @@ Below is an authoritative, complete, production-grade root parent POM XML templa
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        
+
         <!-- Reproducible Builds Output Timestamp -->
         <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
 

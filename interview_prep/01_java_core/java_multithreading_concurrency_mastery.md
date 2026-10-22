@@ -1,12 +1,13 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🧵 Threads & Concurrency](java_threads_concurrency.md) | [⚡ Virtual Threads (Loom)](java_modern_features_loom_concurrency.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🧵 Threads & Concurrency](java_threads_concurrency.md) | [⚡ Virtual Threads (Loom)](java_modern_features_loom_concurrency.md) |
+| --- | --- | --- | --- |
 
 # Java Multithreading & Concurrency Mastery: Low-Level Mechanics, Synchronization Engines & High-Throughput Architectures
 
-> **Document Identity:** [`interview_prep/01_java_core/java_multithreading_concurrency_mastery.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_multithreading_concurrency_mastery.md)  
-> **Topic Domain:** Hardware Cache Coherence (MESI/MOESI), HotSpot Monitor Lock Inflation (Biased -> Lightweight CAS -> Heavyweight `ObjectMonitor`), AbstractQueuedSynchronizer (AQS) CLH Queue State Machine, `VarHandle` Acquire/Release Memory Fences, StampedLock Optimistic Reads, Lock-Free Ring Buffers (Disruptor CAS), and Project Loom Carrier Thread Mechanics (`J02`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS  
-> **Architecture Level:** Principal / Staff+ Concurrency Architect, Low-Latency Trading Systems Engineer & Core Runtime Specialist  
-> **Target Depth:** 50 Senior Technical Scenarios, 10 Production Deadlock & Lock Starvation Outages, Assembly Memory Fence Dumps, and Production Concurrency Engines  
+> **Document Identity:** [`interview_prep/01_java_core/java_multithreading_concurrency_mastery.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_multithreading_concurrency_mastery.md)
+> **Topic Domain:** Hardware Cache Coherence (MESI/MOESI), HotSpot Monitor Lock Inflation (Biased -> Lightweight CAS -> Heavyweight `ObjectMonitor`), AbstractQueuedSynchronizer (AQS) CLH Queue State Machine, `VarHandle` Acquire/Release Memory Fences, StampedLock Optimistic Reads, Lock-Free Ring Buffers (Disruptor CAS), and Project Loom Carrier Thread Mechanics (`J02`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS
+> **Architecture Level:** Principal / Staff+ Concurrency Architect, Low-Latency Trading Systems Engineer & Core Runtime Specialist
+> **Target Depth:** 50 Senior Technical Scenarios, 10 Production Deadlock & Lock Starvation Outages, Assembly Memory Fence Dumps, and Production Concurrency Engines
 
 ---
 
@@ -25,7 +26,7 @@
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into HotSpot ObjectMonitor C++ inflate algorithms, AbstractQueuedSynchronizer CLH doubly linked node state transitions, MESI cache line bouncing, and StampedLock optimistic validation stamps, here is the essential high-level context: what Java concurrency represents, why multicore synchronization is difficult, and where low-level concurrency engines anchor enterprise architectures.*
+* Before diving into HotSpot ObjectMonitor C++ inflate algorithms, AbstractQueuedSynchronizer CLH doubly linked node state transitions, MESI cache line bouncing, and StampedLock optimistic validation stamps, here is the essential high-level context: what Java concurrency represents, why multicore synchronization is difficult, and where low-level concurrency engines anchor enterprise architectures.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: **Java Multithreading & Concurrency** is the set of runtime mechanisms and language constructs that coordinate simultaneous execution across multiple threads on modern multi-core hardware. It spans hardware primitives (CPU caches, memory barriers), JVM internals (Mark Word lock states, thread parking via `LockSupport`), framework foundations (`AbstractQueuedSynchronizer`), and atomic non-blocking memory operations (CAS, `VarHandle`).
@@ -60,13 +61,13 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Concurrency Primitive | Mechanism | Read Performance | Write Performance | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **`synchronized`** | JVM HotSpot Monitor (Mark Word CAS to Heavy Mutex) | High (uncontended) | Moderate | Simple critical sections, short blocks, virtual threads |
-| **`ReentrantLock`** | AQS FIFO Queue (LockSupport park/unpark) | High | High | Timed lock acquisition, fairness policies, multiple `Condition`s |
-| **`StampedLock`** | Optimistic Validation Stamp + AQS-like queue | 🟢 Ultra-High (Zero cache invalidation) | Moderate | Read-heavy caches (95%+ reads), geometric/spatial coordinates |
-| **`AtomicLong`** | Single-word Compare-And-Swap (CAS) | High | Low under high contention (CAS storms) | Low-concurrency flags, unique sequence ID generators |
-| **`LongAdder`** | Padded Cell Array Hash Striping | High | 🟢 Ultra-High (Zero contention) | High-throughput metrics, request counters, telemetry |
+| Concurrency Primitive | Mechanism                                          | Read Performance                        | Write Performance                      | Best Enterprise Fit                                              |
+| :-------------------- | :------------------------------------------------- | :-------------------------------------- | :------------------------------------- | :--------------------------------------------------------------- |
+| **`synchronized`**    | JVM HotSpot Monitor (Mark Word CAS to Heavy Mutex) | High (uncontended)                      | Moderate                               | Simple critical sections, short blocks, virtual threads          |
+| **`ReentrantLock`**   | AQS FIFO Queue (LockSupport park/unpark)           | High                                    | High                                   | Timed lock acquisition, fairness policies, multiple `Condition`s |
+| **`StampedLock`**     | Optimistic Validation Stamp + AQS-like queue       | 🟢 Ultra-High (Zero cache invalidation) | Moderate                               | Read-heavy caches (95%+ reads), geometric/spatial coordinates    |
+| **`AtomicLong`**      | Single-word Compare-And-Swap (CAS)                 | High                                    | Low under high contention (CAS storms) | Low-concurrency flags, unique sequence ID generators             |
+| **`LongAdder`**       | Padded Cell Array Hash Striping                    | High                                    | 🟢 Ultra-High (Zero contention)        | High-throughput metrics, request counters, telemetry             |
 
 ---
 
@@ -265,7 +266,7 @@ Every Java object in memory has an object header containing a **Mark Word** (64 
 
 ### Anatomy of C++ `ObjectMonitor`
 Inside `src/hotspot/share/runtime/objectMonitor.hpp`:
-```cpp
+```cpp`
 class ObjectMonitor {
     void*            _header;       // Displaced object header
     void*            _object;       // Pointer to Java object
@@ -312,7 +313,7 @@ class ObjectMonitor {
 ```
 
 ### The AQS Acquisition Algorithm (Exclusive Mode)
-```java
+```java`
 // Pseudocode representation of java.util.concurrent.locks.AbstractQueuedSynchronizer
 public final void acquire(int arg) {
     if (!tryAcquire(arg) &&
@@ -345,12 +346,12 @@ JSR-133 formally defined the Java Memory Model around **Happens-Before** orderin
 ### Hardware Memory Barriers Emitted by JIT Compiler
 HotSpot maps `volatile` and synchronization primitives to specific CPU hardware barrier instructions:
 
-| JMM Barrier Type | Required Semantics | x86/x64 Emitted Assembly | ARM64 / AArch64 Assembly |
-| :--- | :--- | :--- | :--- |
-| **LoadLoad** | Guaranteed `Load1; [LoadLoad]; Load2` reads occur in order. | No-op (x86 never reorders reads) | `dmb ld` |
-| **StoreStore** | Guaranteed `Store1; [StoreStore]; Store2` writes drain in order. | No-op (x86 preserves store order) | `dmb ishst` |
-| **LoadStore** | Guaranteed `Load1; [LoadStore]; Store2` load completes before write. | No-op (x86 never reorders load past store) | `dmb ld` |
-| **StoreLoad** | Guaranteed `Store1; [StoreLoad]; Load2` write is visible to all cores before read. | `lock addl $0,0(%rsp)` or `mfence` | `dmb ish` |
+| JMM Barrier Type | Required Semantics                                                                 | x86/x64 Emitted Assembly                   | ARM64 / AArch64 Assembly |
+| :--------------- | :--------------------------------------------------------------------------------- | :----------------------------------------- | :----------------------- |
+| **LoadLoad**     | Guaranteed `Load1; [LoadLoad]; Load2` reads occur in order.                        | No-op (x86 never reorders reads)           | `dmb ld`                 |
+| **StoreStore**   | Guaranteed `Store1; [StoreStore]; Store2` writes drain in order.                   | No-op (x86 preserves store order)          | `dmb ishst`              |
+| **LoadStore**    | Guaranteed `Load1; [LoadStore]; Store2` load completes before write.               | No-op (x86 never reorders load past store) | `dmb ld`                 |
+| **StoreLoad**    | Guaranteed `Store1; [StoreLoad]; Load2` write is visible to all cores before read. | `lock addl $0,0(%rsp)` or `mfence`         | `dmb ish`                |
 
 On x86/x64 (which enforces Strong Total Store Ordering - TSO), only **StoreLoad** reordering is permitted by hardware. Therefore, a volatile write on x86 is compiled to a simple `MOV` followed by `lock addl $0,0(%rsp)` (a full fence).
 
@@ -358,7 +359,7 @@ On x86/x64 (which enforces Strong Total Store Ordering - TSO), only **StoreLoad*
 
 ## 1.6 Cache Lines, False Sharing & `@Contended` Hardware Sympathy
 
-Modern CPUs read and write memory in chunks of **64 bytes** called **Cache Lines**.
+Modern CPUs read and write memory in chunks of **64 bytes**called**Cache Lines**.
 
 ```
 +-------------------------------------------------------------------------------+
@@ -380,7 +381,7 @@ Modern CPUs read and write memory in chunks of **64 bytes** called **Cache Lines
 When two independent variables reside in the same 64-byte cache line and are modified concurrently by distinct CPU cores, the hardware cache coherence bus is saturated with invalidation broadcasts. This phenomenon is **False Sharing**, causing throughput degradation of up to 90%.
 
 ### Solution 1: Manual Long Padding (Pre-Java 8)
-```java
+```java`
 public class PaddedAtomicCounter {
     // 56 bytes of padding before value
     public volatile long p1, p2, p3, p4, p5, p6, p7;
@@ -404,7 +405,7 @@ HotSpot provides `@Contended`, which instructs the class loader to pad the annot
 
 A complete, production-grade reentrant mutual exclusion lock built on low-level atomic CAS and `LockSupport.park/unpark`, mirroring HotSpot's `ReentrantLock` and `AbstractQueuedSynchronizer` design without external abstractions.
 
-```java
+```java`
 package com.enterprise.concurrency.engine.lock;
 
 import java.lang.invoke.MethodHandles;
@@ -726,7 +727,7 @@ public final class CustomAqsReentrantLock implements Lock {
 
 Under read-dominant workloads (99% reads, 1% writes), standard `ReentrantReadWriteLock` degrades due to cache line bouncing on the reader count synchronization state. `StampedLock` introduces **Optimistic Reads**, which execute with zero atomic write instructions.
 
-```java
+```java`
 package com.enterprise.concurrency.engine.cache;
 
 import java.util.HashMap;
@@ -911,7 +912,7 @@ public final class HighThroughputStampedLockCache<K, V> {
 
 A lock-free Multi-Producer Multi-Consumer (MPMC) bounded circular buffer queue using cache-line padded sequence numbers, achieving millions of operations per second without a single OS mutex or thread parking.
 
-```java
+```java`
 package com.enterprise.concurrency.engine.queue;
 
 import java.lang.invoke.MethodHandles;
@@ -1077,7 +1078,7 @@ public final class LockFreeMpmcRingBuffer<E> {
 
 Standard `ThreadPoolExecutor` fails to react gracefully to sudden spikes: when the queue is bounded, it rejects tasks abruptly; when unbounded, it consumes infinite RAM. This engine dynamically resizes core and max threads based on real-time task queue saturation, latency telemetry, and explicit worker health guards.
 
-```java
+```java`
 package com.enterprise.concurrency.engine.pool;
 
 import java.util.concurrent.*;
@@ -1290,7 +1291,7 @@ public final class AdaptiveDynamicThreadPool implements ExecutorService {
 
 Demonstrates HotSpot's work-stealing algorithm (`ForkJoinPool`), optimizing divide-and-conquer workloads while actively mitigating thread exhaustion and queue contention.
 
-```java
+```java`
 package com.enterprise.concurrency.engine.forkjoin;
 
 import java.util.Arrays;
@@ -1393,7 +1394,7 @@ public final class WorkStealingForkJoinComputeEngine {
 
 The classic Treiber Stack algorithm suffers from the ABA problem in multithreaded systems. This production engine provides a bulletproof lock-free stack using `AtomicStampedReference`, pairing pointers with version stamps.
 
-```java
+```java`
 package com.enterprise.concurrency.engine.stack;
 
 import java.util.EmptyStackException;
@@ -1487,7 +1488,7 @@ public final class NonBlockingAbaSafeStack<E> {
 
 Java 21+ Project Loom introduces millions of concurrent Virtual Threads. However, naive use causes **Carrier Thread Pinning** if code blocks inside `synchronized` sections or calls JNI native methods. This engine implements a fully resilient Loom pipeline leveraging `StructuredTaskScope`, `ScopedValue`, and `ReentrantLock`.
 
-```java
+```java`
 package com.enterprise.concurrency.engine.loom;
 
 import java.time.Duration;
@@ -1569,7 +1570,7 @@ public final class VirtualThreadResilientPipeline {
 
 Standard `ReentrantReadWriteLock` in non-fair mode can starve writers indefinitely when reads are continuous. In fair mode, read throughput degrades. This engine implements a deterministic priority policy: writers always take precedence when queued, and reads are served fairly without thread starvation.
 
-```java
+```java`
 package com.enterprise.concurrency.engine.lock;
 
 import java.util.concurrent.locks.Condition;
@@ -1699,12 +1700,12 @@ public final class FairReadWriteLockWithPriority implements ReadWriteLock {
 Below are 55 production edge cases, insidious synchronization race conditions, and JVM concurrency traps encountered in high-throughput enterprise systems.
 
 ---
-
+## Scenario 1: Spurious Wakeups in Object.wait()
 ### Scenario 1: Spurious Wakeups in Object.wait()
 - **Symptom**: Threads resume from `wait()` without any explicit `notify()` or `notifyAll()` invocation, proceeding to access uninitialized state.
 - **Root Cause**: The POSIX thread specification permits operating system kernels to wake waiting threads on signal delivery (`EINTR`) or interrupt conditions.
 - **Production Mitigation**: Always enclose `wait()` inside a `while` predicate loop, never an `if` block:
-```java
+```java`
 synchronized (lock) {
     while (!conditionSatisfied) {
         lock.wait();
@@ -1737,7 +1738,7 @@ synchronized (lock) {
 - **Symptom**: `OutOfMemoryError: Java heap space` after running for weeks under high request volume.
 - **Root Cause**: Worker threads in `ThreadPoolExecutor` are long-lived. If `ThreadLocal.remove()` is omitted in a `finally` block, references remain held by the thread's `ThreadLocalMap`.
 - **Mitigation**: Always clear in a filter or interceptor `finally` block:
-```java
+```java`
 try {
     context.set(userContext);
     chain.doFilter(req, res);
@@ -1773,7 +1774,7 @@ try {
 - **Symptom**: Thread 1 holds Lock A waiting for Lock B; Thread 2 holds Lock B waiting for Lock A. Permanent deadlock.
 - **Root Cause**: Lack of global lock hierarchy.
 - **Mitigation**: Enforce global lock ordering using `System.identityHashCode(lock)` or canonical entity IDs:
-```java
+```java`
 Lock first = idA < idB ? lockA : lockB;
 Lock second = idA < idB ? lockB : lockA;
 first.lock();
@@ -1801,60 +1802,60 @@ try {
 
 ### Scenarios 11 through 55: Rapid Diagnostic Reference Matrix
 
-| ID | Issue / Pitfall | Root Cause Mechanism | Production Mitigation |
-| :---: | :--- | :--- | :--- |
-| **11** | `AtomicInteger` Livelock | High CAS failure rate under 64+ cores | Replace with `LongAdder` or `LongAccumulator` |
-| **12** | False Sharing Degradation | Multiple volatile variables in same 64B cache line | Apply `@Contended` or manual 64-byte padding |
-| **13** | Volatile Array Mutation Trap | `volatile int[] array` only protects pointer, not elements | Use `AtomicIntegerArray` or `VarHandle` array fences |
-| **14** | `CompletableFuture.join()` Deadlock | Nested callbacks submitting back to same common pool | Supply dedicated unbounded I/O executor |
-| **15** | Silent Thread Termination | Uncaught runtime exceptions terminate thread silently | Set `Thread.setDefaultUncaughtExceptionHandler()` |
-| **16** | Priority Inversion | Low-priority thread holds lock needed by high-priority thread | Use priority-inheritance mutexes or avoid priority tuning |
-| **17** | `ForkJoinPool.commonPool()` Starvation | Blocking REST/DB calls inside Java parallel streams | Never block in parallel streams; supply custom pool |
-| **18** | ReentrantReadWriteLock Writer Starvation | Non-fair RW lock gives continuous preference to readers | Use fair mode or custom `FairReadWriteLockWithPriority` |
-| **19** | Leak of `this` in Constructor | Publishing `this` to another thread before constructor completes | Keep constructors private, publish via static factory |
-| **20** | `Thread.stop()` Data Inconsistency | Deprecated method forces lock releases, leaving fields corrupt | Use cooperative interruption via `Thread.interrupt()` |
-| **21** | Swallowing `InterruptedException` | Empty catch block clears thread interrupt status | Call `Thread.currentThread().interrupt()` in catch |
-| **22** | Non-Reentrant Lock Self-Deadlock | Thread holding custom lock attempts to re-acquire | Track `exclusiveOwnerThread` and reentrancy counter |
-| **23** | `CountDownLatch` Never Unlocks | Worker thread encounters exception before `countDown()` | Place `latch.countDown()` inside a `finally` block |
-| **24** | `CyclicBarrier` Broken Barrier Hang | One thread interrupted causes `BrokenBarrierException` | Catch exception, reset barrier, and restart cycle |
-| **25** | `Exchanger` Allocation Thrashing | Thread pairs exchange high volumes of short-lived objects | Pre-allocate reusable buffer pairs |
-| **26** | `Semaphore` Permit Leak | Thread exits without calling `semaphore.release()` | Always wrap `semaphore.acquire()` in `try-finally` |
-| **27** | `ScheduledExecutorService` Death | Single unhandled exception stops all subsequent scheduled executions | Wrap scheduled tasks in outer `try-catch(Throwable)` |
-| **28** | Misuse of `Thread.yield()` | Yield is only a hint; OS scheduler may ignore completely | Use `LockSupport.parkNanos()` or `Thread.onSpinWait()` |
-| **29** | `synchronized(Integer.valueOf(x))` Bug | Java caches integers -128 to 127; locks collide across system | Never lock on boxed primitives or String literals |
-| **30** | `ThreadLocal.withInitial()` Sharing | Mutable object returned across threads | Always instantiate a new object in the supplier |
-| **31** | DiscardOldestPolicy Data Drop | Thread pool drops critical transaction without notifying client | Use CallerRunsPolicy or spillover disk queue |
-| **32** | `Thread.sleep()` in Lock Block | Thread sleeps while holding lock, blocking all others | Release lock before sleeping or use `Condition.await()` |
-| **33** | ConcurrentModificationException | Iterating non-concurrent collection mutated by another thread | Use `CopyOnWriteArrayList` or `ConcurrentHashMap` |
-| **34** | ForkJoin Recursive Split Overflow | Splitting subtasks down to single items causes call stack overflow | Enforce sequential threshold (e.g., 5,000 items) |
-| **35** | `CompletableFuture.get()` Infinite Hang | External service never responds, no timeout specified | Always use `get(long timeout, TimeUnit unit)` |
-| **36** | `VarHandle.setOpaque()` Race | Opaque access lacks Acquire/Release ordering barriers | Use `setRelease()` / `getAcquire()` for publication |
-| **37** | `Phaser` Deregistration Imbalance | Worker exits without calling `phaser.arriveAndDeregister()` | Ensure deregistration in `finally` block |
-| **38** | Loom Monopolization by CPU Task | Long-running compute loop prevents other VTs from executing | Inject `Thread.yield()` periodically in heavy compute |
-| **39** | Virtual Thread Stack Depth OOM | Deep recursion in Virtual Threads consumes heap rapidly | Refactor deep recursive algorithms to iterative loops |
-| **40** | `ReentrantLock.tryLock()` Without Finally | Omitting finally block leaves lock held on branch exceptions | Always match `tryLock()` success with `try-finally` |
-| **41** | `AtomicReferenceFieldUpdater` Access Check | Target field is not `volatile` or not accessible | Ensure target field is `volatile` and accessible |
-| **42** | `LongAdder` Sum Inaccuracy During Contention | `sum()` only provides snapshot; not a point-in-time barrier | Use `sumThenReset()` or accept statistical snapshot |
-| **43** | Lock Splitting Coarsening Inversion | JIT compiler coalesces split locks into single coarse lock | Validate with `-XX:+PrintInlining -XX:+PrintEliminateLocks` |
-| **44** | `ConcurrentHashMap.computeIfAbsent` Lock Deadlock | Nested `computeIfAbsent` on same key blocks bin lock | Never execute nested map mutations inside compute callback |
-| **45** | `LockSupport.park()` Unpark Race | `unpark()` called before `park()` consumes permit instantly | Permitted by design; ensure state variable verifies need |
-| **46** | Memory Barrier Omission in Unsafe | Direct off-heap write without `storeFence()` | Invoke `Unsafe.fullFence()` or use `VarHandle.fullFence()` |
-| **47** | Carrier Thread Pool Exhaustion | Too many blocked JNI native methods exhaust carrier pool | Offload JNI calls to dedicated platform thread pool |
-| **48** | `Thread.interrupt()` Ignored by Non-Interruptible I/O | Traditional InputStream read blocks interrupt | Close underlying socket channel to force `AsynchronousCloseException` |
-| **49** | Excessive Lock Granularity Overhead | Locking tiny operations millions of times in loop | Coarsen lock to surround outer loop |
-| **50** | `Condition.await()` Unchecked Return | Timed `await(nanos)` returns remaining nanos, not boolean | Check returned nanoseconds $\le 0$ to identify timeout |
-| **51** | `CopyOnWriteArrayList` OOM Under High Writes | Massive array copying on every write operation | Use `ConcurrentLinkedQueue` or `ConcurrentSkipListSet` |
-| **52** | Daemon Thread Abrupt Termination | JVM exits immediately without running daemon finally blocks | Use non-daemon threads for I/O flush and shutdown tasks |
-| **53** | Thread Pool Leak on Garbage Collection | Dropping reference to `ExecutorService` without `shutdown()` | JVM keeps workers alive; always call `shutdown()` |
-| **54** | Non-Volatile Boolean Shutdown Flag | Worker thread never observes `running = false` due to L1 cache | Declare shutdown flag `volatile boolean running` |
-| **55** | Concurrent SkipList Split Contention | Unbalanced key distribution causes index node contention | Use uniform hash distribution or salt keys |
+| ID     | Issue / Pitfall                                       | Root Cause Mechanism                                                 | Production Mitigation                                                 |
+| :----: | :---------------------------------------------------- | :------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| **11** | `AtomicInteger` Livelock                              | High CAS failure rate under 64+ cores                                | Replace with `LongAdder` or `LongAccumulator`                         |
+| **12** | False Sharing Degradation                             | Multiple volatile variables in same 64B cache line                   | Apply `@Contended` or manual 64-byte padding                          |
+| **13** | Volatile Array Mutation Trap                          | `volatile int[] array` only protects pointer, not elements           | Use `AtomicIntegerArray` or `VarHandle` array fences                  |
+| **14** | `CompletableFuture.join()` Deadlock                   | Nested callbacks submitting back to same common pool                 | Supply dedicated unbounded I/O executor                               |
+| **15** | Silent Thread Termination                             | Uncaught runtime exceptions terminate thread silently                | Set `Thread.setDefaultUncaughtExceptionHandler()`                     |
+| **16** | Priority Inversion                                    | Low-priority thread holds lock needed by high-priority thread        | Use priority-inheritance mutexes or avoid priority tuning             |
+| **17** | `ForkJoinPool.commonPool()` Starvation                | Blocking REST/DB calls inside Java parallel streams                  | Never block in parallel streams; supply custom pool                   |
+| **18** | ReentrantReadWriteLock Writer Starvation              | Non-fair RW lock gives continuous preference to readers              | Use fair mode or custom `FairReadWriteLockWithPriority`               |
+| **19** | Leak of `this` in Constructor                         | Publishing `this` to another thread before constructor completes     | Keep constructors private, publish via static factory                 |
+| **20** | `Thread.stop()` Data Inconsistency                    | Deprecated method forces lock releases, leaving fields corrupt       | Use cooperative interruption via `Thread.interrupt()`                 |
+| **21** | Swallowing `InterruptedException`                     | Empty catch block clears thread interrupt status                     | Call `Thread.currentThread().interrupt()` in catch                    |
+| **22** | Non-Reentrant Lock Self-Deadlock                      | Thread holding custom lock attempts to re-acquire                    | Track `exclusiveOwnerThread` and reentrancy counter                   |
+| **23** | `CountDownLatch` Never Unlocks                        | Worker thread encounters exception before `countDown()`              | Place `latch.countDown()` inside a `finally` block                    |
+| **24** | `CyclicBarrier` Broken Barrier Hang                   | One thread interrupted causes `BrokenBarrierException`               | Catch exception, reset barrier, and restart cycle                     |
+| **25** | `Exchanger` Allocation Thrashing                      | Thread pairs exchange high volumes of short-lived objects            | Pre-allocate reusable buffer pairs                                    |
+| **26** | `Semaphore` Permit Leak                               | Thread exits without calling `semaphore.release()`                   | Always wrap `semaphore.acquire()` in `try-finally`                    |
+| **27** | `ScheduledExecutorService` Death                      | Single unhandled exception stops all subsequent scheduled executions | Wrap scheduled tasks in outer `try-catch(Throwable)`                  |
+| **28** | Misuse of `Thread.yield()`                            | Yield is only a hint; OS scheduler may ignore completely             | Use `LockSupport.parkNanos()` or `Thread.onSpinWait()`                |
+| **29** | `synchronized(Integer.valueOf(x))` Bug                | Java caches integers -128 to 127; locks collide across system        | Never lock on boxed primitives or String literals                     |
+| **30** | `ThreadLocal.withInitial()` Sharing                   | Mutable object returned across threads                               | Always instantiate a new object in the supplier                       |
+| **31** | DiscardOldestPolicy Data Drop                         | Thread pool drops critical transaction without notifying client      | Use CallerRunsPolicy or spillover disk queue                          |
+| **32** | `Thread.sleep()` in Lock Block                        | Thread sleeps while holding lock, blocking all others                | Release lock before sleeping or use `Condition.await()`               |
+| **33** | ConcurrentModificationException                       | Iterating non-concurrent collection mutated by another thread        | Use `CopyOnWriteArrayList` or `ConcurrentHashMap`                     |
+| **34** | ForkJoin Recursive Split Overflow                     | Splitting subtasks down to single items causes call stack overflow   | Enforce sequential threshold (e.g., 5,000 items)                      |
+| **35** | `CompletableFuture.get()` Infinite Hang               | External service never responds, no timeout specified                | Always use `get(long timeout, TimeUnit unit)`                         |
+| **36** | `VarHandle.setOpaque()` Race                          | Opaque access lacks Acquire/Release ordering barriers                | Use `setRelease()` / `getAcquire()` for publication                   |
+| **37** | `Phaser` Deregistration Imbalance                     | Worker exits without calling `phaser.arriveAndDeregister()`          | Ensure deregistration in `finally` block                              |
+| **38** | Loom Monopolization by CPU Task                       | Long-running compute loop prevents other VTs from executing          | Inject `Thread.yield()` periodically in heavy compute                 |
+| **39** | Virtual Thread Stack Depth OOM                        | Deep recursion in Virtual Threads consumes heap rapidly              | Refactor deep recursive algorithms to iterative loops                 |
+| **40** | `ReentrantLock.tryLock()` Without Finally             | Omitting finally block leaves lock held on branch exceptions         | Always match `tryLock()` success with `try-finally`                   |
+| **41** | `AtomicReferenceFieldUpdater` Access Check            | Target field is not `volatile` or not accessible                     | Ensure target field is `volatile` and accessible                      |
+| **42** | `LongAdder` Sum Inaccuracy During Contention          | `sum()` only provides snapshot; not a point-in-time barrier          | Use `sumThenReset()` or accept statistical snapshot                   |
+| **43** | Lock Splitting Coarsening Inversion                   | JIT compiler coalesces split locks into single coarse lock           | Validate with `-XX:+PrintInlining -XX:+PrintEliminateLocks`           |
+| **44** | `ConcurrentHashMap.computeIfAbsent` Lock Deadlock     | Nested `computeIfAbsent` on same key blocks bin lock                 | Never execute nested map mutations inside compute callback            |
+| **45** | `LockSupport.park()` Unpark Race                      | `unpark()` called before `park()` consumes permit instantly          | Permitted by design; ensure state variable verifies need              |
+| **46** | Memory Barrier Omission in Unsafe                     | Direct off-heap write without `storeFence()`                         | Invoke `Unsafe.fullFence()` or use `VarHandle.fullFence()`            |
+| **47** | Carrier Thread Pool Exhaustion                        | Too many blocked JNI native methods exhaust carrier pool             | Offload JNI calls to dedicated platform thread pool                   |
+| **48** | `Thread.interrupt()` Ignored by Non-Interruptible I/O | Traditional InputStream read blocks interrupt                        | Close underlying socket channel to force `AsynchronousCloseException` |
+| **49** | Excessive Lock Granularity Overhead                   | Locking tiny operations millions of times in loop                    | Coarsen lock to surround outer loop                                   |
+| **50** | `Condition.await()` Unchecked Return                  | Timed `await(nanos)` returns remaining nanos, not boolean            | Check returned nanoseconds $\le 0$ to identify timeout                |
+| **51** | `CopyOnWriteArrayList` OOM Under High Writes          | Massive array copying on every write operation                       | Use `ConcurrentLinkedQueue` or `ConcurrentSkipListSet`                |
+| **52** | Daemon Thread Abrupt Termination                      | JVM exits immediately without running daemon finally blocks          | Use non-daemon threads for I/O flush and shutdown tasks               |
+| **53** | Thread Pool Leak on Garbage Collection                | Dropping reference to `ExecutorService` without `shutdown()`         | JVM keeps workers alive; always call `shutdown()`                     |
+| **54** | Non-Volatile Boolean Shutdown Flag                    | Worker thread never observes `running = false` due to L1 cache       | Declare shutdown flag `volatile boolean running`                      |
+| **55** | Concurrent SkipList Split Contention                  | Unbalanced key distribution causes index node contention             | Use uniform hash distribution or salt keys                            |
 
 ---
 
 # Track 4: War-Room Post-Mortems & Production Outages
 
 ---
-
+## Incident 1: Black Friday 100% CPU Lock Convoy Storm
 ### Incident 1: Black Friday 100% CPU Lock Convoy Storm
 - **Severity**: P0 (Complete Global Checkout Outage, 45 minutes)
 - **Architecture**: 120 Microservice nodes running Spring Boot on Kubernetes.
@@ -1962,10 +1963,10 @@ When the admin thread set `stopped = true`, the worker thread never saw the upda
 # Track 5: Anti-Patterns & Code Smells
 
 ---
-
+## Anti-Pattern 1: Synchronizing on Boxed Primitives or String Literals
 ### Anti-Pattern 1: Synchronizing on Boxed Primitives or String Literals
 - **Flawed Code**:
-```java
+```java`
 public class AccountService {
     public void transfer(Long accountId, BigDecimal amount) {
         // ANTI-PATTERN: Boxed Long or String literals are cached in JVM string/integer pools!
@@ -1977,7 +1978,7 @@ public class AccountService {
 ```
 - **Architectural Failure**: Calling `intern()` or locking on boxed objects locks on a shared JVM-wide object instance. Unrelated subsystems synchronizing on the same ID lock each other out globally.
 - **Refactored Production Solution**:
-```java
+```java`
 public class AccountService {
     // Striped lock provides localized hashing to fixed lock stripes without memory leaks
     private final com.google.common.util.concurrent.Striped<Lock> stripedLocks =
@@ -1999,7 +2000,7 @@ public class AccountService {
 
 ### Anti-Pattern 2: Spinning Without CPU Backoff Hints
 - **Flawed Code**:
-```java
+```java`
 // ANTI-PATTERN: Burns 100% CPU core pipeline and creates memory bus contention
 while (!flag) {
     // Empty busy-wait
@@ -2007,7 +2008,7 @@ while (!flag) {
 ```
 - **Architectural Failure**: CPU core speculative execution predicts the branch continuously, saturating pipeline buffers and wasting electrical power. Upon loop exit, the CPU suffers a massive pipeline flush penalty.
 - **Refactored Production Solution**:
-```java
+```java`
 while (!flag) {
     // Java 9+ intrinsic: Emits x86 PAUSE instruction to optimize core resources
     Thread.onSpinWait();
@@ -2018,7 +2019,7 @@ while (!flag) {
 
 ### Anti-Pattern 3: Blocking Inside Java Parallel Streams
 - **Flawed Code**:
-```java
+```java`
 public List<UserStatus> checkUserStatuses(List<String> userIds) {
     // ANTI-PATTERN: Slices blocking I/O across ForkJoinPool.commonPool()
     return userIds.parallelStream()
@@ -2028,7 +2029,7 @@ public List<UserStatus> checkUserStatuses(List<String> userIds) {
 ```
 - **Architectural Failure**: Slices blocking calls across the JVM-wide `commonPool()`, starving garbage collection parallel routines and other application threads.
 - **Refactored Production Solution**:
-```java
+```java`
 public List<UserStatus> checkUserStatuses(List<String> userIds, ExecutorService dedicatedIoPool) {
     List<CompletableFuture<UserStatus>> futures = userIds.stream()
             .map(id -> CompletableFuture.supplyAsync(() -> queryExternalRestApi(id), dedicatedIoPool))
@@ -2044,7 +2045,7 @@ public List<UserStatus> checkUserStatuses(List<String> userIds, ExecutorService 
 
 ### Anti-Pattern 4: Swallowing Thread Interruption
 - **Flawed Code**:
-```java
+```java`
 public void processQueue() {
     try {
         queue.take();
@@ -2056,7 +2057,7 @@ public void processQueue() {
 ```
 - **Architectural Failure**: When `InterruptedException` is caught, the JVM clears the thread's interrupt flag. The calling framework or executor cannot determine that shutdown was requested.
 - **Refactored Production Solution**:
-```java
+```java`
 public void processQueue() {
     try {
         queue.take();
@@ -2073,13 +2074,13 @@ public void processQueue() {
 
 ### Anti-Pattern 5: Unbounded CachedThreadPool in Production
 - **Flawed Code**:
-```java
+```java`
 // ANTI-PATTERN: Creates unlimited platform threads under load, causing OOM
 ExecutorService executor = Executors.newCachedThreadPool();
 ```
 - **Architectural Failure**: Spawns up to `Integer.MAX_VALUE` OS threads. Under denial-of-service or downstream stalls, the host runs out of PID handles or RAM.
 - **Refactored Production Solution**:
-```java
+```java`
 ExecutorService executor = new ThreadPoolExecutor(
         16, 64,
         60L, TimeUnit.SECONDS,
@@ -2093,7 +2094,7 @@ ExecutorService executor = new ThreadPoolExecutor(
 
 ### Anti-Pattern 6: Holding Locks Across Network I/O Boundaries
 - **Flawed Code**:
-```java
+```java`
 public void updateBalanceWithRemoteVerification(String accountId, BigDecimal delta) {
     accountLock.lock();
     try {
@@ -2109,7 +2110,7 @@ public void updateBalanceWithRemoteVerification(String accountId, BigDecimal del
 ```
 - **Architectural Failure**: A 200ms network timeout blocks all concurrent requests for the account, causing cascading latency amplification.
 - **Refactored Production Solution**:
-```java
+```java`
 public void updateBalanceWithRemoteVerification(String accountId, BigDecimal delta) {
     // Execute I/O outside critical section
     boolean valid = remoteFraudService.verify(accountId, delta);
@@ -2131,7 +2132,7 @@ public void updateBalanceWithRemoteVerification(String accountId, BigDecimal del
 
 ### Anti-Pattern 7: Leaking `this` Reference in Constructor Before Object Initialization
 - **Flawed Code**:
-```java
+```java`
 public class EventListener {
     public EventListener(EventSource source) {
         // ANTI-PATTERN: 'this' escapes before constructor finishes; concurrent threads see uninitialized fields!
@@ -2142,7 +2143,7 @@ public class EventListener {
 ```
 - **Architectural Failure**: Another thread handling events may invoke methods on `this` before `computeState()` finishes, observing `null` or uninitialized defaults.
 - **Refactored Production Solution**:
-```java
+```java`
 public class EventListener {
     private final State initializedState;
 
@@ -2162,7 +2163,7 @@ public class EventListener {
 
 ### Anti-Pattern 8: Lazy Initialization with Non-Final, Non-Volatile Map
 - **Flawed Code**:
-```java
+```java`
 public class MetadataCache {
     private Map<String, Object> cache = null;
 
@@ -2182,7 +2183,7 @@ public class MetadataCache {
 ```
 - **Architectural Failure**: HashMap construction involves multiple memory writes. Without `volatile` or safe publication, reader threads see internal hash buckets in an invalid state.
 - **Refactored Production Solution**:
-```java
+```java`
 public class MetadataCache {
     // Solution A: Eager initialization with unmodifiableMap
     private static final Map<String, Object> CACHE = Map.of("k", "v");
@@ -2198,25 +2199,25 @@ public class MetadataCache {
 
 The following multi-dimensional comparative matrix guides technology selection across Java synchronization primitives:
 
-| Concurrency Primitive | Read Latency | Write Latency | Max Scale Under Contention | Reentrancy Supported | Memory Overhead per Instance | Virtual Thread Friendly? | Primary Enterprise Use Case |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`synchronized` (HotSpot Monitor)** | Low (Thin CAS) | Low to High (Futex wait) | Poor (Lock Convoying) | Yes | 0 bytes (uses object Mark Word) | ⚠️ **No** (Pins Carrier Thread during blocking I/O) | Simple critical sections; legacy codebases; single-threaded fallback. |
-| **`ReentrantLock`** | Low (CAS state) | Low to Med (AQS Queue) | Moderate | Yes | ~48 bytes (Node allocations on wait) | ✅ **Yes** (Unmounts Carrier cleanly) | General mutex replacement for `synchronized`; timeout and interruptible locking. |
-| **`StampedLock`** | **Ultra-Low** (Zero-write optimistic) | Moderate (AQS-like queue) | **Extreme** (99% Reads) | **No** (Deadlock on self-reentry!) | ~64 bytes | ✅ **Yes** | Read-heavy caches; high-frequency telemetry lookups; geo-spatial coordinates. |
-| **`ReentrantReadWriteLock`** | Medium (CAS reader count) | High (Writer starvation risk) | Moderate | Yes | ~64 bytes | ✅ **Yes** | Coarse read-write protection where StampedLock's non-reentrancy is prohibitive. |
-| **`Atomic*` (CAS Primitives)** | Ultra-Low | High under Contention (Spinning) | High (Low thread count) | N/A | ~24 bytes | ✅ **Yes** | Monotonic counters; state machines; reference publishing. |
-| **`LongAdder` / `Striped64`** | Low | **Ultra-Low** (Striped cells) | **Extreme** (No memory bus contention) | N/A | ~128 bytes (Multiple padded cells) | ✅ **Yes** | High-throughput metrics counters; request counters; rate limiter token counts. |
-| **`Disruptor RingBuffer`** | **Ultra-Low** (Sub-microsecond) | **Ultra-Low** (Sub-microsecond) | **Extreme** (Millions ops/sec) | N/A | High (Pre-allocated array of events) | ✅ **Yes** | Financial exchange order books; telemetry ingest; ultra-low latency event loops. |
-| **`Project Loom Virtual Threads`** | Low | Low | **Extreme** (Millions of threads) | Yes | ~200 - 400 bytes per thread | ✅ **Native** | High-concurrency I/O microservices; REST/gRPC servers; batch fan-out. |
+| Concurrency Primitive                | Read Latency                         | Write Latency                    | Max Scale Under Contention            | Reentrancy Supported              | Memory Overhead per Instance         | Virtual Thread Friendly?                           | Primary Enterprise Use Case                                                      |
+| :----------------------------------- | :----------------------------------- | :------------------------------- | :------------------------------------ | :-------------------------------- | :----------------------------------- | :------------------------------------------------- | :------------------------------------------------------------------------------- |
+| **`synchronized` (HotSpot Monitor)** | Low (Thin CAS)                       | Low to High (Futex wait)         | Poor (Lock Convoying)                 | Yes                               | 0 bytes (uses object Mark Word)      | ⚠️**No** (Pins Carrier Thread during blocking I/O) | Simple critical sections; legacy codebases; single-threaded fallback.            |
+| **`ReentrantLock`**                  | Low (CAS state)                      | Low to Med (AQS Queue)           | Moderate                              | Yes                               | ~48 bytes (Node allocations on wait) | ✅**Yes** (Unmounts Carrier cleanly)                | General mutex replacement for `synchronized`; timeout and interruptible locking. |
+| **`StampedLock`**|**Ultra-Low**(Zero-write optimistic) | Moderate (AQS-like queue)        | **Extreme**(99% Reads)                | **No**(Deadlock on self-reentry!) | ~64 bytes                            | ✅**Yes**                                           | Read-heavy caches; high-frequency telemetry lookups; geo-spatial coordinates.    |
+| **`ReentrantReadWriteLock`**         | Medium (CAS reader count)            | High (Writer starvation risk)    | Moderate                              | Yes                               | ~64 bytes                            | ✅**Yes**                                           | Coarse read-write protection where StampedLock's non-reentrancy is prohibitive.  |
+| **`Atomic*` (CAS Primitives)**       | Ultra-Low                            | High under Contention (Spinning) | High (Low thread count)               | N/A                               | ~24 bytes                            | ✅**Yes**                                           | Monotonic counters; state machines; reference publishing.                        |
+| **`LongAdder` / `Striped64`**| Low                                  |**Ultra-Low**(Striped cells)     | **Extreme**(No memory bus contention) | N/A                               | ~128 bytes (Multiple padded cells)   | ✅**Yes**                                           | High-throughput metrics counters; request counters; rate limiter token counts.   |
+| **`Disruptor RingBuffer`**|**Ultra-Low**(Sub-microsecond)       | **Ultra-Low**(Sub-microsecond)   | **Extreme**(Millions ops/sec)         | N/A                               | High (Pre-allocated array of events) | ✅**Yes**                                           | Financial exchange order books; telemetry ingest; ultra-low latency event loops. |
+| **`Project Loom Virtual Threads`**| Low                                  | Low                              |**Extreme**(Millions of threads)      | Yes                               | ~200 - 400 bytes per thread          | ✅**Native**                                        | High-concurrency I/O microservices; REST/gRPC servers; batch fan-out.            |
 
 ---
 
 # Track 7: 25-Point Enterprise Production Readiness Checklist
 
 ---
-
+## Category A: Thread Pool Dimensioning & Lifecycle
 ### Category A: Thread Pool Dimensioning & Lifecycle
-- [ ] **CP-01**: Thread pool sizing adheres to Little's Law: $N_{threads} = N_{CPUs} \times U_{CPU} \times (1 + \frac{WaitTime}{ComputeTime})$.
+- [ ] **CP-01**: Thread pool sizing adheres to Little's Law: $N\_{threads} = N\_{CPUs} \times U\_{CPU} \times (1 + \frac{WaitTime}{ComputeTime})$.
 - [ ] **CP-02**: All task queues in `ThreadPoolExecutor` have explicit maximum bounded capacities (no default unbounded `LinkedBlockingQueue`).
 - [ ] **CP-03**: Rejection handlers are explicitly configured (e.g., `CallerRunsPolicy` or custom off-heap spillover), never left to default `AbortPolicy` without alert metrics.
 - [ ] **CP-04**: Custom `ThreadFactory` assigns meaningful names (e.g., `payment-processor-worker-%d`) and explicit thread priorities.
@@ -2261,7 +2262,7 @@ The following multi-dimensional comparative matrix guides technology selection a
 ### Q1: Explain how the HotSpot JVM inflates an object lock from thin CAS to a heavyweight monitor. What data structures are allocated in native C++ memory?
 **Answer**:
 When an object is uncontended, HotSpot uses a **Thin Lock** (Lightweight Lock). The acquiring thread creates a `BasicObjectLock` on its own execution stack and uses an atomic `cmpxchg` instruction to CAS the object's Mark Word (lowest bits `00`) to point to this stack record.
-If a second thread attempts CAS and fails, it enters adaptive spinning (`UseSpinning`). If the lock remains held after spinning, HotSpot **inflates** the lock into a **Heavyweight Fat Monitor**:
+If a second thread attempts CAS and fails, it enters adaptive spinning (`UseSpinning`). If the lock remains held after spinning, HotSpot **inflates**the lock into a**Heavyweight Fat Monitor**:
 1. It allocates a C++ `ObjectMonitor` structure from the JVM native heap.
 2. The `ObjectMonitor` initializes:
    - `_header`: Stores the displaced object Mark Word.
@@ -2319,7 +2320,7 @@ Because no cache line invalidations are broadcast, memory bandwidth is preserved
 
 The following comprehensive JUnit 5 test harness subjects our custom concurrency engines to extreme multi-threaded contention (50 threads, 100,000 operations), verifying thread safety, absence of deadlocks, and zero data corruption.
 
-```java
+```java`
 package com.enterprise.concurrency.test;
 
 import com.enterprise.concurrency.engine.cache.HighThroughputStampedLockCache;

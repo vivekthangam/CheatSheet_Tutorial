@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [📦 Jackson Master Guide](jackson_scenarios_master_guide.md) | [🧵 Concurrency Master Guide](java_threads_concurrency_200_scenarios_master_guide.md) | [🚀 CompletableFuture Master Guide](completable_future_200_scenarios_master_guide.md)
+| [🏠 Back to Home](README.md) | [📦 Jackson Master Guide](jackson_scenarios_master_guide.md) | [🧵 Concurrency Master Guide](java_threads_concurrency_200_scenarios_master_guide.md) | [🚀 CompletableFuture Master Guide](completable_future_200_scenarios_master_guide.md) |
+| ---------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 
 # Java Collections Framework & Streams: 200 Real-World Interview Scenarios
 
@@ -47,14 +48,14 @@ The `java.util.Collections` utility class consists exclusively of static methods
 
 ### Key Capabilities Matrix of `java.util.Collections`
 
-| Functional Area | Key Methods | Production Use Case & Performance Invariant |
-| :--- | :--- | :--- |
-| **Unmodifiable Views** | `unmodifiableList()`, `unmodifiableSet()`, `unmodifiableMap()`, `unmodifiableNavigableMap()` | Wraps collections with an unmodifiable facade. Throws `UnsupportedOperationException` on mutation. *Caution: Backing collection mutations still reflect in the view.* |
-| **Thread-Safe Wrappers** | `synchronizedCollection()`, `synchronizedList()`, `synchronizedSet()`, `synchronizedMap()` | Decorates methods with synchronized mutex locks (`synchronized (mutex)`). *Caution: Iteration requires manual synchronization on the collection.* |
-| **Runtime Type Enforcement** | `checkedCollection()`, `checkedList()`, `checkedSet()`, `checkedMap()`, `checkedQueue()` | Guards against generics type erasure heap pollution from raw types by performing dynamic `isInstance()` checks on every insertion. |
-| **Zero-Allocation Singletons** | `emptyList()`, `emptySet()`, `emptyMap()`, `singleton()`, `singletonList()`, `singletonMap()` | Returns immutable singletons with $0$ heap allocation churn, utilizing `readResolve()` for serialization stability. |
-| **Algorithmic Utilities** | `disjoint(c1, c2)`, `rotate(list, dist)`, `shuffle(list, rnd)`, `binarySearch(list, key)`, `frequency(c, o)` | Highly optimized algorithms: `disjoint` adapts to Set lookups ($O(N)$ vs $O(N \times M)$); `rotate` uses triple-reversal ($O(1)$ memory); `shuffle` uses Fisher-Yates. |
-| **Specialized Adapters** | `newSetFromMap(map)`, `asLifoQueue(deque)`, `nCopies(n, obj)` | Creates concurrent sets backed by `ConcurrentHashMap`, adapts Deques to LIFO Stacks, and provides virtual synthetic lists. |
+| Functional Area                | Key Methods                                                                                                  | Production Use Case & Performance Invariant                                                                                                                            |
+| :----------------------------- | :----------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Unmodifiable Views**         | `unmodifiableList()`, `unmodifiableSet()`, `unmodifiableMap()`, `unmodifiableNavigableMap()`                 | Wraps collections with an unmodifiable facade. Throws `UnsupportedOperationException` on mutation. *Caution: Backing collection mutations still reflect in the view.*  |
+| **Thread-Safe Wrappers**       | `synchronizedCollection()`, `synchronizedList()`, `synchronizedSet()`, `synchronizedMap()`                   | Decorates methods with synchronized mutex locks (`synchronized (mutex)`). *Caution: Iteration requires manual synchronization on the collection.*                      |
+| **Runtime Type Enforcement**   | `checkedCollection()`, `checkedList()`, `checkedSet()`, `checkedMap()`, `checkedQueue()`                     | Guards against generics type erasure heap pollution from raw types by performing dynamic `isInstance()` checks on every insertion.                                     |
+| **Zero-Allocation Singletons** | `emptyList()`, `emptySet()`, `emptyMap()`, `singleton()`, `singletonList()`, `singletonMap()`                | Returns immutable singletons with $0$ heap allocation churn, utilizing `readResolve()` for serialization stability.                                                    |
+| **Algorithmic Utilities**      | `disjoint(c1, c2)`, `rotate(list, dist)`, `shuffle(list, rnd)`, `binarySearch(list, key)`, `frequency(c, o)` | Highly optimized algorithms: `disjoint` adapts to Set lookups ($O(N)$ vs $O(N \times M)$); `rotate` uses triple-reversal ($O(1)$ memory); `shuffle` uses Fisher-Yates. |
+| **Specialized Adapters**       | `newSetFromMap(map)`, `asLifoQueue(deque)`, `nCopies(n, obj)`                                                | Creates concurrent sets backed by `ConcurrentHashMap`, adapts Deques to LIFO Stacks, and provides virtual synthetic lists.                                             |
 
 #### Production Code Example - Master Collections Utility Showcase
 
@@ -66,7 +67,7 @@ The `java.util.Collections` utility class consists exclusively of static methods
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.collections.utilities;
 
 import java.util.*;
@@ -78,7 +79,7 @@ public class CollectionsUtilityMasterShowcase {
         System.out.println("=== 1. Collections.checkedList: Heap Pollution Guard ===");
         List<String> rawStringList = new ArrayList<>();
         List<String> typeGuardedList = Collections.checkedList(rawStringList, String.class);
-        
+
         typeGuardedList.add("VALID_STRING_1");
         typeGuardedList.add("VALID_STRING_2");
         System.out.println("Guarded List: " + typeGuardedList);
@@ -116,7 +117,7 @@ public class CollectionsUtilityMasterShowcase {
 - **Sample Input & Output:**
   - **Input State**: `buffer`: `[10, 20, 30, 40, 50]`, rotation distance = `2`
   - **Console Output**:
-    ```text
+    ```text`
     === 1. Collections.checkedList: Heap Pollution Guard ===
     Guarded List: [VALID_STRING_1, VALID_STRING_2]
     SUCCESSFULLY INTERCEPTED HEAP POLLUTION: Attempt to insert class java.lang.Integer element into collection with element type class java.lang.String
@@ -141,14 +142,14 @@ The `java.util.Arrays` utility class provides static methods for manipulating pr
 
 ### Key Capabilities Matrix of `java.util.Arrays`
 
-| Functional Area | Key Methods | Production Internals & Performance Invariants |
-| :--- | :--- | :--- |
-| **Sorting Engines** | `sort(primitive[])`, `sort(Object[])`, `parallelSort()` | Primitives use Dual-Pivot Quicksort ($O(N \log N)$ average, non-stable); Objects use TimSort ($O(N \log N)$ worst-case, 100% stable); `parallelSort` uses ForkJoinPool parallel merge-sort above 8192 elements. |
-| **Binary Searching** | `binarySearch(array, key)` | Calculates midpoint using `(low + high) >>> 1`, preventing the classic 32-bit signed integer overflow bug (`(low + high) / 2`). Array must be pre-sorted. |
-| **Vectorized Memory Operations (SIMD)** | `compare()`, `compareUnsigned()`, `mismatch()`, `equals()`, `deepEquals()` | HotSpot JIT intrinsics leverage AVX-512 / AVX2 / SSE vector registers to compare 32 to 64 bytes per hardware CPU cycle. `mismatch` returns first difference index. |
-| **Memory Allocation & Copying** | `copyOf()`, `copyOfRange()`, `fill()` | Direct delegation to HotSpot C++ intrinsic `System.arraycopy()`. Avoids loop-based copying by executing bulk hardware block memory transfers (`VMOVDQU`). |
-| **Functional Generators & Streams** | `setAll()`, `parallelSetAll()`, `stream()`, `spliterator()` | In-place functional initialization via index functions (`IntFunction`). `stream()` produces `Spliterator.OfInt` with `SIZED`, `SUBSIZED`, `ORDERED`, and `IMMUTABLE` characteristics. |
-| **Adapters & String Representations** | `asList()`, `toString()`, `deepToString()`, `hashCode()`, `deepHashCode()` | `asList()` returns fixed-size `Arrays$ArrayList` adapter reflecting changes in backing array. `deep*` methods safely handle multidimensional nested arrays. |
+| Functional Area                         | Key Methods                                                                | Production Internals & Performance Invariants                                                                                                                                                                   |
+| :-------------------------------------- | :------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sorting Engines**                     | `sort(primitive[])`, `sort(Object[])`, `parallelSort()`                    | Primitives use Dual-Pivot Quicksort ($O(N \log N)$ average, non-stable); Objects use TimSort ($O(N \log N)$ worst-case, 100% stable); `parallelSort` uses ForkJoinPool parallel merge-sort above 8192 elements. |
+| **Binary Searching**                    | `binarySearch(array, key)`                                                 | Calculates midpoint using `(low + high) >>> 1`, preventing the classic 32-bit signed integer overflow bug (`(low + high) / 2`). Array must be pre-sorted.                                                       |
+| **Vectorized Memory Operations (SIMD)** | `compare()`, `compareUnsigned()`, `mismatch()`, `equals()`, `deepEquals()` | HotSpot JIT intrinsics leverage AVX-512 / AVX2 / SSE vector registers to compare 32 to 64 bytes per hardware CPU cycle. `mismatch` returns first difference index.                                              |
+| **Memory Allocation & Copying**         | `copyOf()`, `copyOfRange()`, `fill()`                                      | Direct delegation to HotSpot C++ intrinsic `System.arraycopy()`. Avoids loop-based copying by executing bulk hardware block memory transfers (`VMOVDQU`).                                                       |
+| **Functional Generators & Streams**     | `setAll()`, `parallelSetAll()`, `stream()`, `spliterator()`                | In-place functional initialization via index functions (`IntFunction`). `stream()` produces `Spliterator.OfInt` with `SIZED`, `SUBSIZED`, `ORDERED`, and `IMMUTABLE` characteristics.                           |
+| **Adapters & String Representations**   | `asList()`, `toString()`, `deepToString()`, `hashCode()`, `deepHashCode()` | `asList()` returns fixed-size `Arrays$ArrayList` adapter reflecting changes in backing array. `deep*` methods safely handle multidimensional nested arrays.                                                     |
 
 #### Production Code Example - Master Arrays Utility Showcase
 
@@ -160,7 +161,7 @@ The `java.util.Arrays` utility class provides static methods for manipulating pr
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.collections.utilities;
 
 import java.util.Arrays;
@@ -178,7 +179,7 @@ public class ArraysUtilityMasterShowcase {
         int target = 67;
         int foundIndex = Arrays.binarySearch(transactionLatencies, target);
         System.out.println("Found target " + target + " at index: " + foundIndex);
-        
+
         int missingTarget = 99;
         int insertionPoint = Arrays.binarySearch(transactionLatencies, missingTarget);
         System.out.println("Missing target " + missingTarget + " encoded insertion point: " + insertionPoint);
@@ -186,7 +187,7 @@ public class ArraysUtilityMasterShowcase {
         System.out.println("\n=== 3. Arrays.mismatch: SIMD Vectorized Difference Detection ===");
         byte[] expectedNetworkHeader = { 0x45, 0x00, 0x00, 0x3C, 0x1C, 0x46, 0x40, 0x00, 0x40, 0x06 };
         byte[] actualNetworkHeader   = { 0x45, 0x00, 0x00, 0x3C, 0x1C, 0x46, 0x40, 0x00, 0x3F, 0x06 }; // Byte 8 differs (TTL)
-        
+
         int mismatchIndex = Arrays.mismatch(expectedNetworkHeader, actualNetworkHeader);
         System.out.println("First Corrupted Byte Offset: " + mismatchIndex);
         System.out.printf("Expected: 0x%02X, Actual: 0x%02X%n", 
@@ -203,7 +204,7 @@ public class ArraysUtilityMasterShowcase {
 - **Sample Input & Output:**
   - **Input State**: `transactionLatencies`: `[450, 12, 890, 23, 105, 67, 1200, 34, 5, 410]`
   - **Console Output**:
-    ```text
+    ```text`
     === 1. Arrays.parallelSort & Dual-Pivot Quicksort ===
     Raw Latencies: [450, 12, 890, 23, 105, 67, 1200, 34, 5, 410]
     Sorted Latencies: [5, 12, 23, 34, 67, 105, 410, 450, 890, 1200]
@@ -230,22 +231,22 @@ public class ArraysUtilityMasterShowcase {
 - **What the Interviewer Evaluates:** Dynamic array growth algorithms, bitwise arithmetic optimization, HotSpot native memory copying intrinsics, and amortized complexity.
 - **Standout Technical Answer:**
   - In `java.util.ArrayList`, the capacity growth formula is:
-    ```java
+    ```java`
     int newCapacity = oldCapacity + (oldCapacity >> 1);
     ```
-  - **Growth Factor:** This represents a growth factor of exactly **$1.5\times$ (50% expansion)**.
+  - **Growth Factor:**This represents a growth factor of exactly**$1.5\times$ (50% expansion)**.
     - `oldCapacity >> 1` performs a single hardware CPU right bit-shift instruction, which computes $\lfloor \text{oldCapacity} / 2 \rfloor$ in a single clock cycle without invoking costly ALU division.
   - **Memory Copying Mechanics:**
     - Resizing invokes `Arrays.copyOf(elementData, newCapacity)`.
     - Under the hood, this delegates to `System.arraycopy()`, which is a **HotSpot C++ Intrinsic**:
-      ```cpp
+      ```cpp`
       // hotspot/src/share/vm/prims/jvm.cpp -> pd_conjoint_oops_atomic
       ```
     - The JIT compiler replaces `System.arraycopy()` with native machine instructions:
       - On modern x86-64 CPUs with AVX-512 / AVX2, it uses vectorized bulk memory transfer instructions (`VMOVDQU` / `REP MOVSQ`), copying 32 to 64 bytes of object references per hardware CPU clock cycle.
     - **Amortized Cost:** While an individual resize takes $O(N)$ time to allocate a new array and copy references, amortized insertion time remains $O(1)$.
 - **Follow-Up Trap:** *"Why didn't Java use a $2.0\times$ growth factor like C++ `std::vector`?"*
-  - *Winning Answer:* "A $2.0\times$ growth factor mathematically guarantees that the memory chunk previously discarded can **never be reused in subsequent allocations**, because $\sum_{i=0}^{n-1} 2^i = 2^n - 1 < 2^n$. A growth factor of $1.5\times$ allows memory allocators (like Linux `glibc` `ptmalloc` or jemalloc) to reuse previously freed memory blocks after $N \ge 3$ expansions, dramatically reducing virtual memory fragmentation."
+  - *Winning Answer:* "A $2.0\times$ growth factor mathematically guarantees that the memory chunk previously discarded can **never be reused in subsequent allocations**, because $\sum\_{i=0}^{n-1} 2^i = 2^n - 1 < 2^n$. A growth factor of $1.5\times$ allows memory allocators (like Linux `glibc` `ptmalloc` or jemalloc) to reuse previously freed memory blocks after $N \ge 3$ expansions, dramatically reducing virtual memory fragmentation."
 
 #### Production Code Example - Q1: ArrayList Dynamic Resizing & Memory Allocation Tracking
 
@@ -256,7 +257,7 @@ public class ArraysUtilityMasterShowcase {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.collections.internals;
 
 import java.lang.reflect.Field;
@@ -268,7 +269,7 @@ public class ArrayListCapacityInspection {
     public static void main(String[] args) throws Exception {
         System.out.println("=== Tracking ArrayList 1.5x Dynamic Resizing Lifecycle ===");
         List<Integer> list = new ArrayList<>(); // Default initial capacity: 0 (deferred until first add)
-        
+
         Field elementDataField = ArrayList.class.getDeclaredField("elementData");
         elementDataField.setAccessible(true);
 
@@ -292,7 +293,7 @@ public class ArrayListCapacityInspection {
 - **Sample Input & Output:**
   - **Input Action**: Successively adding integers `1` to `50` into a default `new ArrayList<>()`.
   - **Console Output**:
-    ```text
+    ```text`
     === Tracking ArrayList 1.5x Dynamic Resizing Lifecycle ===
     Element Count:  1 -> Internal Backing Array Capacity Resized: 10 (Growth Factor ~1.5x)
     Element Count: 11 -> Internal Backing Array Capacity Resized: 15 (Growth Factor ~1.5x)
@@ -303,7 +304,6 @@ public class ArrayListCapacityInspection {
     ```
 
 ---
-
 
 
 ### Q2: What is the true memory footprint overhead of `LinkedList` compared to `ArrayList` for 1,000,000 elements on a 64-bit JVM?
@@ -342,7 +342,7 @@ public class ArrayListCapacityInspection {
     - The capacity is **always rounded up to a power of two ($2^n$)**.
     - Finding the next index eliminates expensive modulo arithmetic (`% elements.length`).
     - It uses bitwise AND masking:
-      ```java
+      ```java`
       // Move head backward (addFirst):
       head = (head - 1) & (elements.length - 1);
       // Move tail forward (addLast):
@@ -362,18 +362,18 @@ public class ArrayListCapacityInspection {
 - **What the Interviewer Evaluates:** Structural modification tracking, non-thread-safe iterator design, and iterator exception contracts.
 - **Standout Technical Answer:**
   - Non-thread-safe collections (`ArrayList`, `HashMap`, `LinkedList`) maintain an internal field:
-    ```java
+    ```java`
     protected transient int modCount = 0;
     ```
   - **Structural Modification:** Any operation that changes the size of the collection or alters its structural layout (e.g., `add()`, `remove()`, `clear()`, `ensureCapacity()`) increments `modCount++`.
   - **Iterator Creation:**
     - When an iterator is created (`list.iterator()`), it captures the current state:
-      ```java
+      ```java`
       int expectedModCount = modCount;
       ```
   - **Verification on Every Traversal:**
     - Before returning an element in `next()` or `remove()`, the iterator executes:
-      ```java
+      ```java`
       final void checkForComodification() {
           if (modCount != expectedModCount)
               throw new ConcurrentModificationException();
@@ -390,7 +390,7 @@ public class ArrayListCapacityInspection {
 - **Standout Technical Answer:**
   - `list.subList(from, to)` does NOT create a new array or copy data!
   - It returns a lightweight private inner class **`SubList`** that holds a direct reference to the parent `ArrayList`:
-    ```java
+    ```java`
     private class SubList extends AbstractList<E> implements RandomAccess {
         private final ArrayList<E> root;
         private final SubList parent;
@@ -404,7 +404,7 @@ public class ArrayListCapacityInspection {
     - Any subsequent call to methods on the `subList` will detect `modCount != root.modCount` and throw **`ConcurrentModificationException`**!
   - **Hazard 2: Memory Retention Leak:**
     - If you extract a sublist of 2 elements from an `ArrayList` containing 10,000,000 elements:
-      ```java
+      ```java`
       List<String> small = hugeList.subList(0, 2);
       ```
     - As long as `small` is reachable in memory, the **entire 10-million element backing array CANNOT be garbage-collected**, because `small.root` holds a strong reference to the entire parent list!
@@ -421,7 +421,7 @@ public class ArrayListCapacityInspection {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.collections.internals;
 
 import java.util.ArrayList;
@@ -459,7 +459,7 @@ public class SubListHazardDemo {
 - **Sample Input & Output:**
   - **Input Master Records**: `["REC_1", "REC_2", "REC_3", "REC_4", "REC_5"]`
   - **Console Output**:
-    ```text
+    ```text`
     === 1. Demonstrating SubList Invalidation Hazard ===
     Initial SubList View: [REC_2, REC_3, REC_4]
     Accessing SubList after master modification...
@@ -477,7 +477,7 @@ public class SubListHazardDemo {
   - **`Arrays.asList(T... a)`:**
     - An **Array Wrapper / Adapter**: returns an instance of `Arrays$ArrayList` (a private static inner class, NOT `java.util.ArrayList`).
     - **Fixed Size:** Does NOT support structural changes (`add()`, `remove()` throw `UnsupportedOperationException`).
-    - **Mutable Elements:** Calling `list.set(0, newElem)` **modifies the underlying original array directly**!
+    - **Mutable Elements:**Calling `list.set(0, newElem)`**modifies the underlying original array directly**!
     - **Nulls Permitted:** Allows `null` elements freely.
   - **`List.of(E... elements)` (Java 9+):**
     - A **True Immutable Collection**:
@@ -498,7 +498,7 @@ public class SubListHazardDemo {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.collections.internals;
 
 import java.util.Arrays;
@@ -536,7 +536,7 @@ public class ArraysAsListVsListOfComparison {
 - **Sample Input & Output:**
   - **Input Array**: `["ALPHA", "BETA", "GAMMA"]`
   - **Console Output**:
-    ```text
+    ```text`
     === 1. Arrays.asList: Backing Array Mutation Trap ===
     Original Array index 0: ALPHA_MUTATED
     Adapter content: [ALPHA_MUTATED, BETA, GAMMA]
@@ -594,7 +594,7 @@ public class ArraysAsListVsListOfComparison {
        - Moves the last element (`queue[size - 1]`) to `queue[0]`.
        - Executes **Sift-Down (`siftDown(0, e)`)**: compares with smaller of its two children; if larger, swaps with child, bubbling down until the invariant is restored.
     3. **`peek()` ($O(1)$):** Returns `queue[0]` directly.
-    4. **`remove(o)` ($O(N)$):** Must perform an $O(N)$ linear scan to find the object index, followed by $O(\log N)$ sift-down/sift-up, resulting in total **$O(N)$ Time Complexity**.
+    4. **`remove(o)` ($O(N)$):**Must perform an $O(N)$ linear scan to find the object index, followed by $O(\log N)$ sift-down/sift-up, resulting in total**$O(N)$ Time Complexity**.
 - **Follow-Up Trap:** *"Can you use `PriorityQueue` to build a Max-Heap instead of a Min-Heap?"*
   - *Winning Answer:* "Yes, by supplying a reverse comparator: `new PriorityQueue<>(Comparator.reverseOrder())`."
 
@@ -607,17 +607,18 @@ public class ArraysAsListVsListOfComparison {
   - It uses two specialized internal implementations based on the universe size of the enum:
     1. **`RegularEnumSet` (Enums with $\le 64$ constants):**
        - State is stored in a **single 64-bit primitive integer**:
-         ```java
+         ```java`
          private long elements = 0L;
          ```
        - Each enum constant maps to a single bit corresponding to its `ordinal()`:
-         - `add(E e)`: `elements |= (1L << e.ordinal())`
+| - `add(E e)`: `elements` | = (1L << e.ordinal())`` |
+| ------------------------ | ----------------------- |
          - `contains(E e)`: `(elements & (1L << e.ordinal())) != 0`
          - `remove(E e)`: `elements &= ~(1L << e.ordinal())`
        - Operations execute in **1 single CPU clock cycle ($< 0.3\text{ns}$)**!
-    2. **`JumboEnumSet` (Enums with $> 64$ constants):**
+    1. **`JumboEnumSet` (Enums with $> 64$ constants):**
        - State is stored in a `long[] elements` array acting as a bit-vector table.
-  - **Memory Footprint:** 64 enum values consume just **8 bytes of storage** (a single `long`)!
+  - **Memory Footprint:**64 enum values consume just**8 bytes of storage** (a single `long`)!
 - **Follow-Up Trap:** *"Why can't you instantiate `EnumSet` using `new EnumSet<>()`?"*
   - *Winning Answer:* "`EnumSet` is an abstract class with package-private constructors. You must use factory methods like `EnumSet.noneOf(Class<E>)` or `EnumSet.of(...)`, which inspect the enum constant count and dynamically decide whether to return a `RegularEnumSet` or `JumboEnumSet`."
 
@@ -653,12 +654,13 @@ public class ArraysAsListVsListOfComparison {
       - Word Index: `N >> 6` ($N / 64$)
       - Bit Offset within Word: `1L << (N & 63)`
   - **Performance Profile:**
-    - Setting a bit: `words[wordIndex] |= (1L << bitOffset)` $\implies O(1)$
+| - Setting a bit: `words[wordIndex]` | = (1L << bitOffset)` $\implies O(1)$` |
+| ----------------------------------- | ------------------------------------- |
     - Checking a bit: `(words[wordIndex] & (1L << bitOffset)) != 0` $\implies O(1)$
     - **Bulk Bitwise Operations:**
       - `bitSet1.and(bitSet2)`, `bitSet1.or(bitSet2)`, `bitSet1.xor(bitSet2)`.
       - Operates on 64 bits simultaneously per loop iteration! On modern CPUs with SIMD instructions, it processes billions of bit checks per second.
-  - **Memory Efficiency:** 1,000,000 boolean flags consume only **122 KB** in a `BitSet`, compared to **1 MB** in a `boolean[]` and **16 MB** in a `Boolean[]`!
+  - **Memory Efficiency:**1,000,000 boolean flags consume only**122 KB**in a `BitSet`, compared to**1 MB**in a `boolean[]` and**16 MB** in a `Boolean[]`!
 - **Follow-Up Trap:** *"Why does a `boolean[]` array consume 1 byte per element instead of 1 bit in Java?"*
   - *Winning Answer:* "Because modern CPUs cannot address individual bits directly in memory; the smallest addressable unit of memory is an 8-bit byte. HotSpot maps each `boolean` in an array to an 8-bit byte to allow direct CPU byte addressing."
 
@@ -670,7 +672,7 @@ public class ArraysAsListVsListOfComparison {
   - **`Collections.unmodifiableList(list)` (A View / Wrapper):**
     - Returns an `UnmodifiableList` wrapper delegating calls to the underlying `list`.
     - Calling `unmodifiable.add()` throws `UnsupportedOperationException`.
-    - **The Security Hazard:** It is **NOT immutable**! If the original underlying `list` is mutated by another thread or method, **the changes are immediately reflected in the unmodifiable view**!
+    - **The Security Hazard:**It is**NOT immutable**! If the original underlying `list` is mutated by another thread or method, **the changes are immediately reflected in the unmodifiable view**!
   - **`List.copyOf(collection)` (Java 10+ True Snapshot):**
     - Creates a completely independent, **Immutable Snapshot**.
     - If `collection` is already an unmodifiable list created by `List.of()` or `List.copyOf()`, it simply returns the instance directly with **$0$ copy overhead**.
@@ -687,7 +689,7 @@ public class ArraysAsListVsListOfComparison {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.collections.internals;
 
 import java.util.ArrayList;
@@ -719,7 +721,7 @@ public class UnmodifiableVsCopyOfDemo {
 - **Sample Input & Output:**
   - **Input List**: `["SYS_USER", "OPERATOR"]`
   - **Console Output**:
-    ```text
+    ```text`
     === 1. Collections.unmodifiableList Mutation Leakage ===
     View before mutation: [SYS_USER, OPERATOR]
     View after source mutation (LEAKED!): [SYS_USER, OPERATOR, MALICIOUS_BACKDOOR_ROLE]
@@ -737,7 +739,7 @@ public class UnmodifiableVsCopyOfDemo {
   - In Java, Generics are implemented via **Type Erasure**: generic type parameters are erased at compile-time and replaced with `Object` (or bounding types).
   - **Heap Pollution Vulnerability:**
     - If a legacy library or un-checked code passes a raw `List` into your method:
-      ```java
+      ```java`
       List<String> strings = new ArrayList<>();
       List rawList = strings; // Raw type alias
       rawList.add(Integer.valueOf(42)); // Heap Pollution! Compiles without error.
@@ -747,7 +749,7 @@ public class UnmodifiableVsCopyOfDemo {
   - **`Collections.checkedList(list, String.class)` Defense:**
     - Wraps the list in a `CheckedList` that stores the explicit `Class<E>` token.
     - Intercepts every `add(element)` and validates:
-      ```java
+      ```java`
       if (!type.isInstance(element)) throw new ClassCastException(...);
       ```
     - Fails-fast at the exact line of illegal insertion!
@@ -776,7 +778,7 @@ public class UnmodifiableVsCopyOfDemo {
 - **What the Interviewer Evaluates:** Big-O complexity explosion, collection type selection, and quadratic $O(N \times M)$ traps.
 - **Standout Technical Answer:**
   - Suppose you have two collections: `List<Long> listA` (100,000 items) and `List<Long> listB` (100,000 items), and you execute:
-    ```java
+    ```java`
     listA.removeAll(listB);
     ```
   - **The Performance Disaster:**
@@ -787,7 +789,7 @@ public class UnmodifiableVsCopyOfDemo {
     - The CPU locks up for minutes executing 10 billion comparisons!
   - **The High-Performance Remedy:**
     - Convert the parameter collection to a `HashSet` before calling `removeAll()`:
-      ```java
+      ```java`
       Set<Long> setB = new HashSet<>(listB); // O(M) time
       listA.removeAll(setB);                 // O(N x 1) = O(N) time!
       ```
@@ -805,7 +807,7 @@ public class UnmodifiableVsCopyOfDemo {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.collections.internals;
 
 import java.util.ArrayList;
@@ -851,7 +853,7 @@ public class RemoveAllComplexityBenchmark {
 - **Sample Input & Output:**
   - **Input Lists**: 30,000 elements in master list, 15,000 elements in removal list.
   - **Console Output**:
-    ```text
+    ```text`
     === Benchmarking Collection.removeAll Algorithmic Complexity ===
     Naive ArrayList.removeAll(List): 1280 ms (Remaining: 15000)
     Optimized ArrayList.removeAll(HashSet): 9 ms (Remaining: 15000)
@@ -866,7 +868,7 @@ public class RemoveAllComplexityBenchmark {
   - If `getAge()` returns a primitive `int`, Java must box it into an `Integer` on every single comparison, allocating millions of temporary objects during sort!
   - **Primitive Specialized Comparators:**
     - Java provides specialized non-boxing comparator builders:
-      ```java
+      ```java`
       Comparator<Person> comparator = Comparator
           .comparingInt(Person::getAge)
           .thenComparing(Person::getName);
@@ -874,7 +876,7 @@ public class RemoveAllComplexityBenchmark {
     - `comparingInt` accepts a **`ToIntFunction<T>`**, reading the primitive `int` directly and executing integer subtraction/comparison without allocating any boxed `Integer` objects!
   - **Composition:**
     - `thenComparing()` chains comparators:
-      ```java
+      ```java`
       (c1, c2) -> {
           int res = first.compare(c1, c2);
           return (res != 0) ? res : second.compare(c1, c2);
@@ -891,14 +893,14 @@ public class RemoveAllComplexityBenchmark {
   - `EnumMap<K extends Enum<K>, V>` does NOT use hashing, does not calculate hash codes, and has **zero hash collisions**!
   - **Internal Architecture:**
     - Backed by two simple parallel arrays:
-      ```java
+      ```java`
       private final Class<K> keyType;
       private transient K[] keyUniverse;
       private transient Object[] vals;
       ```
     - `keyUniverse` stores all enum constants in ordinal order.
     - `vals` stores values indexed directly by the enum's **`ordinal()`**:
-      ```java
+      ```java`
       // put(key, value):
       int index = key.ordinal();
       vals[index] = maskNull(value);
@@ -952,7 +954,7 @@ public class RemoveAllComplexityBenchmark {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.collections.internals;
 
 import java.util.Arrays;
@@ -1001,7 +1003,7 @@ public class SortingMechanicsDemo {
 - **Sample Input & Output:**
   - **Input Orders**: `[P2(seq:1), P1(seq:2), P2(seq:3), P1(seq:4), P2(seq:5)]`
   - **Console Output**:
-    ```text
+    ```text`
     === 1. TimSort Stability Verification (Object Array) ===
     Before TimSort: [P2(seq:1), P1(seq:2), P2(seq:3), P1(seq:4), P2(seq:5)]
     After TimSort (Stable): [P1(seq:2), P1(seq:4), P2(seq:1), P2(seq:3), P2(seq:5)]
@@ -1025,7 +1027,7 @@ public class SortingMechanicsDemo {
        Reverse `[4, 5]` $\to$ `[5, 4]`. List becomes `[3, 2, 1, 5, 4]`.
     3. **Step 3:** Reverse the entire list (`0` to `size - 1`):
        Reverse `[3, 2, 1, 5, 4]` $\to$ **`[4, 5, 1, 2, 3]`**!
-  - **Complexity:** Exactly $O(N)$ swaps and strictly **$O(1)$ auxiliary memory**.
+  - **Complexity:**Exactly $O(N)$ swaps and strictly**$O(1)$ auxiliary memory**.
 - **Follow-Up Trap:** *"What algorithm does it use if the list is a `LinkedList`?"*
   - *Winning Answer:* "It uses the **Juggling Cycle Algorithm** with iterators, reading and writing elements along cyclical displacement chains to avoid $O(N^2)$ random access penalties."
 
@@ -1038,7 +1040,7 @@ public class SortingMechanicsDemo {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.collections.internals;
 
 import java.util.ArrayList;
@@ -1067,7 +1069,7 @@ public class TripleReversalRotationDemo {
 - **Sample Input & Output:**
   - **Input Queue**: `["TASK_A", "TASK_B", "TASK_C", "TASK_D", "TASK_E", "TASK_F"]`
   - **Console Output**:
-    ```text
+    ```text`
     === In-Place Ring Buffer Rotation via Collections.rotate ===
     Initial Task Buffer: [TASK_A, TASK_B, TASK_C, TASK_D, TASK_E, TASK_F]
     Rotated (+2) Buffer: [TASK_E, TASK_F, TASK_A, TASK_B, TASK_C, TASK_D]
@@ -1091,14 +1093,15 @@ public class TripleReversalRotationDemo {
        - If `table[i] == null`, creates a new `Node(hash, key, value, null)` and places it directly into `table[i]`.
     4. **Collision Resolution:**
        - If bucket is occupied:
-         - **Match Head:** If the head node matches key (`node.hash == hash && (node.key == key || key.equals(node.key))`), replaces its value.
+| - **Match Head:** If the head node matches key (`node.hash == hash && (node.key == key` |     | key.equals(node.key))`), replaces its value.` |
+| --------------------------------------------------------------------------------------- | --- | --------------------------------------------- |
          - **Tree Node:** If node is an instance of `TreeNode`, calls `((TreeNode)node).putTreeVal(...)` to insert into Red-Black Tree.
          - **Linked List Traversal:** Traverses linked list. If matching key is found, updates value. If end reached, appends new node at tail.
-    5. **Treeification Check:**
+    1. **Treeification Check:**
        - If the linked list reaches **8 nodes (`binCount >= TREEIFY_THRESHOLD - 1`)**, it calls `treeifyBin(tab, i)`.
        - If total table capacity is $< 64$ (`MIN_TREEIFY_CAPACITY`), it resizes the table instead of treeifying!
        - If capacity $\ge 64$, it converts the linked list into a **Red-Black Tree**.
-    6. **Capacity Threshold & Resize:**
+    2. **Capacity Threshold & Resize:**
        - Increments `++size` and `++modCount`.
        - If `size > threshold` (`capacity * loadFactor`), calls `resize()`.
 - **Follow-Up Trap:** *"Does `put()` return null if a key was previously mapped to null?"*
@@ -1142,7 +1145,7 @@ public class TripleReversalRotationDemo {
     - If and *only if* $n$ is a power of two ($n = 2^k$), the modulo operation is mathematically equivalent to a **Bitwise AND**:
       $$\text{hash} \pmod n \equiv \text{hash} \ \& \ (n - 1)$$
     - Example for $n = 16$:
-      - $n - 1 = 15 = \mathbf{00001111_2}$
+      - $n - 1 = 15 = \mathbf{00001111\_2}$
       - Any hash bitwise ANDed with `00001111` preserves only the lowest 4 bits, perfectly bounding the result to $[0, 15]$!
     - Bitwise AND executes in a **single CPU clock cycle ($< 0.5\text{ns}$)**.
   - **Uniform Distribution Requirement:**
@@ -1156,7 +1159,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Hash clustering, low-order bit collision vulnerability, and bit-shift entropy spreading.
 - **Standout Technical Answer:**
   - If you inspect `HashMap.hash(key)`:
-    ```java
+    ```java`
     static final int hash(Object key) {
         int h;
         return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);
@@ -1164,7 +1167,7 @@ public class TripleReversalRotationDemo {
     ```
   - **The Vulnerability Without Perturbation:**
     - In a default table of capacity $16$, the bucket index is computed as:
-      $$\text{index} = \text{hash} \ \& \ 15 = \text{hash} \ \& \ \mathbf{00000000\_00000000\_00000000\_00001111_2}$$
+      $$\text{index} = \text{hash} \ \& \ 15 = \text{hash} \ \& \ \mathbf{00000000\_00000000\_00000000\_00001111\_2}$$
     - Notice that **only the lowest 4 bits** of the hash code are used!
     - The upper 28 bits of the hash code are completely ignored!
     - If a user's keys have hash codes that differ in their upper bits but share the same lowest 4 bits (e.g., `0x100001`, `0x200001`, `0x300001`), **EVERY SINGLE KEY COLLIDES IN BUCKET 1**!
@@ -1186,7 +1189,7 @@ public class TripleReversalRotationDemo {
     - *Example:* Expanding from $16$ (`mask = 01111`) to $32$ (`mask = 11111`):
       - The new bit that matters is the 5th bit (position corresponding to `oldCap = 16`).
     - HotSpot checks whether this new bit is 0 or 1 using:
-      ```java
+      ```java`
       if ((e.hash & oldCap) == 0) {
           // Element stays at EXACT SAME index in new table!
       } else {
@@ -1204,7 +1207,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Concurrency race conditions in single-threaded collections, head-insertion pointer reversal, and circular linked lists.
 - **Standout Technical Answer:**
   - In Java 7, `HashMap.resize()` transferred elements using **Head-Insertion**:
-    ```java
+    ```java`
     void transfer(Entry[] newTable) {
         Entry[] src = table;
         for (int j = 0; j < src.length; j++) {
@@ -1228,7 +1231,7 @@ public class TripleReversalRotationDemo {
       - On next iteration, it processes `B`: sets `B.next = A`.
       - **Circular Reference Formed:** `A.next = B` AND `B.next = A`!
     - The linked list now has a permanent cycle: `A <-> B`.
-  - **The Disaster:** The next time ANY thread calls `map.get(key)`, the traversal enters an **infinite while-loop (`while(e != null) e = e.next;`)**, locking that CPU core at **100% utilization indefinitely**!
+  - **The Disaster:**The next time ANY thread calls `map.get(key)`, the traversal enters an**infinite while-loop (`while(e != null) e = e.next;`)**, locking that CPU core at **100% utilization indefinitely**!
 - **Follow-Up Trap:** *"Does Java 8+ fix this infinite loop bug for concurrent HashMap usage?"*
   - *Winning Answer:* "Java 8+ uses tail-insertion instead of head-insertion, which prevents the circular list bug during resize. However, `HashMap` is still NOT thread-safe: concurrent writes in Java 8+ can cause silent data loss, corrupt tree nodes, or crash with internal exceptions. Always use `ConcurrentHashMap` for multi-threaded code."
 
@@ -1259,14 +1262,14 @@ public class TripleReversalRotationDemo {
   - `LinkedHashMap` extends `HashMap`.
   - **Internal Architecture:**
     - Every entry is an instance of `LinkedHashMap$Entry<K,V>`, which extends `HashMap.Node` by adding two pointers:
-      ```java
+      ```java`
       Entry<K,V> before, after; // Global doubly-linked list
       ```
     - In addition to standard hash buckets, all entries are threaded onto a single **global doubly-linked list** connecting the oldest entry (`head`) to the newest entry (`tail`).
   - **Access-Order Mode:**
     - Constructor: `new LinkedHashMap<>(capacity, loadFactor, true /* accessOrder */)`.
     - When `accessOrder = true`, calling `get()` or `put()` invokes the internal hook:
-      ```java
+      ```java`
       void afterNodeAccess(Node<K,V> e) {
           // Unlinks node from current position in doubly-linked list
           // Re-inserts node at the TAIL of the list!
@@ -1274,7 +1277,7 @@ public class TripleReversalRotationDemo {
       ```
     - The most recently accessed element always sits at `tail`; the Least Recently Used (LRU) element sits at `head`.
   - **Production LRU Cache Implementation:**
-    ```java
+    ```java`
     public class SimpleLruCache<K, V> extends LinkedHashMap<K, V> {
         private final int maxCapacity;
 
@@ -1299,7 +1302,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - `HashSet` has zero native hash table logic!
   - It is an **Adapter around an internal `HashMap`**:
-    ```java
+    ```java`
     private transient HashMap<E, Object> map;
     private static final Object PRESENT = new Object();
     ```
@@ -1328,7 +1331,7 @@ public class TripleReversalRotationDemo {
   - **The Java 8+ Red-Black Tree Defeat:**
     - When a bucket exceeds 8 collisions, Java 8 converts the linked list into a **Red-Black Tree**.
     - Lookup, insertion, and deletion complexity drops from **$O(N)$ to strictly $O(\log N)$**.
-    - Even with 50,000 colliding keys, searching the tree takes at most $\approx \log_2(50000) \approx 16$ comparisons instead of 50,000, completely neutralizing the Hash DoS attack vector!
+    - Even with 50,000 colliding keys, searching the tree takes at most $\approx \log\_2(50000) \approx 16$ comparisons instead of 50,000, completely neutralizing the Hash DoS attack vector!
 - **Follow-Up Trap:** *"What happens if the colliding keys do NOT implement `Comparable`?"*
   - *Winning Answer:* "HotSpot uses a tie-breaking method: `tieBreakOrder(a, b)`, which compares keys using their class names, and if identical, falls back to `System.identityHashCode()`, guaranteeing consistent binary search ordering even for non-comparable objects."
 
@@ -1347,7 +1350,7 @@ public class TripleReversalRotationDemo {
     3. **Silent Permanent Memory Leak:**
        - Calling `map.remove(key)` searches the new bucket and fails.
        - The original entry remains lodged in the old bucket indefinitely, retaining references to both key and value and preventing garbage collection!
-  - **Architectural Mandate:** Keys must be **Immutable** (e.g., `String`, `Integer`, `UUID`, or Java 16 `record`).
+  - **Architectural Mandate:**Keys must be**Immutable** (e.g., `String`, `Integer`, `UUID`, or Java 16 `record`).
 - **Follow-Up Trap:** *"Can you retrieve the lost entry if you don't know the original hash code?"*
   - *Winning Answer:* "Only by iterating through `map.entrySet()` via an $O(N)$ full table scan, checking `entry.getKey() == key` by reference."
 
@@ -1358,7 +1361,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - In `HashMap`, calling `key.hashCode()` on a `null` reference would throw `NullPointerException`.
   - In `HashMap.hash(key)`:
-    ```java
+    ```java`
     static final int hash(Object key) {
         return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);
     }
@@ -1384,7 +1387,7 @@ public class TripleReversalRotationDemo {
        - Modern CPU multipliers can be slow.
        - The integer `31` has a unique binary property: $31 = 2^5 - 1$.
        - The JIT compiler automatically optimizes `31 * x` into a single hardware bit-shift and subtraction:
-         ```assembly
+         ```assembly`
          (x << 5) - x
          ```
        - This executes in a **single CPU instruction clock cycle**, achieving maximum throughput with zero ALU multiplication cost!
@@ -1419,7 +1422,7 @@ public class TripleReversalRotationDemo {
   - `WeakHashMap` uses **`WeakReference` for its KEYS** (values are held as strong references).
   - **Internal Architecture:**
     - Each entry extends `WeakReference<Object>`:
-      ```java
+      ```java`
       private static class Entry<K,V> extends WeakReference<Object> implements Map.Entry<K,V> {
           V value; // STRONG REFERENCE!
           final int hash;
@@ -1436,7 +1439,7 @@ public class TripleReversalRotationDemo {
     1. When the garbage collector determines a key is only weakly reachable, it reclaims the key object.
     2. The GC automatically enqueues the `Entry` wrapper into the associated **`ReferenceQueue`**.
     3. During subsequent calls to `get()`, `put()`, or `size()`, `WeakHashMap` invokes **`expungeStaleEntries()`**:
-       ```java
+       ```java`
        private void expungeStaleEntries() {
            for (Object x; (x = queue.poll()) != null; ) {
                Entry<K,V> e = (Entry<K,V>) x;
@@ -1459,7 +1462,7 @@ public class TripleReversalRotationDemo {
     - For default load factor $0.75$:
       $$\text{Capacity} = \left\lceil \frac{N}{0.75} \right\rceil = \left\lfloor \frac{N}{0.75} \right\rfloor + 1$$
   - **In Java Code:**
-    ```java
+    ```java`
     int initialCapacity = (int) Math.ceil(expectedSize / 0.75);
     Map<K, V> map = new HashMap<>(initialCapacity);
     ```
@@ -1486,7 +1489,7 @@ public class TripleReversalRotationDemo {
     - If key is present, calls lambda with `(oldValue, newValue)`.
     - If lambda returns `null`, removes entry.
     - *Example (Word Frequency Counter):*
-      ```java
+      ```java`
       map.merge(word, 1, Integer::sum);
       ```
 - **Follow-Up Trap:** *"What happens if the lambda passed to `map.compute()` throws an unchecked exception?"*
@@ -1499,7 +1502,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - `LinkedHashSet` extends `HashSet`.
   - If you inspect `LinkedHashSet` constructors, they call a package-private `HashSet` constructor:
-    ```java
+    ```java`
     HashSet(int initialCapacity, float loadFactor, boolean dummy) {
         map = new LinkedHashMap<>(initialCapacity, loadFactor);
     }
@@ -1523,7 +1526,7 @@ public class TripleReversalRotationDemo {
   - **`Map.ofEntries(Entry... entries)`:**
     - Designed for **arbitrary number of entries ($> 10$)**.
     - Accepts a varargs array of `Map.Entry` objects created via `Map.entry(key, value)`:
-      ```java
+      ```java`
       Map<String, Integer> map = Map.ofEntries(
           Map.entry("A", 1),
           Map.entry("B", 2),
@@ -1568,14 +1571,14 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - `java.util.TreeMap` is an explicit implementation of a **Symmetric Binary B-Tree (Red-Black Tree)**.
   - Every node has a color (`red` or `black`) and strictly obeys 5 mathematical invariants:
-    1. **Node Color:** Every node is either **RED** or **BLACK**.
-    2. **Root Property:** The **ROOT node is always BLACK**.
-    3. **Leaf Property:** Every leaf (NIL sentinel node represented by `null` in HotSpot) is **BLACK**.
-    4. **Red Property (No Consecutive Reds):** If a node is **RED**, both of its children **MUST BE BLACK** (a red node cannot have a red parent or a red child).
-    5. **Black-Height Property:** For every node, every simple path from that node to any of its descendant leaves contains the **exact same number of black nodes** (the Black-Height $bh$).
+    1. **Node Color:**Every node is either**RED**or**BLACK**.
+    2. **Root Property:**The**ROOT node is always BLACK**.
+    3. **Leaf Property:**Every leaf (NIL sentinel node represented by `null` in HotSpot) is**BLACK**.
+    4. **Red Property (No Consecutive Reds):**If a node is**RED**, both of its children **MUST BE BLACK** (a red node cannot have a red parent or a red child).
+    5. **Black-Height Property:**For every node, every simple path from that node to any of its descendant leaves contains the**exact same number of black nodes** (the Black-Height $bh$).
   - **Mathematical Guarantee:**
     - These invariants guarantee that the longest path from the root to any leaf (alternating red-black) is at most **twice as long** as the shortest path (all black).
-    - Maximum tree height is strictly bounded: $h \le 2 \log_2(N + 1)$.
+    - Maximum tree height is strictly bounded: $h \le 2 \log\_2(N + 1)$.
     - Guarantees strict **$O(\log N)$ Time Complexity** for search, insert, and delete in all worst-case scenarios!
 - **Follow-Up Trap:** *"Why are newly inserted nodes always colored RED by default?"*
   - *Winning Answer:* "Because inserting a RED node does not violate Invariant 5 (Black-Height remains unchanged). It may violate Invariant 4 (consecutive reds), but fixing consecutive reds requires only localized recoloring or rotations, whereas violating black-height would require rebalancing the entire tree."
@@ -1586,7 +1589,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Fix-up algorithms after insertion (`fixAfterInsertion`), uncle node color checks, and tree rotation geometry.
 - **Standout Technical Answer:**
   - When a new red node $X$ is inserted, its parent $P$ might also be red (violating Invariant 4).
-  - Let $U$ be the **Uncle Node** (sibling of parent $P$), and $G$ be the **Grandparent Node**.
+  - Let $U$ be the **Uncle Node**(sibling of parent $P$), and $G$ be the**Grandparent Node**.
   - `TreeMap.fixAfterInsertion(Node x)` checks the uncle's color:
   - **Case 1: Uncle $U$ is RED (Recoloring Only):**
     - Flip colors: Parent $P$ becomes BLACK, Uncle $U$ becomes BLACK, Grandparent $G$ becomes RED.
@@ -1611,7 +1614,7 @@ public class TripleReversalRotationDemo {
     - `TreeSet` is backed by a `TreeMap`.
     - `TreeMap` **COMPLETELY IGNORES `.equals()`**!
     - It determines equality strictly using:
-      ```java
+      ```java`
       comparator.compare(k1, k2) == 0 // or k1.compareTo(k2) == 0
       ```
   - **The Production Disaster:**
@@ -1634,10 +1637,10 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Binary search tree range navigation, boundary traversal algorithms, and inclusive vs exclusive bounds.
 - **Standout Technical Answer:**
   - `NavigableMap` (implemented by `TreeMap`) provides precise nearest-match key queries in $O(\log N)$ time:
-  1. **`floorEntry(K key)`:** Returns the greatest key **$\le key$** (less than or equal to, i.e., floor).
-  2. **`lowerEntry(K key)`:** Returns the greatest key **$< key$** (strictly less than, exclusive).
-  3. **`ceilingEntry(K key)`:** Returns the least key **$\ge key$** (greater than or equal to, i.e., ceiling).
-  4. **`higherEntry(K key)`:** Returns the least key **$> key$** (strictly greater than, exclusive).
+  1. **`floorEntry(K key)`:**Returns the greatest key**$\le key$** (less than or equal to, i.e., floor).
+  2. **`lowerEntry(K key)`:**Returns the greatest key**$< key$** (strictly less than, exclusive).
+  3. **`ceilingEntry(K key)`:**Returns the least key**$\ge key$** (greater than or equal to, i.e., ceiling).
+  4. **`higherEntry(K key)`:**Returns the least key**$> key$** (strictly greater than, exclusive).
   - **Execution Path:**
     - Traverses down the Red-Black tree like standard binary search.
     - If exact key is found in `floorEntry`, returns immediately.
@@ -1660,7 +1663,7 @@ public class TripleReversalRotationDemo {
   - **Hazard 2: Range Boundedness (`IllegalArgumentException`):**
     - The submap strictly enforces its key boundaries (`[fromKey, toKey)`).
     - If code attempts to insert a key outside the window:
-      ```java
+      ```java`
       SortedMap<Integer, String> sub = map.subMap(10, 20);
       sub.put(25, "Invalid"); // THROWS IllegalArgumentException: key out of range!
       ```
@@ -1680,19 +1683,22 @@ public class TripleReversalRotationDemo {
     - It simply **inverts the navigation operators**:
       - `firstKey()` delegates to `lastKey()`.
       - `floorEntry()` delegates to `ceilingEntry()`.
-      - `iterator.next()` traverses the tree in reverse order using the **Predecessor algorithm** instead of the **Successor algorithm**!
+      - `iterator.next()` traverses the tree in reverse order using the **Predecessor algorithm**instead of the**Successor algorithm**!
   - **Cost:** Just a tiny 24-byte wrapper object header.
 - **Follow-Up Trap:** *"What happens if you call `descendingMap().descendingMap()`?"*
   - *Winning Answer:* "It returns the original `TreeMap` instance directly!"
 
 ---
 
+| --- | --- | --- |
+| --- | --- | --- |
 ### Q47: Compare Red-Black Trees (`TreeMap`) with AVL Trees: Why did Java choose Red-Black Trees?
 - **What the Interviewer Evaluates:** Tree balancing strictness, rotation frequency in write-heavy workloads, and architectural trade-offs.
 - **Standout Technical Answer:**
   - Both are balanced binary search trees guaranteeing $O(\log N)$ lookups.
   - **AVL Trees (Strictly Balanced):**
-    - Balance factor $|h_{\text{left}} - h_{\text{right}}| \le 1$.
+| - Balance factor $ | h\_{\text{left}} - h\_{\text{right}} | \le 1$. |
+| --- | --- | --- |
     - Tighter balance $\implies$ tree is shorter $\implies$ **Lookups are faster by 5–10%**.
     - *The Downside:* Strictness requires frequent, complex double rotations on insertions and deletions ($O(\log N)$ rotations on delete).
   - **Red-Black Trees (Relaxed Balance):**
@@ -1719,12 +1725,12 @@ public class TripleReversalRotationDemo {
     - Data resides on disk/NVMe drives.
     - Reading a random block from disk takes **milliseconds (HDD) or microseconds (SSD)**—$100,000\times$ slower than RAM!
     - If a database used a binary Red-Black tree with 1,000,000 records:
-      - Tree height $h \approx \log_2(1,000,000) \approx 20$.
+      - Tree height $h \approx \log\_2(1,000,000) \approx 20$.
       - Searching a key requires **20 random disk I/O reads**!
   - **B-Tree Superiority for Disk:**
     - B-Trees have massive fan-out (e.g., $B = 1000$). Each node matches the OS page size (4KB / 8KB).
     - Tree height for 1,000,000 records drops to:
-      $$h \approx \log_{1000}(1,000,000) = \mathbf{2\text{ disk reads!}}$$
+      $$h \approx \log\_{1000}(1,000,000) = \mathbf{2\text{ disk reads!}}$$
     - Minimizing disk block I/O drives database architecture.
 - **Follow-Up Trap:** *"Can B-Trees be beneficial inside the JVM heap?"*
   - *Winning Answer:* "Yes! B-Trees provide superior CPU cache line locality for large in-memory datasets because keys are stored contiguously in arrays within each node, reducing pointer chasing."
@@ -1751,11 +1757,11 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - TimSort exploits pre-existing order in real-world data:
   1. **Run Identification:**
-     - Scans array looking for **Strictly Decreasing** ($a_0 > a_1 > a_2 \dots$) or **Non-Decreasing** ($a_0 \le a_1 \le a_2 \dots$) sequences.
+     - Scans array looking for **Strictly Decreasing**($a\_0 > a\_1 > a\_2 \dots$) or**Non-Decreasing** ($a\_0 \le a\_1 \le a\_2 \dots$) sequences.
      - If strictly decreasing, it **reverses the run in-place** (giving a non-decreasing sorted run for free!).
   2. **`minRun` Calculation:**
      - Selects a number in the range $[32, 64]$ such that $N / \text{minRun}$ is equal to or slightly less than a power of two:
-       ```java
+       ```java`
        int r = 0;
        while (n >= 64) {
            r |= (n & 1);
@@ -1764,7 +1770,7 @@ public class TripleReversalRotationDemo {
        return n + r;
        ```
      - If a natural run is shorter than `minRun`, TimSort uses **Binary Insertion Sort** to expand the run up to `minRun`.
-  3. **Merge Invariants:**
+  1. **Merge Invariants:**
      - Runs are pushed onto a stack. TimSort maintains two invariants:
        1. $A > B + C$
        2. $B > C$
@@ -1784,7 +1790,7 @@ public class TripleReversalRotationDemo {
     - If an element should be inserted at index `0`, returning `-0` is impossible in standard integer math (since `0 == -0`).
     - By subtracting 1, index `0` maps cleanly to `-1`.
   - **Decoding the Insertion Point:**
-    ```java
+    ```java`
     int index = Collections.binarySearch(list, key);
     if (index < 0) {
         int insertionPoint = -index - 1; // Or bitwise: ~index
@@ -1818,7 +1824,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - Calling `a.compareTo(b)` throws `NullPointerException` if either `a` or `b` is `null`.
   - Java 8 provides higher-order null-safe decorators:
-    ```java
+    ```java`
     Comparator<Person> safeComparator = Comparator.comparing(
         Person::getLastName,
         Comparator.nullsFirst(String.CASE_INSENSITIVE_ORDER)
@@ -1878,7 +1884,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Small vs large collection growth policies, allocation overhead, and heap utilization.
 - **Standout Technical Answer:**
   - In `PriorityQueue.grow(int minCapacity)`:
-    ```java
+    ```java`
     int newCapacity = oldCapacity + ((oldCapacity < 64) ?
                                      (oldCapacity + 2) :
                                      (oldCapacity >> 1));
@@ -1904,10 +1910,10 @@ public class TripleReversalRotationDemo {
   - **Modern `List.sort(c)` (Java 8+ Default Method):**
     - Implemented directly on the `List` interface.
     - `ArrayList` overrides `sort(c)`:
-      ```java
+      ```java`
       Arrays.sort((E[]) elementData, 0, size, c);
       ```
-    - **Zero Array Extraction:** Sorts the internal `elementData` array **in-place directly**!
+    - **Zero Array Extraction:**Sorts the internal `elementData` array**in-place directly**!
     - Completely eliminates copying arrays and avoids `ListIterator` object churn.
   - In Java 8+, `Collections.sort(list, c)` simply delegates directly to `list.sort(c)`.
 - **Follow-Up Trap:** *"What happens if you call `list.sort(null)`?"*
@@ -1919,7 +1925,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Encapsulation of range views, boundary security, and view invariants.
 - **Standout Technical Answer:**
   - Suppose you create:
-    ```java
+    ```java`
     NavigableSet<Integer> set = new TreeSet<>(List.of(10, 20, 30, 40, 50));
     NavigableSet<Integer> sub = set.subSet(20, true, 40, true); // [20, 40]
     ```
@@ -1927,7 +1933,7 @@ public class TripleReversalRotationDemo {
     - HotSpot checks whether the new `fromKey` ($10$) is within the view's current bounds ($[20, 40]$).
     - Since $10 < 20$, it violates the view range!
     - Throws **`java.lang.IllegalArgumentException: fromKey out of range`**.
-  - **Design Rationale:** A range view is an **opaque restricted window**. Code that receives a restricted view must never be allowed to "break out" of its sandbox to see or mutate elements outside its designated window.
+  - **Design Rationale:**A range view is an**opaque restricted window**. Code that receives a restricted view must never be allowed to "break out" of its sandbox to see or mutate elements outside its designated window.
 - **Follow-Up Trap:** *"Can you insert element 25 into `sub`?"*
   - *Winning Answer:* "Yes! $25$ is within $[20, 40]$, so it will be inserted into the backing `TreeSet` and visible in both `set` and `sub`."
 
@@ -1941,18 +1947,18 @@ public class TripleReversalRotationDemo {
     - Also overloaded: `Collections.reverseOrder(customComparator)` reverses the provided comparator.
   - **`comparator.reversed()`:**
     - An instance method on any `Comparator` instance:
-      ```java
+      ```java`
       Comparator.comparing(User::getAge).reversed();
       ```
     - Inverts the comparison sign: `(c1, c2) -> comparator.compare(c2, c1)`.
   - **Chaining Caution:**
     - When chaining with `.thenComparing()`:
-      ```java
+      ```java`
       Comparator.comparing(User::getAge).thenComparing(User::getName).reversed();
       ```
     - Calling `.reversed()` at the very end **reverses the ENTIRE composite comparator** (both age and name)!
     - If you only want age reversed:
-      ```java
+      ```java`
       Comparator.comparing(User::getAge, Comparator.reverseOrder())
                 .thenComparing(User::getName);
       ```
@@ -1966,7 +1972,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - By default, `PriorityQueue` is **NOT stable**! When two elements have identical priority, their relative dequeue order is arbitrary.
   - **FIFO Tie-Breaking Pattern:**
-    ```java
+    ```java`
     public class FifoPriorityQueue<E> {
         private static final AtomicLong seqCounter = new AtomicLong();
 
@@ -2009,7 +2015,7 @@ public class TripleReversalRotationDemo {
   - **Internal Architecture:**
     - Each intermediate operation creates a new stage in a **Doubly-Linked List of `ReferencePipeline` objects**:
       `Head -> StatelessOp (filter) -> StatelessOp (map) -> TerminalOp`.
-    - **Laziness Guarantee:** Intermediate operations perform **$0$ data processing** upon invocation! They merely append metadata stages to the pipeline description.
+    - **Laziness Guarantee:**Intermediate operations perform**$0$ data processing** upon invocation! They merely append metadata stages to the pipeline description.
   - **Terminal Trigger (The Execution Chain):**
     - Execution begins **ONLY when a terminal operation is called**!
     - The terminal operation constructs a chain of **`Sink` interfaces**:
@@ -2031,7 +2037,7 @@ public class TripleReversalRotationDemo {
     5. **`SUBSIZED`:** Splitting via `trySplit()` produces sub-streams that are also `SIZED`.
   - **JVM Optimization Magic:**
     - If you call `.sorted()` on a stream that already has the `SORTED` flag:
-      ```java
+      ```java`
       treeSet.stream().sorted().forEach(...);
       ```
     - **The JVM ELIDES the sorting operation completely ($0$ cost)**! It detects `StreamOpFlag.IS_SORTED` is already set and skips the sort stage entirely!
@@ -2045,11 +2051,11 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Single-use stream lifecycles, pipeline state machines, and terminal execution invariants.
 - **Standout Technical Answer:**
   - In `AbstractPipeline`, a boolean flag tracks lifecycle:
-    ```java
+    ```java`
     private boolean linkedOrConsumed;
     ```
   - When a terminal operation or child intermediate stage is attached:
-    ```java
+    ```java`
     if (linkedOrConsumed)
         throw new IllegalStateException("stream has already been operated upon or closed");
     linkedOrConsumed = true;
@@ -2060,11 +2066,11 @@ public class TripleReversalRotationDemo {
     - Re-consuming a stream would produce non-deterministic results or require caching infinite datasets in memory.
 - **Follow-Up Trap:** *"How can you reuse the same stream configuration multiple times?"*
   - *Winning Answer:* "By using a **`Supplier<Stream<T>>`**:
-    ```java
+    ```java`
     Supplier<Stream<String>> streamSupplier = () -> list.stream().filter(s -> s.startsWith("A"));
     streamSupplier.get().forEach(...); // Stream 1
     streamSupplier.get().count();      // Stream 2 (Clean new instance)
-    ```"
+    ```"`
 
 ---
 
@@ -2072,7 +2078,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Split-Iterator mechanics, parallel decomposition, and ForkJoin integration.
 - **Standout Technical Answer:**
   - `Spliterator<T>` ("Splittable Iterator") powers parallel stream execution:
-    ```java
+    ```java`
     public interface Spliterator<T> {
         boolean tryAdvance(Consumer<? super T> action);
         Spliterator<T> trySplit();
@@ -2120,7 +2126,7 @@ public class TripleReversalRotationDemo {
     might appear to create multiple intermediate collections.
   - **Pipeline Fusion Architecture:**
     - The Stream API chains `Sink` interfaces:
-      ```java
+      ```java`
       Sink.ChainedReference<T, R>
       ```
     - The execution of `filter` and `map` occurs in a **single pass on a per-element basis**!
@@ -2138,7 +2144,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Object headers, pointer chasing, auto-boxing overhead, and hardware SIMD vectorization.
 - **Standout Technical Answer:**
   - Consider summing 10,000,000 integers:
-    ```java
+    ```java`
     // Pipeline A: Boxed Stream
     list.stream().map(x -> x * 2).reduce(0, Integer::sum);
 
@@ -2154,7 +2160,7 @@ public class TripleReversalRotationDemo {
     - Operates on **raw 32-bit primitive integers** directly in CPU registers!
     - **Zero Heap Allocations, Zero GC Overhead.**
     - Modern CPUs utilize AVX-512 / AVX2 vector registers to compute additions across 8 to 16 integers simultaneously in a single clock cycle!
-  - **Benchmark:** `IntStream` is **10x to 30x faster** than `Stream<Integer>`.
+  - **Benchmark:**`IntStream` is**10x to 30x faster** than `Stream<Integer>`.
 - **Follow-Up Trap:** *"How do you convert a `Stream<Integer>` into an `IntStream`?"*
   - *Winning Answer:* "Using `.mapToInt(Integer::intValue)`."
 
@@ -2184,14 +2190,14 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - **Java 8 `Stream.iterate(seed, UnaryOperator)`:**
     - Generates an **Infinite Stream**:
-      ```java
+      ```java`
       Stream.iterate(0, n -> n + 2); // 0, 2, 4, 6, 8... forever!
       ```
     - The only way to stop it was calling `.limit(N)`.
-    - **The Flaw:** If you wanted to stop when `n < 100`, calling `.filter(n -> n < 100)` would **NOT stop the stream**! It would filter elements, but continue iterating infinitely, locking the CPU at 100%!
+    - **The Flaw:**If you wanted to stop when `n < 100`, calling `.filter(n -> n < 100)` would**NOT stop the stream**! It would filter elements, but continue iterating infinitely, locking the CPU at 100%!
   - **Java 9+ `Stream.iterate(seed, Predicate, UnaryOperator)`:**
     - Implements a standard 3-part `for` loop as a Stream:
-      ```java
+      ```java`
       Stream.iterate(0, n -> n < 100, n -> n + 2);
       ```
     - Evaluates the `Predicate` before producing the next element.
@@ -2206,10 +2212,10 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - Suppose you have a sorted stream: `[1, 2, 3, 10, 20, 30, 100, 200]`:
   - **`filter(x -> x < 10)`:**
-    - **Non-Short-Circuiting:** It MUST evaluate the predicate against **EVERY SINGLE ELEMENT** in the stream, even if it has millions of elements!
+    - **Non-Short-Circuiting:**It MUST evaluate the predicate against**EVERY SINGLE ELEMENT** in the stream, even if it has millions of elements!
     - Total evaluations: $N$.
   - **`takeWhile(x -> x < 10)`:**
-    - **Short-Circuiting:** Evaluates elements sequentially until the predicate returns **`false` for the first time**.
+    - **Short-Circuiting:**Evaluates elements sequentially until the predicate returns**`false` for the first time**.
     - The moment it encounters `10` ($10 < 10 \implies false$), it **IMMEDIATELY TERMINATES THE STREAM**!
     - It discards the remaining millions of elements without ever inspecting them!
   - **Time Complexity:** $O(K)$ where $K$ is the prefix size, compared to $O(N)$ for `filter()`.
@@ -2222,7 +2228,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Spliterator tree nesting depth, recursive call stacks during traversal, and flatMap alternatives.
 - **Standout Technical Answer:**
   - `Stream.concat(a, b)` wraps the two streams in a `Streams.ConcatSpliterator`:
-    ```java
+    ```java`
     static class ConcatSpliterator<T> implements Spliterator<T> {
         private final Spliterator<T> aBeforeSpliterator;
         private final Spliterator<T> bSpliterator;
@@ -2230,13 +2236,13 @@ public class TripleReversalRotationDemo {
     ```
   - **The StackOverflow Disaster:**
     - If you recursively concatenate streams (e.g., traversing a directory tree with depth 1,000):
-      ```java
+      ```java`
       Stream<File> stream = Stream.concat(currentStream, fileStream);
       ```
     - It constructs a binary tree of `ConcatSpliterator` instances nested **1,000 levels deep**!
     - When `tryAdvance()` or `trySplit()` is called on the root, it invokes `tryAdvance()` recursively down the 1,000-deep spliterator chain.
     - Each call pushes a frame to the physical thread stack.
-    - **Result:** Blows past $-Xss$ stack limits and crashes with **`java.lang.StackOverflowError`**!
+    - **Result:**Blows past $-Xss$ stack limits and crashes with**`java.lang.StackOverflowError`**!
   - **Remedy:** Never concatenate recursively! Use `flatMap()` or a custom iterative generator.
 - **Follow-Up Trap:** *"Why doesn't `flatMap()` suffer from this StackOverflow issue?"*
   - *Winning Answer:* "`flatMap()` processes elements iteratively by replacing the current stream supplier sequentially, avoiding deeply nested spliterator call trees."
@@ -2248,7 +2254,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - `Stream<T>` extends `AutoCloseable`.
   - When a stream reads from an external resource (e.g., `Files.lines(path)` reads from a file descriptor):
-    ```java
+    ```java`
     try (Stream<String> lines = Files.lines(Paths.get("data.txt"))) {
         lines.filter(l -> l.contains("ERROR"))
              .forEach(System.out::println);
@@ -2256,7 +2262,7 @@ public class TripleReversalRotationDemo {
     ```
   - **`onClose(Runnable closeHandler)`:**
     - Allows registering custom cleanup callbacks:
-      ```java
+      ```java`
       Stream<Order> stream = fetchOrders().onClose(() -> dbConnection.close());
       ```
     - Multiple close handlers can be chained: they execute in reverse registration order.
@@ -2290,7 +2296,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Functional purity, side-effect hazards in parallel streams, and data race bugs.
 - **Standout Technical Answer:**
   - Consider this seemingly innocent code:
-    ```java
+    ```java`
     List<String> results = new ArrayList<>();
     stream.forEach(s -> results.add(s)); // ANTIPATTERN!
     ```
@@ -2302,7 +2308,7 @@ public class TripleReversalRotationDemo {
     - The Java Stream API specification explicitly mandates that pipeline operations should be **Stateless and Side-Effect-Free**.
   - **The Canonical Functional Remedy:**
     - Use a Collector!
-      ```java
+      ```java`
       List<String> results = stream.collect(Collectors.toList());
       ```
     - Thread-safe, lock-free, and handles parallel accumulation automatically without side effects.
@@ -2314,12 +2320,12 @@ public class TripleReversalRotationDemo {
 ### Q75: How does `Stream.peek()` differ from `forEach()`, and why shouldn't it be used in production logic?
 - **What the Interviewer Evaluates:** Intermediate vs terminal operations, stream elision bugs, and debugging intent.
 - **Standout Technical Answer:**
-  - **`peek(Consumer)` is an Intermediate Operation** intended strictly for **debugging**:
+  - **`peek(Consumer)` is an Intermediate Operation**intended strictly for**debugging**:
     - "Returns a stream consisting of the elements of this stream, additionally performing the provided action on each element as elements are consumed."
   - **The Production Bug (JDK-8075056 Optimization):**
     - Because `peek()` is intermediate, the JVM is permitted to optimize or **skip it entirely** if the terminal operation does not require element traversal!
     - *Example:*
-      ```java
+      ```java`
       long count = list.stream()
                        .peek(x -> auditDatabase.record(x)) // CRITICAL SIDE EFFECT!
                        .count();
@@ -2337,16 +2343,16 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - **`Stream.reduce()` (Immutable Reduction):**
     - Combines elements by producing a **brand-new immutable value** on every step:
-      $$V_{n} = V_{n-1} \oplus e_n$$
+      $$V\_{n} = V\_{n-1} \oplus e\_n$$
     - Ideal for primitives: numbers, booleans (`sum`, `max`, `min`).
     - *The Disaster for Collections:* If you use `reduce()` to accumulate strings:
-      ```java
+      ```java`
       stream.reduce("", (s1, s2) -> s1 + s2);
       ```
       It allocates a new `String` object on every single element, copying all previous characters ($O(N^2)$ memory and time complexity)!
   - **`Stream.collect()` (Mutable Container Reduction):**
     - Accumulates elements by **mutating a single shared result container** (`StringBuilder`, `ArrayList`):
-      ```java
+      ```java`
       stream.collect(StringBuilder::new, StringBuilder::append, StringBuilder::append);
       ```
     - Modifies the container in-place $\implies O(N)$ linear time with zero object copying overhead.
@@ -2359,7 +2365,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Null handling idioms, flattening optional collections, and stream composition.
 - **Standout Technical Answer:**
   - In Java 8, converting a potentially null object to a stream required clunky ternary operators:
-    ```java
+    ```java`
     Stream<String> s = (obj == null) ? Stream.empty() : Stream.of(obj);
     ```
   - **Java 9 `Stream.ofNullable(T)`:**
@@ -2367,7 +2373,7 @@ public class TripleReversalRotationDemo {
     - Returns an empty stream if null: `Stream.empty()`.
   - **Supercharging Optional Streams:**
     - If you have a collection of optionals: `List<Optional<Customer>> optionals`:
-      ```java
+      ```java`
       List<Customer> customers = optionals.stream()
           .flatMap(Optional::stream) // Java 9 Optional.stream() returns 0 or 1 element!
           .collect(Collectors.toList());
@@ -2382,19 +2388,19 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Unbounded stream sources, short-circuiting limits, and memory exhaustion.
 - **Standout Technical Answer:**
   - `Stream.generate(Supplier<T> s)` creates an **Infinite Unordered Stream**:
-    ```java
+    ```java`
     Stream<Double> randoms = Stream.generate(Math::random);
     ```
   - **The Trap:**
     - If you call a non-short-circuiting terminal operation:
-      ```java
+      ```java`
       randoms.forEach(System.out::println); // Runs forever!
       randoms.collect(Collectors.toList()); // CRASHES WITH OutOfMemoryError!
       ```
     - `collect()` attempts to buffer infinite elements into an `ArrayList`, exhausting the JVM heap.
   - **The Remedy:**
     - Always bound infinite streams using a short-circuiting operation:
-      ```java
+      ```java`
       randoms.limit(100).collect(Collectors.toList());
       ```
 - **Follow-Up Trap:** *"What happens if you run `Stream.generate(...).filter(p).limit(10)` and predicate `p` NEVER matches?"*
@@ -2422,12 +2428,12 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Numerical stream aggregations, single-pass algorithms, and preventing multiple stream traversals.
 - **Standout Technical Answer:**
   - Running separate streams to compute min, max, sum, and average requires **4 separate stream passes** over the data:
-    ```java
+    ```java`
     int min = list.stream().mapToInt(x -> x).min().getAsInt();
     int max = list.stream().mapToInt(x -> x).max().getAsInt(); // 4 full iterations!
     ```
   - **`IntSummaryStatistics` Single-Pass Optimization:**
-    ```java
+    ```java`
     IntSummaryStatistics stats = list.stream()
                                      .mapToInt(x -> x)
                                      .summaryStatistics();
@@ -2435,7 +2441,7 @@ public class TripleReversalRotationDemo {
   - **Internal Architecture:**
     - Traverses the stream **EXACTLY ONCE** ($O(N)$).
     - Maintains 5 primitive fields in a single mutable record:
-      ```java
+      ```java`
       private long count;
       private long sum;
       private int min = Integer.MAX_VALUE;
@@ -2469,14 +2475,14 @@ public class TripleReversalRotationDemo {
        - The folding operation: **folds an input element $T$ into the mutable container $A$** (e.g., `List::add`).
     3. **`BinaryOperator<A> combiner()`:**
        - Combines **two partial result containers** during parallel execution:
-         ```java
+         ```java`
          (containerA, containerB) -> { containerA.addAll(containerB); return containerA; }
          ```
        - **Must be associative**: $(A \oplus B) \oplus C = A \oplus (B \oplus C)$.
-    4. **`Function<A, R> finisher()`:**
+    1. **`Function<A, R> finisher()`:**
        - Transforms the final accumulator $A$ into the target result $R$ (e.g., `Collections::unmodifiableList`).
        - If accumulator $A$ matches $R$, it returns the identity function.
-    5. **`Set<Characteristics> characteristics()`:**
+    2. **`Set<Characteristics> characteristics()`:**
        - Metadata flags optimizing collector execution: `CONCURRENT`, `UNORDERED`, `IDENTITY_FINISH`.
 - **Follow-Up Trap:** *"When is the `combiner()` function invoked in a sequential (single-threaded) stream?"*
   - *Winning Answer:* "NEVER! In sequential stream execution, only a single accumulator container is ever created via `supplier()`, so `combiner()` is never called."
@@ -2489,13 +2495,13 @@ public class TripleReversalRotationDemo {
   - The Stream engine inspects `characteristics()` before executing `collect()`:
   1. **`IDENTITY_FINISH`:**
      - Informs the engine that the intermediate accumulation type $A$ is identical to the result type $R$ ($A \equiv R$).
-     - **Optimization:** The engine **bypasses calling `finisher()` entirely**! It performs an unchecked cast `(R) container`, saving method dispatch overhead.
+     - **Optimization:**The engine**bypasses calling `finisher()` entirely**! It performs an unchecked cast `(R) container`, saving method dispatch overhead.
   2. **`UNORDERED`:**
      - Informs the engine that the collection operation does not preserve or care about encounter order.
      - Enables parallel streams to partition and merge chunks without ordering barriers.
   3. **`CONCURRENT`:**
      - Indicates that the result container can handle concurrent mutations from **multiple threads simultaneously without locking** (e.g., `ConcurrentHashMap`).
-     - **The Big Optimization:** In parallel streams, instead of allocating a separate accumulator per thread and merging them via `combiner()`, the engine allocates a **SINGLE shared concurrent container**, and all threads push into it concurrently via `accumulator()`!
+     - **The Big Optimization:**In parallel streams, instead of allocating a separate accumulator per thread and merging them via `combiner()`, the engine allocates a**SINGLE shared concurrent container**, and all threads push into it concurrently via `accumulator()`!
 - **Follow-Up Trap:** *"Can a collector have `CONCURRENT` without `UNORDERED`?"*
   - *Winning Answer:* "No! If a stream is ordered and the collector is `CONCURRENT` but not `UNORDERED`, the engine will refuse to execute it concurrently and fall back to thread-isolated accumulation to preserve ordering."
 
@@ -2505,15 +2511,15 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Map key collision hazards, default merge functions, and production data robustness.
 - **Standout Technical Answer:**
   - The standard 2-argument collector:
-    ```java
+    ```java`
     list.stream().collect(Collectors.toMap(User::getId, User::getName));
     ```
   - Delegates internally to:
-    ```java
+    ```java`
     toMap(keyMapper, valueMapper, throwingMerger(), HashMap::new)
     ```
   - **The Default Merger:**
-    ```java
+    ```java`
     private static <T> BinaryOperator<T> throwingMerger() {
         return (u, v) -> { throw new IllegalStateException(String.format("Duplicate key %s", u)); };
     }
@@ -2521,7 +2527,7 @@ public class TripleReversalRotationDemo {
   - If the stream contains two users with the exact same `id`, `throwingMerger()` throws an immediate **`IllegalStateException`**, crashing the transaction!
   - **The Production Solution (3-Argument Merger):**
     - Always provide a deterministic merge resolution function:
-      ```java
+      ```java`
       // Keep existing (first seen):
       Collectors.toMap(User::getId, User::getName, (existing, replacement) -> existing)
 
@@ -2537,19 +2543,19 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Downstream collector composition, custom map factory injection, and classification functions.
 - **Standout Technical Answer:**
   - **1. 1-Argument Overload: `groupingBy(classifier)`:**
-    ```java
+    ```java`
     Map<Department, List<Employee>> map = employees.stream()
         .collect(Collectors.groupingBy(Employee::getDepartment));
     ```
     - Defaults to returning a `HashMap` where values are `List<T>` (via `Collectors.toList()`).
   - **2. 2-Argument Overload: `groupingBy(classifier, downstreamCollector)`:**
-    ```java
+    ```java`
     Map<Department, Long> countMap = employees.stream()
         .collect(Collectors.groupingBy(Employee::getDepartment, Collectors.counting()));
     ```
     - Allows transforming grouped values into counts, sums, sets, or averages using downstream collectors.
   - **3. 3-Argument Overload: `groupingBy(classifier, mapFactory, downstreamCollector)`:**
-    ```java
+    ```java`
     TreeMap<Department, Double> avgSalary = employees.stream()
         .collect(Collectors.groupingBy(
             Employee::getDepartment,
@@ -2586,7 +2592,7 @@ public class TripleReversalRotationDemo {
 ### Q86: Implement a Custom High-Performance Collector: Moving Average Collector.
 - **What the Interviewer Evaluates:** Full implementation of the `Collector` interface, custom accumulator class design, and parallel merging.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AverageCollector implements Collector<Double, AverageCollector.Accumulator, Double> {
       static class Accumulator {
           double sum = 0.0;
@@ -2630,7 +2636,7 @@ public class TripleReversalRotationDemo {
     - Executes the downstream collector to produce result $R$.
     - Automatically passes $R$ to the finishing function to produce $RR$.
   - **Enforcing Immutability (Java 8 Idiom):**
-    ```java
+    ```java`
     List<String> immutableList = stream
         .collect(Collectors.collectingAndThen(
             Collectors.toList(),
@@ -2639,7 +2645,7 @@ public class TripleReversalRotationDemo {
     ```
   - **Other Practical Uses:**
     - Extracting values from optionals:
-      ```java
+      ```java`
       User oldestUser = stream.collect(Collectors.collectingAndThen(
           Collectors.maxBy(Comparator.comparing(User::getAge)),
           Optional::get
@@ -2656,7 +2662,7 @@ public class TripleReversalRotationDemo {
   - **`Collectors.mapping(Function, downstreamCollector)`:**
     - Applies a $1 \to 1$ transformation on elements **before passing them to the downstream collector**.
     - *Example:* Group employee names by department:
-      ```java
+      ```java`
       Map<Department, Set<String>> namesByDept = employees.stream()
           .collect(Collectors.groupingBy(
               Employee::getDepartment,
@@ -2666,7 +2672,7 @@ public class TripleReversalRotationDemo {
   - **`Collectors.flatMapping(Function<T, Stream<R>>, downstreamCollector)` (Java 9+):**
     - Applies a $1 \to N$ transformation, **flattening inner streams directly into the downstream collector**.
     - *Example:* Group distinct skill tags by department where each employee has `List<String> skills`:
-      ```java
+      ```java`
       Map<Department, Set<String>> skillsByDept = employees.stream()
           .collect(Collectors.groupingBy(
               Employee::getDepartment,
@@ -2683,21 +2689,21 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - Consider filtering orders with amount $> 1000$ grouped by customer:
   - **Approach A: Stream `.filter()` before `groupingBy()`:**
-    ```java
+    ```java`
     orders.stream()
           .filter(o -> o.getAmount() > 1000)
           .collect(Collectors.groupingBy(Order::getCustomerId));
     ```
-    - **The Side Effect:** If a customer has orders, but NONE of them exceed $1000$, that customer is **completely excluded from the resulting Map**!
+    - **The Side Effect:**If a customer has orders, but NONE of them exceed $1000$, that customer is**completely excluded from the resulting Map**!
   - **Approach B: `Collectors.filtering()` inside `groupingBy()`:**
-    ```java
+    ```java`
     orders.stream()
           .collect(Collectors.groupingBy(
               Order::getCustomerId,
               Collectors.filtering(o -> o.getAmount() > 1000, Collectors.toList())
           ));
     ```
-    - **The Distinction:** The customer **REMAINS IN THE MAP as a key**, mapped to an empty list `[]`!
+    - **The Distinction:**The customer**REMAINS IN THE MAP as a key**, mapped to an empty list `[]`!
   - **Rule:** Use stream `.filter()` when you want to eliminate entries entirely; use `Collectors.filtering()` when you must preserve all grouping keys.
 - **Follow-Up Trap:** *"Does `Collectors.filtering()` evaluate every element?"*
   - *Winning Answer:* "Yes, it evaluates the predicate on every element in that group before delegating matching elements to the downstream collector."
@@ -2708,7 +2714,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** JEP 325 Teeing Collector, bifurcating data streams, and composite statistics without double traversal.
 - **Standout Technical Answer:**
   - `Collectors.teeing(c1, c2, merger)` bifurcates the incoming element stream into **two separate downstream collectors simultaneously**, and merges their outputs using a BiFunction:
-    ```java
+    ```java`
     record Summary(double average, double sum) {}
 
     Summary stats = numbers.stream()
@@ -2722,7 +2728,7 @@ public class TripleReversalRotationDemo {
     - Every incoming element is pushed to **both Collector 1's accumulator AND Collector 2's accumulator**.
     - In parallel streams, both collectors are combined independently.
     - When completed, the two finished values are passed to `merger.apply(r1, r2)`.
-    - **Performance:** Computes two complex aggregations in a **SINGLE stream traversal pass** with zero re-iteration!
+    - **Performance:**Computes two complex aggregations in a**SINGLE stream traversal pass** with zero re-iteration!
 - **Follow-Up Trap:** *"Can you nest another `teeing()` collector inside a `teeing()` collector?"*
   - *Winning Answer:* "Yes! You can nest teeing collectors to compute 3, 4, or more distinct aggregations in a single pass."
 
@@ -2733,7 +2739,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - **The Disaster:**
     - An application processes 50,000,000 events:
-      ```java
+      ```java`
       events.stream().collect(Collectors.groupingBy(Event::getTransactionId));
       ```
     - `transactionId` is a unique UUID / GUID.
@@ -2761,9 +2767,9 @@ public class TripleReversalRotationDemo {
   - **Parallel Stream Partitioning:**
     - In parallel execution, elements are split into arbitrary chunks:
       `Chunk 1: [a, b]`, `Chunk 2: [c, d]`.
-    - Worker 1 computes: $R_1 = a \oplus b$.
-    - Worker 2 computes: $R_2 = c \oplus d$.
-    - Combiner merges: $R_{\text{total}} = R_1 \oplus R_2 = (a \oplus b) \oplus (c \oplus d)$.
+    - Worker 1 computes: $R\_1 = a \oplus b$.
+    - Worker 2 computes: $R\_2 = c \oplus d$.
+    - Combiner merges: $R\_{\text{total}} = R\_1 \oplus R\_2 = (a \oplus b) \oplus (c \oplus d)$.
   - **The Silent Data Corruption Bug:**
     - If you pass a **non-associative function** (like subtraction `(x, y) -> x - y` or division):
       $$(10 - 5) - 2 = 5 - 2 = \mathbf{3}$$
@@ -2799,7 +2805,7 @@ public class TripleReversalRotationDemo {
   - **`Collectors.toUnmodifiableList()` (Java 10+):**
     - Guaranteed **Strictly Unmodifiable**: calling `add()`, `remove()`, or `set()` throws `UnsupportedOperationException`.
     - Returns Java 9+'s compact immutable list (`ListN` / `List12`).
-    - **Null-Hostile:** If any element in the stream is `null`, it throws an immediate **`NullPointerException`**!
+    - **Null-Hostile:**If any element in the stream is `null`, it throws an immediate**`NullPointerException`**!
 - **Follow-Up Trap:** *"How do you create an unmodifiable list from a stream in Java 16+ without Collectors?"*
   - *Winning Answer:* "Using `stream.toList()` directly! It is a default terminal method on the `Stream` interface that returns an unmodifiable list with less boilerplate and higher performance."
 
@@ -2846,7 +2852,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - When you need to group by multiple fields (e.g., group transactions by `currency` AND `country`):
   - **The Java 16+ Record Solution:**
-    ```java
+    ```java`
     record GroupKey(String currency, String country) {}
 
     Map<GroupKey, List<Transaction>> grouped = transactions.stream()
@@ -2867,7 +2873,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Optional wrappers, comparator delegates, and reduction empty-set contracts.
 - **Standout Technical Answer:**
   - `Collectors.minBy(comparator)` and `maxBy(comparator)` wrap the reduction in an **`Optional<T>`**:
-    ```java
+    ```java`
     Optional<Employee> highestPaid = employees.stream()
         .collect(Collectors.maxBy(Comparator.comparing(Employee::getSalary)));
     ```
@@ -2885,8 +2891,8 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - Naive variance ($\sum x^2 - (\sum x)^2 / n$) suffers from catastrophic numerical cancellation errors with floating-point math.
   - **B.P. Welford's Online Algorithm:**
-    Computes mean and sum of squared differences ($M_2$) iteratively in a single pass.
-  ```java
+    Computes mean and sum of squared differences ($M\_2$) iteratively in a single pass.
+  ```java`
   public class VarianceCollector implements Collector<Double, VarianceCollector.Stats, Double> {
       static class Stats {
           long count = 0;
@@ -2930,7 +2936,7 @@ public class TripleReversalRotationDemo {
 ### Q100: How do you build a Top-K Frequent Elements Collector using a Bounded Min-Heap in $O(N \log K)$ time?
 - **What the Interviewer Evaluates:** Stream collection into priority heaps, memory boundedness, and Big-O complexity optimization.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public static List<String> topKFrequent(Stream<String> stream, int k) {
       // Step 1: Count frequencies in O(N)
       Map<String, Long> frequencies = stream
@@ -2973,7 +2979,7 @@ public class TripleReversalRotationDemo {
     2. Decomposes elements via `spliterator.trySplit()` recursively.
   - **The Shared Thread Pool:**
     - By default, ALL parallel streams across the entire JVM execute on a **Single Global Thread Pool**:
-      ```java
+      ```java`
       ForkJoinPool.commonPool()
       ```
   - **Thread Allocation:**
@@ -2990,7 +2996,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - **The Scenario:**
     - Developer A writes a parallel stream to call a third-party REST API or database:
-      ```java
+      ```java`
       urls.parallelStream().forEach(url -> httpService.fetch(url)); // BLOCKS FOR 2 SECONDS!
       ```
   - **The Catastrophe:**
@@ -3000,10 +3006,10 @@ public class TripleReversalRotationDemo {
   - **Architectural Rule:** NEVER execute blocking I/O inside standard parallel streams! Parallel streams are strictly reserved for non-blocking, compute-heavy CPU algorithms.
 - **Follow-Up Trap:** *"How can you isolate a parallel stream to its own private thread pool?"*
   - *Winning Answer:* "Submit the parallel stream computation inside a custom `ForkJoinPool`:
-    ```java
+    ```java`
     ForkJoinPool customPool = new ForkJoinPool(4);
     customPool.submit(() -> list.parallelStream().forEach(...)).get();
-    ```"
+    ```"`
 
 ---
 
@@ -3011,7 +3017,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** `ForkJoinTask.fork()` context checking, current thread pool association, and JDK internal mechanics.
 - **Standout Technical Answer:**
   - How the custom pool trick works:
-    ```java
+    ```java`
     ForkJoinPool customPool = new ForkJoinPool(8);
     List<Result> results = customPool.submit(() -> 
         data.parallelStream().map(this::heavyCompute).collect(Collectors.toList())
@@ -3035,7 +3041,7 @@ public class TripleReversalRotationDemo {
   - **`ArrayList` Spliterator (`ArrayListSpliterator`):**
     - Backed by an array with known bounds (`[0, size]`).
     - Splitting is an **instantaneous $O(1)$ operation**:
-      ```java
+      ```java`
       int mid = (fence + index) >>> 1;
       return new ArrayListSpliterator<>(list, index, index = mid);
       ```
@@ -3097,7 +3103,7 @@ public class TripleReversalRotationDemo {
       - Chunk 2 cannot emit elements until Chunk 1 has emitted its quota!
       - Threads spend hundreds of microseconds in synchronization locks.
   - **The `.unordered()` Relief:**
-    ```java
+    ```java`
     list.parallelStream()
         .unordered() // RELAXES ORDERING!
         .distinct()
@@ -3107,7 +3113,7 @@ public class TripleReversalRotationDemo {
     - Removes `StreamOpFlag.ORDERED`.
     - `distinct()` can now use a concurrent hash set without buffering.
     - `limit(100)` accepts the first 100 elements produced by **ANY worker thread** without waiting for earlier chunks!
-  - **Throughput Gain:** Up to **5x to 10x higher throughput** on parallel pipelines where element ordering is irrelevant to business logic.
+  - **Throughput Gain:**Up to**5x to 10x higher throughput** on parallel pipelines where element ordering is irrelevant to business logic.
 - **Follow-Up Trap:** *"Does `unordered()` re-shuffle the elements?"*
   - *Winning Answer:* "No! It does not actively randomize or shuffle data; it simply informs the stream engine that it is permitted to ignore encounter order during execution."
 
@@ -3117,19 +3123,19 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Non-thread-safe collection mutation, race conditions in array resizing, and silent data loss.
 - **Standout Technical Answer:**
   - Consider:
-    ```java
+    ```java`
     List<Integer> output = new ArrayList<>();
     IntStream.range(0, 100_000).parallel().forEach(output::add); // CATASTROPHIC BUG!
     ```
   - `ArrayList.add(e)` executes:
-    ```java
+    ```java`
     elementData[size] = e;
     size = size + 1;
     ```
   - **The Disasters Under Concurrency:**
-    1. **Lost Updates:** Two worker threads read the same `size` value concurrently. Both write their element to `elementData[size]` (overwriting each other), and increment `size` once. **Thousands of elements are silently lost!**
+    1. **Lost Updates:**Two worker threads read the same `size` value concurrently. Both write their element to `elementData[size]` (overwriting each other), and increment `size` once.**Thousands of elements are silently lost!**
     2. **Null Elements:** Thread 1 increments `size` before Thread 2 writes its value, leaving `elementData[size - 1]` as `null`.
-    3. **Crash:** If resizing occurs while another thread writes, it throws **`ArrayIndexOutOfBoundsException`**.
+    3. **Crash:**If resizing occurs while another thread writes, it throws**`ArrayIndexOutOfBoundsException`**.
     4. At the end, `output.size()` will be significantly less than 100,000 (often $\approx 70,000$).
   - **The Fix:** `output = IntStream.range(0, 100_000).parallel().boxed().collect(Collectors.toList());`.
 - **Follow-Up Trap:** *"Why doesn't `Vector.add()` solve the performance problem here?"*
@@ -3150,7 +3156,7 @@ public class TripleReversalRotationDemo {
        - The motherboard CPU memory interconnect bus becomes saturated with cache line traffic.
     3. **GC Pressure:**
        - Young generation fills up in milliseconds, triggering Stop-The-World minor GC pauses that pause all 8 cores simultaneously!
-  - **Outcome:** The parallel stream runs **slower than a single-threaded primitive loop**!
+  - **Outcome:**The parallel stream runs**slower than a single-threaded primitive loop**!
 - **Follow-Up Trap:** *"What tool verifies if a parallel stream is suffering from boxing overhead?"*
   - *Winning Answer:* "Async-Profiler or JProfiler: inspect allocation profiling (`-e alloc`). If `java.lang.Long` or `java.lang.Integer` represents $> 80\%$ of heap allocations, boxing is throttling CPU speedup."
 
@@ -3190,7 +3196,7 @@ public class TripleReversalRotationDemo {
     - Each thread runs at 100% CPU for a 10ms burst.
     - Total CPU time consumed in 10ms: $63 \times 10\text{ms} = \mathbf{630\text{ms}}$ of CPU time!
     - The Linux CFS scheduler allows the pod only $200\text{ms}$ of CPU time per 100ms CFS quota window.
-    - **Result:** The Linux kernel **THROTTLES THE POD FOR THE REMAINING 90ms OF THE WINDOW**!
+    - **Result:**The Linux kernel**THROTTLES THE POD FOR THE REMAINING 90ms OF THE WINDOW**!
     - The container freezes completely, response latency spikes to seconds, and Kubernetes liveness probes fail!
   - **The Fix:** Modern JVMs (Java 8u191+, 11+, 17+) feature Container Awareness: HotSpot respects cgroups quotas (`-XX:+UseContainerSupport`) and correctly sizes the common pool to 2 threads.
 - **Follow-Up Trap:** *"What flag manually overrides the container core detection in the JVM?"*
@@ -3227,7 +3233,7 @@ public class TripleReversalRotationDemo {
     - `CompletableFuture.supplyAsync(supplier)` executes on **`ForkJoinPool.commonPool()`**.
     - `collection.parallelStream()` ALSO executes on **`ForkJoinPool.commonPool()`**.
   - **The Deadlock / Starvation Risk:**
-    ```java
+    ```java`
     CompletableFuture.supplyAsync(() -> {
         return items.parallelStream()
                     .map(this::process)
@@ -3310,7 +3316,7 @@ public class TripleReversalRotationDemo {
       - Wakes up OS carrier threads via futex calls ($1\text{--}5\mu\text{s}$ OS context switch latency).
       - Incurs CPU cache misses across multi-core interconnects.
       - Executes in $\approx 20\text{--}50\text{ microseconds}$!
-  - **Result:** `parallelStream()` on 100 elements is **400x SLOWER** than a sequential loop!
+  - **Result:**`parallelStream()` on 100 elements is**400x SLOWER** than a sequential loop!
   - **Rule:** Never use parallel streams on small collections ($< 10,000$ elements) unless each element computation is extremely expensive.
 - **Follow-Up Trap:** *"Is there any collection where parallel streams are ALWAYS bad regardless of size?"*
   - *Winning Answer:* "`LinkedList` and `Stream.iterate()` without limit, because neither can be efficiently split in parallel without $O(N)$ sequential traversal."
@@ -3338,7 +3344,7 @@ public class TripleReversalRotationDemo {
 ### Q119: What is Amdahl's Law, and how does it define the mathematical limit of Parallel Stream speedup?
 - **What the Interviewer Evaluates:** Theoretical concurrency limits, sequential bottlenecks, and Amdahl's formula.
 - **Standout Technical Answer:**
-  - **Amdahl's Law:** The theoretical speedup of a program using $P$ parallel processors is strictly bounded by the **sequential fraction ($S$)** of the algorithm:
+  - **Amdahl's Law:**The theoretical speedup of a program using $P$ parallel processors is strictly bounded by the**sequential fraction ($S$)** of the algorithm:
     $$\text{Speedup} = \frac{1}{S + \frac{1 - S}{P}}$$
     - $S$: Fraction of the code that MUST run sequentially (e.g., pipeline setup, splitting, sorting, combining, terminal collection).
     - $1 - S$: Fraction of code that can run in parallel.
@@ -3357,7 +3363,7 @@ public class TripleReversalRotationDemo {
 ### Q120: How do you build a custom `ForkJoinWorkerThreadFactory` to name and instrument parallel stream threads?
 - **What the Interviewer Evaluates:** Thread factory customization, APM observability, and custom ForkJoinPool construction.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class ObservabilityWorkerThreadFactory implements ForkJoinPool.ForkJoinWorkerThreadFactory {
       private final AtomicInteger counter = new AtomicInteger(1);
 
@@ -3415,7 +3421,7 @@ public class TripleReversalRotationDemo {
                         └── LinkedHashSet
     ```
   - **Unified Uniform API:**
-    ```java
+    ```java`
     interface SequencedCollection<E> extends Collection<E> {
         SequencedCollection<E> reversed();
         void addFirst(E e);
@@ -3437,7 +3443,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - `LinkedHashSet` was retrofitted to implement **`SequencedSet<E>`**, which extends `SequencedCollection<E>`.
   - `LinkedHashMap` was retrofitted to implement **`SequencedMap<K, V>`**:
-    ```java
+    ```java`
     interface SequencedMap<K,V> extends Map<K,V> {
         SequencedMap<K,V> reversed();
         Map.Entry<K,V> firstEntry();
@@ -3465,7 +3471,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - **`Collections.unmodifiableList(originalList)` (A Wrapper View):**
     - Allocates an `UnmodifiableRandomAccessList` wrapper object pointing to `originalList`.
-    - **Not Truly Immutable:** If another thread or method mutates `originalList`, **the "unmodifiable" list changes simultaneously**!
+    - **Not Truly Immutable:**If another thread or method mutates `originalList`,**the "unmodifiable" list changes simultaneously**!
     - Allows `null` elements if the backing list permits them.
   - **`List.of(e1, e2...)` (True Compact Immutable Instance):**
     - Returns specialized compact, allocation-optimized internal classes: `List12` or `ListN`.
@@ -3486,7 +3492,7 @@ public class TripleReversalRotationDemo {
     - When the JVM internal hash function or map capacity changed, code broke worldwide!
   - **Java 9 Solution: Iteration Order Randomization Salt:**
     - `Set.of()` and `Map.of()` inject a **pseudo-random salt seed generated at JVM startup**:
-      ```java
+      ```java`
       static final int SALT = new Random().nextInt();
       ```
     - The bucket distribution changes on every single JVM startup!
@@ -3503,7 +3509,7 @@ public class TripleReversalRotationDemo {
     - `map.get(key) == null` was completely ambiguous: did the key exist with a `null` value, or was the key absent?
     - Required slow, redundant calls: `if (map.containsKey(key)) ...`
   - **Modern JDK Architecture Mandate:**
-    1. **Eliminate Ambiguity:** If a collection contains no nulls, `map.get(key) == null` **unambiguously means the key is absent**.
+    1. **Eliminate Ambiguity:**If a collection contains no nulls, `map.get(key) == null`**unambiguously means the key is absent**.
     2. **Defensive Design:** Over 80% of enterprise production bugs are `NullPointerException`s occurring downstream. Rejecting null at the boundary (`List.of`) catches bugs immediately at the source rather than deep in business logic.
     3. **Future Compatibility (Project Valhalla):** Primitive value types cannot be `null`. Designing collections to reject `null` ensures seamless transition to flattened value objects.
 - **Follow-Up Trap:** *"What happens if you call `Set.of(\"A\", null)`?"*
@@ -3527,16 +3533,16 @@ public class TripleReversalRotationDemo {
     2. **`List12<E>` (1 or 2 Elements):**
        - Contains **NO BACKING ARRAY AT ALL**!
        - Elements are stored directly in **fields of the object**:
-         ```java
+         ```java`
          class List12<E> {
              private final E e0;
              private final Object e1; // null if size == 1
          }
          ```
        - Object header (12 bytes) + 2 reference fields (8 bytes) + padding (4 bytes) = **24 bytes total**!
-    3. **`ListN<E>` ($N \ge 3$ Elements):**
+    1. **`ListN<E>` ($N \ge 3$ Elements):**
        - Uses an exact-sized array `new Object[size]` without empty trailing slots.
-  - **Savings:** Over **70% memory reduction** across millions of small immutable collections in microservice heaps.
+  - **Savings:**Over**70% memory reduction** across millions of small immutable collections in microservice heaps.
 - **Follow-Up Trap:** *"Does `List12.get(0)` perform bounds checks?"*
   - *Winning Answer:* "Yes! It checks if index is 0 or 1, returning `e0` or `(E)e1`, throwing `IndexOutOfBoundsException` otherwise."
 
@@ -3550,7 +3556,7 @@ public class TripleReversalRotationDemo {
       - Allocates a new immutable `ListN` snapshot containing copies of the elements.
     - **The Identity Preservation Optimization:**
       - If `coll` is **ALREADY an unmodifiable collection created by `List.of()` or `List.copyOf()`**:
-        ```java
+        ```java`
         if (coll instanceof AbstractImmutableList) {
             return (List<E>) coll; // RETURNS EXACT SAME INSTANCE IN O(1)!
         }
@@ -3584,13 +3590,13 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Imperative push consumers, zero-allocation transformations, and micro-optimization in stream pipelines.
 - **Standout Technical Answer:**
   - **The Flaw of `flatMap()`:**
-    ```java
+    ```java`
     stream.flatMap(item -> getChildren(item).stream())
     ```
     - For every incoming element, it must allocate a `Stream` object, a `Spliterator`, and pipeline node wrappers.
     - If processing 10 million items, it allocates **10 million temporary streams**, flooding GC young generation!
   - **`mapMulti()` Push Consumer Architecture (Java 16+):**
-    ```java
+    ```java`
     stream.<Child>mapMulti((item, consumer) -> {
         for (Child c : item.getChildren()) {
             consumer.accept(c); // Pushes directly down the pipeline Sink!
@@ -3610,7 +3616,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Optional-stream bridging, monadic bind operations, and clean functional idioms.
 - **Standout Technical Answer:**
   - Prior to Java 9, extracting values from `List<Optional<T>>` was clumsy:
-    ```java
+    ```java`
     // Java 8:
     list.stream()
         .filter(Optional::isPresent)
@@ -3619,13 +3625,13 @@ public class TripleReversalRotationDemo {
     ```
   - **Java 9 `Optional.stream()`:**
     - `Optional<T>` defines:
-      ```java
+      ```java`
       public Stream<T> stream() {
           return isPresent() ? Stream.of(value) : Stream.empty();
       }
       ```
     - Combined with `flatMap()`:
-      ```java
+      ```java`
       // Java 9+:
       List<T> result = list.stream()
           .flatMap(Optional::stream)
@@ -3642,7 +3648,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - **`Optional.ifPresentOrElse(Consumer, Runnable)`:**
     - Bridges the gap between side effects on presence vs absence:
-      ```java
+      ```java`
       findUser(id).ifPresentOrElse(
           user -> auditLog.recordLogin(user),
           () -> auditLog.recordUnknownAttempt(id)
@@ -3651,7 +3657,7 @@ public class TripleReversalRotationDemo {
     - Eliminates ugly `if (opt.isPresent()) ... else ...` blocks.
   - **`Optional.or(Supplier<Optional<T>>)`:**
     - Enables lazy fallback chaining between multiple optional sources:
-      ```java
+      ```java`
       Optional<Config> config = findInCache(key)
           .or(() -> findInDatabase(key))
           .or(() -> findInEnvironment(key));
@@ -3665,7 +3671,7 @@ public class TripleReversalRotationDemo {
 ### Q132: What are Java 22 / 24 Stream Gatherers (JEP 461 / 473), and why are they called the "Missing Intermediate Operations"?
 - **What the Interviewer Evaluates:** JEP 461 preview feature, custom intermediate stream transformations, windowing, and the future of Stream API.
 - **Standout Technical Answer:**
-  - While `Collector` allowed customizing **terminal operations** (`collect()`), there was **NO WAY to create custom intermediate operations** in Java Streams for 10 years!
+  - While `Collector` allowed customizing **terminal operations**(`collect()`), there was**NO WAY to create custom intermediate operations** in Java Streams for 10 years!
   - **Stream Gatherers (JEP 461 in Java 22, JEP 473 in Java 23):**
     - Introduces `Stream.gather(Gatherer<T, A, R>)`.
     - Enables custom intermediate operations: windowing, batching, stateful folding, and scanning!
@@ -3683,7 +3689,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Generics varargs ambiguity, primitive array boxing traps, and type inference bugs.
 - **Standout Technical Answer:**
   - Consider these two calls:
-    ```java
+    ```java`
     int[] primitiveArray = {1, 2, 3};
     String[] objectArray = {"A", "B", "C"};
 
@@ -3696,7 +3702,7 @@ public class TripleReversalRotationDemo {
     - **`int[]` is a single `Object`**, but its elements are primitives!
     - The compiler cannot unpack `int` into `Object`.
     - It treats `primitiveArray` as a single object: **`T = int[]`**!
-    - **Result:** `Stream.of(primitiveArray)` produces a stream containing **ONE SINGLE ELEMENT: the `int[]` array reference itself**!
+    - **Result:**`Stream.of(primitiveArray)` produces a stream containing**ONE SINGLE ELEMENT: the `int[]` array reference itself**!
     - Calling `.count()` returns `1`, not `3`!
   - **Remedy:** Always use `Arrays.stream(primitiveArray)` or `IntStream.of(primitiveArray)`.
 - **Follow-Up Trap:** *"What happens if you call `List.of(primitiveArray)`?"*
@@ -3709,7 +3715,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - Naive developers drain the enumeration into an `ArrayList` and call `list.stream()`, which buffers the entire dataset into heap memory.
   - **Zero-Allocation Streaming Adapter:**
-    ```java
+    ```java`
     public static <T> Stream<T> enumerationAsStream(Enumeration<T> enumeration) {
         Iterator<T> iterator = enumeration.asIterator(); // Java 9+
         return StreamSupport.stream(
@@ -3731,7 +3737,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Modern Java data-oriented programming, pattern matching, and exhaustive sealed type dispatch.
 - **Standout Technical Answer:**
   - In Java 21, pattern matching allows switching over types, inspecting inner records, and handling collections polymorphically:
-    ```java
+    ```java`
     public String processPayload(Object obj) {
         return switch (obj) {
             case List<?> list when list.isEmpty() -> "Empty list";
@@ -3745,7 +3751,7 @@ public class TripleReversalRotationDemo {
   - **Guarded Patterns (`when` clause):**
     - Allows evaluating collection predicates directly in the pattern header (`when list.isEmpty()`).
   - **Record Deconstruction with Collections:**
-    ```java
+    ```java`
     record OrderBatch(String batchId, List<Order> orders) {}
 
     if (payload instanceof OrderBatch(var id, List<Order> orders) && !orders.isEmpty()) {
@@ -3781,7 +3787,7 @@ public class TripleReversalRotationDemo {
        - `e1` reference: 4 bytes
        - Padding: 4 bytes
        - **Total: $\mathbf{24\text{ bytes}}$!**
-  - `List.of` uses **half the memory of `ArrayList`** and requires **only 1 heap allocation** instead of 2!
+  - `List.of` uses **half the memory of `ArrayList`**and requires**only 1 heap allocation** instead of 2!
 - **Follow-Up Trap:** *"How much memory is saved if the list is empty (`List.of()`)?"*
   - *Winning Answer:* "100% savings! `List.of()` returns a pre-allocated static singleton `List0`, consuming **$0$ bytes** of new heap allocation."
 
@@ -3791,7 +3797,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Short-circuiting prefix operators, predicate purity, and stream lifecycle termination.
 - **Standout Technical Answer:**
   - In an infinite event stream (e.g., stock tick prices from a market feed):
-    ```java
+    ```java`
     Stream<StockTick> ticks = marketFeed.stream();
     ```
   - **`takeWhile(tick -> tick.price() < 150.0)`:**
@@ -3817,10 +3823,11 @@ public class TripleReversalRotationDemo {
     1. It checks whether either collection is a `Set` (which has $O(1)$ lookups).
     2. If one is a `Set` and the other is a `List`:
        - It **ALWAYS iterates through the List** and performs lookups against the `Set`:
-         $$O(N_{\text{list}} \times 1) = \mathbf{O(N_{\text{list}})}$$
+         $$O(N\_{\text{list}} \times 1) = \mathbf{O(N\_{\text{list}})}$$
     3. If neither is a `Set`, or both are `Sets`:
        - It iterates through the **SMALLER collection** and queries the larger collection:
-         $$\text{Iterations} = \min(|c1|, |c2|)$$
+| $$\text{Iterations} = \min( | c1  | ,   | c2  | )$$ |
+| --------------------------- | --- | --- | --- | --- |
   - Demonstrates elegant algorithmic defense built into the JDK standard library.
 - **Follow-Up Trap:** *"What happens if one set is a `TreeSet` ($O(\log M)$ lookups) and the other is a small `ArrayList`?"*
   - *Winning Answer:* "It iterates through the `ArrayList` and queries `treeSet.contains()`, taking $O(N \log M)$ time."
@@ -3831,7 +3838,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Redundant intermediate collections, stream overhead, and choosing the right factory method.
 - **Standout Technical Answer:**
   - Consider:
-    ```java
+    ```java`
     List<String> list = Arrays.asList("A", "B", "C").stream().collect(Collectors.toList());
     ```
   - **Wasteful Allocations Breakdown:**
@@ -3860,7 +3867,7 @@ public class TripleReversalRotationDemo {
   - **Legacy Eviction Problem:**
     - To evict the oldest element, developers had to call `set.iterator().next()` followed by `iterator.remove()`, which allocated an `Iterator` instance on every single eviction!
   - **Modern Java 21 Solution:**
-    ```java
+    ```java`
     public void recordAccess(String key) {
         set.remove(key); // Remove if present
         set.addLast(key); // Place at tail (MRU) in O(1)
@@ -3890,7 +3897,7 @@ public class TripleReversalRotationDemo {
       $$2^{32} \times 8\text{ bytes} = \mathbf{32\text{ GB}}$$
     - Shrinks every object reference and array element pointer from 8 bytes down to **4 bytes**!
   - **Impact on Collections:**
-    - An array of 10,000,000 pointers consumes **40 MB** with Compressed OOPs, compared to **80 MB** without!
+    - An array of 10,000,000 pointers consumes **40 MB**with Compressed OOPs, compared to**80 MB** without!
     - Enables 30–40% total heap savings across all pointer-heavy collections (`HashMap`, `ArrayList`, `TreeSet`).
 - **Follow-Up Trap:** *"What happens to collection memory footprint if you assign a JVM heap of 33 GB?"*
   - *Winning Answer:* "The JVM automatically disables Compressed OOPs! All object pointers expand from 4 bytes to 8 bytes. A 33 GB heap will paradoxically store LESS usable business data than a 31 GB heap due to pointer bloat!"
@@ -3929,16 +3936,16 @@ public class TripleReversalRotationDemo {
   - **Primitive Open-Addressing Architecture (e.g., FastUtil's `Int2DoubleOpenHashMap`):**
     1. **Zero Object Allocations:**
        - Uses **TWO FLAT PRIMITIVE ARRAYS**:
-         ```java
+         ```java`
          int[] keys;
          double[] values;
          ```
        - No `Node` objects, no boxed `Integer` or `Double` wrappers!
-    2. **CPU Cache Locality:**
+    1. **CPU Cache Locality:**
        - Looking up a key accesses contiguous RAM. When a CPU loads a 64-byte cache line from `keys[]`, it loads multiple keys simultaneously.
-    3. **Collision Resolution via Open Addressing:**
+    2. **Collision Resolution via Open Addressing:**
        - Colliding keys are stored in the next available slot in the same array (linear or quadratic probing), completely eliminating linked lists and tree nodes!
-  - **Throughput:** **3x to 5x higher throughput** with **80% less memory** and zero GC pauses.
+  - **Throughput:** **3x to 5x higher throughput**with**80% less memory** and zero GC pauses.
 - **Follow-Up Trap:** *"What is the primary danger of Open-Addressing Hash Maps compared to chaining?"*
   - *Winning Answer:* "Primary Clustering! As the load factor increases $> 0.7$, long runs of occupied contiguous slots form, degrading lookup time from $O(1)$ toward $O(N)$."
 
@@ -3994,12 +4001,12 @@ public class TripleReversalRotationDemo {
   - **The False Sharing Disaster:**
     - Suppose two independent variables (e.g., Thread 1's counter $A$ and Thread 2's counter $B$) reside within the **same 64-byte cache line** in physical RAM.
     - Thread 1 on Core 1 writes to $A$.
-    - The MESI cache coherence protocol broadcasts an **Invalidate Request** across the CPU interconnect bus, **invalidating Core 2's entire cache line**!
+    - The MESI cache coherence protocol broadcasts an **Invalidate Request**across the CPU interconnect bus,**invalidating Core 2's entire cache line**!
     - Thread 2 on Core 2 must re-fetch the entire cache line from L3 cache or DRAM, even though it was only reading $B$ and never touched $A$!
     - Cores spend 90% of their cycles bouncing cache lines back and forth (**Cache Bouncing Storm**).
   - **The `@Contended` Defense (JEP 142):**
     - Annotating a field or class with `@jdk.internal.vm.annotation.Contended`:
-      ```java
+      ```java`
       @Contended
       static final class Cell {
           volatile long value;
@@ -4021,7 +4028,7 @@ public class TripleReversalRotationDemo {
     3. **Multi-Process Shared Memory:** Multiple microservice JVMs running on the same host cannot share heap collections without serialization network calls.
   - **Off-Heap Architecture (e.g., Chronicle Map / MapDB):**
     - Stores data in raw **Off-Heap Native Memory (`sun.misc.Unsafe` / POSIX `mmap`)**.
-    - **Zero GC Impact:** Off-heap memory is completely invisible to the JVM Garbage Collector. You can hold **500 GB of in-memory data with ZERO GC pauses**!
+    - **Zero GC Impact:**Off-heap memory is completely invisible to the JVM Garbage Collector. You can hold**500 GB of in-memory data with ZERO GC pauses**!
     - **Memory-Mapped Persistence:** Backed directly by OS shared memory files; microservices restart in milliseconds because the OS page cache retains data instantly!
 - **Follow-Up Trap:** *"What is the main downside of off-heap collections?"*
   - *Winning Answer:* "Serialization overhead: every read/write requires serializing/deserializing Java objects to and from native byte buffers, which can be slower than direct on-heap pointer dereferencing for small datasets."
@@ -4056,19 +4063,20 @@ public class TripleReversalRotationDemo {
     - A `Boolean[]` object array consumes **16 to 24 bytes per flag**!
   - **`BitSet` Architecture:**
     - Backed internally by a **primitive `long[] words` array**:
-      ```java
+      ```java`
       long[] words; // Each long stores 64 individual boolean bits!
       ```
     - Flag $N$ is mapped directly to:
       - Word Index: `N >> 6` (divide by 64).
       - Bit Mask: `1L << (N & 63)` (modulo 64).
-    - To set bit: `words[wordIndex] |= bitMask`.
+| - To set bit: `words[wordIndex]` | = bitMask`.` |
+| -------------------------------- | ------------ |
     - To test bit: `(words[wordIndex] & bitMask) != 0`.
   - **Memory Comparison for 64,000,000 Flags:**
     - `Boolean[]`: $\approx \mathbf{1.5\text{ GB}}$ of heap!
     - `boolean[]`: $\approx \mathbf{64\text{ MB}}$.
     - `BitSet`: $\approx \mathbf{8\text{ MB}}$!
-  - **Vectorized Bitwise Operations:** `bitSet1.and(bitSet2)` executes bitwise AND across **64 flags simultaneously in a single CPU instruction**!
+  - **Vectorized Bitwise Operations:**`bitSet1.and(bitSet2)` executes bitwise AND across**64 flags simultaneously in a single CPU instruction**!
 - **Follow-Up Trap:** *"Is `BitSet` thread-safe?"*
   - *Winning Answer:* "No! Concurrent modifications without external synchronization will cause lost updates due to non-atomic read-modify-write operations on the underlying `long` words."
 
@@ -4083,7 +4091,7 @@ public class TripleReversalRotationDemo {
   - **Mathematical Sizing Formulas:**
     Given expected item count $n$ and desired false positive probability $p$:
     1. **Optimal Bit Array Size ($m$ bits):**
-       $$m = -\frac{n \ln p}{(\ln 2)^2} \approx -1.44 \cdot n \log_2 p$$
+       $$m = -\frac{n \ln p}{(\ln 2)^2} \approx -1.44 \cdot n \log\_2 p$$
     2. **Optimal Number of Hash Functions ($k$):**
        $$k = \frac{m}{n} \ln 2 \approx 0.693 \cdot \frac{m}{n}$$
   - *Example:* Storing 10,000,000 items with a 1% false positive rate ($p = 0.01$):
@@ -4121,7 +4129,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Reference equality semantics, flat array storage, and avoiding node wrappers.
 - **Standout Technical Answer:**
   - `IdentityHashMap` determines equality strictly via **System Reference Identity**:
-    ```java
+    ```java`
     k1 == k2 // Uses System.identityHashCode(k) instead of hashCode()!
     ```
   - **Internal Array Memory Layout:**
@@ -4135,7 +4143,7 @@ public class TripleReversalRotationDemo {
     - Initial index: `(System.identityHashCode(key) & (capacity - 1)) << 1`.
     - Compares `table[i] == key`.
     - If colliding, advances to `table[i + 2]` (Linear Probing).
-  - **Performance:** Consumes **50% less memory** than `HashMap` and achieves higher CPU cache hits due to contiguous key-value locality.
+  - **Performance:**Consumes**50% less memory** than `HashMap` and achieves higher CPU cache hits due to contiguous key-value locality.
 - **Follow-Up Trap:** *"Can you look up an element in `IdentityHashMap` if a copy with identical fields is passed?"*
   - *Winning Answer:* "No! `IdentityHashMap` checks `==` (memory pointer equality). Two distinct objects with identical fields will never match."
 
@@ -4186,7 +4194,7 @@ public class TripleReversalRotationDemo {
     - Sized up to the next power of two:
       $$2^{24} = \mathbf{16,777,216\text{ slots}}$$
   - **Correct Factory Construction:**
-    ```java
+    ```java`
     // Java 8+: initialCapacity = 16,777,216
     int initialCapacity = (int) Math.ceil(10_000_000 / 0.75);
     ConcurrentHashMap<Long, Order> map = new ConcurrentHashMap<>(initialCapacity);
@@ -4222,14 +4230,14 @@ public class TripleReversalRotationDemo {
   - **Why Object Pooling Is Often an Anti-Pattern in Modern Java:**
     1. **Allocation is Cheap in Java:**
        - Allocating an object in Eden space via Thread-Local Allocation Buffers (TLABs) is a simple pointer bump:
-         ```c
+         ```c`
          top += size; // 1-2 CPU clock cycles!
          ```
        - Faster than C's `malloc()`.
-    2. **Violates the Weak Generational Hypothesis:**
+    1. **Violates the Weak Generational Hypothesis:**
        - "Most objects die young."
        - Short-lived objects collected in Eden during minor GC are reclaimed at near-zero cost (GC only scans live objects).
-    3. **The Pooled Object Curse (Promotion to Old Gen):**
+    2. **The Pooled Object Curse (Promotion to Old Gen):**
        - Pooled objects survive minor GCs and are promoted to **Old Generation (Tenured)**.
        - Pooled objects reference newer objects, dirtying the GC Card Table and forcing Old Gen barrier scans.
        - Pool synchronization introduces thread lock contention and memory leaks.
@@ -4250,7 +4258,7 @@ public class TripleReversalRotationDemo {
       - Copies gigabytes of memory per second directly at hardware bus bandwidth.
   - **`Arrays.copyOf()` (The Convenience Wrapper):**
     - High-level utility:
-      ```java
+      ```java`
       public static <T> T[] copyOf(T[] original, int newLength) {
           T[] copy = (T[]) Array.newInstance(original.getClass().getComponentType(), newLength);
           System.arraycopy(original, 0, copy, 0, Math.min(original.length, newLength));
@@ -4269,8 +4277,8 @@ public class TripleReversalRotationDemo {
   - The JVM divides the heap into Young Generation (Eden/Survivor) and Old Generation.
   - **The Problem:**
     - When a Minor GC runs, it must find all live young objects.
-    - A long-lived collection in the **Old Generation** might hold a reference to a newly created object in the **Young Generation**:
-      ```java
+    - A long-lived collection in the **Old Generation**might hold a reference to a newly created object in the**Young Generation**:
+      ```java`
       oldGenList.add(newYoungUser);
       ```
     - Does the GC have to scan the entire Old Generation (which could be 50 GB) to find these pointers? That would kill latency!
@@ -4278,7 +4286,7 @@ public class TripleReversalRotationDemo {
     - The Old Generation is divided into **512-byte memory blocks called "Cards"**.
     - A byte array called the **Card Table** has 1 byte per 512-byte card.
     - Whenever an Old Gen reference is updated, the JIT-compiled code executes a **Write Barrier**:
-      ```assembly
+      ```assembly`
       card_table[addr >> 9] = 0; // Marks card as "DIRTY"
       ```
     - During Minor GC, the garbage collector **ONLY scans cards marked "DIRTY"**, ignoring 99.9% of the Old Generation!
@@ -4298,7 +4306,7 @@ public class TripleReversalRotationDemo {
     3. **Acquire/Release Access:** Implements one-way memory fences (Acquire for reads, Release for writes) matching C++11 memory model.
     4. **Volatile Access:** Full JMM memory barriers (identical to `volatile`).
   - **Lock-Free Array Manipulation:**
-    ```java
+    ```java`
     private static final VarHandle ARRAY_HANDLE = 
         MethodHandles.arrayElementVarHandle(Object[].class);
 
@@ -4319,18 +4327,18 @@ public class TripleReversalRotationDemo {
   - The **Flyweight Pattern** minimizes memory usage by sharing immutable objects across multiple contexts.
   - **The HotSpot Primitive Cache:**
     - When primitive `int` is auto-boxed into `Integer`, the compiler invokes:
-      ```java
+      ```java`
       Integer.valueOf(i);
       ```
     - HotSpot maintains a static pre-allocated array of `Integer` objects covering the range **`[-128, 127]`** (`IntegerCache.cache`):
-      ```java
+      ```java`
       Integer a = 100;
       Integer b = 100;
       System.out.println(a == b); // TRUE! Exact same memory address!
       ```
     - For 100,000 collections containing values between -128 and 127, **$0$ new `Integer` objects are allocated**!
   - **The Trap ($> 127$):**
-    ```java
+    ```java`
     Integer c = 1000;
     Integer d = 1000;
     System.out.println(c == d); // FALSE! Distinct heap instances!
@@ -4349,10 +4357,10 @@ public class TripleReversalRotationDemo {
      - Adapts a raw native array (`T[]`) to present the **`List<T>`** interface.
      - Does not allocate a new list; mutations propagate bidirectionally to the array.
   2. **`Collections.asLifoQueue(deque)`:**
-     - Adapts a **`Deque<T>`** to behave as a **LIFO (Last-In-First-Out) `Queue<T>`** (Stack).
+     - Adapts a **`Deque<T>`**to behave as a**LIFO (Last-In-First-Out) `Queue<T>`** (Stack).
      - When `queue.offer(e)` is called, the adapter invokes `deque.addFirst(e)`.
   3. **`Collections.newSetFromMap(map)`:**
-     - Adapts an arbitrary **`Map<E, Boolean>`** into a **`Set<E>`**.
+     - Adapts an arbitrary **`Map<E, Boolean>`**into a**`Set<E>`**.
      - Allows creating custom sets from specialized maps (e.g., creating a weak concurrent set via `newSetFromMap(new ConcurrentHashMap<E, Boolean>())`).
 - **Follow-Up Trap:** *"Can you use `Collections.newSetFromMap()` on a map that already contains entries?"*
   - *Winning Answer:* "No! The method explicitly checks `if (!map.isEmpty()) throw new IllegalArgumentException(\"Map is not empty\")`."
@@ -4381,14 +4389,14 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - **External Iteration (`Iterator<T>`, `for-each`):**
     - **Client Controls the Traversal:** The client code explicitly requests the next element:
-      ```java
+      ```java`
       while (it.hasNext()) { process(it.next()); }
       ```
     - Forces sequential, single-threaded execution.
     - Hinders JVM optimization because loop control and data processing are coupled in user bytecode.
   - **Internal Iteration (`Stream.forEach()`, Visitor Pattern):**
     - **Collection Controls the Traversal:** Client code passes behavior (a `Consumer` visitor) into the library:
-      ```java
+      ```java`
       stream.forEach(this::process);
       ```
     - **Control Inversion:** The collection runtime decides *how* to iterate (sequential, parallel ForkJoin, SIMD vectorization, or out-of-order).
@@ -4402,21 +4410,21 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Defensive API design, eliminating null checks, and memory efficiency.
 - **Standout Technical Answer:**
   - Returning `null` from a method that returns a collection forces callers to write defensive checks:
-    ```java
+    ```java`
     List<Order> orders = getOrders(userId);
     if (orders != null) { for (Order o : orders) ... } // FRAGILE!
     ```
     If one caller forgets `!= null`, production crashes with `NullPointerException`!
   - **Null Object Pattern Implementation:**
     - Always return a typed, immutable empty collection:
-      ```java
+      ```java`
       public List<Order> getOrders(String userId) {
           if (userNotFound) return Collections.emptyList(); // Or List.of()
           return fetchOrders(userId);
       }
       ```
     - Callers can immediately iterate `for (Order o : orders)` without a single null check!
-    - **Memory Optimization:** `Collections.emptyList()` returns a pre-allocated static singleton. Creating a billion empty lists costs **0 bytes of heap**!
+    - **Memory Optimization:**`Collections.emptyList()` returns a pre-allocated static singleton. Creating a billion empty lists costs**0 bytes of heap**!
 - **Follow-Up Trap:** *"What happens if code calls `.add()` on `Collections.emptyList()`?"*
   - *Winning Answer:* "It throws `UnsupportedOperationException` because the empty list singleton is strictly immutable."
 
@@ -4425,7 +4433,7 @@ public class TripleReversalRotationDemo {
 ### Q166: How do you build an Event-Driven Reactive Pipeline without external libraries using `Spliterator` and `CompletableFuture`?
 - **What the Interviewer Evaluates:** Reactive Streams specification mapping, asynchronous push-pull adapters, and flow control.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class ReactivePipeline<T> {
       private final BlockingQueue<T> queue = new LinkedBlockingQueue<>(1000);
       private volatile boolean completed = false;
@@ -4469,7 +4477,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - In high-throughput architectures, inserting records one-by-one into a database is an antipattern; records must be batched (e.g., in chunks of 500).
   - **Batching Collector Pattern:**
-    ```java
+    ```java`
     public static <T> Collector<T, List<List<T>>, List<List<T>>> batchCollector(int batchSize) {
         return Collector.of(
             ArrayList::new,
@@ -4499,7 +4507,7 @@ public class TripleReversalRotationDemo {
 ### Q168: How do you architect an In-Memory Multi-Index Search Engine using nested Java Collections?
 - **What the Interviewer Evaluates:** Database indexing emulation, compound secondary indexes, and set intersection lookups.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class InMemorySearchIndex<T> {
       private final Map<String, T> primaryIndex = new ConcurrentHashMap<>();
       private final Map<String, Set<String>> cityIndex = new ConcurrentHashMap<>();
@@ -4535,7 +4543,7 @@ public class TripleReversalRotationDemo {
 ### Q169: How do you design a High-Performance Sliding Window Rate Limiter using `ArrayDeque`?
 - **What the Interviewer Evaluates:** Sliding window algorithms, token buckets, and low-latency deque operations.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class SlidingWindowRateLimiter {
       private final int maxRequests;
       private final long windowMillis;
@@ -4574,7 +4582,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Domain-Driven Design Specification pattern, dynamic query building, and boolean algebra composition.
 - **Standout Technical Answer:**
   - The **Specification Pattern** encapsulates business rules as reusable, combinable units:
-    ```java
+    ```java`
     public interface Specification<T> {
         Predicate<T> toPredicate();
 
@@ -4592,7 +4600,7 @@ public class TripleReversalRotationDemo {
     }
     ```
   - **Dynamic Query Composition in Streams:**
-    ```java
+    ```java`
     Specification<Order> highValue = () -> o -> o.getAmount() > 10000;
     Specification<Order> domestic = () -> o -> o.isDomestic();
     Specification<Order> vipCustomer = () -> o -> o.getCustomer().isVip();
@@ -4612,7 +4620,7 @@ public class TripleReversalRotationDemo {
 ### Q171: How do you build a Thread-Safe Memoization Cache using `ConcurrentHashMap.computeIfAbsent()`?
 - **What the Interviewer Evaluates:** Atomic cache populating, avoiding double-computation (Thundering Herd), and recursive locks.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class Memoizer<T, R> {
       private final ConcurrentHashMap<T, R> cache = new ConcurrentHashMap<>();
       private final Function<T, R> expensiveComputation;
@@ -4640,7 +4648,7 @@ public class TripleReversalRotationDemo {
 ### Q172: How do you implement a Bidirectional Map (BiMap) in Java ensuring unique keys and values?
 - **What the Interviewer Evaluates:** Bijective mapping, dual-index synchronization, and consistency rollback.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class BiMap<K, V> {
       private final Map<K, V> forward = new HashMap<>();
       private final Map<V, K> backward = new HashMap<>();
@@ -4696,7 +4704,7 @@ public class TripleReversalRotationDemo {
 ### Q174: How do you build an LRU Cache with TTL (Time-to-Live) expiry without background thread leaks?
 - **What the Interviewer Evaluates:** Dual-layer data structure, lazy vs active eviction, and memory containment.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class TtlLruCache<K, V> {
       private record CacheEntry<V>(V value, long expiryTime) {}
       private final int capacity;
@@ -4729,7 +4737,7 @@ public class TripleReversalRotationDemo {
       }
   }
   ```
-  - **Advantage:** Requires **$0$ background threads or timers**! Stale entries are evicted lazily on access, while capacity is strictly enforced via `removeEldestEntry`.
+  - **Advantage:**Requires**$0$ background threads or timers**! Stale entries are evicted lazily on access, while capacity is strictly enforced via `removeEldestEntry`.
 - **Follow-Up Trap:** *"What happens if expired entries are NEVER accessed again?"*
   - *Winning Answer:* "They remain in the map until capacity is reached, at which point the LRU eviction policy automatically purges the oldest entries from the head."
 
@@ -4739,12 +4747,12 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Functional exception handling, lambda signature limitations, and avoiding ugly try-catch blocks.
 - **Standout Technical Answer:**
   - Java Stream functional interfaces (`Function`, `Consumer`) do not declare checked exceptions:
-    ```java
+    ```java`
     // COMPILER ERROR! Unhandled IOException:
     urls.stream().map(url -> Files.readString(Path.of(url)))
     ```
   - **The Functional Either Monad Pattern:**
-    ```java
+    ```java`
     public record Either<L, R>(L left, R right, boolean isRight) {
         public static <L, R> Either<L, R> left(L value) { return new Either<>(value, null, false); }
         public static <L, R> Either<L, R> right(R value) { return new Either<>(null, value, true); }
@@ -4758,7 +4766,7 @@ public class TripleReversalRotationDemo {
     }
     ```
   - **Usage in Stream:**
-    ```java
+    ```java`
     List<String> validData = urls.stream()
         .map(Either.lift(Files::readString))
         .filter(Either::isRight)
@@ -4776,7 +4784,7 @@ public class TripleReversalRotationDemo {
 - **Standout Technical Answer:**
   - Calling `Files.readAllLines(path)` reads the entire 50GB file into an `ArrayList<String>`, crashing immediately with `OutOfMemoryError: Java heap space`.
   - **The Lazy I/O Stream Solution:**
-    ```java
+    ```java`
     try (Stream<String> lines = Files.lines(Paths.get("huge_log.txt"), StandardCharsets.UTF_8)) {
         long errorCount = lines.filter(line -> line.contains("FATAL_ERROR"))
                                .count();
@@ -4786,8 +4794,8 @@ public class TripleReversalRotationDemo {
     - `Files.lines()` wraps a `BufferedReader` reading from a native `FileChannel`.
     - Backed by an 8KB native byte buffer.
     - Lines are read from disk lazily on-demand as downstream stream stages pull them.
-    - **Physical Heap Memory:** Consumes **$< 10\text{ MB}$ of heap**, regardless of whether the file is 50GB or 500GB!
-    - **Crucial Requirement:** Must be wrapped in a **try-with-resources** block to guarantee closing the underlying OS file descriptor upon pipeline termination!
+    - **Physical Heap Memory:**Consumes**$< 10\text{ MB}$ of heap**, regardless of whether the file is 50GB or 500GB!
+    - **Crucial Requirement:**Must be wrapped in a**try-with-resources** block to guarantee closing the underlying OS file descriptor upon pipeline termination!
 - **Follow-Up Trap:** *"What happens if a line in the 50GB file contains malformed byte sequences?"*
   - *Winning Answer:* "It throws `UncheckedIOException` wrapping `MalformedInputException`. To handle it gracefully, construct a `BufferedReader` with a custom `CharsetDecoder` configured with `CodingErrorAction.REPLACE`."
 
@@ -4801,7 +4809,7 @@ public class TripleReversalRotationDemo {
     2. Salary (Descending)
     3. Last Name (Alphabetical, Case-Insensitive)
     4. Age (Ascending)
-  ```java
+  ```java`
   Comparator<Employee> multiComparator = Comparator
       .comparing(Employee::getDepartment, Comparator.nullsLast(String::compareTo))
       .thenComparing(Employee::getSalary, Comparator.reverseOrder())
@@ -4820,7 +4828,7 @@ public class TripleReversalRotationDemo {
 ### Q178: How do you design a Hierarchical Category Tree with Stream Aggregation?
 - **What the Interviewer Evaluates:** Recursive data structures, depth-first search in streams, and tree roll-up aggregations.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public record Category(String name, List<Category> subCategories, double directRevenue) {
       public double totalRevenue() {
           return directRevenue + subCategories.stream()
@@ -4847,7 +4855,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** Advanced concurrent queues, producer-consumer decoupling, and backpressure handoff.
 - **Standout Technical Answer:**
   - `LinkedTransferQueue<E>` combines `ConcurrentLinkedQueue`, `SynchronousQueue`, and `LinkedBlockingQueue`:
-    ```java
+    ```java`
     public class IngestionPipeline<T> {
         private final LinkedTransferQueue<T> queue = new LinkedTransferQueue<>();
 
@@ -4885,7 +4893,7 @@ public class TripleReversalRotationDemo {
 - **What the Interviewer Evaluates:** View vs Snapshot semantics, encapsulation leakage, and defensive copying.
 - **Standout Technical Answer:**
   - Consider this security service:
-    ```java
+    ```java`
     public class SecurityContext {
         private final List<String> roles = new ArrayList<>(List.of("USER"));
 
@@ -4923,7 +4931,7 @@ public class TripleReversalRotationDemo {
     - Generated massive young generation garbage, triggering a **42ms Stop-The-World minor GC pause** right at market opening!
 - **Standout Resolution & Fix:**
   - Replaced dynamic resizing with pre-sized fixed-capacity arrays or circular ring buffers:
-    ```java
+    ```java`
     // Pre-allocated flat primitive buffer sized for peak opening bursts:
     private final Order[] orderBuffer = new Order[2_000_000];
     ```
@@ -4942,7 +4950,7 @@ public class TripleReversalRotationDemo {
   - Thread 1 wrote its cart; Thread 2 wrote its cart immediately after, **silently overwriting and deleting Thread 1's cart entry**!
 - **Standout Resolution & Fix:**
   - Migrated immediately to `ConcurrentHashMap`:
-    ```java
+    ```java`
     // Atomic merge prevents lost updates:
     cartMap.compute(userId, (k, existingCart) -> existingCart == null ? newCart : existingCart.merge(newCart));
     ```
@@ -4956,7 +4964,7 @@ public class TripleReversalRotationDemo {
 - **Incident Summary:** A FinTech payment gateway API completely froze, refusing all incoming traffic across all microservice endpoints with HTTP 504 Gateway Timeout.
 - **Root Cause Analysis:**
   - A newly deployed reporting feature executed:
-    ```java
+    ```java`
     merchantList.parallelStream().forEach(this::verifyKycWithThirdPartyBank);
     ```
   - `verifyKycWithThirdPartyBank()` performed blocking HTTPS network calls taking 3,000ms.
@@ -4964,7 +4972,7 @@ public class TripleReversalRotationDemo {
   - Unrelated critical payment processing services in the same JVM that used `CompletableFuture.supplyAsync()` or other parallel streams **could not acquire a single CPU thread to process transactions**!
 - **Standout Resolution & Fix:**
   - Banned `parallelStream()` for any network/disk I/O operations via ArchUnit architectural fitness tests:
-    ```java
+    ```java`
     // Isolated dedicated thread pool for external I/O:
     try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
         merchantList.forEach(m -> executor.submit(() -> verifyKyc(m)));
@@ -4980,7 +4988,7 @@ public class TripleReversalRotationDemo {
 - **Root Cause Analysis:**
   - The service ingested a large 500MB `ArrayList<Record>` per patient.
   - It extracted the most recent 5 records for cache storage:
-    ```java
+    ```java`
     List<Record> recent = patientRecords.subList(0, 5);
     cache.put(patientId, recent);
     ```
@@ -4988,7 +4996,7 @@ public class TripleReversalRotationDemo {
   - Caching 5 records retained all 500MB of old patient records in memory, exhausting the heap in minutes!
 - **Standout Resolution & Fix:**
   - Decoupled the sublist into an independent ArrayList snapshot:
-    ```java
+    ```java`
     cache.put(patientId, new ArrayList<>(patientRecords.subList(0, 5)));
     // Or in Java 10+: List.copyOf(patientRecords.subList(0, 5));
     ```
@@ -5002,17 +5010,17 @@ public class TripleReversalRotationDemo {
 - **Incident Summary:** An ETL data pipeline spiked CPU utilization to 100% on all 32 cores, became unresponsive, and was killed by Kubernetes OOMKilled / CPU throttling.
 - **Root Cause Analysis:**
   - Code intended to process data in batches up to ID 100,000:
-    ```java
+    ```java`
     Stream.iterate(0, id -> id + 100)
           .filter(id -> id < 100_000)
           .forEach(this::processBatch);
     ```
-  - **The Flaw:** `Stream.iterate(seed, func)` generates an **Infinite Stream**!
+  - **The Flaw:**`Stream.iterate(seed, func)` generates an**Infinite Stream**!
   - When `id` reached 100,000, `filter()` simply returned `false` for all subsequent IDs ($100,100, 100,200 \dots$).
   - The stream continued generating numbers up to `Integer.MAX_VALUE`, locking the CPU in an infinite loop!
 - **Standout Resolution & Fix:**
   - Migrated to Java 9's terminating 3-argument `Stream.iterate()`:
-    ```java
+    ```java`
     Stream.iterate(0, id -> id < 100_000, id -> id + 100)
           .forEach(this::processBatch);
     ```
@@ -5026,14 +5034,14 @@ public class TripleReversalRotationDemo {
 - **Incident Summary:** An IoT vehicle telemetry processing node crashed with `OutOfMemoryError` every hour despite allocating a massive 32GB JVM heap.
 - **Root Cause Analysis:**
   - Pipeline aggregated incoming sensor packets:
-    ```java
+    ```java`
     packets.stream().collect(Collectors.groupingBy(Packet::getGlobalSensorGuid));
     ```
   - `globalSensorGuid` had a cardinality of 40,000,000 unique devices.
   - Attempting to construct a `HashMap` with 40M entries allocated 40M `Node` objects, 40M `ArrayList` instances, and a $2^{26}$-slot pointer array, consuming $> 28\text{ GB}$ of RAM!
 - **Standout Resolution & Fix:**
   - Eliminated in-memory grouping; streamed data directly into a Kafka partition key or partitioned Redis cluster:
-    ```java
+    ```java`
     packets.forEach(packet -> kafkaProducer.send(new ProducerRecord<>("telemetry", packet.getGlobalSensorGuid(), packet)));
     ```
 - **Follow-Up Trap:** *"Could a parallel stream have prevented this memory crash?"*
@@ -5045,14 +5053,14 @@ public class TripleReversalRotationDemo {
 - **Incident Summary:** Core banking batch settlement failed midway through nightly execution, leaving 250,000 accounts unsettled.
 - **Root Cause Analysis:**
   - Pipeline mapped accounts by account number:
-    ```java
+    ```java`
     accounts.stream().collect(Collectors.toMap(Account::getAccountNumber, a -> a));
     ```
   - A database glitch produced two records for a newly merged branch with the same account number.
   - The default 2-argument `toMap()` threw an unhandled **`java.lang.IllegalStateException: Duplicate key`**, crashing the entire settlement batch!
 - **Standout Resolution & Fix:**
   - Replaced with a deterministic 3-argument merge resolution collector:
-    ```java
+    ```java`
     accounts.stream().collect(Collectors.toMap(
         Account::getAccountNumber,
         a -> a,
@@ -5068,7 +5076,7 @@ public class TripleReversalRotationDemo {
 - **Incident Summary:** Payment processing microservices hung permanently under high load with 0% CPU utilization and 0 completed transactions.
 - **Root Cause Analysis:**
   - An in-memory cache computed fee structures dynamically:
-    ```java
+    ```java`
     feeMap.computeIfAbsent(merchantId, k -> {
         return feeMap.computeIfAbsent(fallbackMerchantId, fb -> defaultFee); // DEADLOCK!
     });
@@ -5079,7 +5087,7 @@ public class TripleReversalRotationDemo {
   - **Self-Deadlock!** The thread locked itself, freezing the service indefinitely.
 - **Standout Resolution & Fix:**
   - Separated computation logic from map mutation:
-    ```java
+    ```java`
     Fee fee = calculateFee(merchantId);
     feeMap.put(merchantId, fee);
     ```
@@ -5092,14 +5100,14 @@ public class TripleReversalRotationDemo {
 - **Incident Summary:** A cloud provider billed enterprise clients incorrect, wildly fluctuating invoice totals that changed every time the invoice script was run.
 - **Root Cause Analysis:**
   - Discount calculation script used parallel reduction:
-    ```java
+    ```java`
     double finalBill = credits.parallelStream().reduce(totalBalance, (b, c) -> b - c);
     ```
   - Subtraction is **NON-ASSOCIATIVE**: $(A - B) - C \ne A - (B - C)$.
   - Depending on how ForkJoin worker threads split the credits array, the parallel combiner merged sub-results in arbitrary order, producing non-deterministic, mathematically corrupt billing balances on every run!
 - **Standout Resolution & Fix:**
   - Summed all credits associatively, then performed a single subtraction:
-    ```java
+    ```java`
     double totalCredits = credits.parallelStream().mapToDouble(c -> c).sum();
     double finalBill = totalBalance - totalCredits;
     ```
@@ -5118,7 +5126,7 @@ public class TripleReversalRotationDemo {
   - The session remained active in the cache forever.
 - **Standout Resolution & Fix:**
   - Made session tokens strictly immutable using Java 16 Records:
-    ```java
+    ```java`
     public record UserToken(String tokenId, String userId) {} // Hash never changes!
     ```
 - **Follow-Up Trap:** *"How did the post-mortem team find the orphan tokens in the heap dump?"*
@@ -5135,7 +5143,7 @@ public class TripleReversalRotationDemo {
   - A parallel stream burst across all 63 threads simultaneously, consuming the 2-core CFS quota within 10ms and getting throttled by the Linux kernel for the remaining 90ms of every quota period.
 - **Standout Resolution & Fix:**
   - Upgraded to modern Java (17+) with container support enabled, and explicitly configured:
-    ```bash
+    ```bash`
     -XX:ActiveProcessorCount=2
     ```
 - **Follow-Up Trap:** *"What Linux kernel file reports CFS throttling metrics?"*
@@ -5161,7 +5169,7 @@ public class TripleReversalRotationDemo {
 - **Incident Summary:** A document indexing service crashed violently with `StackOverflowError` on deeply nested directory hierarchies.
 - **Root Cause Analysis:**
   - Recursive directory tree crawler used:
-    ```java
+    ```java`
     Stream<File> allFiles = directories.stream()
         .reduce(Stream.empty(), (s, dir) -> Stream.concat(s, listFiles(dir)));
     ```
@@ -5169,7 +5177,7 @@ public class TripleReversalRotationDemo {
   - Calling `allFiles.forEach()` caused `ConcatSpliterator.tryAdvance()` to recurse 5,000 stack frames, exceeding the 1MB $-Xss$ limit!
 - **Standout Resolution & Fix:**
   - Replaced with iterative streaming using `flatMap`:
-    ```java
+    ```java`
     Stream<File> allFiles = directories.stream().flatMap(dir -> listFiles(dir));
     ```
 - **Follow-Up Trap:** *"What is the time complexity of traversing a deeply nested `ConcatSpliterator` tree?"*
@@ -5196,7 +5204,7 @@ public class TripleReversalRotationDemo {
 - **Incident Summary:** A nightly transaction reconciliation job reported 0 audits performed, causing an immediate compliance failure across regulatory reporting.
 - **Root Cause Analysis:**
   - Audit logging was placed inside `.peek()`:
-    ```java
+    ```java`
     long count = txStream.peek(this::writeRegulatoryAudit).count();
     ```
   - On Java 8, `count()` pulled elements and executed `peek()`.
@@ -5204,7 +5212,7 @@ public class TripleReversalRotationDemo {
   - `writeRegulatoryAudit()` was never invoked!
 - **Standout Resolution & Fix:**
   - Replaced intermediate `peek()` with an explicit terminal loop:
-    ```java
+    ```java`
     txList.forEach(this::writeRegulatoryAudit);
     ```
 - **Follow-Up Trap:** *"What does the Java API specification say about `peek()` execution guarantees?"*
@@ -5216,7 +5224,7 @@ public class TripleReversalRotationDemo {
 - **Incident Summary:** An insurance claim adjudication engine dropped 15% of valid claims submitted on the same day by different policyholders.
 - **Root Cause Analysis:**
   - `Claim` class implemented `Comparable<Claim>`:
-    ```java
+    ```java`
     public int compareTo(Claim other) {
         return this.incidentDate.compareTo(other.incidentDate); // ONLY COMPARES DATE!
     }
@@ -5227,7 +5235,7 @@ public class TripleReversalRotationDemo {
     - **Treated Claim B as a duplicate of Claim A and discarded it!**
 - **Standout Resolution & Fix:**
   - Fixed `compareTo()` to include unique primary key tie-breakers:
-    ```java
+    ```java`
     public int compareTo(Claim other) {
         int res = this.incidentDate.compareTo(other.incidentDate);
         if (res != 0) return res;
@@ -5247,7 +5255,7 @@ public class TripleReversalRotationDemo {
   - Continuous MESI cache invalidations bounced cache lines between CPU cores, stalling core pipelines.
 - **Standout Resolution & Fix:**
   - Replaced with `LongAdder[]` or padded counters using `@Contended`:
-    ```java
+    ```java`
     @Contended
     static class PaddedCell { volatile long count; }
     ```
@@ -5260,18 +5268,18 @@ public class TripleReversalRotationDemo {
 - **Incident Summary:** A logistics warehouse routing system crashed with `ClassCastException` in core routing logic, causing shipment routing to halt.
 - **Root Cause Analysis:**
   - A legacy module receiving raw types added a `String` parcel ID into a `List<Long>` waypoint list:
-    ```java
+    ```java`
     List rawList = waypointList;
     rawList.add("STATION_99"); // Compiles without error due to type erasure!
     ```
   - Much later, routing code executed:
-    ```java
+    ```java`
     Long waypoint = waypointList.get(i); // THROWS ClassCastException: String cannot be cast to Long!
     ```
   - The crash occurred thousands of lines away from the bug site!
 - **Standout Resolution & Fix:**
   - Wrapped boundaries with dynamic type validation:
-    ```java
+    ```java`
     List<Long> safeList = Collections.checkedList(waypointList, Long.class);
     ```
   - Throws an immediate `ClassCastException` at the exact line where the invalid object is inserted!
@@ -5325,7 +5333,7 @@ public class TripleReversalRotationDemo {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.collections.fitness;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -5366,7 +5374,7 @@ public class CollectionsArchitectureFitnessTest {
 - **Sample Input & Output:**
   - **Input Bytecode**: Scanned classes across `com.production.collections.*` packages.
   - **Console Output**:
-    ```text
+    ```text`
     === Executing ArchUnit Collections & Streams Fitness Rules ===
     RULE 1 PASSED: Controller layers free of unconstrained parallelStream() calls.
     RULE 2 PASSED: Zero usage of legacy Vector / Hashtable detected.
@@ -5376,20 +5384,20 @@ public class CollectionsArchitectureFitnessTest {
 
 ## Production Architecture Matrix & Best Practices Reference
 
-| Production Dimension | Anti-Pattern / Naive Approach | Tier-1 Production Standard | Primary Benefit & Mechanical Guarantee |
-| :--- | :--- | :--- | :--- |
-| **Growth & Sizing** | Default `new ArrayList<>()` / `new HashMap<>()` | Pre-sized capacity: `capacity = (int) (expected / 0.75f) + 1` | Eliminates $O(N)$ dynamic resizing reallocations & GC churn |
-| **Sequential Memory** | `LinkedList<T>` for FIFO queues / iteration | `ArrayDeque<T>` or contiguous `ArrayList<T>` | 99% CPU L1/L2 cache line hits vs 90% cache miss stalls |
-| **Array vs List Bridge** | Mutating `Arrays.asList(arr)` | `List.of(arr)` for immutability; `new ArrayList<>(Arrays.asList())` for mutation | Prevents accidental backing array mutations & `UnsupportedOperationException` |
-| **Intersection Testing** | `listA.removeAll(listB)` ($O(N \times M)$) | `Collections.disjoint(setA, listB)` or `listA.removeAll(new HashSet<>(listB))` | Collapses quadratic $10^{10}$ comparisons into $O(N + M)$ linear time |
-| **Array Sorting** | Unstable quicksort on domain POJOs | `Arrays.sort(objects)` (TimSort) / `Arrays.parallelSort()` ($> 8192$ elements) | 100% sorting stability with multi-threaded merge sort acceleration |
-| **Hashing Contract** | Mutable fields in `hashCode()` / `equals()` | Immutable Records as Map keys; override both consistently | Prevents orphan bucket memory leaks and unretrievable map entries |
-| **Parallel Streams** | Long-running I/O in `parallelStream()` | Custom `ForkJoinPool` isolation or Virtual Threads (Java 21) | Prevents global `commonPool` thread starvation across microservices |
-| **Boxing & Autoboxing** | `Stream<Integer>` with `.reduce(0, Integer::sum)` | Primitive specialized streams: `IntStream.sum()` / `LongStream` | Zero heap object allocations; eliminates millions of boxed wrapper GC cycles |
-| **Concurrent Maps** | Locking map externally during reads/writes | `ConcurrentHashMap.computeIfAbsent()` atomic CAS | Fine-grained bin locking and lock-free atomic transitions |
-| **Empty Results** | Returning `null` or `new ArrayList<>()` | `Collections.emptyList()` / `Collections.emptyMap()` | Zero heap allocation; immutable singletons with `readResolve()` safety |
-| **Type Pollution** | Passing raw types across module boundaries | `Collections.checkedList(list, Type.class)` | Fail-fast type enforcement on insertion; eliminates deferred `ClassCastException` |
-| **Array Comparison** | Loop-based byte-by-byte comparison | `Arrays.mismatch(b1, b2)` / `Arrays.compare()` | AVX-512 / AVX2 SIMD vectorized comparisons processing 64 bytes per CPU cycle |
+| Production Dimension     | Anti-Pattern / Naive Approach                     | Tier-1 Production Standard                                                       | Primary Benefit & Mechanical Guarantee                                            |
+| :----------------------- | :------------------------------------------------ | :------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| **Growth & Sizing**      | Default `new ArrayList<>()` / `new HashMap<>()`   | Pre-sized capacity: `capacity = (int) (expected / 0.75f) + 1`                    | Eliminates $O(N)$ dynamic resizing reallocations & GC churn                       |
+| **Sequential Memory**    | `LinkedList<T>` for FIFO queues / iteration       | `ArrayDeque<T>` or contiguous `ArrayList<T>`                                     | 99% CPU L1/L2 cache line hits vs 90% cache miss stalls                            |
+| **Array vs List Bridge** | Mutating `Arrays.asList(arr)`                     | `List.of(arr)` for immutability; `new ArrayList<>(Arrays.asList())` for mutation | Prevents accidental backing array mutations & `UnsupportedOperationException`     |
+| **Intersection Testing** | `listA.removeAll(listB)` ($O(N \times M)$)        | `Collections.disjoint(setA, listB)` or `listA.removeAll(new HashSet<>(listB))`   | Collapses quadratic $10^{10}$ comparisons into $O(N + M)$ linear time             |
+| **Array Sorting**        | Unstable quicksort on domain POJOs                | `Arrays.sort(objects)` (TimSort) / `Arrays.parallelSort()` ($> 8192$ elements)   | 100% sorting stability with multi-threaded merge sort acceleration                |
+| **Hashing Contract**     | Mutable fields in `hashCode()` / `equals()`       | Immutable Records as Map keys; override both consistently                        | Prevents orphan bucket memory leaks and unretrievable map entries                 |
+| **Parallel Streams**     | Long-running I/O in `parallelStream()`            | Custom `ForkJoinPool` isolation or Virtual Threads (Java 21)                     | Prevents global `commonPool` thread starvation across microservices               |
+| **Boxing & Autoboxing**  | `Stream<Integer>` with `.reduce(0, Integer::sum)` | Primitive specialized streams: `IntStream.sum()` / `LongStream`                  | Zero heap object allocations; eliminates millions of boxed wrapper GC cycles      |
+| **Concurrent Maps**      | Locking map externally during reads/writes        | `ConcurrentHashMap.computeIfAbsent()` atomic CAS                                 | Fine-grained bin locking and lock-free atomic transitions                         |
+| **Empty Results**        | Returning `null` or `new ArrayList<>()`           | `Collections.emptyList()` / `Collections.emptyMap()`                             | Zero heap allocation; immutable singletons with `readResolve()` safety            |
+| **Type Pollution**       | Passing raw types across module boundaries        | `Collections.checkedList(list, Type.class)`                                      | Fail-fast type enforcement on insertion; eliminates deferred `ClassCastException` |
+| **Array Comparison**     | Loop-based byte-by-byte comparison                | `Arrays.mismatch(b1, b2)` / `Arrays.compare()`                                   | AVX-512 / AVX2 SIMD vectorized comparisons processing 64 bytes per CPU cycle      |
 
 ---
 

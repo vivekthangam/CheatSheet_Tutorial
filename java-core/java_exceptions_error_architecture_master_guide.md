@@ -1,7 +1,8 @@
-[🏠 Back to Home](../README.md) | [⚡ Java Master Guide](java_master_guide.md) | [🧵 Concurrency Guide](java_thread.md) | [📚 Collections Guide](java_collection.md) | [🍃 Spring Boot Guide](../spring-framework/spring_boot.md)
+| [🏠 Back to Home](../README.md) | [⚡ Java Master Guide](java_master_guide.md) | [🧵 Concurrency Guide](java_thread.md) | [📚 Collections Guide](java_collection.md) | [🍃 Spring Boot Guide](../spring-framework/spring_boot.md) |
+| --- | --- | --- | --- | --- |
 
 # 🛡️ Java Exception Handling, Diagnostics & Resilient Error Architecture Master Guide
-
+## *(The Dual-Track Engineering Handbook: From Zero-Jargon Mental Models to Staff-Level Error Architecture: Throwable Hierarchy, fillInStackTrace() Performance Costs, Stackless Exceptions, try-with-resources Bytecode, Suppressed Exceptions, and the Result/Either Functional Pattern)*
 ### *(The Dual-Track Engineering Handbook: From Zero-Jargon Mental Models to Staff-Level Error Architecture: Throwable Hierarchy, fillInStackTrace() Performance Costs, Stackless Exceptions, try-with-resources Bytecode, Suppressed Exceptions, and the Result/Either Functional Pattern)*
 
 [![Java Standard](https://img.shields.io/badge/Java-17%20%7C%2021%20%7C%2025%20LTS-ED8B00.svg?style=for-the-badge&logo=openjdk&logoColor=white)]()
@@ -42,16 +43,16 @@
 
 # Module 0: The Complete Jargon-Busting Glossary
 
-| Term / Acronym | Plain-English Meaning | Everyday Analogy | Low-Level Technical Definition | What Breaks If You Get This Wrong? |
-| :--- | :--- | :--- | :--- | :--- |
-| **`Throwable`** | The ultimate ancestor of all errors and exceptions in the Java language. | The root category "Abnormal Event" in an emergency dispatch center. | The root class of the Java exception hierarchy in `java.lang`. Only instances of `Throwable` can be thrown by the JVM or `throw` statements. | Catching `Throwable` directly catches fatal JVM system errors (`OutOfMemoryError`), preventing clean JVM crash handling. |
-| **`Error`** | A fatal system disaster from which an application typically cannot recover. | A structural earthquake collapsing the foundation of an entire hospital building. | A subclass of `Throwable` indicating serious problems that a reasonable application should not attempt to catch (e.g., `OutOfMemoryError`, `StackOverflowError`). | Attempting to handle and recover from JVM errors leaves memory in corrupted, non-deterministic states. |
-| **Checked Exception** | An exception that the compiler forces you to handle (`try-catch`) or declare (`throws`). | A signed postal delivery that you are legally required to sign for before the mail carrier departs. | Subclasses of `Exception` excluding `RuntimeException`. Enforced at compile-time by `javac` verification rules. | Creates noisy boilerplate; developers frequently catch and swallow them silently with empty blocks, masking production bugs. |
-| **Unchecked Exception** | An unexpected runtime bug that the compiler does not force you to declare. | A sudden slippery patch of ice on a sidewalk that you trip over without advance notice. | Subclasses of `RuntimeException`. Represents programming errors (e.g. `NullPointerException`, `IndexOutOfBoundsException`) or systemic runtime failures. | Failing to handle unchecked exceptions at service boundaries crashes worker threads and drops incoming HTTP requests. |
-| **`fillInStackTrace()`** | The JVM method that walks the native call stack and builds the line-by-line stack trace report. | A detective walking backwards through an entire city route interviewing every witness to map where you came from. | Native JVM method in `Throwable` that captures current thread stack frames by reading native CPU instruction pointers and frame addresses. | In high-throughput systems, instantiating thousands of exceptions per second burns 80% CPU time purely walking stack frames. |
-| **Stackless Exception** | A lightweight exception instantiated with `writableStackTrace = false` to eliminate stack-walking cost. | A quick pager notification saying "Order out of stock" without printing a 50-page forensic investigation dossier. | An exception created via `protected Throwable(String, Throwable, boolean enableSuppression, boolean writableStackTrace)` where `writableStackTrace` is disabled. | Has zero stack trace information; if used for unexpected bugs, developers cannot see what line of code triggered the error. |
-| **Suppressed Exception** | A secondary exception that occurred while trying to clean up after a primary exception (e.g. during auto-close). | Dropping your car keys into a storm drain while fleeing a burning building; the primary disaster is the fire, the lost keys are secondary. | An exception recorded on a primary exception via `Throwable.addSuppressed()` rather than replacing the original exception. | In legacy Java, closing a stream in `finally` threw an exception that completely masked the real original business exception. |
-| **Result / Either Pattern** | An architectural container holding either a successful value or a typed domain error. | A parcel containing either your ordered item or a formal refund voucher, avoiding any emergency alarms. | A functional data type (`Result<Success, Failure>`) modeling potential failure as a first-class return value instead of abrupt control-flow exceptions. | Eliminates exception-throwing performance penalties on expected negative business paths (e.g., Validation Failed, User Not Found). |
+| Term / Acronym              | Plain-English Meaning                                                                                            | Everyday Analogy                                                                                                                           | Low-Level Technical Definition                                                                                                                                    | What Breaks If You Get This Wrong?                                                                                                 |
+| :-------------------------- | :--------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| **`Throwable`**             | The ultimate ancestor of all errors and exceptions in the Java language.                                         | The root category "Abnormal Event" in an emergency dispatch center.                                                                        | The root class of the Java exception hierarchy in `java.lang`. Only instances of `Throwable` can be thrown by the JVM or `throw` statements.                      | Catching `Throwable` directly catches fatal JVM system errors (`OutOfMemoryError`), preventing clean JVM crash handling.           |
+| **`Error`**                 | A fatal system disaster from which an application typically cannot recover.                                      | A structural earthquake collapsing the foundation of an entire hospital building.                                                          | A subclass of `Throwable` indicating serious problems that a reasonable application should not attempt to catch (e.g., `OutOfMemoryError`, `StackOverflowError`). | Attempting to handle and recover from JVM errors leaves memory in corrupted, non-deterministic states.                             |
+| **Checked Exception**       | An exception that the compiler forces you to handle (`try-catch`) or declare (`throws`).                         | A signed postal delivery that you are legally required to sign for before the mail carrier departs.                                        | Subclasses of `Exception` excluding `RuntimeException`. Enforced at compile-time by `javac` verification rules.                                                   | Creates noisy boilerplate; developers frequently catch and swallow them silently with empty blocks, masking production bugs.       |
+| **Unchecked Exception**     | An unexpected runtime bug that the compiler does not force you to declare.                                       | A sudden slippery patch of ice on a sidewalk that you trip over without advance notice.                                                    | Subclasses of `RuntimeException`. Represents programming errors (e.g. `NullPointerException`, `IndexOutOfBoundsException`) or systemic runtime failures.          | Failing to handle unchecked exceptions at service boundaries crashes worker threads and drops incoming HTTP requests.              |
+| **`fillInStackTrace()`**    | The JVM method that walks the native call stack and builds the line-by-line stack trace report.                  | A detective walking backwards through an entire city route interviewing every witness to map where you came from.                          | Native JVM method in `Throwable` that captures current thread stack frames by reading native CPU instruction pointers and frame addresses.                        | In high-throughput systems, instantiating thousands of exceptions per second burns 80% CPU time purely walking stack frames.       |
+| **Stackless Exception**     | A lightweight exception instantiated with `writableStackTrace = false` to eliminate stack-walking cost.          | A quick pager notification saying "Order out of stock" without printing a 50-page forensic investigation dossier.                          | An exception created via `protected Throwable(String, Throwable, boolean enableSuppression, boolean writableStackTrace)` where `writableStackTrace` is disabled.  | Has zero stack trace information; if used for unexpected bugs, developers cannot see what line of code triggered the error.        |
+| **Suppressed Exception**    | A secondary exception that occurred while trying to clean up after a primary exception (e.g. during auto-close). | Dropping your car keys into a storm drain while fleeing a burning building; the primary disaster is the fire, the lost keys are secondary. | An exception recorded on a primary exception via `Throwable.addSuppressed()` rather than replacing the original exception.                                        | In legacy Java, closing a stream in `finally` threw an exception that completely masked the real original business exception.      |
+| **Result / Either Pattern** | An architectural container holding either a successful value or a typed domain error.                            | A parcel containing either your ordered item or a formal refund voucher, avoiding any emergency alarms.                                    | A functional data type (`Result<Success, Failure>`) modeling potential failure as a first-class return value instead of abrupt control-flow exceptions.           | Eliminates exception-throwing performance penalties on expected negative business paths (e.g., Validation Failed, User Not Found). |
 
 ---
 
@@ -63,7 +64,7 @@ In real life, things go wrong in two very different ways:
 1. **The Fire Alarm (Exception)**: Smoke is detected in the kitchen. The alarm sounds. You grab the fire extinguisher and handle it. Life goes on.
 2. **The Building Collapse (Error)**: The physical foundations crack and the skyscraper collapses. You cannot fix this with a fire extinguisher. The only option is evacuation.
 
-```mermaid
+```mermaid`
 flowchart TD
     T["java.lang.Throwable"]
     E["java.lang.Error<br/>(Fatal System Disaster)"]
@@ -100,7 +101,7 @@ flowchart TD
 
 When you execute `new CustomException("Something failed")`, Java does **NOT** just allocate an object in memory.
 It calls a native C++ HotSpot function:
-```c++
+```c++`
 // Inside HotSpot JVM JVM_FillInStackTrace
 JVM_ENTRY(void, JVM_FillInStackTrace(JNIEnv *env, jobject receiver))
   Handle exception(thread, JNIHandles::resolve_non_null(receiver));
@@ -119,12 +120,12 @@ This function:
 
 Microbenchmark results for 1,000,000 operations on JDK 21:
 
-| Operation Mode | Execution Time | Latency / Op | Memory Allocations |
-| :--- | :---: | :---: | :---: |
-| **Normal Method Return (`return status`)** | **1.2 ms** | **1.2 ns** | **0 bytes** |
-| **Returning `Result.failure(error)`** | **1.8 ms** | **1.8 ns** | **24 bytes** |
-| **Lightweight Stackless Exception** | **4.1 ms** | **4.1 ns** | **32 bytes** |
-| **Standard Exception with `fillInStackTrace()`** | **184.0 ms** | **184.0 ns** | **4,200 bytes** |
+| Operation Mode                                   | Execution Time | Latency / Op | Memory Allocations |
+| :----------------------------------------------- | :------------: | :----------: | :----------------: |
+| **Normal Method Return (`return status`)**|**1.2 ms**|**1.2 ns**|**0 bytes**        |
+| **Returning `Result.failure(error)`**|**1.8 ms**|**1.8 ns**|**24 bytes**       |
+| **Lightweight Stackless Exception**|**4.1 ms**|**4.1 ns**|**32 bytes**       |
+| **Standard Exception with `fillInStackTrace()`**|**184.0 ms**|**184.0 ns**|**4,200 bytes**    |
 
 > [!CAUTION]
 > Throwing standard exceptions for common control flow (e.g. validating input fields or checking user presence) is **over $150\times$ slower** than functional returns and causes severe memory churn!
@@ -135,7 +136,7 @@ Microbenchmark results for 1,000,000 operations on JDK 21:
 
 If you must throw exceptions for framework compatibility (e.g. Spring transaction rollbacks), create **Stackless Exceptions**:
 
-```java
+```java`
 public class FastValidationException extends RuntimeException {
 
     public FastValidationException(String message) {
@@ -158,7 +159,7 @@ public class FastValidationException extends RuntimeException {
 ## 3.1 The Flaws of Legacy `finally`
 
 In Java 6 and earlier, cleaning up resources was error-prone:
-```java
+```java`
 // Legacy Error-Prone Pattern:
 InputStream in = null;
 OutputStream out = null;
@@ -178,7 +179,7 @@ try {
 
 Java 7 introduced `try-with-resources`. The compiler rewrites this into robust synthetic bytecode:
 
-```java
+```java`
 // What you write:
 try (AutoCloseableResource res = new AutoCloseableResource()) {
     res.doWork();
@@ -216,7 +217,7 @@ try {
 
 Modern Spring Boot 3 applications standardize errors using **RFC 7807**:
 
-```json
+```json`
 {
   "type": "https://api.enterprise.com/errors/insufficient-funds",
   "title": "Insufficient Funds",
@@ -232,7 +233,7 @@ Modern Spring Boot 3 applications standardize errors using **RFC 7807**:
 
 For performance-critical code paths, avoid throwing exceptions entirely:
 
-```java
+```java`
 public record Result<T, E>(T value, E error, boolean isSuccess) {
 
     public static <T, E> Result<T, E> success(T value) {
@@ -261,7 +262,7 @@ During a Black Friday flash sale, an e-commerce checkout service handling 25,000
 
 ### Root Cause Analysis (RCA):
 A new coupon validation rule checked user eligibility by throwing `CouponNotEligibleException`:
-```java
+```java`
 // Inside hot-path validation loop:
 if (!isEligible(user, coupon)) {
     throw new CouponNotEligibleException("Invalid coupon code");
@@ -275,15 +276,15 @@ Refactored the method to return a boolean or `Result<Coupon, ValidationError>` i
 ---
 
 # Track 6: Senior & Staff Engineer Interview Bank
-
+## Q1: What is the exact difference between `ClassNotFoundException` and `NoClassDefFoundError`?
 ### Q1: What is the exact difference between `ClassNotFoundException` and `NoClassDefFoundError`?
-* **Answer**: `ClassNotFoundException` is a **Checked Exception** thrown at runtime when an application attempts to dynamically load a class via string name (e.g., `Class.forName()`, `ClassLoader.loadClass()`) and the class file cannot be located on the classpath. `NoClassDefFoundError` is an **Error** thrown when a class was present at compile-time (the code compiled successfully), but when the JVM attempts to resolve, link, or instantiate the class at runtime, the `.class` file is missing or failed during static `<clinit>` initialization.
+* **Answer**: `ClassNotFoundException` is a **Checked Exception**thrown at runtime when an application attempts to dynamically load a class via string name (e.g., `Class.forName()`, `ClassLoader.loadClass()`) and the class file cannot be located on the classpath. `NoClassDefFoundError` is an**Error** thrown when a class was present at compile-time (the code compiled successfully), but when the JVM attempts to resolve, link, or instantiate the class at runtime, the `.class` file is missing or failed during static `<clinit>` initialization.
 
 ### Q2: Why is catching `Throwable` or `Error` in application code considered a dangerous anti-pattern?
 * **Answer**: `Throwable` is the parent of `Error`. Subclasses of `Error` include `OutOfMemoryError`, `StackOverflowError`, and `InternalError`, which indicate that the JVM itself is compromised or exhausted of resources. Catching `Throwable` prevents the JVM from terminating or crashing cleanly, leaving the application running in an unstable, corrupted state with locked monitors or inconsistent thread states.
 
 ### Q3: Explain how `try-with-resources` prevents exception masking compared to traditional `try-finally`.
-* **Answer**: In traditional `try-finally`, if an exception is thrown in the `try` block and another exception is thrown in the `finally` block (e.g. while closing a stream), the `finally` exception completely **masks (discards)** the original exception, obliterating the root cause. In `try-with-resources`, the exception thrown in the `try` block is preserved as the primary exception, and any exceptions thrown during resource `.close()` are appended as **Suppressed Exceptions** via `Throwable.addSuppressed()`, retrievable via `getSuppressed()`.
+* **Answer**: In traditional `try-finally`, if an exception is thrown in the `try` block and another exception is thrown in the `finally` block (e.g. while closing a stream), the `finally` exception completely **masks (discards)**the original exception, obliterating the root cause. In `try-with-resources`, the exception thrown in the `try` block is preserved as the primary exception, and any exceptions thrown during resource `.close()` are appended as**Suppressed Exceptions** via `Throwable.addSuppressed()`, retrievable via `getSuppressed()`.
 
 ---
 [👉 Return to Master Index](../README.md)

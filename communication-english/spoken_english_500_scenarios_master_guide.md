@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [🗣️ Spoken English & Grammar Foundations Guide](spoken_english_tamil_to_global_master_guide.md) | [📚 Phrases, Idioms & Root Words Guide](english_phrases_idioms_root_words_master_guide.md)
-
+| [🏠 Back to Home](README.md) | [🗣️ Spoken English & Grammar Foundations Guide](spoken_english_tamil_to_global_master_guide.md) | [📚 Phrases, Idioms & Root Words Guide](english_phrases_idioms_root_words_master_guide.md) |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+## *(The Ultimate Conversational Playbook for Indian Tamil Engineers & Professionals)*
 # 🌐 500 Real-World Spoken English Scenarios & Workplace Scripts
-### *(The Ultimate Conversational Playbook for Indian Tamil Engineers & Professionals)*
+## *(The Ultimate Conversational Playbook for Indian Tamil Engineers & Professionals)*
 
 [![Scenarios](https://img.shields.io/badge/Scenarios-500%20Real--World%20Cases-brightgreen.svg?style=for-the-badge)]()
 [![Domain](https://img.shields.io/badge/Domain-Daily%20Life%20%2B%20Global%20IT-blue.svg?style=for-the-badge)]()
@@ -38,7 +39,7 @@ This monumental compendium provides word-for-word conversational scripts for **5
 # PART I: DAILY LIFE, TRAVEL & HEALTHCARE SCENARIOS (1–200)
 
 ## Category 1: Hotels, Stays & Hospitality (Scenarios 1–35)
-
+### Scenario 1: Checking In with an Online Booking
 #### Scenario 1: Checking In with an Online Booking
 - **Context**: You arrive at the hotel reception in Bangalore or abroad with a MakeMyTrip/Agoda booking.
 - ❌ **What NOT to Say**: *"I have booking. Name is Vivek. Room give."*
@@ -219,7 +220,7 @@ This monumental compendium provides word-for-word conversational scripts for **5
 ---
 
 ## Category 2: Restaurants, Cafes & Food Ordering (Scenarios 36–75)
-
+### Scenario 36: Reserving a Table Over the Phone
 #### Scenario 36: Reserving a Table Over the Phone
 - **Context**: Booking a table for dinner for 4 people (*Dinner-ku 4 perukku table reserve pannanum*).
 - ❌ **What NOT to Say**: *"I want table for 4 members tonight at 8 PM. Keep seat."*
@@ -424,7 +425,7 @@ This monumental compendium provides word-for-word conversational scripts for **5
 ---
 
 ## Category 3: Hospitals, Doctors & Pharmacy (Scenarios 76–115)
-
+### Scenario 76: Booking a Consultation at the Hospital Front Desk
 #### Scenario 76: Booking a Consultation at the Hospital Front Desk
 - **Context**: Registering to see a general physician (*Doctor-ah paarkkanum, appointment venum*).
 - ❌ **What NOT to Say**: *"I have illness. Put one doctor token."*
@@ -628,7 +629,7 @@ This monumental compendium provides word-for-word conversational scripts for **5
 ---
 
 ## Category 4: Airports, Flights & Immigration (Scenarios 116–145)
-
+### Scenario 116: Baggage Drop Counter at Airport
 #### Scenario 116: Baggage Drop Counter at Airport
 - **Context**: Handing over check-in bags at airline counter (*Bag drop pannanum*).
 - ❌ **What NOT to Say**: *"Take my luggage to airplane."*
@@ -782,7 +783,7 @@ This monumental compendium provides word-for-word conversational scripts for **5
 ---
 
 ## Category 5: Taxis, Rideshares & Asking Directions (Scenarios 146–165)
-
+### Scenario 146: Confirming Driver Identity & Destination (Uber / Ola)
 #### Scenario 146: Confirming Driver Identity & Destination (Uber / Ola)
 - **Context**: Getting into an Uber cab (*Driver kitta confirm pannanum*).
 - ❌ **What NOT to Say**: *"Are you Uber? Take me to office."*
@@ -886,7 +887,7 @@ This monumental compendium provides word-for-word conversational scripts for **5
 ---
 
 ## Category 6: Banks, ATMs & Financial Services (Scenarios 166–185)
-
+### Scenario 166: Opening a New Salary Account
 #### Scenario 166: Opening a New Salary Account
 - **Context**: Joining a new company, opening corporate salary account (*Pudhu salary account open pannanum*).
 - ❌ **What NOT to Say**: *"I want bank account. Company told to open."*
@@ -990,7 +991,7 @@ This monumental compendium provides word-for-word conversational scripts for **5
 ---
 
 ## Category 7: Supermarkets, Shopping & Returns (Scenarios 186–200)
-
+### Scenario 186: Inquiring Where an Item is Located in a Supermarket
 #### Scenario 186: Inquiring Where an Item is Located in a Supermarket
 - **Context**: Looking for olive oil in a giant supermarket (*Olive oil enga irukku?*).
 - ❌ **What NOT to Say**: *"Where is oil kept?"*
@@ -1071,7 +1072,7 @@ This monumental compendium provides word-for-word conversational scripts for **5
 # PART II: IT OFFICE & PROFESSIONAL ENGINEERING LIFE (201–500)
 
 ## Category 8: Daily Standups & Agile Ceremonies (Scenarios 201–245)
-
+### Scenario 201: Standard Standup Update (Clear & Concise)
 #### Scenario 201: Standard Standup Update (Clear & Concise)
 - **Context**: Your turn to speak in morning Scrum standup (*Yesterday enna pannen, today enna panren*).
 - ❌ **What NOT to Say**: *"Yesterday I did code. Today also I will do code. No blockers."*
@@ -1148,12 +1149,12 @@ This monumental compendium provides word-for-word conversational scripts for **5
 - ❌ **What NOT to Say**: *"Prod deploy over. Go check."*
 - ✅ **What TO Say**: *"Release v2.4 has been successfully deployed to production. Healthchecks are green, and Datadog error rates are stable at baseline. I'll continue monitoring the metrics for the next 30 minutes."*
 
-*(Scenarios 216 to 245 continue covering Agile ceremonies, Backlog Refinement, Story Pointing, and Daily Standups...)*
+* (Scenarios 216 to 245 continue covering Agile ceremonies, Backlog Refinement, Story Pointing, and Daily Standups...)*
 
 ---
 
 ## Category 9: Client Calls & US/UK Stakeholders (Scenarios 246–290)
-
+### Scenario 246: Meeting Opening Pleasantries & Small Talk
 #### Scenario 246: Meeting Opening Pleasantries & Small Talk
 - **Context**: Joining Zoom call with US client; 2 minutes before agenda starts (*Casual-ah pesanum*).
 - ❌ **What NOT to Say**: *(Complete dead silence or)* *"Hello, did you eat food?"*
@@ -1194,12 +1195,12 @@ This monumental compendium provides word-for-word conversational scripts for **5
 - ❌ **What NOT to Say**: *"Call over. Bye bye."*
 - ✅ **What TO Say**: *"To summarize our key takeaways from today's session: Vivek will update the OpenAPI specifications by Thursday, Sarah will confirm the staging database credentials, and we'll regroup on Monday for the final sign-off. Thanks everyone for your time!"*
 
-*(Scenarios 254 to 290 continue covering Client SLA negotiations, Escalations, Demo walk-throughs, and Executive Q&A...)*
+* (Scenarios 254 to 290 continue covering Client SLA negotiations, Escalations, Demo walk-throughs, and Executive Q&A...)*
 
 ---
 
 ## Category 10: Architecture Reviews & Tech Debates (Scenarios 291–330)
-
+### Scenario 291: Defending PostgreSQL Over MongoDB for a Core Ledger
 #### Scenario 291: Defending PostgreSQL Over MongoDB for a Core Ledger
 - **Context**: Product wants NoSQL; you need strict financial ACID transactions (*Postgres dhan venum, Mongo venam*).
 - ❌ **What NOT to Say**: *"Mongo is bad for money. Postgres is best."*
@@ -1228,7 +1229,7 @@ This monumental compendium provides word-for-word conversational scripts for **5
 ---
 
 ## Category 11: Code Reviews & PR Discussions (Scenarios 331–365)
-
+### Scenario 331: Pointing Out an N+1 Query Bug Respectfully
 #### Scenario 331: Pointing Out an N+1 Query Bug Respectfully
 - **Context**: PR fetches author entities inside a for-loop (*For-loop kulla DB query pogudhu, N+1 problem*).
 - ❌ **What NOT to Say**: *"Terrible code. You wrote N+1 query. You don't know Hibernate?"*
@@ -1279,12 +1280,12 @@ This monumental compendium provides word-for-word conversational scripts for **5
 - ❌ **What NOT to Say**: *"Change this line, but you can merge."*
 - ✅ **What TO Say**: *"Nit: You could combine these two log statements into one with string interpolation. Non-blocking—feel free to address in a follow-up PR if you're in a rush to deploy."*
 
-*(Scenarios 341 to 365 continue covering PR conflict resolution, security vulnerabilities, deprecation warnings, and branch rebasing...)*
+* (Scenarios 341 to 365 continue covering PR conflict resolution, security vulnerabilities, deprecation warnings, and branch rebasing...)*
 
 ---
 
 ## Category 12: Production Sev-1 Incidents & War Rooms (Scenarios 366–400)
-
+### Scenario 366: Incident Commander Opening the Sev-1 Bridge Call
 #### Scenario 366: Incident Commander Opening the Sev-1 Bridge Call
 - **Context**: Production checkout is down; 20 engineers joining Zoom bridge (*Incident bridge open panni lead pannanum*).
 - ❌ **What NOT to Say**: *"Everything broken! Who broke prod?!"*
@@ -1320,12 +1321,12 @@ This monumental compendium provides word-for-word conversational scripts for **5
 - ❌ **What NOT to Say**: *"Suresh deployed without testing, so he caused outage."*
 - ✅ **What TO Say**: *"The objective of today's post-mortem is strictly blameless learning. The root cause was an un-throttled retry storm from our mobile clients during network re-connection. To prevent recurrence, our action item is to implement exponential backoff with jitter on the client SDK and add a circuit breaker at the API gateway."*
 
-*(Scenarios 373 to 400 continue covering PagerDuty handoffs, Runbook execution, Canary health checks, and Failover routing...)*
+* (Scenarios 373 to 400 continue covering PagerDuty handoffs, Runbook execution, Canary health checks, and Failover routing...)*
 
 ---
 
 ## Category 13: Sprint Demos & Stakeholder Presentations (Scenarios 401–430)
-
+### Scenario 401: Welcoming Audience and Setting Context
 #### Scenario 401: Welcoming Audience and Setting Context
 - **Context**: Presenting your completed microservice to Product Managers (*Sprint demo start pannanum*).
 - ❌ **What NOT to Say**: *"Hello. I will show my code today."*
@@ -1351,12 +1352,12 @@ This monumental compendium provides word-for-word conversational scripts for **5
 - ❌ **What NOT to Say**: *"My part finished. Next person come."*
 - ✅ **What TO Say**: *"That concludes the invoice generation demo. We're on track to roll this out to beta users next Tuesday. Thank you for your feedback, and I'll now hand it over to Ananya to showcase the mobile checkout updates!"*
 
-*(Scenarios 406 to 430 continue covering Q&A moderation, Slide storytelling, Executive summary slides, and Feature rollouts...)*
+* (Scenarios 406 to 430 continue covering Q&A moderation, Slide storytelling, Executive summary slides, and Feature rollouts...)*
 
 ---
 
 ## Category 14: 1-on-1s, Appraisals & Salary Negotiations (Scenarios 431–460)
-
+### Scenario 431: Kicking Off a 1-on-1 Meeting with Your Manager
 #### Scenario 431: Kicking Off a 1-on-1 Meeting with Your Manager
 - **Context**: Bi-weekly sync with your engineering manager (*Manager kitta 1-on-1 start pannanum*).
 - ❌ **What NOT to Say**: *"Tell me what you want."*
@@ -1382,12 +1383,12 @@ This monumental compendium provides word-for-word conversational scripts for **5
 - ❌ **What NOT to Say**: *"You are micro-managing me. Stop checking my Git commits."*
 - ✅ **What TO Say**: *"I really appreciate your technical guidance on architectural decisions. However, I feel I can deliver faster and take deeper ownership if I have more autonomy during the day-to-day coding phase. Could we align on outcomes at standups rather than checking incremental commit progress?"*
 
-*(Scenarios 436 to 460 continue covering Performance improvement plans, Relocation requests, Skill training budgets, and Bonus negotiations...)*
+* (Scenarios 436 to 460 continue covering Performance improvement plans, Relocation requests, Skill training budgets, and Bonus negotiations...)*
 
 ---
 
 ## Category 15: Scope Creep, Deadlines & Pushing Back (Scenarios 461–485)
-
+### Scenario 461: Saying "No" to an Unrealistic Deadline Without Sounding Rude
 #### Scenario 461: Saying "No" to an Unrealistic Deadline Without Sounding Rude
 - **Context**: Product Manager asks to build a complex OAuth system in 2 days (*2 naal-la OAuth mudikka mudiyadhu*).
 - ❌ **What NOT to Say**: *"Impossible! Are you crazy? Cannot do in 2 days!"*
@@ -1413,12 +1414,12 @@ This monumental compendium provides word-for-word conversational scripts for **5
 - ❌ **What NOT to Say**: *"AWS crashed, so don't blame me."*
 - ✅ **What TO Say**: *"Due to the 48-hour sandbox outage on the Stripe payment API, our integration testing was temporarily blocked. Because this dependency was outside our control, we need to adjust our QA handoff date by two business days. I've updated the Gantt chart in Jira accordingly."*
 
-*(Scenarios 466 to 485 continue covering SLA renegotiations, Scope trimming for MVP, Deprecating legacy APIs, and Managing executive expectations...)*
+* (Scenarios 466 to 485 continue covering SLA renegotiations, Scope trimming for MVP, Deprecating legacy APIs, and Managing executive expectations...)*
 
 ---
 
 ## Category 16: Casual Socializing & Watercooler Chats (Scenarios 486–500)
-
+### Scenario 486: Monday Morning "How Was Your Weekend?" Small Talk
 #### Scenario 486: Monday Morning "How Was Your Weekend?" Small Talk
 - **Context**: Greeting a US or European colleague on Slack/Teams on Monday (*Weekend epdi pochu-nu kekka poren*).
 - ❌ **What NOT to Say**: *"Weekend I was in house only. Ate and slept."*

@@ -1,18 +1,19 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [📐 LLD & Design Patterns](java_system_design_lld.md) | [⚡ Multithreading & Concurrency](java_multithreading_concurrency_mastery.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [📐 LLD & Design Patterns](java_system_design_lld.md) | [⚡ Multithreading & Concurrency](java_multithreading_concurrency_mastery.md) |
+| --- | --- | --- | --- |
 
 # Java System Design: High-Level Design (HLD) Architectural Blueprint & Scale Math
 
-> **Document Identity:** [`interview_prep/01_java_core/java_system_design_hld.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_system_design_hld.md)  
-> **Topic Domain:** Core Java Engineering & Enterprise High-Level System Design (HLD), Distributed Scale Math (Little's Law, Goetz Pool Sizing, Universal Scalability Law), Consistent Hashing with Virtual Nodes, Multi-Tier Caching (L1 Caffeine + L2 Redis) with Single-Flight Coalescing, Distributed Idempotency Gateways, TCP Vegas Adaptive Concurrency Limiting, and Transactional Outbox CDC Event Streaming (`J20`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Spring Boot 3.3+, Redis, Apache Kafka  
-> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & High-Scale Infrastructure Specialist  
-> **Target Depth:** 55 Battle-Tested Senior Technical Scenarios, 10 Production Scale Outage Post-Mortems, Mathematical Capacity Proofs, and 6 Complete Production Engines  
+> **Document Identity:** [`interview_prep/01_java_core/java_system_design_hld.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_system_design_hld.md)
+> **Topic Domain:** Core Java Engineering & Enterprise High-Level System Design (HLD), Distributed Scale Math (Little's Law, Goetz Pool Sizing, Universal Scalability Law), Consistent Hashing with Virtual Nodes, Multi-Tier Caching (L1 Caffeine + L2 Redis) with Single-Flight Coalescing, Distributed Idempotency Gateways, TCP Vegas Adaptive Concurrency Limiting, and Transactional Outbox CDC Event Streaming (`J20`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Spring Boot 3.3+, Redis, Apache Kafka
+> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & High-Scale Infrastructure Specialist
+> **Target Depth:** 55 Battle-Tested Senior Technical Scenarios, 10 Production Scale Outage Post-Mortems, Mathematical Capacity Proofs, and 6 Complete Production Engines
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into Little's Law thread pool dimensioning, consistent hashing MurmurHash3 virtual node rings, multi-tier single-flight cache coalescing, and transactional outbox CDC event streaming, here is the essential high-level context: what High-Level Design represents, why distributed systems fail at scale, and where architectural patterns anchor mission-critical platforms.*
+* Before diving into Little's Law thread pool dimensioning, consistent hashing MurmurHash3 virtual node rings, multi-tier single-flight cache coalescing, and transactional outbox CDC event streaming, here is the essential high-level context: what High-Level Design represents, why distributed systems fail at scale, and where architectural patterns anchor mission-critical platforms.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: **High-Level Design (HLD)** is the macro-architectural discipline of structuring distributed software systems to satisfy functional and non-functional requirements at scale. It defines service boundaries, communication protocols (REST, gRPC, messaging), data storage paradigms (RDBMS, NoSQL, Time-Series), partitioning strategies (consistent hashing, sharding), caching layers (L1 in-memory, L2 distributed), and mathematical capacity limits (QPS, storage, bandwidth, and thread pool sizing).
@@ -49,49 +50,49 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Architectural Pattern | Core Advantage | Trade-Off / Complexity | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- |
-| **Monolith / Modular Monolith** | Single deployment, ACID transactions, simple debugging | Vertical scaling limits, single blast radius | Early-stage products, small teams ($< 20$ engineers), low domain complexity |
-| **Microservices (Sync REST/gRPC)** | Independent deployment & scaling per service | Distributed transaction complexity, network latency | Large multi-team engineering orgs, distinct domain boundaries |
-| **Event-Driven Architecture (EDA)** | Complete decoupling, asynchronous scale, high resilience | Eventual consistency, asynchronous error handling | Real-time telemetry, order fulfillment, cross-service notifications |
-| **CQRS + Event Sourcing** | Auditability, optimized read vs write models | High architectural complexity, event schema migrations | Financial ledgers, high-compliance trading, complex domain aggregates |
+| Architectural Pattern               | Core Advantage                                           | Trade-Off / Complexity                                 | Best Enterprise Fit                                                         |
+| :---------------------------------- | :------------------------------------------------------- | :----------------------------------------------------- | :-------------------------------------------------------------------------- |
+| **Monolith / Modular Monolith**     | Single deployment, ACID transactions, simple debugging   | Vertical scaling limits, single blast radius           | Early-stage products, small teams ($< 20$ engineers), low domain complexity |
+| **Microservices (Sync REST/gRPC)**  | Independent deployment & scaling per service             | Distributed transaction complexity, network latency    | Large multi-team engineering orgs, distinct domain boundaries               |
+| **Event-Driven Architecture (EDA)** | Complete decoupling, asynchronous scale, high resilience | Eventual consistency, asynchronous error handling      | Real-time telemetry, order fulfillment, cross-service notifications         |
+| **CQRS + Event Sourcing**           | Auditability, optimized read vs write models             | High architectural complexity, event schema migrations | Financial ledgers, high-compliance trading, complex domain aggregates       |
 
 ---
 
 ## 2. Track 0: Master Jargon-Buster & Conceptual Rosetta Stone
 
-| Term / Concept | Architectural Domain | Enterprise Definition | Low-Level Under-the-Hood Reality |
-| :--- | :--- | :--- | :--- |
-| **High-Level Design (HLD)** | System Architecture | System macro-architecture defining service boundaries, communication protocols, caching tiers, data storage, and scale math. | Focuses on horizontal scale, partitioning, network topologies, fault domains, availability (99.999%), and capacity sizing across distributed nodes. |
-| **Little's Law** | Queuing Theory | Fundamental queuing theorem: $L = \lambda W$, stating the average number of requests in a system equals arrival rate times average latency. | Dictates concurrency limits: at $10,000 \text{ QPS}$ with $50\text{ms}$ average latency, the system holds exactly $10,000 \times 0.050 = 500$ concurrent in-flight requests. |
-| **Amdahl's Law** | Concurrency / Scaling | Mathematical model predicting theoretical speedup limit when parallelizing computing tasks with serial components: $S = \frac{1}{(1 - P) + \frac{P}{N}}$. | If 5% of code requires sequential lock acquisition ($P = 0.95$), the maximum theoretical speedup with infinite CPU cores is capped at $\frac{1}{0.05} = 20\times$. |
-| **Universal Scalability Law (USL)** | Performance Modeling | Extension of Amdahl's law incorporating coherency penalty: $C(N) = \frac{N}{1 + \sigma(N - 1) + \kappa N(N - 1)}$, where $\kappa$ models crosstalk overhead. | Explains retro-scaling: beyond a critical node count, inter-node gossip and cache-invalidation bus traffic degrade throughput below single-node baselines. |
-| **Consistent Hashing** | Distributed Partitioning | Distributed hashing scheme where node additions or removals cause only $K / N$ keys to be remapped, rather than remapping all keys. | Arranges hash values on a continuous $[0, 2^{32} - 1]$ or $[0, 2^{64} - 1]$ ring. Uses binary search (`ceilingEntry`) on virtual nodes to achieve uniform distribution. |
-| **Virtual Nodes (Vnodes)** | Consistent Hashing | Technique where each physical server is mapped to multiple distinct points (e.g. 100–300 tokens) across the consistent hash ring. | Smooths non-uniform hashing distribution variance from $\pm 50\%$ down to $< 5\%$, preventing hot-spot node overloading. |
-| **CAP Theorem** | Distributed Systems | Principle stating a distributed data store can guarantee at most two of: Consistency (linearizability), Availability, Partition Tolerance. | Network partitions ($P$) are unavoidable in physical networks. Systems must choose between returning errors ($CP$) or returning stale data ($AP$) during partitions. |
-| **PACELC Theorem** | Distributed Systems | Extension of CAP: If Partition ($P$), choose Availability ($A$) or Consistency ($C$); Else ($E$), choose Latency ($L$) or Consistency ($C$). | Explains normal-mode latency trade-offs: MongoDB and DynamoDB choose $PA/EL$ (low latency in normal ops), while Spanner chooses $PC/EC$ (strong consistency). |
-| **Cache Stampede (Thundering Herd)** | Distributed Caching | Cascade failure occurring when a popular cached key expires, causing thousands of concurrent requests to miss cache and crush the database. | Resolved via Single-Flight Mutex (`computeIfAbsent`), Probabilistic Early Recomputation (XFetch), or Stale-While-Revalidate caching. |
-| **Single-Flight Coalescing** | Distributed Caching | Pattern ensuring that only one in-flight downstream request is executed for duplicate concurrent cache misses. | Uses a shared `ConcurrentHashMap<Key, CompletableFuture<Value>>`. Subsequent identical requests attach to the ongoing future instead of querying storage. |
-| **Probabilistic Early Recomputation (XFetch)** | Distributed Caching | Algorithm where worker threads evaluate $\Delta t - \beta \times \delta \times \ln(\text{rand}()) \le 0$ to trigger proactive background cache renewal before key expiry. | Ensures keys are refreshed by background workers prior to expiration, eliminating cold-miss latency spikes entirely. |
-| **Write-Ahead Log (WAL)** | Storage Engines | Append-only persistent disk log where state mutations are recorded and flushed before modifying memory tables. | Guarantees ACID durability and crash recovery. Sequential disk writes yield orders-of-magnitude higher throughput than random in-place page writes. |
-| **Change Data Capture (CDC)** | Event-Driven Architecture | Technique that monitors and extracts row-level changes from database transaction logs (WAL/Binlog) in real-time. | Tools like Debezium parse PostgreSQL WAL or MySQL binlog, streaming mutations directly to Kafka without application-level dual-write bugs. |
-| **Transactional Outbox Pattern** | Distributed Transactions | Pattern where domain mutations and outbound integration events are written to the same local database within a single atomic ACID transaction. | Eliminates the dual-write anti-pattern. An asynchronous process tails the outbox table via CDC or polling to publish events with at-least-once delivery. |
-| **Saga Pattern (Orchestration vs Choreography)** | Distributed Transactions | Design pattern managing multi-service distributed transactions via a sequence of local transactions coordinated with compensating actions. | Eliminates blocking 2-Phase Commit (2PC). Orchestrators execute state machines; choreographers react to domain events across Kafka topics. |
-| **Two-Phase Commit (2PC)** | Distributed Transactions | Blocking consensus protocol ensuring all participating database nodes either commit or abort a distributed transaction. | High latency and vulnerability to coordinator failure: locks are held across network round trips, causing catastrophic thread convoying under scale. |
-| **Read-Your-Writes Consistency** | Storage / Replication | Consistency guarantee ensuring that a client always views updates submitted by itself, even if reading from asynchronous read replicas. | Implemented by routing reads to the primary database for a short window (e.g. 5 seconds) after a write, or verifying replication offset tokens. |
-| **Replication Lag** | Distributed Databases | Temporal delay between a write committed on the primary database and its propagation to asynchronous read replicas. | Leads to phantom reads and dirty state. Mitigation requires monotonic read routing, synchronous replica quorum ($R + W > N$), or caching. |
-| **Idempotency Key** | API Architecture | Unique client-generated token (UUID) sent in request headers guaranteeing that duplicate submissions produce identical outcomes without duplicate execution. | Checked atomically via Redis `SET NX EX` or database unique constraint. Prevents double-billing during network timeouts or retry storms. |
-| **Token Bucket vs Leaky Bucket** | Traffic Shaping | Token Bucket accumulates tokens and permits bursts up to capacity; Leaky Bucket queues requests and drains them at a strictly constant rate. | Token Bucket implemented with atomic integer math ($O(1)$ time/memory); Leaky Bucket requires bounded FIFO queues (`ArrayBlockingQueue`). |
-| **Adaptive Concurrency Limiting (TCP Vegas / AIMD)** | Resilience Engineering | Dynamically adjusts the maximum concurrent in-flight requests by monitoring system latency (RTT) changes rather than static limits. | Calculates gradient: $\text{gradient} = \frac{\text{rttNoLoad}}{\text{rttCurrent}}$. If gradient drops below 1.0 (queuing detected), limit decreases multiplicatively. |
-| **Circuit Breaker** | Resilience Engineering | Proxy pattern preventing cascading failure by failing fast when downstream services become unresponsive (`CLOSED -> OPEN -> HALF_OPEN`). | Tracks failure rate in a sliding time/count window. Tripping to `OPEN` immediately sheds traffic, shielding downstream services from collapse. |
-| **Bulkhead Isolation** | Resilience Engineering | Architectural partition separating resource pools (thread pools, connection pools) so failures in one subsystem do not exhaust shared capacity. | Named after ship compartments. Prevents a slow analytics query from starving the mission-critical checkout transaction thread pool. |
-| **Backpressure** | Reactive Architecture | Flow control mechanism where downstream consumers signal processing capacity to upstream producers to prevent buffer overflows. | Implemented via TCP sliding windows, Reactive Streams (`Subscription.request(n)`), or bounded blocking queues rejecting with HTTP 429 / 503. |
-| **HikariCP Pool Sizing Formula** | Database Sizing | Canonical connection pool dimensioning formula: $\text{connections} = \text{coreCount} \times 2 + \text{effectiveSpindleCount}$. | Hard drives/SSDs have bounded concurrency. Oversizing connection pools causes OS CPU context-switch thrashing and PostgreSQL memory exhaustion. |
-| **Goetz Thread Pool Formula** | Concurrency Dimensioning | Classical formula for sizing thread pools: $N_{\text{threads}} = N_{\text{cpu}} \times U_{\text{cpu}} \times (1 + W/C)$, where $W/C$ is wait-to-compute ratio. | For I/O-heavy workloads where $95\%$ of time is spent waiting on databases ($W/C = 19$), a 16-core CPU requires $16 \times 1 \times (1 + 19) = 320$ platform threads. |
-| **Virtual Threads (Project Loom)** | Modern JVM Concurrency | Lightweight user-space threads managed by the JVM runtime rather than 1:1 OS kernel threads. | Carrier threads execute virtual threads; when blocking on I/O, the JVM unmounts the virtual thread, yielding the carrier thread without OS context switches. |
-| **GC Headroom** | JVM Memory Management | Extra memory capacity reserved in the JVM heap beyond active live data to allow garbage collectors to reclaim memory without STW pauses. | Formula: $\text{Heap} \ge \text{LiveDataSet} \times 3.0$ for G1GC/ZGC. Insufficient headroom triggers allocation stalls and concurrent GC cycle failure. |
-| **Bloom Filter** | Probabilistic Data Structures | Space-efficient probabilistic bit array used to test whether an element is definitely NOT in a set or POSSIBLY in a set. | Backed by $k$ independent hash functions setting bits in array $m$. False negative rate is strictly 0%; false positive rate tunable via bit/key ratio. |
-| **Count-Min Sketch** | Probabilistic Data Structures | Sub-linear space probabilistic data structure that estimates frequencies of events in continuous data streams with bounded error. | Backed by a $d \times w$ matrix of counters and hash functions. Used in top-$K$ frequency tracking and rate limiters to avoid storing millions of keys. |
+| Term / Concept                                       | Architectural Domain          | Enterprise Definition                                                                                                                                                     | Low-Level Under-the-Hood Reality                                                                                                                                             |
+| :--------------------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **High-Level Design (HLD)**                          | System Architecture           | System macro-architecture defining service boundaries, communication protocols, caching tiers, data storage, and scale math.                                              | Focuses on horizontal scale, partitioning, network topologies, fault domains, availability (99.999%), and capacity sizing across distributed nodes.                          |
+| **Little's Law**                                     | Queuing Theory                | Fundamental queuing theorem: $L = \lambda W$, stating the average number of requests in a system equals arrival rate times average latency.                               | Dictates concurrency limits: at $10,000 \text{ QPS}$ with $50\text{ms}$ average latency, the system holds exactly $10,000 \times 0.050 = 500$ concurrent in-flight requests. |
+| **Amdahl's Law**                                     | Concurrency / Scaling         | Mathematical model predicting theoretical speedup limit when parallelizing computing tasks with serial components: $S = \frac{1}{(1 - P) + \frac{P}{N}}$.                 | If 5% of code requires sequential lock acquisition ($P = 0.95$), the maximum theoretical speedup with infinite CPU cores is capped at $\frac{1}{0.05} = 20\times$.           |
+| **Universal Scalability Law (USL)**                  | Performance Modeling          | Extension of Amdahl's law incorporating coherency penalty: $C(N) = \frac{N}{1 + \sigma(N - 1) + \kappa N(N - 1)}$, where $\kappa$ models crosstalk overhead.              | Explains retro-scaling: beyond a critical node count, inter-node gossip and cache-invalidation bus traffic degrade throughput below single-node baselines.                   |
+| **Consistent Hashing**                               | Distributed Partitioning      | Distributed hashing scheme where node additions or removals cause only $K / N$ keys to be remapped, rather than remapping all keys.                                       | Arranges hash values on a continuous $[0, 2^{32} - 1]$ or $[0, 2^{64} - 1]$ ring. Uses binary search (`ceilingEntry`) on virtual nodes to achieve uniform distribution.      |
+| **Virtual Nodes (Vnodes)**                           | Consistent Hashing            | Technique where each physical server is mapped to multiple distinct points (e.g. 100–300 tokens) across the consistent hash ring.                                         | Smooths non-uniform hashing distribution variance from $\pm 50\%$ down to $< 5\%$, preventing hot-spot node overloading.                                                     |
+| **CAP Theorem**                                      | Distributed Systems           | Principle stating a distributed data store can guarantee at most two of: Consistency (linearizability), Availability, Partition Tolerance.                                | Network partitions ($P$) are unavoidable in physical networks. Systems must choose between returning errors ($CP$) or returning stale data ($AP$) during partitions.         |
+| **PACELC Theorem**                                   | Distributed Systems           | Extension of CAP: If Partition ($P$), choose Availability ($A$) or Consistency ($C$); Else ($E$), choose Latency ($L$) or Consistency ($C$).                              | Explains normal-mode latency trade-offs: MongoDB and DynamoDB choose $PA/EL$ (low latency in normal ops), while Spanner chooses $PC/EC$ (strong consistency).                |
+| **Cache Stampede (Thundering Herd)**                 | Distributed Caching           | Cascade failure occurring when a popular cached key expires, causing thousands of concurrent requests to miss cache and crush the database.                               | Resolved via Single-Flight Mutex (`computeIfAbsent`), Probabilistic Early Recomputation (XFetch), or Stale-While-Revalidate caching.                                         |
+| **Single-Flight Coalescing**                         | Distributed Caching           | Pattern ensuring that only one in-flight downstream request is executed for duplicate concurrent cache misses.                                                            | Uses a shared `ConcurrentHashMap<Key, CompletableFuture<Value>>`. Subsequent identical requests attach to the ongoing future instead of querying storage.                    |
+| **Probabilistic Early Recomputation (XFetch)**       | Distributed Caching           | Algorithm where worker threads evaluate $\Delta t - \beta \times \delta \times \ln(\text{rand}()) \le 0$ to trigger proactive background cache renewal before key expiry. | Ensures keys are refreshed by background workers prior to expiration, eliminating cold-miss latency spikes entirely.                                                         |
+| **Write-Ahead Log (WAL)**                            | Storage Engines               | Append-only persistent disk log where state mutations are recorded and flushed before modifying memory tables.                                                            | Guarantees ACID durability and crash recovery. Sequential disk writes yield orders-of-magnitude higher throughput than random in-place page writes.                          |
+| **Change Data Capture (CDC)**                        | Event-Driven Architecture     | Technique that monitors and extracts row-level changes from database transaction logs (WAL/Binlog) in real-time.                                                          | Tools like Debezium parse PostgreSQL WAL or MySQL binlog, streaming mutations directly to Kafka without application-level dual-write bugs.                                   |
+| **Transactional Outbox Pattern**                     | Distributed Transactions      | Pattern where domain mutations and outbound integration events are written to the same local database within a single atomic ACID transaction.                            | Eliminates the dual-write anti-pattern. An asynchronous process tails the outbox table via CDC or polling to publish events with at-least-once delivery.                     |
+| **Saga Pattern (Orchestration vs Choreography)**     | Distributed Transactions      | Design pattern managing multi-service distributed transactions via a sequence of local transactions coordinated with compensating actions.                                | Eliminates blocking 2-Phase Commit (2PC). Orchestrators execute state machines; choreographers react to domain events across Kafka topics.                                   |
+| **Two-Phase Commit (2PC)**                           | Distributed Transactions      | Blocking consensus protocol ensuring all participating database nodes either commit or abort a distributed transaction.                                                   | High latency and vulnerability to coordinator failure: locks are held across network round trips, causing catastrophic thread convoying under scale.                         |
+| **Read-Your-Writes Consistency**                     | Storage / Replication         | Consistency guarantee ensuring that a client always views updates submitted by itself, even if reading from asynchronous read replicas.                                   | Implemented by routing reads to the primary database for a short window (e.g. 5 seconds) after a write, or verifying replication offset tokens.                              |
+| **Replication Lag**                                  | Distributed Databases         | Temporal delay between a write committed on the primary database and its propagation to asynchronous read replicas.                                                       | Leads to phantom reads and dirty state. Mitigation requires monotonic read routing, synchronous replica quorum ($R + W > N$), or caching.                                    |
+| **Idempotency Key**                                  | API Architecture              | Unique client-generated token (UUID) sent in request headers guaranteeing that duplicate submissions produce identical outcomes without duplicate execution.              | Checked atomically via Redis `SET NX EX` or database unique constraint. Prevents double-billing during network timeouts or retry storms.                                     |
+| **Token Bucket vs Leaky Bucket**                     | Traffic Shaping               | Token Bucket accumulates tokens and permits bursts up to capacity; Leaky Bucket queues requests and drains them at a strictly constant rate.                              | Token Bucket implemented with atomic integer math ($O(1)$ time/memory); Leaky Bucket requires bounded FIFO queues (`ArrayBlockingQueue`).                                    |
+| **Adaptive Concurrency Limiting (TCP Vegas / AIMD)** | Resilience Engineering        | Dynamically adjusts the maximum concurrent in-flight requests by monitoring system latency (RTT) changes rather than static limits.                                       | Calculates gradient: $\text{gradient} = \frac{\text{rttNoLoad}}{\text{rttCurrent}}$. If gradient drops below 1.0 (queuing detected), limit decreases multiplicatively.       |
+| **Circuit Breaker**                                  | Resilience Engineering        | Proxy pattern preventing cascading failure by failing fast when downstream services become unresponsive (`CLOSED -> OPEN -> HALF_OPEN`).                                  | Tracks failure rate in a sliding time/count window. Tripping to `OPEN` immediately sheds traffic, shielding downstream services from collapse.                               |
+| **Bulkhead Isolation**                               | Resilience Engineering        | Architectural partition separating resource pools (thread pools, connection pools) so failures in one subsystem do not exhaust shared capacity.                           | Named after ship compartments. Prevents a slow analytics query from starving the mission-critical checkout transaction thread pool.                                          |
+| **Backpressure**                                     | Reactive Architecture         | Flow control mechanism where downstream consumers signal processing capacity to upstream producers to prevent buffer overflows.                                           | Implemented via TCP sliding windows, Reactive Streams (`Subscription.request(n)`), or bounded blocking queues rejecting with HTTP 429 / 503.                                 |
+| **HikariCP Pool Sizing Formula**                     | Database Sizing               | Canonical connection pool dimensioning formula: $\text{connections} = \text{coreCount} \times 2 + \text{effectiveSpindleCount}$.                                          | Hard drives/SSDs have bounded concurrency. Oversizing connection pools causes OS CPU context-switch thrashing and PostgreSQL memory exhaustion.                              |
+| **Goetz Thread Pool Formula**                        | Concurrency Dimensioning      | Classical formula for sizing thread pools: $N\_{\text{threads}} = N\_{\text{cpu}} \times U\_{\text{cpu}} \times (1 + W/C)$, where $W/C$ is wait-to-compute ratio.         | For I/O-heavy workloads where $95\%$ of time is spent waiting on databases ($W/C = 19$), a 16-core CPU requires $16 \times 1 \times (1 + 19) = 320$ platform threads.        |
+| **Virtual Threads (Project Loom)**                   | Modern JVM Concurrency        | Lightweight user-space threads managed by the JVM runtime rather than 1:1 OS kernel threads.                                                                              | Carrier threads execute virtual threads; when blocking on I/O, the JVM unmounts the virtual thread, yielding the carrier thread without OS context switches.                 |
+| **GC Headroom**                                      | JVM Memory Management         | Extra memory capacity reserved in the JVM heap beyond active live data to allow garbage collectors to reclaim memory without STW pauses.                                  | Formula: $\text{Heap} \ge \text{LiveDataSet} \times 3.0$ for G1GC/ZGC. Insufficient headroom triggers allocation stalls and concurrent GC cycle failure.                     |
+| **Bloom Filter**                                     | Probabilistic Data Structures | Space-efficient probabilistic bit array used to test whether an element is definitely NOT in a set or POSSIBLY in a set.                                                  | Backed by $k$ independent hash functions setting bits in array $m$. False negative rate is strictly 0%; false positive rate tunable via bit/key ratio.                       |
+| **Count-Min Sketch**                                 | Probabilistic Data Structures | Sub-linear space probabilistic data structure that estimates frequencies of events in continuous data streams with bounded error.                                         | Backed by a $d \times w$ matrix of counters and hash functions. Used in top-$K$ frequency tracking and rate limiters to avoid storing millions of keys.                      |
 
 ---
 
@@ -142,16 +143,16 @@ To conceptualize how enterprise High-Level Design subsystems harmonize, imagine 
 
 ### 2.1 Multi-Tier Distributed Caching Topology & Single-Flight Coalescing
 
-```mermaid
+```mermaid`
 flowchart TD
     Client["Client / Mobile App"] -->|"HTTP / REST / gRPC"| Gateway["API Gateway / Envoy Load Balancer"]
     Gateway -->|"Route Request"| Service["Java Microservice Instance (Spring Boot / Loom)"]
-    
+
     subgraph MultiTierCache ["Multi-Tier Caching Subsystem"]
         Service -->|"1. Check L1 In-Memory Cache"| L1["L1 Cache (Caffeine - In-JVM Heap)<br/>Sub-Microsecond Latency"]
         L1 -- "Hit" --> ReturnL1["Return Value Immediately (O(1))"]
         L1 -- "Miss" --> CheckL2["Check L2 Distributed Cache"]
-        
+
         CheckL2 -->|"2. Query Shared Cluster"| L2["L2 Cache (Redis Sentinel / Cluster)<br/>Sub-Millisecond (1-3ms) Latency"]
         L2 -- "Hit" --> PopulateL1["Populate L1 & Return Value"]
         L2 -- "Miss" --> SingleFlight{"3. Key in SingleFlight Map?<br/>(ConcurrentHashMap<K, Future>)"}
@@ -159,7 +160,7 @@ flowchart TD
 
     SingleFlight -- "Yes (Flight in Progress)" --> WaitFlight["Attach to Existing CompletableFuture<br/>(Zero DB Query Overhead)"]
     SingleFlight -- "No (First Caller)" --> LockFlight["Register New CompletableFuture<br/>Acquire DB Query Lease"]
-    
+
     LockFlight -->|"4. Query Primary Database"| DB[("Primary Database (PostgreSQL / Aurora)") ]
     DB -->|"5. Return Result"| CompleteFlight["Complete Future & Populate L2 & L1"]
     CompleteFlight --> ReturnClient["Return Response to Caller"]
@@ -178,7 +179,7 @@ flowchart TD
 
 ### 2.2 Consistent Hashing Ring with Virtual Nodes Architecture
 
-```mermaid
+```mermaid`
 flowchart LR
     subgraph HashRing ["32-Bit Continuous Consistent Hashing Ring [0 .. 2^32 - 1]"]
         T0["Token 0"] --- NA1["Node A - Vnode 1<br/>Hash: 0x1A2B3C4D"]
@@ -207,7 +208,7 @@ flowchart LR
 
 ### 2.3 Transactional Outbox Pattern with CDC (Debezium + Kafka)
 
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     actor Client as Client Request
@@ -238,24 +239,24 @@ sequenceDiagram
 
 ### 2.4 Resilient Distributed Rate Limiting & Token Bucket Sharding
 
-```mermaid
+```mermaid`
 flowchart TD
     Req["Incoming Request<br/>(Client IP, Tenant ID, API Key)"] --> Edge["Edge Load Balancer / API Gateway"]
-    
+
     Edge --> LocalCheck{"1. Local In-Memory Fast-Path?<br/>(Caffeine / TokenBucket Token > 0)"}
     LocalCheck -- "Token Available" --> DecrementLocal["Decrement Local Counter & Allow Request"]
-    
+
     LocalCheck -- "Local Starved" --> RedisCheck["2. Query Sharded Redis Cluster<br/>(Consistent Hashed by Tenant Key)"]
-    
+
     RedisCheck --> LuaScript["Execute Atomic Lua Script<br/>(Token Bucket with Time Delta)"]
     LuaScript --> ResultCheck{"Tokens Remaining >= Cost?"}
-    
+
     ResultCheck -- "Yes" --> AllowReq["Allow Request<br/>(Refresh Local Token Reserve)"]
     ResultCheck -- "No" --> CheckBurst{"Allow Soft Burst?<br/>(Emergency Shedding Threshold)"}
-    
+
     CheckBurst -- "No" --> Reject429["Reject with HTTP 429 Too Many Requests<br/>(Header: Retry-After: 3)"]
     CheckBurst -- "Degraded Mode" --> QueueBuffer["Enqueue in Fair Buffer (Bounded 500ms)"]
-    
+
     QueueBuffer --> ProcessDelayed["Process Delayed Request"]
     AllowReq --> Downstream["Forward to Core Application Service"]
     DecrementLocal --> Downstream
@@ -273,16 +274,16 @@ flowchart TD
 
 ### 2.5 End-to-End High-Availability Distributed Read/Write Lifecycle Flowchart
 
-```mermaid
+```mermaid`
 flowchart TD
     User["Client Client Request"] --> Route53["DNS / Latency-Based Anycast Routing"]
     Route53 --> WAF["Cloud WAF & DDoS Shield (Cloudflare / AWS Shield)"]
     WAF --> Kong["API Gateway Cluster (Kong / Envoy)"]
-    
+
     Kong --> Auth{"JWT Verification & Rate Limit"}
     Auth -- "Invalid / Exceeded" --> ReturnError["401 Unauthorized / 429 Throttled"]
     Auth -- "Valid" --> Router{"Request Method Type?"}
-    
+
     Router -- "GET (Read Path)" --> ReadPath["Read Path: Multi-Tier Cache Gateway"]
     ReadPath --> CheckL1{"L1 Cache Hit?"}
     CheckL1 -- "Yes" --> SendReadResp["Return 200 OK (0.2ms)"]
@@ -295,13 +296,13 @@ flowchart TD
     WritePath --> Idempotency{"Check Idempotency Key<br/>(Redis SET NX EX)"}
     Idempotency -- "Duplicate Key" --> ReturnCachedResponse["Return Idempotent Cached Response"]
     Idempotency -- "New Token" --> TxBlock["Execute Local ACID Transaction"]
-    
+
     TxBlock --> PrimaryDB[("Primary Database")]
     TxBlock --> OutboxTable["Write to outbox_events Table"]
     PrimaryDB --> SyncWAL["Stream to CDC Engine (Debezium)"]
     SyncWAL --> KafkaCluster["Produce to Apache Kafka Cluster"]
     KafkaCluster --> InvalidateCache["Consumer Invalidates L1/L2 Cache Keys"]
-    
+
     TxBlock --> SendWriteResp["Return 201 Created / 200 OK"]
 
     classDef flowStyle fill:#1e1e2e,stroke:#89dceb,stroke-width:2px,color:#cdd6f4;
@@ -345,27 +346,27 @@ Each instance must now support $2,000$ active requests. With classical platform 
 ### 3.2 Thread Pool Dimensioning: Goetz Formula & Platform vs Virtual Threads
 Brian Goetz formulated the mathematical equation for optimal thread pool dimensioning in *Java Concurrency in Practice*:
 
-$$N_{\text{threads}} = N_{\text{cpu}} \times U_{\text{cpu}} \times \left(1 + \frac{W}{C}\right)$$
+$$N\_{\text{threads}} = N\_{\text{cpu}} \times U\_{\text{cpu}} \times \left(1 + \frac{W}{C}\right)$$
 
 Where:
-- $N_{\text{cpu}}$ = Number of available CPU cores (via `Runtime.getRuntime().availableProcessors()`).
-- $U_{\text{cpu}}$ = Target CPU utilization ($0.0 \le U_{\text{cpu}} \le 1.0$, typically $0.80$ to $0.90$ to avoid starvation).
+- $N\_{\text{cpu}}$ = Number of available CPU cores (via `Runtime.getRuntime().availableProcessors()`).
+- $U\_{\text{cpu}}$ = Target CPU utilization ($0.0 \le U\_{\text{cpu}} \le 1.0$, typically $0.80$ to $0.90$ to avoid starvation).
 - $W$ = Wait time (time spent waiting for I/O: database queries, HTTP calls, disk reads).
 - $C$ = Compute time (time spent executing CPU instructions: JSON parsing, business math, hashing).
 
 #### Production Scenario Calculation:
-- Server: 16 CPU cores ($N_{\text{cpu}} = 16$).
-- Target CPU Utilization: $85\%$ ($U_{\text{cpu}} = 0.85$).
+- Server: 16 CPU cores ($N\_{\text{cpu}} = 16$).
+- Target CPU Utilization: $85\%$ ($U\_{\text{cpu}} = 0.85$).
 - Microservice profile: A typical Spring Boot endpoint spends $95\text{ms}$ waiting on database/Redis I/O and $5\text{ms}$ computing JSON serialization.
 - Wait-to-Compute Ratio: $\frac{W}{C} = \frac{95}{5} = 19$.
 
-$$N_{\text{threads}} = 16 \times 0.85 \times (1 + 19) = 13.6 \times 20 = 272 \text{ platform threads}$$
+$$N\_{\text{threads}} = 16 \times 0.85 \times (1 + 19) = 13.6 \times 20 = 272 \text{ platform threads}$$
 
 #### Modern Virtual Threads Paradigm (Java 21+):
 With Java 21 Virtual Threads (Project Loom):
 - Virtual threads cost $\approx 200\text{--}400$ bytes of heap memory (compared to $1\text{ MB}$ for OS platform threads).
 - Sizing formulas are inverted: **Do not pool virtual threads.**
-- Create a new virtual thread per task (`Executors.newVirtualThreadPerTaskExecutor()`). The underlying ForkJoinPool carrier pool is automatically sized to $N_{\text{cpu}}$.
+- Create a new virtual thread per task (`Executors.newVirtualThreadPerTaskExecutor()`). The underlying ForkJoinPool carrier pool is automatically sized to $N\_{\text{cpu}}$.
 - Throttle downstream resources (database connections) using `Semaphore` rather than limiting thread counts.
 
 ---
@@ -433,8 +434,8 @@ Suppose an enterprise system must ingest $100\text{ Million}$ telemetry events p
 
 2. **Network Bandwidth Ingress:**
    If each JSON payload is $1.5\text{ KB}$:
-   $$\text{Bandwidth}_{\text{avg}} = 1,157 \times 1.5\text{ KB} \approx 1,735\text{ KB/sec} \approx 1.73\text{ MB/sec} = 13.84\text{ Mbps}$$
-   $$\text{Bandwidth}_{\text{peak}} = 3,471 \times 1.5\text{ KB} \approx 5.2\text{ MB/sec} = 41.6\text{ Mbps}$$
+   $$\text{Bandwidth}\_{\text{avg}} = 1,157 \times 1.5\text{ KB} \approx 1,735\text{ KB/sec} \approx 1.73\text{ MB/sec} = 13.84\text{ Mbps}$$
+   $$\text{Bandwidth}\_{\text{peak}} = 3,471 \times 1.5\text{ KB} \approx 5.2\text{ MB/sec} = 41.6\text{ Mbps}$$
 
 3. **Storage Growth (Raw per Year):**
    $$\text{Storage/Day} = 100,000,000 \times 1.5\text{ KB} \approx 150\text{ GB/day}$$
@@ -449,7 +450,7 @@ Suppose an enterprise system must ingest $100\text{ Million}$ telemetry events p
 ### Engine 1: Enterprise Capacity Planning Calculator & Thread/Connection Pool Dynamic Auto-Tuner
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.hld.capacity;
 
 import java.math.BigDecimal;
@@ -570,7 +571,7 @@ public final class CapacityPlanningEngine {
 ### Engine 2: Distributed Consistent Hashing Ring with Virtual Nodes & Replica Placement
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.hld.consistenthash;
 
 import java.nio.charset.StandardCharsets;
@@ -717,7 +718,7 @@ public class ConsistentHashRing<T> {
 ### Engine 3: Multi-Tier Distributed Caching Gateway with Single-Flight Coalescing
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.hld.cache;
 
 import java.time.Duration;
@@ -852,7 +853,7 @@ public class MultiTierCacheGateway<K, V> {
 ### Engine 4: Distributed Idempotency Key Gateway & Deduplication Engine
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.hld.idempotency;
 
 import java.time.Duration;
@@ -956,7 +957,7 @@ public class IdempotencyGateway {
 ### Engine 5: Adaptive Concurrency Limiter (TCP Vegas / AIMD Algorithm)
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.hld.resilience;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1042,7 +1043,7 @@ public class AdaptiveConcurrencyLimiter {
 ### Engine 6: Transactional Outbox & CDC Event Streaming Engine
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.hld.outbox;
 
 import java.time.Instant;
@@ -1131,7 +1132,7 @@ public class TransactionalOutboxEngine {
 ### Engine 7: Distributed Lock Manager with Watchdog Auto-Renewal & Fencing Tokens
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.hld.lock;
 
 import java.time.Duration;
@@ -1273,7 +1274,7 @@ public class DistributedLockManager {
 ### Engine 8: Resilient Distributed Saga Coordinator with Compensation Engine
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.hld.saga;
 
 import java.util.*;
@@ -1377,59 +1378,59 @@ public class SagaOrchestrator<T> {
 10. **Metaspace OOM Under Dynamic Proxy Generation:** Dynamic Spring proxies and CGLIB classes fill Metaspace under rapid redeployments. Defense: Cap `-XX:MaxMetaspaceSize=512m` and reuse class loaders.
 
 ### Caching & Data Consistency Scenarios (11–20)
-11. **Cache Stampede on Top-Trending Key Expiry:** Super Bowl promotion key expires, triggering 100,000 concurrent database queries. Defense: Implement Single-Flight coalescing and XFetch probabilistic early refresh.
-12. **Cache Penetration via Nonexistent UUIDs:** Malicious actor queries millions of random invalid user IDs, bypassing cache and hitting database. Defense: Cache null sentinel values with short TTL (60s) or deploy a Bloom filter at the gateway.
-13. **Cache Breakdown on Hot Key:** A single celebrity post key exceeds Redis single-node throughput limit. Defense: Replicate key with random salt suffixes (`post_123#1`, `post_123#2`) across multiple Redis shards.
-14. **Dual-Cache Race Condition (L1 Stale Overwrite):** Node A updates Redis; Node B reads slightly earlier and overwrites its local L1 with stale data. Defense: Publish Redis Pub/Sub invalidation events upon every cache mutation.
-15. **Big-Key Redis Eviction Stall:** Deleting a Redis key containing 5,000,000 set elements causes a 2-second stop-the-world Redis event loop freeze. Defense: Use `UNLINK` (non-blocking async deletion) instead of `DEL`.
-16. **Replication Lag Read-Your-Writes Inconsistency:** User updates profile picture, refreshes page, and reads from replica that is 500ms behind primary. Defense: Route user reads to Primary database for 5 seconds following any write.
-17. **Write-Behind (Write-Back) Data Loss:** Cache writes asynchronously to database; node crashes before flushing queue. Defense: Enforce Write-Aside with transactional outbox rather than uncommitted write-behind.
-18. **Stale-While-Revalidate Concurrency:** Serving stale data while background thread updates cache. Defense: Cap stale serving window to maximum 10 seconds.
-19. **Cache Avalanche on Synchronized Midnight Expirations:** All keys set with static 24-hour TTL expire at exactly 00:00:00 UTC. Defense: Add random jitter to TTL (`ttl + random(0, 300) seconds`).
-20. **Distributed Lock Expiry Before Work Completion:** Thread acquires 10-second Redisson lock; database query takes 15 seconds. Another thread acquires lock, causing dual-write. Defense: Enable Redisson Lock Watchdog auto-renewal.
+1. **Cache Stampede on Top-Trending Key Expiry:** Super Bowl promotion key expires, triggering 100,000 concurrent database queries. Defense: Implement Single-Flight coalescing and XFetch probabilistic early refresh.
+2. **Cache Penetration via Nonexistent UUIDs:** Malicious actor queries millions of random invalid user IDs, bypassing cache and hitting database. Defense: Cache null sentinel values with short TTL (60s) or deploy a Bloom filter at the gateway.
+3. **Cache Breakdown on Hot Key:** A single celebrity post key exceeds Redis single-node throughput limit. Defense: Replicate key with random salt suffixes (`post_123#1`, `post_123#2`) across multiple Redis shards.
+4. **Dual-Cache Race Condition (L1 Stale Overwrite):** Node A updates Redis; Node B reads slightly earlier and overwrites its local L1 with stale data. Defense: Publish Redis Pub/Sub invalidation events upon every cache mutation.
+5. **Big-Key Redis Eviction Stall:** Deleting a Redis key containing 5,000,000 set elements causes a 2-second stop-the-world Redis event loop freeze. Defense: Use `UNLINK` (non-blocking async deletion) instead of `DEL`.
+6. **Replication Lag Read-Your-Writes Inconsistency:** User updates profile picture, refreshes page, and reads from replica that is 500ms behind primary. Defense: Route user reads to Primary database for 5 seconds following any write.
+7. **Write-Behind (Write-Back) Data Loss:** Cache writes asynchronously to database; node crashes before flushing queue. Defense: Enforce Write-Aside with transactional outbox rather than uncommitted write-behind.
+8. **Stale-While-Revalidate Concurrency:** Serving stale data while background thread updates cache. Defense: Cap stale serving window to maximum 10 seconds.
+9. **Cache Avalanche on Synchronized Midnight Expirations:** All keys set with static 24-hour TTL expire at exactly 00:00:00 UTC. Defense: Add random jitter to TTL (`ttl + random(0, 300) seconds`).
+10. **Distributed Lock Expiry Before Work Completion:** Thread acquires 10-second Redisson lock; database query takes 15 seconds. Another thread acquires lock, causing dual-write. Defense: Enable Redisson Lock Watchdog auto-renewal.
 
 ### Consistent Hashing & Sharding Scenarios (21–30)
-21. **Hot-Spot Shard Collapse from Celebrity User:** Influencer with 50M followers creates 90% of write traffic on a single database shard. Defense: Secondary sharding by `hash(userId, messageId)`.
-22. **Cascading Rehash Storm on Node Failure:** Naive modulo hashing (`key % N`) causes 90% of keys to reshuffle on node crash. Defense: Consistent Hashing with Virtual Nodes ensures only $1/N$ keys migrate.
-23. **Cross-Shard Distributed Join Overhead:** Query joins orders with customers across different shards, requiring network scatter-gather. Defense: Co-locate data using shared sharding key (`customerId`) or denormalize data.
-24. **Virtual Node Memory Overhead:** Initializing 10,000 virtual nodes per server bloats routing map memory. Defense: Right-size to 150–250 virtual nodes per physical instance.
-25. **Split-Brain Shard Ownership During Network Partition:** Node A and Node B both believe they own hash token range $[0x1000, 0x2000]$. Defense: Enforce Raft/Paxos leader lease quorum ($N/2 + 1$).
-26. **Non-Uniform MurmurHash3 Distribution:** Poor hash seed causes clustering of virtual nodes on ring. Defense: Use cryptographic SHA-256 or verified 64-bit MurmurHash3 seeds.
-27. **Shard Migration Lock Contention:** Rebalancing 500 GB shard blocks read traffic. Defense: Implement dual-writing and background CDC delta catch-up before atomic cutover.
-28. **Auto-Increment ID Collision Across Shards:** Two independent database shards generate identical primary key `1001`. Defense: Snowflake 64-bit ID generator or range allocations (`Shard 1: 1..1M`, `Shard 2: 1M..2M`).
-29. **Rebalancing Key Churn:** Rapidly adding and removing nodes causes flapping key ownership. Defense: Add hysteresis cooldown period (15 minutes) before rebalancing ring.
-30. **Heterogeneous Hardware Imbalance:** Node A has 64 cores; Node B has 8 cores. Defense: Assign virtual node counts proportional to hardware capacity ($V_{\text{nodeA}} = 8 \times V_{\text{nodeB}}$).
+1. **Hot-Spot Shard Collapse from Celebrity User:** Influencer with 50M followers creates 90% of write traffic on a single database shard. Defense: Secondary sharding by `hash(userId, messageId)`.
+2. **Cascading Rehash Storm on Node Failure:** Naive modulo hashing (`key % N`) causes 90% of keys to reshuffle on node crash. Defense: Consistent Hashing with Virtual Nodes ensures only $1/N$ keys migrate.
+3. **Cross-Shard Distributed Join Overhead:** Query joins orders with customers across different shards, requiring network scatter-gather. Defense: Co-locate data using shared sharding key (`customerId`) or denormalize data.
+4. **Virtual Node Memory Overhead:** Initializing 10,000 virtual nodes per server bloats routing map memory. Defense: Right-size to 150–250 virtual nodes per physical instance.
+5. **Split-Brain Shard Ownership During Network Partition:** Node A and Node B both believe they own hash token range $[0x1000, 0x2000]$. Defense: Enforce Raft/Paxos leader lease quorum ($N/2 + 1$).
+6. **Non-Uniform MurmurHash3 Distribution:** Poor hash seed causes clustering of virtual nodes on ring. Defense: Use cryptographic SHA-256 or verified 64-bit MurmurHash3 seeds.
+7. **Shard Migration Lock Contention:** Rebalancing 500 GB shard blocks read traffic. Defense: Implement dual-writing and background CDC delta catch-up before atomic cutover.
+8. **Auto-Increment ID Collision Across Shards:** Two independent database shards generate identical primary key `1001`. Defense: Snowflake 64-bit ID generator or range allocations (`Shard 1: 1..1M`, `Shard 2: 1M..2M`).
+9. **Rebalancing Key Churn:** Rapidly adding and removing nodes causes flapping key ownership. Defense: Add hysteresis cooldown period (15 minutes) before rebalancing ring.
+10. **Heterogeneous Hardware Imbalance:** Node A has 64 cores; Node B has 8 cores. Defense: Assign virtual node counts proportional to hardware capacity ($V\_{\text{nodeA}} = 8 \times V\_{\text{nodeB}}$).
 
 ### Concurrency, Pools & Virtual Threads Scenarios (31–40)
-31. **Virtual Thread Pinning Under `synchronized`:** Virtual thread acquires `synchronized` monitor lock while performing network I/O, pinning the underlying OS carrier thread. Defense: Replace `synchronized` with `ReentrantLock`.
-32. **ThreadLocal Memory Leaks with Virtual Threads:** Spawning millions of virtual threads while using heavyweight `ThreadLocal` allocations exhausts JVM heap. Defense: Replace `ThreadLocal` with Java 21 `ScopedValue`.
-33. **Downstream Service Crushed by Virtual Thread Scale:** 100,000 virtual threads hit MySQL database concurrently, overwhelming database max connections. Defense: Protect downstream calls using `Semaphore` with fixed permit counts.
-34. **ThreadPoolExecutor Unbounded Queue OutOfMemoryError:** Default `Executors.newFixedThreadPool()` uses unbounded `LinkedBlockingQueue`. Requests queue until heap explodes. Defense: Use bounded `ArrayBlockingQueue` with `AbortPolicy` or `CallerRunsPolicy`.
-35. **CallerRunsPolicy Latency Spikes on Ingress:** Saturated thread pool executes tasks on Netty acceptor thread, freezing ingress socket accept loop. Defense: Offload to secondary queue or shed with HTTP 503.
-36. **Deadlock in Nested Dependent Task Submission:** Parent task submits subtask to the same bounded thread pool and awaits future; pool fills with parents, leaving no workers for children. Defense: Separate parent and child thread pools or use Virtual Threads.
-37. **ForkJoinPool CommonPool Starvation:** Blocking network I/O executed inside `parallelStream()` starvess entire JVM's common pool. Defense: Execute blocking tasks on dedicated custom `ThreadPoolExecutor`.
-38. **Thread Context Propagation Loss in Async Pipelines:** Security context and MDC trace IDs lost across `CompletableFuture.supplyAsync()` boundaries. Defense: Use context-propagating executor decorators or Scoped Values.
-39. **Graceful Shutdown Task Termination Race:** Container terminates abruptly; in-flight tasks cut off mid-database write. Defense: Implement JVM shutdown hook with `executor.shutdown()` and `awaitTermination(30, TimeUnit.SECONDS)`.
-40. **Excessive Spin-Wait CPU Throttling:** Discarding locks in favor of busy-waiting loops burns 100% CPU on cloud containers. Defense: Add `Thread.onSpinWait()` or back off with exponential jitter.
+1. **Virtual Thread Pinning Under `synchronized`:** Virtual thread acquires `synchronized` monitor lock while performing network I/O, pinning the underlying OS carrier thread. Defense: Replace `synchronized` with `ReentrantLock`.
+2. **ThreadLocal Memory Leaks with Virtual Threads:** Spawning millions of virtual threads while using heavyweight `ThreadLocal` allocations exhausts JVM heap. Defense: Replace `ThreadLocal` with Java 21 `ScopedValue`.
+3. **Downstream Service Crushed by Virtual Thread Scale:** 100,000 virtual threads hit MySQL database concurrently, overwhelming database max connections. Defense: Protect downstream calls using `Semaphore` with fixed permit counts.
+4. **ThreadPoolExecutor Unbounded Queue OutOfMemoryError:** Default `Executors.newFixedThreadPool()` uses unbounded `LinkedBlockingQueue`. Requests queue until heap explodes. Defense: Use bounded `ArrayBlockingQueue` with `AbortPolicy` or `CallerRunsPolicy`.
+5. **CallerRunsPolicy Latency Spikes on Ingress:** Saturated thread pool executes tasks on Netty acceptor thread, freezing ingress socket accept loop. Defense: Offload to secondary queue or shed with HTTP 503.
+6. **Deadlock in Nested Dependent Task Submission:** Parent task submits subtask to the same bounded thread pool and awaits future; pool fills with parents, leaving no workers for children. Defense: Separate parent and child thread pools or use Virtual Threads.
+7. **ForkJoinPool CommonPool Starvation:** Blocking network I/O executed inside `parallelStream()` starvess entire JVM's common pool. Defense: Execute blocking tasks on dedicated custom `ThreadPoolExecutor`.
+8. **Thread Context Propagation Loss in Async Pipelines:** Security context and MDC trace IDs lost across `CompletableFuture.supplyAsync()` boundaries. Defense: Use context-propagating executor decorators or Scoped Values.
+9. **Graceful Shutdown Task Termination Race:** Container terminates abruptly; in-flight tasks cut off mid-database write. Defense: Implement JVM shutdown hook with `executor.shutdown()` and `awaitTermination(30, TimeUnit.SECONDS)`.
+10. **Excessive Spin-Wait CPU Throttling:** Discarding locks in favor of busy-waiting loops burns 100% CPU on cloud containers. Defense: Add `Thread.onSpinWait()` or back off with exponential jitter.
 
 ### Distributed Transactions & Messaging Scenarios (41–48)
-41. **Dual-Write Partial Failure (Database Committed, Kafka Failed):** Application writes to database, but network crash fails Kafka publish. Event lost forever. Defense: Transactional Outbox pattern with Debezium CDC.
-42. **Out-of-Order Message Processing in Kafka:** Order updated event arrives before Order created event due to multi-partition hashing mismatch. Defense: Partition strictly by `orderId` to ensure total partition ordering.
-43. **Consumer Rebalance Storm in Kafka Consumer Group:** Heavy batch processing causes consumer to exceed `max.poll.interval.ms`, triggering continuous rebalance loops. Defense: Lower batch size or offload work to internal worker pools.
-44. **Saga Compensating Action Failure:** Refund service fails during flight-booking cancellation saga. Defense: Idempotent retry loops backed by Dead-Letter Queue (DLQ) and human intervention console.
-45. **At-Least-Once Duplicate Event Processing:** Network retry republishes payment event, double-charging customer. Defense: Idempotency keys stored in database table with unique constraint.
-46. **Dead-Letter Queue (DLQ) Poison Pill Loop:** Corrupt message fails processing, enters DLQ, and crashes replay worker continuously. Defense: Schema validation before retry; route corrupt payloads to quarantine storage.
-47. **Zombie Leader Split-Brain in Distributed Schedulers:** Suspended leader wakes up after GC pause and issues commands while new leader has taken over. Defense: Use generation fencing tokens (monotonically increasing epoch IDs).
-48. **Two-Phase Commit (2PC) Indefinite Lock Block:** Coordinator crashes after Phase 1; participant databases hold row locks indefinitely. Defense: Replace 2PC with Saga or asynchronous event choreographies.
+1. **Dual-Write Partial Failure (Database Committed, Kafka Failed):** Application writes to database, but network crash fails Kafka publish. Event lost forever. Defense: Transactional Outbox pattern with Debezium CDC.
+2. **Out-of-Order Message Processing in Kafka:** Order updated event arrives before Order created event due to multi-partition hashing mismatch. Defense: Partition strictly by `orderId` to ensure total partition ordering.
+3. **Consumer Rebalance Storm in Kafka Consumer Group:** Heavy batch processing causes consumer to exceed `max.poll.interval.ms`, triggering continuous rebalance loops. Defense: Lower batch size or offload work to internal worker pools.
+4. **Saga Compensating Action Failure:** Refund service fails during flight-booking cancellation saga. Defense: Idempotent retry loops backed by Dead-Letter Queue (DLQ) and human intervention console.
+5. **At-Least-Once Duplicate Event Processing:** Network retry republishes payment event, double-charging customer. Defense: Idempotency keys stored in database table with unique constraint.
+6. **Dead-Letter Queue (DLQ) Poison Pill Loop:** Corrupt message fails processing, enters DLQ, and crashes replay worker continuously. Defense: Schema validation before retry; route corrupt payloads to quarantine storage.
+7. **Zombie Leader Split-Brain in Distributed Schedulers:** Suspended leader wakes up after GC pause and issues commands while new leader has taken over. Defense: Use generation fencing tokens (monotonically increasing epoch IDs).
+8. **Two-Phase Commit (2PC) Indefinite Lock Block:** Coordinator crashes after Phase 1; participant databases hold row locks indefinitely. Defense: Replace 2PC with Saga or asynchronous event choreographies.
 
 ### Resilience, Rate Limiting & Failover Scenarios (49–55)
-49. **Cascading Failure from Retry Storm:** 1,000 clients retry failed requests immediately simultaneously, turning a minor hiccup into total outage. Defense: Exponential backoff with Full Jitter: $t = \text{random}(0, \min(M, B \times 2^{\text{attempt}}))$.
-50. **Circuit Breaker Flapping Under High Latency Variance:** High variance in downstream response times causes circuit breaker to cycle rapidly between OPEN and CLOSED. Defense: Expand sliding window size and increase minimum request volume threshold.
-51. **Global Rate Limiter Single-Point-of-Failure:** Central Redis rate limiter crashes, blocking all gateway traffic. Defense: Implement local in-memory fallback token buckets when Redis connection drops.
-52. **Bulkhead Capacity Misconfiguration:** Shared database connection pool shared between catalog browsing and order placement; browsing spikes block orders. Defense: Separate dedicated connection pools for read vs write paths.
-53. **Health Check Cascade Death:** Heavy health check endpoint queries database; high traffic slows database, failing health check, causing Kubernetes to terminate healthy instances! Defense: Decouple liveness (shallow in-memory check) from readiness (deep dependency check).
-54. **DNS TTL Caching Blocking Failover:** External clients cache IP for 24 hours; failover to secondary datacenter ignored by clients. Defense: Lower public DNS TTL to 60 seconds; use Anycast BGP routing.
-55. **Adaptive Concurrency Limit Collapse on Burst:** Sudden 10x traffic spike increases queue delay, causing adaptive limiter to mistakenly collapse limit to minimum. Defense: Clamp minimum reduction gradient to 0.5 and ignore burst spikes under 500ms.
+1. **Cascading Failure from Retry Storm:** 1,000 clients retry failed requests immediately simultaneously, turning a minor hiccup into total outage. Defense: Exponential backoff with Full Jitter: $t = \text{random}(0, \min(M, B \times 2^{\text{attempt}}))$.
+2. **Circuit Breaker Flapping Under High Latency Variance:** High variance in downstream response times causes circuit breaker to cycle rapidly between OPEN and CLOSED. Defense: Expand sliding window size and increase minimum request volume threshold.
+3. **Global Rate Limiter Single-Point-of-Failure:** Central Redis rate limiter crashes, blocking all gateway traffic. Defense: Implement local in-memory fallback token buckets when Redis connection drops.
+4. **Bulkhead Capacity Misconfiguration:** Shared database connection pool shared between catalog browsing and order placement; browsing spikes block orders. Defense: Separate dedicated connection pools for read vs write paths.
+5. **Health Check Cascade Death:** Heavy health check endpoint queries database; high traffic slows database, failing health check, causing Kubernetes to terminate healthy instances! Defense: Decouple liveness (shallow in-memory check) from readiness (deep dependency check).
+6. **DNS TTL Caching Blocking Failover:** External clients cache IP for 24 hours; failover to secondary datacenter ignored by clients. Defense: Lower public DNS TTL to 60 seconds; use Anycast BGP routing.
+7. **Adaptive Concurrency Limit Collapse on Burst:** Sudden 10x traffic spike increases queue delay, causing adaptive limiter to mistakenly collapse limit to minimum. Defense: Clamp minimum reduction gradient to 0.5 and ignore burst spikes under 500ms.
 
 ---
 
@@ -1440,7 +1441,7 @@ public class SagaOrchestrator<T> {
 - **Symptom:** All API worker threads froze at 100% thread pool capacity; database CPU remained at 3% idle.
 - **Root Cause Analysis:** A transaction method acquired Connection A, executed an internal query, and then called a helper method that requested Connection B from the same pool before releasing Connection A. Under high concurrent load, all 50 pool connections were held by threads waiting for a second connection, resulting in an internal pool deadlock.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Nested connection acquisition creates circular pool deadlock!
   @Transactional
   public void processPayment(Order order) {
@@ -1451,7 +1452,7 @@ public class SagaOrchestrator<T> {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Single connection reuse via Spring transaction context
   @Transactional
   public void processPayment(Order order) {
@@ -1468,7 +1469,7 @@ public class SagaOrchestrator<T> {
 - **Symptom:** Primary PostgreSQL database collapsed with CPU at 100% and connection pool timeouts within 3 seconds of promo launch.
 - **Root Cause Analysis:** The featured product cache entry expired. 40,000 concurrent requests missed the cache simultaneously and queried the database for the exact same row.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Naive cache-aside triggers thundering herd stampede!
   Product p = redis.get(productId);
   if (p == null) {
@@ -1478,7 +1479,7 @@ public class SagaOrchestrator<T> {
   return p;
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Single-Flight coalescing ensures exactly 1 DB query
   return singleFlightMap.computeIfAbsent(productId, k -> 
       CompletableFuture.supplyAsync(() -> database.findById(k))
@@ -1492,12 +1493,12 @@ public class SagaOrchestrator<T> {
 - **Symptom:** Shard 4 in a 10-node cluster ran out of memory and crashed, followed immediately by Shard 5 crashing in a cascading failure.
 - **Root Cause Analysis:** The ring was configured without virtual nodes ($V = 1$). Uneven key distribution allocated 45% of all keys to Shard 4. When Shard 4 crashed, all its keys cascaded to Shard 5, crashing it.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: No virtual nodes; severe token distribution variance!
   ring.put(hash(node.ip()), node);
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: 200 Virtual Nodes per physical node smooths variance < 7%
   for (int i = 0; i < 200; i++) {
       ring.put(hash(node.ip() + "#VN#" + i), node);
@@ -1511,12 +1512,12 @@ public class SagaOrchestrator<T> {
 - **Symptom:** User accounts reflected "Active" status after being "Closed" by administrators.
 - **Root Cause Analysis:** Kafka producer published events to a topic with 10 partitions using random round-robin partitioning. `ACCOUNT_CLOSED` was processed by Consumer A before `ACCOUNT_OPENED` was processed by Consumer B.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Null partition key routes sequentially dependent events to random partitions!
   kafkaProducer.send(new ProducerRecord<>("account-events", null, eventPayload));
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Strict partition routing by aggregateId guarantees total ordering
   kafkaProducer.send(new ProducerRecord<>("account-events", accountId, eventPayload));
   ```
@@ -1528,12 +1529,12 @@ public class SagaOrchestrator<T> {
 - **Symptom:** Microservice instances crashed with `java.lang.OutOfMemoryError: Java heap space` during network slowdown.
 - **Root Cause Analysis:** Thread pool was initialized using `Executors.newFixedThreadPool(50)`, which creates an unbounded `LinkedBlockingQueue` (capacity $2^{31} - 1$). During a downstream slowdown, 800,000 requests accumulated in the queue until heap was exhausted.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Unbounded queue accumulates infinite backlog!
   ExecutorService pool = Executors.newFixedThreadPool(50);
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Bounded queue with explicit backpressure rejection
   ExecutorService pool = new ThreadPoolExecutor(
       50, 50, 60L, TimeUnit.SECONDS,
@@ -1559,14 +1560,14 @@ public class SagaOrchestrator<T> {
 - **Symptom:** Customers charged 3 times for a single checkout during mobile network retries.
 - **Root Cause Analysis:** Payment webhook processed requests without checking a unique transaction token. Mobile app retried request on timeout.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Check-then-act without atomic lock allows concurrent duplicate executions!
   if (!orderRepository.isPaid(orderId)) {
       paymentGateway.charge(orderId, amount);
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Atomic idempotency token acquisition via IdempotencyGateway
   idempotencyGateway.execute(idempotencyKey, () -> paymentGateway.charge(orderId, amount));
   ```
@@ -1604,7 +1605,7 @@ public class SagaOrchestrator<T> {
 
 ### 1. The Distributed Monolith Anti-Pattern
 - **Anti-Pattern:** Breaking an application into 50 microservices that require synchronous HTTP RPC calls across chains of 5+ services to complete a single user request.
-- **Symptom:** Latencies multiply; availability drops exponentially ($A_{\text{total}} = A_1 \times A_2 \times A_3 \dots$); a failure in Service 5 crashes Service 1.
+- **Symptom:** Latencies multiply; availability drops exponentially ($A\_{\text{total}} = A\_1 \times A\_2 \times A\_3 \dots$); a failure in Service 5 crashes Service 1.
 - **Clean Fix:** Coarse-grained domain boundaries (Modular Monolith / Spring Modulith) and asynchronous event-driven choreography.
 
 ---
@@ -1660,39 +1661,39 @@ public class SagaOrchestrator<T> {
 
 ### 7.1 High-Stakes Distributed Architecture & Protocol Trade-Off Matrix
 
-| Dimension / Technology | REST / HTTP/2 | gRPC / HTTP/2 | Apache Kafka | RSocket | WebSocket |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Serialization Format** | JSON (Text) | Protocol Buffers (Binary) | Avro / Protobuf (Binary) | CBOR / Protobuf | JSON / Binary |
-| **Transport Protocol** | TCP / HTTP/1.1 or HTTP/2 | HTTP/2 (Multiplexed Streams) | TCP (Custom Binary Protocol) | TCP / WebSocket | TCP |
-| **Communication Style** | Request-Response (Stateless) | Unary, Client/Server Streaming, Bi-Di | Pub/Sub, Event Streaming | Fire-and-Forget, Req-Resp, Channel | Full-Duplex Bidirectional |
-| **Throughput & Latency** | Moderate (~15k QPS, ~5ms) | High (~60k QPS, < 1ms) | Extreme (> 500k msg/s, < 2ms) | High (> 80k QPS, < 1ms) | Moderate-High (~30k msg/s) |
-| **Schema Evolution** | OpenAPI / JSON Schema (Manual) | Strict IDL (`.proto` files) | Schema Registry (Confluent) | Reactive Contract | Ad-hoc / JSON Schema |
-| **Best Use Case** | Public External APIs, Web | Internal East-West Microservices | Event Sourcing, Asynchronous Decoupling | Reactive Streams, Backpressure | Real-time chat, Live financial feeds |
+| Dimension / Technology   | REST / HTTP/2                  | gRPC / HTTP/2                         | Apache Kafka                            | RSocket                            | WebSocket                            |
+| :----------------------- | :----------------------------- | :------------------------------------ | :-------------------------------------- | :--------------------------------- | :----------------------------------- |
+| **Serialization Format** | JSON (Text)                    | Protocol Buffers (Binary)             | Avro / Protobuf (Binary)                | CBOR / Protobuf                    | JSON / Binary                        |
+| **Transport Protocol**   | TCP / HTTP/1.1 or HTTP/2       | HTTP/2 (Multiplexed Streams)          | TCP (Custom Binary Protocol)            | TCP / WebSocket                    | TCP                                  |
+| **Communication Style**  | Request-Response (Stateless)   | Unary, Client/Server Streaming, Bi-Di | Pub/Sub, Event Streaming                | Fire-and-Forget, Req-Resp, Channel | Full-Duplex Bidirectional            |
+| **Throughput & Latency** | Moderate (~15k QPS, ~5ms)      | High (~60k QPS, < 1ms)                | Extreme (> 500k msg/s, < 2ms)           | High (> 80k QPS, < 1ms)            | Moderate-High (~30k msg/s)           |
+| **Schema Evolution**     | OpenAPI / JSON Schema (Manual) | Strict IDL (`.proto` files)           | Schema Registry (Confluent)             | Reactive Contract                  | Ad-hoc / JSON Schema                 |
+| **Best Use Case**        | Public External APIs, Web      | Internal East-West Microservices      | Event Sourcing, Asynchronous Decoupling | Reactive Streams, Backpressure     | Real-time chat, Live financial feeds |
 
 ---
 
 ### 7.2 CAP & PACELC Distributed Database Selection Matrix
 
-| Database System | Primary Storage Engine | CAP Classification | PACELC Classification | Consistency Model | Best Production Use Case |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Google Cloud Spanner** | Distributed LSM + TrueTime | CP | PC / EC | Strict Serializability / Linearizable | Global financial ledgers requiring ACID across multi-region |
-| **CockroachDB** | Pebble (LSM) + Multi-Raft | CP | PC / EC | Serializable | Multi-cloud distributed SQL, globally consistent inventory |
-| **Apache Cassandra** | LSM-Tree (SSTable + MemTable) | AP | PA / EL | Eventual (Tunable Quorum: ONE, QUORUM, ALL) | High-volume write ingestion (IoT telemetry, clickstreams) |
-| **Amazon DynamoDB** | Distributed B-Tree / SSD | AP (Default) / CP | PA / EL (Strong Read: PC/EC) | Eventual (Consistent read optional) | Serverless microservices, shopping cart session state |
-| **MongoDB (Replica Set)** | WiredTiger (B-Tree) | CP | PC / EC (Majority Write) | Causal / Strict with majority concerns | Document storage, flexible catalogs, dynamic content CMS |
-| **PostgreSQL (Aurora)** | Log-Structured Distributed Storage | CP | PC / EC | Read-Committed / Serializable | Core transactional relational applications, complex queries |
+| Database System           | Primary Storage Engine             | CAP Classification | PACELC Classification        | Consistency Model                           | Best Production Use Case                                    |
+| :------------------------ | :--------------------------------- | :----------------- | :--------------------------- | :------------------------------------------ | :---------------------------------------------------------- |
+| **Google Cloud Spanner**  | Distributed LSM + TrueTime         | CP                 | PC / EC                      | Strict Serializability / Linearizable       | Global financial ledgers requiring ACID across multi-region |
+| **CockroachDB**           | Pebble (LSM) + Multi-Raft          | CP                 | PC / EC                      | Serializable                                | Multi-cloud distributed SQL, globally consistent inventory  |
+| **Apache Cassandra**      | LSM-Tree (SSTable + MemTable)      | AP                 | PA / EL                      | Eventual (Tunable Quorum: ONE, QUORUM, ALL) | High-volume write ingestion (IoT telemetry, clickstreams)   |
+| **Amazon DynamoDB**       | Distributed B-Tree / SSD           | AP (Default) / CP  | PA / EL (Strong Read: PC/EC) | Eventual (Consistent read optional)         | Serverless microservices, shopping cart session state       |
+| **MongoDB (Replica Set)** | WiredTiger (B-Tree)                | CP                 | PC / EC (Majority Write)     | Causal / Strict with majority concerns      | Document storage, flexible catalogs, dynamic content CMS    |
+| **PostgreSQL (Aurora)**   | Log-Structured Distributed Storage | CP                 | PC / EC                      | Read-Committed / Serializable               | Core transactional relational applications, complex queries |
 
 ---
 
 ### 7.3 Distributed Caching Topologies & Eviction Strategy Trade-Off Matrix
 
-| Topology / Policy | Data Flow & Write Mechanics | Latency Profile | Consistency Risk | Best Use Case | When to Avoid |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Cache-Aside (Lazy)** | App queries cache; on miss, loads DB and sets cache. App writes directly to DB and invalidates cache. | Read: 0.2ms hit, DB latency on miss; Write: DB write latency | Low (Stale read window between DB write and cache invalidation) | General-purpose read-heavy web apps (user profiles) | Write-heavy workloads with rapid mutations |
-| **Read-Through** | App treats cache as primary store. Cache engine automatically loads from DB on miss. | Consistent sub-millisecond read | Low (Cache library coordinates loader) | Transparent caching layers, Spring `@Cacheable` | Custom complex multi-table SQL queries |
-| **Write-Through** | App writes to cache; cache synchronously writes to DB before acknowledging. | High write latency (Cache + DB synchronous round-trip) | Zero (Cache and DB always in perfect sync) | Critical real-time data requiring guaranteed cache consistency | High-throughput write bursts (creates write bottlenecks) |
-| **Write-Behind (Write-Back)** | App writes to cache; cache acknowledges immediately and flushes to DB asynchronously. | Lowest write latency (< 1ms) | High (Data loss if cache node crashes before flushing queue) | Click tracking, real-time gaming leaderboard tallies | Financial transactions, e-commerce orders |
-| **Refresh-Ahead** | Cache engine automatically refreshes keys before expiration based on access frequency. | Lowest p99 latency (Eliminates cold miss penalties) | Minimal | Top-trending products, homepage news headlines | Unpopular or cold data (wastes memory and background I/O) |
+| Topology / Policy             | Data Flow & Write Mechanics                                                                           | Latency Profile                                              | Consistency Risk                                                | Best Use Case                                                  | When to Avoid                                             |
+| :---------------------------- | :---------------------------------------------------------------------------------------------------- | :----------------------------------------------------------- | :-------------------------------------------------------------- | :------------------------------------------------------------- | :-------------------------------------------------------- |
+| **Cache-Aside (Lazy)**        | App queries cache; on miss, loads DB and sets cache. App writes directly to DB and invalidates cache. | Read: 0.2ms hit, DB latency on miss; Write: DB write latency | Low (Stale read window between DB write and cache invalidation) | General-purpose read-heavy web apps (user profiles)            | Write-heavy workloads with rapid mutations                |
+| **Read-Through**              | App treats cache as primary store. Cache engine automatically loads from DB on miss.                  | Consistent sub-millisecond read                              | Low (Cache library coordinates loader)                          | Transparent caching layers, Spring `@Cacheable`                | Custom complex multi-table SQL queries                    |
+| **Write-Through**             | App writes to cache; cache synchronously writes to DB before acknowledging.                           | High write latency (Cache + DB synchronous round-trip)       | Zero (Cache and DB always in perfect sync)                      | Critical real-time data requiring guaranteed cache consistency | High-throughput write bursts (creates write bottlenecks)  |
+| **Write-Behind (Write-Back)** | App writes to cache; cache acknowledges immediately and flushes to DB asynchronously.                 | Lowest write latency (< 1ms)                                 | High (Data loss if cache node crashes before flushing queue)    | Click tracking, real-time gaming leaderboard tallies           | Financial transactions, e-commerce orders                 |
+| **Refresh-Ahead**             | Cache engine automatically refreshes keys before expiration based on access frequency.                | Lowest p99 latency (Eliminates cold miss penalties)          | Minimal                                                         | Top-trending products, homepage news headlines                 | Unpopular or cold data (wastes memory and background I/O) |
 
 ---
 
@@ -1741,13 +1742,13 @@ In Tier-1 enterprise and FAANG engineering interviews, High-Level Design (HLD) i
 └─ Minutes 35–45: Failure Modes, Fault Tolerance, Observability & Trade-Off Defenses
 ```
 
-| Evaluation Dimension | Weight | Novice Candidate Pitfall | Staff / Principal Demonstration |
-| :--- | :--- | :--- | :--- |
-| **1. Scoping & Capacity Math** | 20% | Hand-waves numbers; says "we just use auto-scaling". | Computes Little's Law concurrency, QPS, ingress/egress bandwidth, storage growth per year, and pool dimensions with exact math. |
-| **2. Architectural Topology** | 25% | Draws a generic "Client $\to$ Gateway $\to$ Microservice $\to$ DB" diagram. | Explains multi-tier caching (L1/L2), CDC outbox, consistent hashing rings, and asynchronous event streams. |
-| **3. Data Storage & Partitioning** | 20% | Selects a single SQL database without discussing sharding or replication. | Articulates sharding strategies, replication lag defense, read-your-writes guarantees, and CAP/PACELC trade-offs. |
-| **4. Resilience & Concurrency** | 20% | Relies on naive try-catch and ignores thundering herds or queue explosions. | Implements Single-Flight coalescing, adaptive concurrency limits (TCP Vegas), circuit breakers, and bounded queues. |
-| **5. Trade-Off Defenses** | 15% | Claims their design has "no downsides". | Explicitly defends architectural compromises (e.g. why Eventual Consistency was chosen over Linearizability). |
+| Evaluation Dimension               | Weight | Novice Candidate Pitfall                                                    | Staff / Principal Demonstration                                                                                                 |
+| :--------------------------------- | :----- | :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| **1. Scoping & Capacity Math**     | 20%    | Hand-waves numbers; says "we just use auto-scaling".                        | Computes Little's Law concurrency, QPS, ingress/egress bandwidth, storage growth per year, and pool dimensions with exact math. |
+| **2. Architectural Topology**      | 25%    | Draws a generic "Client $\to$ Gateway $\to$ Microservice $\to$ DB" diagram. | Explains multi-tier caching (L1/L2), CDC outbox, consistent hashing rings, and asynchronous event streams.                      |
+| **3. Data Storage & Partitioning** | 20%    | Selects a single SQL database without discussing sharding or replication.   | Articulates sharding strategies, replication lag defense, read-your-writes guarantees, and CAP/PACELC trade-offs.               |
+| **4. Resilience & Concurrency**    | 20%    | Relies on naive try-catch and ignores thundering herds or queue explosions. | Implements Single-Flight coalescing, adaptive concurrency limits (TCP Vegas), circuit breakers, and bounded queues.             |
+| **5. Trade-Off Defenses**          | 15%    | Claims their design has "no downsides".                                     | Explicitly defends architectural compromises (e.g. why Eventual Consistency was chosen over Linearizability).                   |
 
 ---
 
@@ -1755,15 +1756,15 @@ In Tier-1 enterprise and FAANG engineering interviews, High-Level Design (HLD) i
 
 #### Q1: How do you mathematically size thread pools for an I/O-heavy microservice versus a CPU-heavy service?
 - **Candidate Answer:**
-  - For **I/O-heavy services**, use Brian Goetz's formula: $N_{\text{threads}} = N_{\text{cpu}} \times U_{\text{cpu}} \times (1 + W/C)$. Because wait time dominates ($W/C \ge 10\text{--}20$), the pool requires significantly more threads than CPU cores (e.g. 200–300 threads on a 16-core machine) to keep CPU cores saturated while threads await I/O.
-  - For **CPU-heavy services** (e.g. image rendering, encryption, mathematical modeling), wait time is near zero ($W/C \approx 0$). Sizing the pool beyond $N_{\text{cpu}} + 1$ causes OS context switching that degrades throughput.
+  - For **I/O-heavy services**, use Brian Goetz's formula: $N\_{\text{threads}} = N\_{\text{cpu}} \times U\_{\text{cpu}} \times (1 + W/C)$. Because wait time dominates ($W/C \ge 10\text{--}20$), the pool requires significantly more threads than CPU cores (e.g. 200–300 threads on a 16-core machine) to keep CPU cores saturated while threads await I/O.
+  - For **CPU-heavy services** (e.g. image rendering, encryption, mathematical modeling), wait time is near zero ($W/C \approx 0$). Sizing the pool beyond $N\_{\text{cpu}} + 1$ causes OS context switching that degrades throughput.
   - In **Java 21+**, for I/O-heavy workloads, prefer Virtual Threads, eliminating the need to tune thread pool sizes while dimensioning downstream limits via semaphores.
 
 #### Q2: Why does HikariCP recommend a connection pool of only 10–30 connections even for thousands of concurrent requests?
 - **Candidate Answer:** A database server has a finite number of CPU cores and disk I/O channels. When hundreds of connections execute queries concurrently, the database OS spends excessive CPU cycles context-switching between backend processes and invalidating CPU caches. A compact connection pool sized by $\text{coreCount} \times 2 + \text{spindles}$ ensures queries execute sequentially at peak hardware efficiency without queueing inside the database engine.
 
 #### Q3: How do you eliminate the Dual-Write problem when updating a database and publishing a Kafka event?
-- **Candidate Answer:** Use the **Transactional Outbox Pattern**:
+- **Candidate Answer:**Use the**Transactional Outbox Pattern**:
   1. In the same local ACID transaction that mutates the business entity, insert an event record into an `outbox_events` table.
   2. Use a Change Data Capture (CDC) tool like **Debezium** to tail the database transaction log (PostgreSQL WAL / MySQL binlog).
   3. Debezium streams events to Kafka with at-least-once delivery guarantees.
@@ -1810,7 +1811,7 @@ In Tier-1 enterprise and FAANG engineering interviews, High-Level Design (HLD) i
 #### Q12: How do you handle clock drift across nodes in a distributed system when ordering events?
 - **Candidate Answer:**
   - Physical machine clocks drift via NTP adjustments. Never rely on raw `System.currentTimeMillis()` for absolute causal ordering.
-  - **Solutions:** Use **Lamport Timestamps** or **Vector Clocks** to capture strict causal order (`happens-before` relationship). For absolute timestamps at scale, use TrueTime (Google Spanner's GPS + atomic clock bounds) or hybrid logical clocks (HLC).
+  - **Solutions:**Use**Lamport Timestamps**or**Vector Clocks** to capture strict causal order (`happens-before` relationship). For absolute timestamps at scale, use TrueTime (Google Spanner's GPS + atomic clock bounds) or hybrid logical clocks (HLC).
 
 #### Q13: What are the trade-offs between Cache-Aside and Write-Through caching strategies?
 - **Candidate Answer:**
@@ -1826,8 +1827,8 @@ In Tier-1 enterprise and FAANG engineering interviews, High-Level Design (HLD) i
 
 #### Q15: How does the PACELC theorem expand upon the CAP theorem?
 - **Candidate Answer:** CAP assumes the network is either partitioned or working. PACELC states:
-  - If **Partitioned (P)**: Trade off **Availability (A)** versus **Consistency (C)**.
-  - **Else (E)** (normal operations): Trade off **Latency (L)** versus **Consistency (C)**.
+  - If **Partitioned (P)**: Trade off **Availability (A)**versus**Consistency (C)**.
+  - **Else (E)**(normal operations): Trade off**Latency (L)**versus**Consistency (C)**.
   - For example, DynamoDB chooses $PA / EL$: during partitions it favors availability; in normal operations it favors low latency over strong consistency. Spanner chooses $PC / EC$: favoring consistency in all states.
 
 ---
@@ -1836,7 +1837,7 @@ In Tier-1 enterprise and FAANG engineering interviews, High-Level Design (HLD) i
 
 The following production test harness verifies the scale math, consistent hashing distribution, and adaptive concurrency limiter under heavy multi-threaded saturation:
 
-```java
+```java`
 package com.enterprise.hld.test;
 
 import com.enterprise.hld.capacity.CapacityPlanningEngine;
@@ -2105,7 +2106,7 @@ public class EnterpriseHldScaleTestSuite {
 
 ##### 3. Data Storage & Sharding Schema
 - **Primary Data Model (MongoDB / Cassandra / DynamoDB or Sharded MySQL):**
-  ```sql
+  ```sql`
   CREATE TABLE url_mappings (
       short_key VARCHAR(7) PRIMARY KEY,
       original_url VARCHAR(2048) NOT NULL,
@@ -2133,8 +2134,8 @@ public class EnterpriseHldScaleTestSuite {
 - Uncompressed Data Point: 16 bytes (8-byte `timestamp` + 8-byte `float64 value`).
 - Raw Daily Storage: $10^6 \times 16\text{ B} \times 86,400 \approx 1.382\text{ TB/day}$.
 - **Facebook Gorilla Compression Algorithm:**
-  1. **Timestamps (Delta-of-Deltas):** Because metrics arrive at regular intervals (e.g. every 10s), the second derivative $\Delta(\Delta t)$ is mostly zero. Compresses 8-byte timestamps down to an average of **1.37 bits**!
-  2. **Values (Floating-Point XOR):** Most consecutive metric values are identical or very close. XORing consecutive float values produces leading and trailing zeros. Compresses 8-byte doubles down to an average of **10.8 bits**!
+  1. **Timestamps (Delta-of-Deltas):**Because metrics arrive at regular intervals (e.g. every 10s), the second derivative $\Delta(\Delta t)$ is mostly zero. Compresses 8-byte timestamps down to an average of**1.37 bits**!
+  2. **Values (Floating-Point XOR):**Most consecutive metric values are identical or very close. XORing consecutive float values produces leading and trailing zeros. Compresses 8-byte doubles down to an average of**10.8 bits**!
   3. **Total Compressed Size:** $\approx 1.37 \text{ bytes per data point}$ ($12\times$ compression factor!).
   4. Compressed Daily Storage: $\approx 118\text{ GB/day}$ instead of $1.38\text{ TB/day}$.
 
@@ -2174,36 +2175,35 @@ To keep 13-month queries fast without loading billions of raw 10-second data poi
 
 #### 1. Core Mathematical Formulae Cheat Sheet
 
-| Formula Name | Equation | Key Architectural Variables | Critical Production Purpose |
-| :--- | :--- | :--- | :--- |
-| **Little's Law** | $L = \lambda \times W$ | $L$: In-flight concurrency, $\lambda$: QPS, $W$: Latency (seconds) | Dimensions required concurrency across gateways and microservices |
-| **Goetz Thread Pool** | $N = N_{\text{cpu}} \times U_{\text{cpu}} \times (1 + W/C)$ | $N_{\text{cpu}}$: Cores, $U_{\text{cpu}}$: Target CPU%, $W/C$: Wait/Compute ratio | Optimizes platform worker pool sizes to prevent CPU starvation |
-| **HikariCP Connection Pool** | $\text{Pool} = \text{Cores} \times 2 + \text{Spindles}$ | $\text{Cores}$: Database server CPU cores, $\text{Spindles}$: Disk channels | Eliminates database process context-switch thrashing |
-| **Amdahl's Law Speedup** | $S = \frac{1}{(1 - P) + \frac{P}{N}}$ | $P$: Parallelizable fraction, $N$: Number of cores | Proves theoretical parallel speedup limits imposed by locks |
-| **USL Scalability Law** | $C(N) = \frac{N}{1 + \sigma(N - 1) + \kappa N(N - 1)}$ | $\sigma$: Contention penalty, $\kappa$: Crosstalk/coherency penalty | Predicts retro-scaling throughput collapse in clustered nodes |
-| **Full Jitter Backoff** | $t = \text{rand}(0, \min(M, B \times 2^{\text{attempt}}))$ | $M$: Max backoff cap, $B$: Base backoff, $\text{attempt}$: Retry count | Prevents synchronized retry storms from flattening recovering services |
-| **Gorilla Float XOR** | $\text{XOR} = V_n \oplus V_{n-1}$ | Compresses repeating leading/trailing zeros in 64-bit doubles | Yields $12\times$ memory compression in high-throughput time-series metrics |
-| **JVM GC Headroom** | $\text{Heap} \ge \text{LiveDataSet} \times 3.0$ | $\text{LiveDataSet}$: Long-lived surviving heap post-full GC | Prevents G1GC/ZGC allocation stalls and premature tenuring |
+| Formula Name                 | Equation                                                      | Key Architectural Variables                                                         | Critical Production Purpose                                                 |
+| :--------------------------- | :------------------------------------------------------------ | :---------------------------------------------------------------------------------- | :-------------------------------------------------------------------------- |
+| **Little's Law**             | $L = \lambda \times W$                                        | $L$: In-flight concurrency, $\lambda$: QPS, $W$: Latency (seconds)                  | Dimensions required concurrency across gateways and microservices           |
+| **Goetz Thread Pool**        | $N = N\_{\text{cpu}} \times U\_{\text{cpu}} \times (1 + W/C)$ | $N\_{\text{cpu}}$: Cores, $U\_{\text{cpu}}$: Target CPU%, $W/C$: Wait/Compute ratio | Optimizes platform worker pool sizes to prevent CPU starvation              |
+| **HikariCP Connection Pool** | $\text{Pool} = \text{Cores} \times 2 + \text{Spindles}$       | $\text{Cores}$: Database server CPU cores, $\text{Spindles}$: Disk channels         | Eliminates database process context-switch thrashing                        |
+| **Amdahl's Law Speedup**     | $S = \frac{1}{(1 - P) + \frac{P}{N}}$                         | $P$: Parallelizable fraction, $N$: Number of cores                                  | Proves theoretical parallel speedup limits imposed by locks                 |
+| **USL Scalability Law**      | $C(N) = \frac{N}{1 + \sigma(N - 1) + \kappa N(N - 1)}$        | $\sigma$: Contention penalty, $\kappa$: Crosstalk/coherency penalty                 | Predicts retro-scaling throughput collapse in clustered nodes               |
+| **Full Jitter Backoff**      | $t = \text{rand}(0, \min(M, B \times 2^{\text{attempt}}))$    | $M$: Max backoff cap, $B$: Base backoff, $\text{attempt}$: Retry count              | Prevents synchronized retry storms from flattening recovering services      |
+| **Gorilla Float XOR**        | $\text{XOR} = V\_n \oplus V\_{n-1}$                           | Compresses repeating leading/trailing zeros in 64-bit doubles                       | Yields $12\times$ memory compression in high-throughput time-series metrics |
+| **JVM GC Headroom**          | $\text{Heap} \ge \text{LiveDataSet} \times 3.0$               | $\text{LiveDataSet}$: Long-lived surviving heap post-full GC                        | Prevents G1GC/ZGC allocation stalls and premature tenuring                  |
 
 ---
 
 #### 2. Latency Numbers Every System Architect Must Know (Jeff Dean Reference)
 
-| Hardware / Network Operation | Latency (Nanoseconds) | Latency (Human Time Scale: $1\text{ns} = 1\text{s}$) |
-| :--- | :--- | :--- |
-| **L1 CPU Cache Reference** | $0.5\text{ ns}$ | $0.5\text{ seconds}$ |
-| **Branch Mispredict** | $5\text{ ns}$ | $5\text{ seconds}$ |
-| **L2 CPU Cache Reference** | $7\text{ ns}$ | $7\text{ seconds}$ |
-| **Mutex Lock / Unlock** | $25\text{ ns}$ | $25\text{ seconds}$ |
-| **Main Memory (RAM) Reference** | $100\text{ ns}$ | $1.7\text{ minutes}$ |
-| **Compress 1 KB with Zstandard** | $2,000\text{ ns} = 2\,\mu\text{s}$ | $33\text{ minutes}$ |
-| **Send 2 KB over 1 Gbps Network** | $20,000\text{ ns} = 20\,\mu\text{s}$ | $5.5\text{ hours}$ |
-| **Read 1 MB Sequentially from RAM** | $250,000\text{ ns} = 250\,\mu\text{s}$ | $2.9\text{ days}$ |
-| **Round-Trip within Same Datacenter** | $500,000\text{ ns} = 0.5\text{ ms}$ | $5.8\text{ days}$ |
-| **NVMe SSD Random Read** | $10,000\text{ ns} = 10\,\mu\text{s}$ | $2.8\text{ hours}$ |
-| **NVMe SSD Sequential 1 MB Read** | $1,000,000\text{ ns} = 1\text{ ms}$ | $11.6\text{ days}$ |
-| **Hard Disk Mechanical Seek** | $10,000,000\text{ ns} = 10\text{ ms}$ | $115.7\text{ days}$ |
-| **Read 1 MB Sequentially from HDD** | $20,000,000\text{ ns} = 20\text{ ms}$ | $231.5\text{ days}$ |
-| **Packet Round-Trip (US to Europe)** | $150,000,000\text{ ns} = 150\text{ ms}$ | $4.75\text{ years}$ |
-
+| Hardware / Network Operation          | Latency (Nanoseconds)                   | Latency (Human Time Scale: $1\text{ns} = 1\text{s}$) |
+| :------------------------------------ | :-------------------------------------- | :--------------------------------------------------- |
+| **L1 CPU Cache Reference**            | $0.5\text{ ns}$                         | $0.5\text{ seconds}$                                 |
+| **Branch Mispredict**                 | $5\text{ ns}$                           | $5\text{ seconds}$                                   |
+| **L2 CPU Cache Reference**            | $7\text{ ns}$                           | $7\text{ seconds}$                                   |
+| **Mutex Lock / Unlock**               | $25\text{ ns}$                          | $25\text{ seconds}$                                  |
+| **Main Memory (RAM) Reference**       | $100\text{ ns}$                         | $1.7\text{ minutes}$                                 |
+| **Compress 1 KB with Zstandard**      | $2,000\text{ ns} = 2\,\mu\text{s}$      | $33\text{ minutes}$                                  |
+| **Send 2 KB over 1 Gbps Network**     | $20,000\text{ ns} = 20\,\mu\text{s}$    | $5.5\text{ hours}$                                   |
+| **Read 1 MB Sequentially from RAM**   | $250,000\text{ ns} = 250\,\mu\text{s}$  | $2.9\text{ days}$                                    |
+| **Round-Trip within Same Datacenter** | $500,000\text{ ns} = 0.5\text{ ms}$     | $5.8\text{ days}$                                    |
+| **NVMe SSD Random Read**              | $10,000\text{ ns} = 10\,\mu\text{s}$    | $2.8\text{ hours}$                                   |
+| **NVMe SSD Sequential 1 MB Read**     | $1,000,000\text{ ns} = 1\text{ ms}$     | $11.6\text{ days}$                                   |
+| **Hard Disk Mechanical Seek**         | $10,000,000\text{ ns} = 10\text{ ms}$   | $115.7\text{ days}$                                  |
+| **Read 1 MB Sequentially from HDD**   | $20,000,000\text{ ns} = 20\text{ ms}$   | $231.5\text{ days}$                                  |
+| **Packet Round-Trip (US to Europe)**  | $150,000,000\text{ ns} = 150\text{ ms}$ | $4.75\text{ years}$                                  |
 

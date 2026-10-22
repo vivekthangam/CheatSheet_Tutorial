@@ -1,13 +1,15 @@
-[🏠 Back to Home](../../README.md) | [🍃 Spring Ecosystem](spring_core_ioc_boot.md) | [☕ Core Java Internals](../01_java_core/java_interview_master_guide.md) | [🛠️ Attached Project Cheatsheet](#5-attached-architectural-cheatsheet--quick-reference-card)
+| [🏠 Back to Home](../../README.md) | [🍃 Spring Ecosystem](spring_core_ioc_boot.md) | [☕ Core Java Internals](../01_java_core/java_interview_master_guide.md) | [🛠️ Attached Project Cheatsheet](#-real-world-production-project--code-cheatsheet-e-commerce-order-fulfillment-bus) |
+| ---------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 
 # Spring AMQP & RabbitMQ: Enterprise Messaging Architecture & Production Masterclass
 
-> **Document Identity:** [`interview_prep/02_spring_framework/spring_amqp_rabbitmq.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_amqp_rabbitmq.md)  
-> **Topic Domain:** Spring AMQP, RabbitMQ 3.13+/4.0, AMQP 0-9-1 Protocol, Quorum Queues (Raft Consensus), RabbitMQ Streams, Exchange-to-Queue Routing Topologies, Publisher Confirms & Returns, Manual Acknowledgments (`basicAck`/`basicNack`/`basicReject`), Dead Letter Exchanges (DLX), Consumer Prefetch QoS, and KEDA Kubernetes Autoscaling  
-> **Target Framework / Runtime:** Spring Boot 3.3+, Spring AMQP 3.1+, RabbitMQ 3.13+ / 4.0, Java 21/25  
-> **Architecture Level:** Principal / Staff+ Distributed Messaging Architect & Event-Driven Systems Specialist  
-> **Target Depth:** 50 Exhaustive Progressive Technical Scenarios (Junior to Staff), Erlang BEAM Runtime Profiling, Raft Split-Brain Chaos Verification, and Attached Architectural Cheatsheet  
-> 🛠️ **Real-World Project Cheatsheet:** [Jump to Attached RabbitMQ Architecture Cheatsheet](#5-attached-architectural-cheatsheet--quick-reference-card) | [Companion Code Directory](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/code/02_spring_framework/spring_amqp_rabbitmq/)
+> **Document Identity:** [`interview_prep/02_spring_framework/spring_amqp_rabbitmq.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/02_spring_framework/spring_amqp_rabbitmq.md)
+> **Topic Domain:** Spring AMQP, RabbitMQ 3.13+/4.0, AMQP 0-9-1 Protocol, Quorum Queues (Raft Consensus), RabbitMQ Streams, Exchange-to-Queue Routing Topologies, Publisher Confirms & Returns, Manual Acknowledgments (`basicAck`/`basicNack`/`basicReject`), Dead Letter Exchanges (DLX), Consumer Prefetch QoS, and KEDA Kubernetes Autoscaling
+> **Target Framework / Runtime:** Spring Boot 3.3+, Spring AMQP 3.1+, RabbitMQ 3.13+ / 4.0, Java 21/25
+> **Architecture Level:** Principal / Staff+ Distributed Messaging Architect & Event-Driven Systems Specialist
+> **Target Depth:** 50 Exhaustive Progressive Technical Scenarios (Junior to Staff), Erlang BEAM Runtime Profiling, Raft Split-Brain Chaos Verification, and Attached Architectural Cheatsheet
+| > 🛠️ **Real-World Project Cheatsheet:** [Jump to Attached E-Commerce Order Fulfillment Bus Cheatsheet](#-real-world-production-project--code-cheatsheet-e-commerce-order-fulfillment-bus) | [Companion IDE Project](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_amqp_rabbitmq/) |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 
 ---
 
@@ -38,16 +40,16 @@
   - [4.2 Resilience, Backpressure & Poison-Pill Quarantine](#42-resilience-backpressure--poison-pill-quarantine)
   - [4.3 Micrometer Observability & OpenTelemetry Distributed Tracing](#43-micrometer-observability--opentelemetry-distributed-tracing)
   - [4.4 Enterprise Performance Tuning Checklist](#44-enterprise-performance-tuning-checklist)
-- [5. Attached Architectural Cheatsheet / Quick Reference Card](#5-attached-architectural-cheatsheet--quick-reference-card)
+- [5. 🛠️ Real-World Production Project & Code Cheatsheet: E-Commerce Order Fulfillment Bus](#-real-world-production-project--code-cheatsheet-e-commerce-order-fulfillment-bus)
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into Raft consensus quorum commitments, Erlang BEAM scheduler preemptions, channel pooling multiplexing, and zero-copy streams sendfile dispatch, here is the essential foundational context: what AMQP 0-9-1 and RabbitMQ represent, why decouple routing from queuing, what fatal traps naive setups introduce in production, and where RabbitMQ anchors enterprise architectures.*
+* Before diving into Raft consensus quorum commitments, Erlang BEAM scheduler preemptions, channel pooling multiplexing, and zero-copy streams sendfile dispatch, here is the essential foundational context: what AMQP 0-9-1 and RabbitMQ represent, why decouple routing from queuing, what fatal traps naive setups introduce in production, and where RabbitMQ anchors enterprise architectures.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: **RabbitMQ** is a high-reliability, multi-protocol open-source message broker written on the Erlang/OTP BEAM platform. **Spring AMQP** is the Spring framework's high-level abstraction layer that applies familiar Spring templates (`RabbitTemplate`), listener containers (`@RabbitListener`), and declarative administrative configurations to the Advanced Message Queuing Protocol (AMQP 0-9-1). Together, they enable decoupled, asynchronous, and resilient inter-service communication across distributed microservices.
+* **Plain-English Definition**: **RabbitMQ**is a high-reliability, multi-protocol open-source message broker written on the Erlang/OTP BEAM platform.**Spring AMQP** is the Spring framework's high-level abstraction layer that applies familiar Spring templates (`RabbitTemplate`), listener containers (`@RabbitListener`), and declarative administrative configurations to the Advanced Message Queuing Protocol (AMQP 0-9-1). Together, they enable decoupled, asynchronous, and resilient inter-service communication across distributed microservices.
 * **Everyday Analogy**: Envision a **Global Automated Air Mail Sorting Hub**:
   - **The Consignment Channel (`AMQP Channel`)**: Multiple lightweight pneumatic tubes multiplexed over a single heavy concrete tunnel (**TCP Connection**). Opening a TCP connection is expensive; opening an AMQP channel is virtually free.
   - **The Pneumatic Sorting Chute (`Exchange`)**: Exchanges never store packages! They are pure stateless routing engines. If an exchange receives a message with no matching route, it drops it or bounces it to an **Alternate Exchange (AE)**.
@@ -113,7 +115,7 @@
 ### 1.3 How Does It Solve Real-World Enterprise Problems?
 * **Problem 1 (Decoupled, Dynamic Routing without Code Changes) ➔ Solution 1**: AMQP Exchanges (Direct, Fanout, Topic, Headers) decouple publishers completely from consumer topologies. A producer publishes with a routing key like `orders.eu.electronics.created`. Operations teams can bind new queues or tap into the stream using wildcards (`orders.eu.#`) at runtime without touching producer code.
 * **Problem 2 (Guaranteed Publisher Durability without Slow 2PC Locks) ➔ Solution 2**: Asynchronous **Publisher Confirms** pipeline thousands of messages per channel over the socket. The broker returns lightweight `basic.ack` delivery tags once the message is committed to disk or Raft log, achieving 50,000+ msg/sec with guaranteed durability and zero distributed lock contention.
-* **Problem 3 (High-Availability Resilience with Formal Consistency) ➔ Solution 3**: **Quorum Queues** replace ad-hoc replication with the mathematically verified **Raft consensus algorithm**. An election term guarantees exactly one leader, and writes commit only when a majority quorum writes to disk, completely eliminating split-brain data corruption.
+* **Problem 3 (High-Availability Resilience with Formal Consistency) ➔ Solution 3**: **Quorum Queues**replace ad-hoc replication with the mathematically verified**Raft consensus algorithm**. An election term guarantees exactly one leader, and writes commit only when a majority quorum writes to disk, completely eliminating split-brain data corruption.
 * **Quantifiable Enterprise Metrics**:
   - **60,000+ Confirmed Msg/sec**: Asynchronous publisher confirms provide 100x higher throughput than synchronous transacted channels.
   - **Sub-2ms P99 Delivery Latency**: Lightweight Erlang actor scheduling enables instant message handoff to idle consumer channels.
@@ -184,19 +186,19 @@
 
 #### ❌ Red Flags (When NOT to Use RabbitMQ)
 - **Massive Long-Term Event Replay**: You need to retain petabytes of events for 30 days and re-read from arbitrary timestamps for hundreds of different consumer groups (use **Apache Kafka**).
-- **Millions of Events/Sec Log Aggregation**: High-throughput telemetry/metrics ingestion where individual message loss is tolerable but raw sequential disk throughput is paramount (use **Apache Kafka** or **ClickHouse**).
+- **Millions of Events/Sec Log Aggregation**: High-throughput telemetry/metrics ingestion where individual message loss is tolerable but raw sequential disk throughput is paramount (use **Apache Kafka**or**ClickHouse**).
 - **Native Distributed Database CDC**: You want native distributed log compaction with key-value table projection (use **Kafka** with Kafka Streams or Debezium).
 
 #### Architectural Alternatives Matrix
 
-| Feature / Dimension | RabbitMQ (AMQP 0-9-1) | Apache Kafka | ActiveMQ Artemis | Amazon SQS |
-| :--- | :--- | :--- | :--- | :--- |
-| **Primary Architecture** | Smart Broker / Dumb Consumer | Dumb Broker / Smart Consumer | Smart Broker / High-Perf Core | Fully Managed Cloud Queue |
-| **Message Consumption** | Destructive (deleted upon ack) | Non-destructive (offset pointer) | Destructive (deleted upon ack) | Destructive (deleted after receipt) |
-| **Routing Capabilities** | Rich (Direct, Fanout, Topic, Headers) | Simple (Topic Partition Key only) | Addresses (Anycast / Multicast) | Very Basic (Single Queue URL) |
-| **Throughput Capacity** | 30k – 80k msg/sec (Quorum) / 1M (Streams)| 1M+ msg/sec per cluster | 200k – 500k msg/sec | Cloud-managed auto-scaled |
-| **Ordering Guarantees** | Strict FIFO per queue / channel | Strict FIFO per partition | Strict FIFO via Message Groups | FIFO queues supported (limited TPS)|
-| **High Availability** | Quorum Queues (Raft consensus) | In-Sync Replicas (ISR / Raft KRaft)| Shared-Store / Replication | Built-in Multi-AZ replication |
+| Feature / Dimension      | RabbitMQ (AMQP 0-9-1)                     | Apache Kafka                        | ActiveMQ Artemis                | Amazon SQS                          |
+| :----------------------- | :---------------------------------------- | :---------------------------------- | :------------------------------ | :---------------------------------- |
+| **Primary Architecture** | Smart Broker / Dumb Consumer              | Dumb Broker / Smart Consumer        | Smart Broker / High-Perf Core   | Fully Managed Cloud Queue           |
+| **Message Consumption**  | Destructive (deleted upon ack)            | Non-destructive (offset pointer)    | Destructive (deleted upon ack)  | Destructive (deleted after receipt) |
+| **Routing Capabilities** | Rich (Direct, Fanout, Topic, Headers)     | Simple (Topic Partition Key only)   | Addresses (Anycast / Multicast) | Very Basic (Single Queue URL)       |
+| **Throughput Capacity**  | 30k – 80k msg/sec (Quorum) / 1M (Streams) | 1M+ msg/sec per cluster             | 200k – 500k msg/sec             | Cloud-managed auto-scaled           |
+| **Ordering Guarantees**  | Strict FIFO per queue / channel           | Strict FIFO per partition           | Strict FIFO via Message Groups  | FIFO queues supported (limited TPS) |
+| **High Availability**    | Quorum Queues (Raft consensus)            | In-Sync Replicas (ISR / Raft KRaft) | Shared-Store / Replication      | Built-in Multi-AZ replication       |
 
 ---
 
@@ -229,12 +231,12 @@ Ultimate Fault Tolerance & High Availability
 
 #### Production Benchmark Numbers
 
-| Configuration Profile | Delivery Mode | Ack Mode | Sustained Throughput | P99 Latency | Failure Recovery Impact |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Transient In-Memory** | Non-Persistent | `NONE` (Auto) | ~250,000 msg/sec | < 0.8 ms | 100% data loss on node crash |
-| **Classic Persistent** | Persistent | `AUTO` | ~45,000 msg/sec | 4.2 ms | Recoverable, potential split-brain on netsplit |
-| **Quorum Queue (3 Nodes)**| Persistent | `MANUAL` + Confirms | ~35,000 msg/sec | 3.5 ms | **Zero data loss**, auto Raft leader failover < 2s |
-| **RabbitMQ Stream (Native)**| Persistent | Stream Protocol | ~1,200,000 msg/sec | < 0.4 ms | Persistent append-only disk segments, zero data loss |
+| Configuration Profile        | Delivery Mode  | Ack Mode            | Sustained Throughput | P99 Latency | Failure Recovery Impact                              |
+| :--------------------------- | :------------- | :------------------ | :------------------- | :---------- | :--------------------------------------------------- |
+| **Transient In-Memory**      | Non-Persistent | `NONE` (Auto)       | ~250,000 msg/sec     | < 0.8 ms    | 100% data loss on node crash                         |
+| **Classic Persistent**       | Persistent     | `AUTO`              | ~45,000 msg/sec      | 4.2 ms      | Recoverable, potential split-brain on netsplit       |
+| **Quorum Queue (3 Nodes)**| Persistent     | `MANUAL` + Confirms | ~35,000 msg/sec      | 3.5 ms      |**Zero data loss**, auto Raft leader failover < 2s   |
+| **RabbitMQ Stream (Native)** | Persistent     | Stream Protocol     | ~1,200,000 msg/sec   | < 0.4 ms    | Persistent append-only disk segments, zero data loss |
 
 ---
 
@@ -261,7 +263,7 @@ Connecting to RabbitMQ involves managing physical TCP connections and lightweigh
 
 #### Production Configuration Blueprint
 
-```java
+```java`
 package com.enterprise.messaging.config;
 
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
@@ -286,16 +288,16 @@ public class RabbitMqInfrastructureConfig {
     public ConnectionFactory rabbitConnectionFactory() {
         CachingConnectionFactory connectionFactory = new CachingConnectionFactory();
         connectionFactory.setUri(rabbitAddresses);
-        
+
         // High-concurrency channel cache tuning
         connectionFactory.setCacheMode(CachingConnectionFactory.CacheMode.CHANNEL);
         connectionFactory.setChannelCacheSize(100); // Sized to match thread pool concurrency
         connectionFactory.setChannelCheckoutTimeout(5000L); // Block for 5s before failing if pool exhausted
-        
+
         // Enable asynchronous publisher confirms and returns
         connectionFactory.setPublisherConfirmType(CachingConnectionFactory.ConfirmType.CORRELATED);
         connectionFactory.setPublisherReturns(true);
-        
+
         return connectionFactory;
     }
 
@@ -354,7 +356,7 @@ In high-reliability enterprise systems, publishing a message must provide mathem
 
 #### Production Reliable Producer Implementation
 
-```java
+```java`
 package com.enterprise.messaging.producer;
 
 import jakarta.annotation.PostConstruct;
@@ -400,9 +402,9 @@ public class ReliableOrderPublisher {
 
     public void publishOrder(String orderId, Object payload) {
         CorrelationData correlationData = new CorrelationData(orderId);
-        
+
         rabbitTemplate.convertAndSend("orders.direct.exchange", "order.created", payload, correlationData);
-        
+
         // Optional synchronous wait for high-value banking transactions:
         try {
             CorrelationData.Confirm confirm = correlationData.getFuture().get(5, TimeUnit.SECONDS);
@@ -547,7 +549,7 @@ SCENARIO DISTRIBUTION MATRIX:
   5. **Queue**: A disk or memory buffer that stores messages until consumed.
   6. **Binding**: A configuration link that binds a queue to an exchange, specifying a routing rule (Binding Key).
 
-```java
+```java`
 // Declarative Spring AMQP Bean Definitions
 @Configuration
 public class RabbitTopologyConfig {
@@ -584,7 +586,7 @@ Producer ---> (Channel) ---> [Exchange: orders.direct]
 
 #### Scenario 02: Exchange Types Deep Dive (Direct, Fanout, Topic, Headers)
 * **Interview Question**: Compare the four standard AMQP exchange types (Direct, Fanout, Topic, Headers). How do routing keys and pattern matching work in each?
-* **Context & The Trap**: Candidates often confuse the wildcard symbols in Topic exchanges: `*` (star) matches exactly **one** word, whereas `#` (hash) matches **zero or more** words.
+* **Context & The Trap**: Candidates often confuse the wildcard symbols in Topic exchanges: `*` (star) matches exactly **one**word, whereas `#` (hash) matches**zero or more** words.
 * **Production Solution**:
   * **Direct Exchange**: Routes messages to queues whose binding key **exactly equals** the message routing key.
   * **Fanout Exchange**: Ignores routing keys entirely. Every queue bound to the exchange receives a complete copy of every published message (broadcast model).
@@ -593,7 +595,7 @@ Producer ---> (Channel) ---> [Exchange: orders.direct]
     * `#` (hash): Matches zero, one, or multiple dot-separated words (`eu.#` matches `eu.de.orders`, `eu.orders`, and `eu`).
   * **Headers Exchange**: Routes based on AMQP message header key-value pairs instead of routing keys. Uses an `x-match` argument (`all` = logical AND, `any` = logical OR).
 
-```java
+```java`
 @Configuration
 public class TopicExchangeTopology {
 
@@ -621,7 +623,7 @@ public class TopicExchangeTopology {
 ---
 
 #### Scenario 03: Queue Durability vs Message Persistence vs Exclusivity
-* **Interview Question**: What is the precise distinction between a **Durable Queue** and a **Persistent Message**, and what happens to non-persistent messages in a durable queue upon broker restart?
+* **Interview Question**: What is the precise distinction between a **Durable Queue**and a**Persistent Message**, and what happens to non-persistent messages in a durable queue upon broker restart?
 * **Context & The Trap**: Developers assume that creating a durable queue (`durable=true`) guarantees messages survive a broker restart. If messages were sent with non-persistent delivery mode, they are purged upon restart!
 * **Production Solution**:
   * **Queue Durability (`durable=true`)**: The queue's metadata and structure survive broker restarts. If `durable=false` (transient), the queue itself is completely deleted when the broker restarts.
@@ -629,7 +631,7 @@ public class TopicExchangeTopology {
   * **Queue Exclusivity (`exclusive=true`)**: The queue can only be accessed by the connection that declared it and is automatically deleted when that connection closes.
   * **Auto-Delete (`autoDelete=true`)**: The queue is automatically deleted when all consumers finish and unsubscribe.
 
-```java
+```java`
 // Production-grade durable queue and persistent message
 public void sendPersistentMessage(RabbitTemplate rabbitTemplate, String exchange, String routingKey, Object payload) {
     rabbitTemplate.convertAndSend(exchange, routingKey, payload, message -> {
@@ -653,7 +655,7 @@ public void sendPersistentMessage(RabbitTemplate rabbitTemplate, String exchange
     3. `RabbitAdmin`: Scans the context and creates declared topology on the broker.
     4. `SimpleRabbitListenerContainerFactory`: Manages `@RabbitListener` endpoints.
 
-```yaml
+```yaml`
 spring:
   rabbitmq:
     addresses: amqp://artemis-user:secret@rmq-node1:5672,amqp://artemis-user:secret@rmq-node2:5672
@@ -686,7 +688,7 @@ spring:
   * `rabbitTemplate.convertAndSend(exchange, routingKey, Object)`: Passes the domain object to the configured `MessageConverter` (e.g., `Jackson2JsonMessageConverter`), which serializes it to JSON and injects `content_type="application/json"` and `__TypeId__` headers.
   * `MessagePostProcessor`: Allows enriching the converted message before transmission.
 
-```java
+```java`
 @Service
 public class OrderEventProducer {
 
@@ -718,7 +720,7 @@ public class OrderEventProducer {
     * `@Header(AmqpHeaders.DELIVERY_TAG)`: Unique delivery identifier on the channel (used for manual ack).
     * `Channel`: The underlying AMQP channel instance.
 
-```java
+```java`
 @Component
 public class OrderProcessingConsumer {
 
@@ -743,7 +745,7 @@ public class OrderProcessingConsumer {
 * **Production Solution**:
   Use `DefaultClassMapper` with explicit type ID mappings:
 
-```java
+```java`
 @Configuration
 public class RabbitConverterConfig {
 
@@ -751,15 +753,15 @@ public class RabbitConverterConfig {
     public MessageConverter jsonMessageConverter(ObjectMapper objectMapper) {
         Jackson2JsonMessageConverter converter = new Jackson2JsonMessageConverter(objectMapper);
         DefaultClassMapper classMapper = new DefaultClassMapper();
-        
+
         // Trusted packages whitelist prevents security vulnerabilities
         classMapper.setTrustedPackages("com.enterprise.events.*");
-        
+
         Map<String, Class<?>> idClassMapping = new HashMap<>();
         idClassMapping.put("order.created", OrderCreatedEvent.class);
         idClassMapping.put("order.cancelled", OrderCancelledEvent.class);
         classMapper.setIdClassMapping(idClassMapping);
-        
+
         converter.setClassMapper(classMapper);
         return converter;
     }
@@ -785,7 +787,7 @@ public class RabbitConverterConfig {
 
 #### Scenario 09: basicReject vs basicNack Semantics
 * **Interview Question**: What is the difference between `channel.basicReject()` and `channel.basicNack()` in AMQP 0-9-1?
-* **Context & The Trap**: Candidates think they are identical aliases. `basicReject` is from the original AMQP 0-8 spec and can only reject **one** message. `basicNack` is a RabbitMQ extension to AMQP 0-9-1 that supports **batch rejection**.
+* **Context & The Trap**: Candidates think they are identical aliases. `basicReject` is from the original AMQP 0-8 spec and can only reject **one**message. `basicNack` is a RabbitMQ extension to AMQP 0-9-1 that supports**batch rejection**.
 * **Production Solution**:
   * `channel.basicReject(deliveryTag, requeue)`:
     * Operates strictly on a **single** delivery tag.
@@ -797,7 +799,7 @@ public class RabbitConverterConfig {
     * If `requeue=true`, all affected messages are requeued.
     * Essential for high-performance batch rejection.
 
-```java
+```java`
 // Manual ACK / NACK Demonstration
 @RabbitListener(queues = "payments.queue", ackMode = "MANUAL")
 public void handlePayment(PaymentDto payment, Channel channel, 
@@ -829,7 +831,7 @@ public void handlePayment(PaymentDto payment, Channel channel,
     * Slower tasks (e.g., PDF generation, database batches): `prefetch = 1 to 10`.
     * Fast micro-tasks (sub-millisecond): `prefetch = 50 to 250`.
 
-```yaml
+```yaml`
 spring:
   rabbitmq:
     listener:
@@ -848,7 +850,7 @@ spring:
     2. Its TTL (Time-To-Live) expires (`x-message-ttl`).
     3. The queue reaches its maximum length limit (`x-max-length`).
 
-```java
+```java`
 @Configuration
 public class DeadLetterTopologyConfig {
 
@@ -894,7 +896,7 @@ public class DeadLetterTopologyConfig {
   * **The Head-of-Queue Trap**: The broker evaluates per-message TTL **only when the message reaches the head of the queue**. If a long-TTL message is blocked at the head, expired short-TTL messages behind it will not be discarded or dead-lettered until the head message moves!
   * **Conflict Rule**: If both are set, the **lower** TTL value takes precedence.
 
-```java
+```java`
 @Bean
 public Queue expiringQueue() {
     return QueueBuilder.durable("ephemeral.orders.queue")
@@ -914,7 +916,7 @@ public Queue expiringQueue() {
   * When a message published to the primary exchange cannot be routed to any bound queue, the primary exchange automatically forwards it to the Alternate Exchange instead of dropping it.
   * Typically, the AE is a **Fanout Exchange** bound to an unroutable audit queue.
 
-```java
+```java`
 @Configuration
 public class AlternateExchangeConfig {
 
@@ -952,7 +954,7 @@ public class AlternateExchangeConfig {
   * `RabbitAdmin.initialize()` is called by Spring during context bootstrap. It inspects all `Declarable` beans (`Queue`, `Exchange`, `Binding`) and issues AMQP `queueDeclare`, `exchangeDeclare`, and `queueBind` commands.
   * If the connecting RabbitMQ user lacks administrative privileges, set `rabbitAdmin.setIgnoreDeclarationExceptions(true)` or disable `auto-startup`.
 
-```java
+```java`
 @Service
 public class DynamicTenantQueueProvisioner {
 
@@ -987,14 +989,14 @@ public class DynamicTenantQueueProvisioner {
   * SMLC monitors the queue. If all active consumer channels are continuously busy processing messages without idle intervals, SMLC scales up threads until reaching `maxConcurrentConsumers`.
   * If threads encounter idle periods, SMLC scales them back down.
 
-```java
+```java`
 @Bean
 public SimpleRabbitListenerContainerFactory scalableListenerFactory(ConnectionFactory connectionFactory,
                                                                     MessageConverter messageConverter) {
     SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
     factory.setConnectionFactory(connectionFactory);
     factory.setMessageConverter(messageConverter);
-    
+
     // Scale from 5 to 25 worker threads dynamically
     factory.setConcurrentConsumers(5);
     factory.setMaxConcurrentConsumers(25);
@@ -1020,7 +1022,7 @@ public SimpleRabbitListenerContainerFactory scalableListenerFactory(ConnectionFa
     * If the timeout expires before a channel is freed, an `AmqpTimeoutException` is thrown.
   * **Rule of Thumb**: Set `channelCacheSize` to match your maximum concurrent publisher thread count (e.g., matching Tomcat or worker pool size), and set `channelCheckoutTimeout = 5000ms`.
 
-```java
+```java`
 @Bean
 public ConnectionFactory tunedChannelCacheConnectionFactory() {
     CachingConnectionFactory factory = new CachingConnectionFactory("rmq.internal");
@@ -1042,7 +1044,7 @@ public ConnectionFactory tunedChannelCacheConnectionFactory() {
   3. The `CorrelationData` holds a `CompletableFuture<Confirm>`.
   4. When the broker commits the message to disk / Raft log, it returns an AMQP `basic.ack` with the delivery tag. The Spring client matches the tag to `CorrelationData` and completes the future.
 
-```java
+```java`
 @Service
 public class ReliablePublisher {
 
@@ -1086,7 +1088,7 @@ public class ReliablePublisher {
     2. Enable `publisher-returns: true` on the connection factory.
     3. Register a `RabbitTemplate.ReturnsCallback`. The broker sends a `basic.return` before the `basic.ack`, delivering the unroutable message back to the client.
 
-```java
+```java`
 @Configuration
 public class ReturnsConfig {
 
@@ -1121,7 +1123,7 @@ public class ReturnsConfig {
     * Significantly higher raw throughput (up to 30% higher than SMLC).
     * Weakness: Does not support dynamic scaling as smoothly; changing concurrency requires recreating consumers.
 
-```java
+```java`
 @Bean
 public DirectRabbitListenerContainerFactory dmlcFactory(ConnectionFactory connectionFactory) {
     DirectRabbitListenerContainerFactory factory = new DirectRabbitListenerContainerFactory();
@@ -1161,7 +1163,7 @@ public DirectRabbitListenerContainerFactory dmlcFactory(ConnectionFactory connec
   * In **Quorum Queues**, RabbitMQ maintains a native integer header: `x-delivery-count`.
   * Set `x-delivery-limit` on the Quorum Queue (e.g., 5). When `x-delivery-count` exceeds 5, RabbitMQ **automatically** drops or dead-letters the message without client-side loops!
 
-```java
+```java`
 @Bean
 public Queue resilientQuorumQueue() {
     return QueueBuilder.durable("orders.quorum.queue")
@@ -1180,7 +1182,7 @@ public Queue resilientQuorumQueue() {
 * **Production Solution**:
   * When processing messages asynchronously on separate thread pools (e.g., CompletableFuture or Virtual Threads), you must retain the `Channel` and `deliveryTag` and issue `channel.basicAck()` only when the asynchronous computation completes:
 
-```java
+```java`
 @Component
 public class AsyncManualAckListener implements ChannelAwareMessageListener {
 
@@ -1223,7 +1225,7 @@ public class AsyncManualAckListener implements ChannelAwareMessageListener {
     * `x-original-exchange`: Original destination exchange.
     * `x-original-routingKey`: Original routing key.
 
-```java
+```java`
 @Configuration
 public class RecoveryConfig {
 
@@ -1254,7 +1256,7 @@ public class RecoveryConfig {
   * **Prefetch Rule**: To ensure high-priority messages preempt lower-priority messages immediately, set consumer `prefetchCount = 1`.
   * **Memory Overhead**: Each priority level creates an internal sub-queue in Erlang memory; avoid setting `x-max-priority > 10` (values up to 255 are supported, but degrade broker performance).
 
-```java
+```java`
 @Bean
 public Queue priorityOrdersQueue() {
     return QueueBuilder.durable("orders.priority.queue")
@@ -1276,7 +1278,7 @@ public Queue priorityOrdersQueue() {
     * Consumers read from disk via OS page cache.
     * **Benefit**: Predictable flatline throughput; handles backlogs of 50+ million messages without broker memory starvation.
 
-```java
+```java`
 @Bean
 public Queue backlogResilientQueue() {
     return QueueBuilder.durable("batch.backlog.queue")
@@ -1284,7 +1286,7 @@ public Queue backlogResilientQueue() {
                        .build();
 }
 ```
-*(Note: Quorum Queues in RabbitMQ 3.12+ use their own high-performance disk storage engine that operates in a lazy-by-default manner).*
+* (Note: Quorum Queues in RabbitMQ 3.12+ use their own high-performance disk storage engine that operates in a lazy-by-default manner).*
 
 ---
 
@@ -1298,7 +1300,7 @@ public Queue backlogResilientQueue() {
   * The server reads the request and publishes the response to the default exchange with routing key `amq.rabbitmq.reply-to`.
   * RabbitMQ bypasses physical queue declaration and routes the response frame directly down the client's channel socket. Zero queue creation overhead!
 
-```java
+```java`
 @Service
 public class FastRpcGateway {
 
@@ -1323,7 +1325,7 @@ public class FastRpcGateway {
   * All messages sharing the same routing key (e.g., `accountId="ACC-9921"`) are deterministically routed to the **same queue**.
   * Consumers listening to that specific queue process that account's messages in strict FIFO order!
 
-```java
+```java`
 @Configuration
 public class PartitionedHashingTopology {
 
@@ -1365,7 +1367,7 @@ public class PartitionedHashingTopology {
     * Maintain a deduplication table in PostgreSQL or Redis with atomic `SETNX` / `INSERT ON CONFLICT DO NOTHING`.
     * Application checks key before processing.
 
-```java
+```java`
 @Component
 public class IdempotentAmqpConsumer {
 
@@ -1416,7 +1418,7 @@ public class IdempotentAmqpConsumer {
   * Configure `batchSize` and `receiveTimeout`.
   * The `@RabbitListener` method accepts `List<DomainObject>` or `List<Message>`.
 
-```java
+```java`
 @Configuration
 public class BatchListenerConfig {
 
@@ -1426,7 +1428,7 @@ public class BatchListenerConfig {
         SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
         factory.setConnectionFactory(cf);
         factory.setMessageConverter(converter);
-        
+
         factory.setBatchListener(true);
         factory.setConsumerBatchEnabled(true);
         factory.setBatchSize(500);          // Max batch size
@@ -1435,7 +1437,7 @@ public class BatchListenerConfig {
     }
 }
 ```
-```java
+```java`
 @Component
 public class BulkOrderConsumer {
 
@@ -1474,7 +1476,7 @@ public class BulkOrderConsumer {
     * Producers calling `rabbitTemplate.send()` block indefinitely until memory falls below threshold.
   * **Disk Alarm (`disk_free_limit`)**: Default is 50MB (often raised to 5GB+ in production). When free disk space drops below limit, all message ingress is blocked.
 
-```bash
+```bash`
 # Production rabbitmq.conf tuning
 vm_memory_high_watermark.relative = 0.6
 vm_memory_high_watermark_paging_ratio = 0.5
@@ -1491,7 +1493,7 @@ disk_free_limit.absolute = 10GB
   * **Protocols**: Can be accessed via standard AMQP 0-9-1 (port 5672) OR via the native high-performance Stream Protocol (port 5552).
   * **Zero-Copy**: Dispatches data directly from Linux page cache to network socket via `sendfile()`, achieving over 1,000,000 msg/sec per node.
 
-```java
+```java`
 // Spring AMQP RabbitMQ Stream Consumer
 @Bean
 public StreamListenerContainer streamListenerContainer(Environment environment) {
@@ -1539,7 +1541,7 @@ public StreamListenerContainer streamListenerContainer(Environment environment) 
     * Spring tracks delivery count across broker redeliveries using a `MessageKeyGenerator`.
     * Essential when participating in distributed or JTA transactions.
 
-```java
+```java`
 @Bean
 public RetryOperationsInterceptor statefulRetryInterceptor(MessageRecoverer recoverer) {
     return RetryInterceptorBuilder.stateful()
@@ -1562,7 +1564,7 @@ public RetryOperationsInterceptor statefulRetryInterceptor(MessageRecoverer reco
   * `RabbitTemplate` injects `traceparent` into AMQP message headers before publishing.
   * `@RabbitListener` extracts `traceparent` and creates a child span linked to the originating distributed trace.
 
-```java
+```java`
 @Configuration
 public class RabbitObservationConfig {
 
@@ -1597,7 +1599,7 @@ public class RabbitObservationConfig {
   2. Enable the `rabbitmq_auth_mechanism_ssl` plugin on the broker.
   3. Configure RabbitMQ to authenticate users via `EXTERNAL` SASL mechanism based on certificate Subject DN:
 
-```yaml
+```yaml`
 spring:
   rabbitmq:
     ssl:
@@ -1610,7 +1612,7 @@ spring:
       trust-store-type: PKCS12
       verify-hostname: true
 ```
-```bash
+```bash`
 # rabbitmq.conf
 ssl_options.cacertfile = /etc/rabbitmq/certs/ca.pem
 ssl_options.certfile   = /etc/rabbitmq/certs/server.pem
@@ -1630,7 +1632,7 @@ auth_mechanisms.1 = EXTERNAL
   2. Mark `MessageConversionException` as fatal.
   3. Spring automatically rejects fatal errors with `requeue=false`, pushing them directly to the Dead Letter Exchange without retry loops.
 
-```java
+```java`
 @Bean
 public ErrorHandler customRejectingErrorHandler() {
     ConditionalRejectingErrorHandler handler = new ConditionalRejectingErrorHandler();
@@ -1649,7 +1651,7 @@ public ErrorHandler customRejectingErrorHandler() {
   * Inject `RabbitListenerEndpointRegistry`.
   * Call `registry.getListenerContainer(id).stop()` and `start()`.
 
-```java
+```java`
 @Service
 public class IngestionLifecycleManager {
 
@@ -1709,7 +1711,7 @@ public class IngestionLifecycleManager {
 * **Context & The Trap**: Running a single RabbitMQ cluster stretched across multiple AWS regions or datacenters causes catastrophic cluster netsplits due to inter-DC latency. Federation or Shovel is mandatory.
 * **Production Solution**:
   * **Federation Plugin**:
-    * Operates at the **Exchange** or **Queue** level.
+    * Operates at the **Exchange**or**Queue** level.
     * Pulls messages across WAN on-demand only when local consumers exist on the downstream broker.
     * High flexibility, dynamic routing.
   * **Shovel Plugin**:
@@ -1761,7 +1763,7 @@ public class IngestionLifecycleManager {
 * **Production Solution**:
   * Implement a custom `MessageConverter` that serializes Protobuf `GeneratedMessageV3` directly to raw bytes:
 
-```java
+```java`
 @Component
 public class ProtobufAmqpMessageConverter implements MessageConverter {
 
@@ -1794,7 +1796,7 @@ public class ProtobufAmqpMessageConverter implements MessageConverter {
   * Define a `ScaledObject` pointing to the RabbitMQ queue and API endpoint.
   * Configure `queueLength: "50"`: KEDA scales pods so that each pod handles approximately 50 pending messages.
 
-```yaml
+```yaml`
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
 metadata:
@@ -1826,7 +1828,7 @@ spec:
   * **Erlang Process Flags**: Configure `+P 2097152` to allow up to 2 million concurrent Erlang processes.
   * **Socket Buffer Sizing**: Align OS `rmem_max` and `wmem_max` with Erlang `sndbuf` and `recbuf`.
 
-```erlang
+```erlang`
 %% advanced.config
 [
   {kernel, [
@@ -1910,40 +1912,673 @@ spec:
 
 ---
 
-## 5. Attached Architectural Cheatsheet / Quick Reference Card
+## 🛠️ Real-World Production Project & Code Cheatsheet: E-Commerce Order Fulfillment Bus
+
+| --- | --- | --- | --- |
+| --- | --- | --- | --- |
+> **Attached Domain Project:** `E-Commerce Order Fulfillment & Distributed Routing Bus` (`com.cheatsheet.amqp.orderbus`)
+| > **Target Framework:** Spring Boot 3.3+ | Spring AMQP 3.1+ | RabbitMQ 3.13+ / 4.0 | Java 21 LTS |
+| --- | --- | --- | --- |
+> **Companion Code Mirror:** [`code/02_spring_framework/spring_amqp_rabbitmq/`](file:///d:/project/github/1/CheatSheet_Tutorial/code/02_spring_framework/spring_amqp_rabbitmq/)
+> **Key Technologies Demonstrated:** Spring AMQP, RabbitMQ Quorum Queues (Raft Consensus), Topic Exchanges, Dead Letter Exchanges (`x-dead-letter-exchange`), Publisher Confirms (`ConfirmType.CORRELATED`), Publisher Returns (`basic.return`), Manual Channel Acknowledgments (`basicAck` / `basicNack`), Consumer Prefetch QoS (30), Delivery Count Poison-Pill Quarantine (`x-delivery-count`), and W3C Tracing.
 
 ```
-========================================================================================================
-SPRING AMQP & RABBITMQ ARCHITECTURAL QUICK REFERENCE CARD
-========================================================================================================
+                              ORDER FULFILLMENT BUS ARCHITECTURE BLUEPRINT
 
-1. CORE ENTITIES
-   - Virtual Host (vhost): Logical tenant container.
-   - Connection / Channel: Heavyweight TCP socket vs lightweight multiplexed virtual channel.
-   - Exchange             : Stateless routing engine (Direct, Fanout, Topic, Headers).
-   - Queue                : Buffer storage (Quorum = Raft HA, Classic = Legacy, Stream = Append-only log).
-
-2. EXCHANGE TYPES
-   - Direct  : Exact match (routing_key == binding_key).
-   - Fanout  : Unconditional broadcast to ALL bound queues.
-   - Topic   : Pattern match (* = exactly 1 word, # = 0 or more words).
-   - Headers : Match on message header attributes (x-match: all / any).
-
-3. PRODUCER RELIABILITY
-   - Publisher Confirms : Asynchronous broker confirmation that message is written to disk/quorum.
-   - Publisher Returns  : Mandatory flag triggers basic.return for unroutable messages.
-   - CorrelationData    : Future-based correlation tracking per outgoing message.
-
-4. CONSUMER RELIABILITY
-   - Prefetch (QoS)     : trunk capacity. NEVER set to 0 (unlimited) in production!
-   - AcknowledgeMode    : AUTO (Spring manages), MANUAL (app calls basicAck/Nack), NONE (no ack).
-   - basicReject vs Nack: Reject = 1 message; Nack = batch support (multiple=true).
-
-5. ADVANCED HA PATTERNS
-   - Quorum Queues      : Raft consensus across 3/5 nodes; native x-delivery-count tracking.
-   - Dead Lettering     : x-dead-letter-exchange & x-dead-letter-routing-key.
-   - Direct Reply-To    : amq.rabbitmq.reply-to for ultra-fast RPC without temporary queues.
-   - Streams            : Persistent append-only log with zero-copy dispatch (1M+ msg/sec).
-========================================================================================================
+  ┌────────────────────────────────┐
+  │ API Gateway / Checkout Service │
+  └───────────────┬────────────────┘
+                  │ REST / WebFlux (HTTP POST /orders)
+                  ▼
+  ┌────────────────────────────────────────────────────────────────────────┐
+  │ OrderEventPublisher (Spring Boot 3.3 + Java 21)                        │
+  │  ├── CachingConnectionFactory (ChannelCacheSize=100, CorrelatedConfirms│
+  │  ├── RabbitTemplate (Mandatory Routing, ReturnsCallback, Tracing)      │
+  │  └── Publisher Confirms Future: Tracks broker commit before responding │
+  └───────────────┬────────────────────────────────────────────────────────┘
+                  │ Basic.Publish: Exchange="order.events.exchange", Key="order.created.us"
+                  ▼
+  ┌────────────────────────────────────────────────────────────────────────┐
+  │ RabbitMQ 3.13+ Cluster (3 Nodes / Erlang BEAM Runtime)                 │
+  │  ├── TopicExchange: order.events.exchange                              │
+  │  │    ├── Binding "order.created.*" ──► Queue: orders.fulfillment      │
+  │  │    ├── Binding "order.created.*" ──► Queue: orders.inventory        │
+  │  │    └── Binding "order.cancelled" ──► Queue: orders.reversal         │
+  │  ├── Quorum Queues (x-queue-type=quorum, Raft Replication Group)       │
+  │  │    └── Dead-Letter Routing: x-dead-letter-exchange="order.dlx"      │
+  │  └── Dead Letter Queue: orders.fulfillment.dlq (Quarantine Store)      │
+  └───────────────┬────────────────────────────────────────────────────────┘
+                  │ Competing Consumer Distribution (Prefetch QoS = 30)
+                  ▼
+  ┌────────────────────────────────────────────────────────────────────────┐
+  │ OrderFulfillmentConsumer (Listener Pool: 10 Workers)                   │
+  │  ├── AcknowledgeMode.MANUAL: Explicit basicAck() on DB transaction ok  │
+  │  ├── Poison-Pill Guard: Inspects 'x-delivery-count' >= 3               │
+  │  │    └── basicNack(requeue=false) ──► Routed to DLQ on fatal errors   │
+  │  ├── Idempotent Cache: Deduplicates replay using orderId token         │
+  │  └── OpenTelemetry MDC Context Tracing propagated across headers       │
+  └────────────────────────────────────────────────────────────────────────┘
 ```
+
+---
+
+### 1. Complete Runnable Topic Code Cheatsheet (E-Commerce Order Fulfillment Bus)
+
+The following enterprise engine demonstrates production-grade Spring AMQP and RabbitMQ architecture, combining topic exchange topology, Quorum Queues, correlated publisher confirms, mandatory return callbacks, manual channel acknowledgments, and dead-letter quarantine:
+
+```java`
+package com.cheatsheet.amqp.orderbus;
+
+import com.rabbitmq.client.Channel;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.amqp.core.*;
+import org.springframework.amqp.rabbit.annotation.EnableRabbit;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
+import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
+import org.springframework.amqp.rabbit.connection.ConnectionFactory;
+import org.springframework.amqp.rabbit.connection.CorrelationData;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.amqp.support.AmqpHeaders;
+import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.messaging.handler.annotation.Header;
+import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.stereotype.Service;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+
+// ============================================================================
+// 1. DOMAIN MODELS & ENUMS
+// ============================================================================
+
+public enum OrderStatus {
+    PENDING_FULFILLMENT, FULFILLED, FAILED_OUT_OF_STOCK, QUARANTINED_POISON
+}
+
+public record OrderLineItem(String sku, int quantity, BigDecimal unitPrice) {}
+
+public record OrderEvent(
+        String orderId,
+        String customerId,
+        String region,
+        List<OrderLineItem> items,
+        BigDecimal totalAmount,
+        Instant createdAt
+) {}
+
+public record FulfillmentResult(
+        String fulfillmentId,
+        String orderId,
+        OrderStatus status,
+        String warehouseId,
+        Instant timestamp
+) {}
+
+// ============================================================================
+// 2. RABBITMQ TOPOLOGY & INFRASTRUCTURE CONFIGURATION
+// ============================================================================
+
+@Configuration
+@EnableRabbit
+class RabbitOrderBusConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(RabbitOrderBusConfig.class);
+
+    public static final String ORDER_EXCHANGE = "order.events.exchange";
+    public static final String ORDER_DLX = "order.dlx.exchange";
+    public static final String FULFILLMENT_QUEUE = "orders.fulfillment.queue";
+    public static final String INVENTORY_QUEUE = "orders.inventory.queue";
+    public static final String FULFILLMENT_DLQ = "orders.fulfillment.dlq";
+
+    // --- Exchange Declarations ---
+    @Bean
+    public TopicExchange orderEventsExchange() {
+        return ExchangeBuilder.topicExchange(ORDER_EXCHANGE).durable(true).build();
+    }
+
+    @Bean
+    public DirectExchange orderDeadLetterExchange() {
+        return ExchangeBuilder.directExchange(ORDER_DLX).durable(true).build();
+    }
+
+    // --- Quorum Queue Declarations (Raft Consensus HA) ---
+    @Bean
+    public Queue fulfillmentQueue() {
+        return QueueBuilder.durable(FULFILLMENT_QUEUE)
+                .quorum() // Configures x-queue-type=quorum (Raft HA across 3+ nodes)
+                .deadLetterExchange(ORDER_DLX)
+                .deadLetterRoutingKey("fulfillment.dead")
+                .deliveryLimit(3) // Automatically rejects to DLX after 3 poison attempts
+                .build();
+    }
+
+    @Bean
+    public Queue inventoryQueue() {
+        return QueueBuilder.durable(INVENTORY_QUEUE).quorum().build();
+    }
+
+    @Bean
+    public Queue fulfillmentDlq() {
+        return QueueBuilder.durable(FULFILLMENT_DLQ).build();
+    }
+
+    // --- Bindings ---
+    @Bean
+    public Binding fulfillmentBinding(Queue fulfillmentQueue, TopicExchange orderEventsExchange) {
+        return BindingBuilder.bind(fulfillmentQueue).to(orderEventsExchange).with("order.created.*");
+    }
+
+    @Bean
+    public Binding inventoryBinding(Queue inventoryQueue, TopicExchange orderEventsExchange) {
+        return BindingBuilder.bind(inventoryQueue).to(orderEventsExchange).with("order.created.*");
+    }
+
+    @Bean
+    public Binding dlqBinding(Queue fulfillmentDlq, DirectExchange orderDeadLetterExchange) {
+        return BindingBuilder.bind(fulfillmentDlq).to(orderDeadLetterExchange).with("fulfillment.dead");
+    }
+
+    // --- JSON Converter ---
+    @Bean
+    public MessageConverter jsonMessageConverter() {
+        return new Jackson2JsonMessageConverter();
+    }
+
+    // --- Connection Factory with Publisher Confirms & Returns ---
+    @Bean
+    public CachingConnectionFactory connectionFactory() {
+        CachingConnectionFactory factory = new CachingConnectionFactory("localhost", 5672);
+        factory.setUsername("order_service");
+        factory.setPassword("OrderSecuredSecret_4812!");
+        factory.setVirtualHost("/ecommerce");
+
+        // Essential: Cache up to 100 multiplexed AMQP channels per connection
+        factory.setChannelCacheSize(100);
+
+        // Essential for Zero-Data-Loss: Enable Correlated Publisher Confirms and Returns
+        factory.setPublisherConfirmType(CachingConnectionFactory.ConfirmType.CORRELATED);
+        factory.setPublisherReturns(true);
+        return factory;
+    }
+
+    // --- Robust RabbitTemplate with Callbacks ---
+    @Bean
+    public RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory, MessageConverter jsonMessageConverter) {
+        RabbitTemplate template = new RabbitTemplate(connectionFactory);
+        template.setMessageConverter(jsonMessageConverter);
+        template.setMandatory(true); // Mandatory flag forces basic.return if routing key fails
+
+        // Publisher Returns Callback: Fires if an exchange cannot route the message to ANY queue
+        template.setReturnsCallback(returned -> {
+            log.error("[AMQP-RETURN] Message was unroutable! ReplyCode: {} | ReplyText: {} | Exchange: {} | RoutingKey: {}",
+                    returned.getReplyCode(), returned.getReplyText(), returned.getExchange(), returned.getRoutingKey());
+        });
+
+        // Publisher Confirms Callback: Fires when broker cluster writes to disk/Raft quorum
+        template.setConfirmCallback((correlationData, ack, cause) -> {
+            if (ack) {
+                log.debug("[AMQP-CONFIRM] Broker successfully acknowledged message id: {}",
+                        correlationData != null ? correlationData.getId() : "null");
+            } else {
+                log.error("[AMQP-NACK] Broker REJECTED message id: {}! Reason: {}",
+                        correlationData != null ? correlationData.getId() : "null", cause);
+            }
+        });
+
+        template.setObservationEnabled(true); // W3C distributed tracing
+        return template;
+    }
+
+    // --- Consumer Listener Container Factory ---
+    @Bean
+    public SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(
+            ConnectionFactory connectionFactory,
+            MessageConverter jsonMessageConverter
+    ) {
+        SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
+        factory.setConnectionFactory(connectionFactory);
+        factory.setMessageConverter(jsonMessageConverter);
+
+        // Manual Acknowledgment: Consumer explicitly calls channel.basicAck() or basicNack()
+        factory.setAcknowledgeMode(AcknowledgeMode.MANUAL);
+
+        // Prefetch QoS: Limit to 30 unacknowledged messages per consumer to prevent OOM
+        factory.setPrefetchCount(30);
+
+        // Concurrent worker threads
+        factory.setConcurrentConsumers(5);
+        factory.setMaxConcurrentConsumers(15);
+
+        factory.setObservationEnabled(true);
+        return factory;
+    }
+}
+
+// ============================================================================
+// 3. ENTERPRISE PRODUCER (CORRELATED CONFIRMS & MANDATORY ROUTING)
+// ============================================================================
+
+@Service
+class OrderEventPublisher {
+
+    private static final Logger log = LoggerFactory.getLogger(OrderEventPublisher.class);
+    private final RabbitTemplate rabbitTemplate;
+
+    public OrderEventPublisher(RabbitTemplate rabbitTemplate) {
+        this.rabbitTemplate = rabbitTemplate;
+    }
+
+    /**
+     * Publishes an order creation event and returns a CompletableFuture that completes
+     * only when the RabbitMQ Raft quorum cluster commits the message to disk.
+     */
+    public CompletableFuture<Boolean> publishOrderCreated(OrderEvent order) {
+        String routingKey = "order.created." + order.region().toLowerCase();
+        String correlationId = UUID.randomUUID().toString();
+        CorrelationData correlationData = new CorrelationData(correlationId);
+
+        log.info("[PUBLISH-ORDER] Emitting order: {} | Region: {} | Total: ${}",
+                order.orderId(), order.region(), order.totalAmount());
+
+        rabbitTemplate.convertAndSend(
+                RabbitOrderBusConfig.ORDER_EXCHANGE,
+                routingKey,
+                order,
+                message -> {
+                    message.getMessageProperties().setCorrelationId(correlationId);
+                    message.getMessageProperties().setMessageId(order.orderId());
+                    message.getMessageProperties().setTimestamp(java.util.Date.from(order.createdAt()));
+                    message.getMessageProperties().setHeader("X-Trace-Id", correlationId);
+                    message.getMessageProperties().setHeader("traceparent", "00-" + correlationId.replace("-", "") + "-0000000000000001-01");
+                    return message;
+                },
+                correlationData
+        );
+
+        // Map broker confirmation future to caller
+        return correlationData.getFuture().thenApply(confirm -> {
+            if (confirm.isAck()) {
+                log.info("[PUBLISH-ACK] Order {} safely committed to RabbitMQ quorum disk.", order.orderId());
+                return true;
+            } else {
+                log.error("[PUBLISH-NACK] Order {} failed broker commit! Reason: {}", order.orderId(), confirm.getReason());
+                return false;
+            }
+        });
+    }
+}
+
+// ============================================================================
+// 4. ENTERPRISE CONSUMER (MANUAL ACK, POISON PILL & IDEMPOTENCY)
+// ============================================================================
+
+@Service
+class OrderFulfillmentConsumer {
+
+    private static final Logger log = LoggerFactory.getLogger(OrderFulfillmentConsumer.class);
+
+    // High-performance idempotency cache (emulating Redis SETNX with TTL)
+    private final Map<String, Instant> processedOrders = new ConcurrentHashMap<>();
+
+    @RabbitListener(
+            queues = RabbitOrderBusConfig.FULFILLMENT_QUEUE,
+            containerFactory = "rabbitListenerContainerFactory"
+    )
+    public void processOrderFulfillment(
+            @Payload OrderEvent order,
+            Channel channel,
+            @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag,
+            @Header(value = "x-delivery-count", required = false) Long deliveryCount,
+            @Header(value = "X-Trace-Id", required = false) String traceId
+    ) throws IOException {
+
+        MDC.put("orderId", order.orderId());
+        MDC.put("traceId", traceId != null ? traceId : "unknown");
+
+        long count = deliveryCount != null ? deliveryCount : 1L;
+        log.info("[FULFILL-START] Received order: {} | Region: {} | Attempt: {}", order.orderId(), order.region(), count);
+
+        try {
+            // 1. Poison-Pill Quarantine Check: If message redelivered 3+ times, route to DLQ
+            if (count > 3) {
+                log.error("[POISON-PILL] Order {} exceeded max delivery attempts ({}). Rejecting to DLQ.",
+                        order.orderId(), count);
+                // basicNack with requeue=false causes RabbitMQ to route message directly to Dead-Letter Exchange
+                channel.basicNack(deliveryTag, false, false);
+                return;
+            }
+
+            // 2. Idempotency Check: Prevent duplicate fulfillment on network retry
+            if (processedOrders.putIfAbsent(order.orderId(), Instant.now()) != null) {
+                log.warn("[DUPLICATE-ORDER] Order {} already processed. Acknowledging and discarding.", order.orderId());
+                channel.basicAck(deliveryTag, false);
+                return;
+            }
+
+            // 3. Domain Business Validation
+            if (order.items() == null || order.items().isEmpty()) {
+                throw new IllegalArgumentException("Order contains zero line items: " + order.orderId());
+            }
+
+            // 4. Execute Core Fulfillment & Inventory Reservation
+            executeFulfillmentWorkflow(order);
+
+            // 5. Explicit Manual Acknowledgment: Commit message removal from RabbitMQ Quorum Queue
+            channel.basicAck(deliveryTag, false);
+            log.info("[FULFILL-SUCCESS] Order {} fulfilled successfully. basicAck committed.", order.orderId());
+
+        } catch (IllegalArgumentException fatalEx) {
+            // Fatal business/schema validation error: do NOT requeue, send straight to DLQ
+            log.error("[FATAL-ERROR] Business rule violation for order {}. Routing to DLQ.", order.orderId(), fatalEx);
+            channel.basicNack(deliveryTag, false, false);
+
+        } catch (Exception transientEx) {
+            // Transient downstream error (e.g. database lock timeout): requeue for retry
+            log.warn("[TRANSIENT-ERROR] Downstream failure for order {}. Requeuing for attempt {}.",
+                    order.orderId(), count + 1, transientEx);
+            processedOrders.remove(order.orderId()); // Clear cache to permit clean retry
+            // basicNack with requeue=true sends message back to queue for competing workers
+            channel.basicNack(deliveryTag, false, true);
+
+        } finally {
+            MDC.clear();
+        }
+    }
+
+    private void executeFulfillmentWorkflow(OrderEvent order) {
+        log.info("[FULFILL-EXECUTE] Allocating inventory and dispatching shipment for order: {}", order.orderId());
+        // Database persistence & external fulfillment API calls go here
+    }
+}
+
+// ============================================================================
+// 5. RUNNABLE APPLICATION ENTRYPOINT
+// ============================================================================
+
+@SpringBootApplication
+public class OrderFulfillmentApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(OrderFulfillmentApplication.class, args);
+    }
+}
+```
+
+---
+
+### 2. Positive vs. Negative Execution Vectors
+
+The following matrix contrasts operational success modes against real-world production failure vectors:
+
+| Execution Vector                                          | Trigger / Input Condition                                                                  | Internal Messaging & Topology Mechanics                                                                                                                                      | Observable Telemetry & System Invariant                                                                                       |
+| :-------------------------------------------------------- | :----------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| **Happy Path: Multi-Regional Order Broadcast**            | Order placed in `region="us"` (`order.created.us`)                                         | TopicExchange matches binding `order.created.*`; fans out copies to both `orders.fulfillment.queue` and `orders.inventory.queue`. Broker returns confirm ack.                | Latency < 8ms. `rabbitmq.published` increments; consumer receives message and commits `basicAck(deliveryTag, false)`.         |
+| **Happy Path: Publisher Confirms Quorum Commit**          | High-volume flash sale (10,000 orders/sec)                                                 | RabbitTemplate dispatches with `CorrelationData`. Raft consensus commits across 2/3 nodes before broker emits confirm ack back to client future.                             | Zero message loss even if primary broker node terminates midway. Publisher future completes with `ack=true`.                  |
+| **Negative Path 1: Unroutable Routing Key Typo**          | Producer emits order with corrupted routing key `order.unknown.ap`                         | TopicExchange evaluates bindings; finds zero matching queues. Because `template.setMandatory(true)` is enabled, broker triggers `basic.return` frame back to client.         | `ReturnsCallback` fires immediately. Unroutable message logged and archived to fallback SQL table. Zero silent message drops. |
+| **Negative Path 2: Poison-Pill Quarantine Exhaustion**    | Malformed order payload with zero line items causes recurring exception                    | Consumer catches error, increments `x-delivery-count`. When count exceeds 3, consumer executes `basicNack(requeue=false)`. Broker moves message to `orders.fulfillment.dlq`. | Primary processing queue remains completely unblocked. Alert `RABBITMQ_DLQ_POISON` triggers PagerDuty notification.           |
+| **Negative Path 3: Consumer Node Hard Crash Midway**      | Worker thread dies (OOM / SIGKILL) after receiving message but before calling `basicAck()` | RabbitMQ detects TCP socket closure; unacknowledged message automatically reverts to `READY` state and is dispatched to another active consumer worker.                      | Zero lost orders. Surviving worker receives message, processes payload, and confirms acknowledgment.                          |
+| **Negative Path 4: Network Partition & Raft Split-Brain** | 1 broker node isolated from 3-node cluster by datacenter network cut                       | Quorum Queue Raft leader detects majority (2/3) remains on primary partition. Isolated node refuses read/write requests, preventing split-brain data corruption.             | Cluster maintains strict consistency. Clients auto-reconnect to majority partition via `spring.rabbitmq.addresses`.           |
+
+---
+
+### 3. Real-World Mistakes, Outage Bugs & Fixes (BugLab)
+
+#### Bug 1: Unbounded Default Prefetch QoS Crashing Consumer JVMs with OutOfMemoryError
+* **Outage Incident**: Production order fulfillment microservice crashed with `java.lang.OutOfMemoryError: Java heap space` within 45 seconds of a marketing campaign launch.
+* **Root Cause**: The engineering team left consumer prefetch at the default unbounded setting (prefetch = 0 or 250 in older versions). When 80,000 orders hit the queue, RabbitMQ pushed all 80,000 heavy JSON payloads into consumer JVM memory at once, overwhelming the heap before worker threads could process them.
+
+```java`
+// ❌ BUG: Prefetch unset or 0 causes RabbitMQ to push ALL available queue messages into memory!
+@Bean
+public SimpleRabbitListenerContainerFactory badListenerFactory(ConnectionFactory cf) {
+    SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
+    factory.setConnectionFactory(cf);
+    // 💥 OOM CRASH: Zero prefetch limit pushes 50,000 orders into JVM heap simultaneously!
+    factory.setPrefetchCount(0);
+    return factory;
+}
+
+// ✅ REFACTORED: Set tight prefetch count (20-50) matched to worker processing capacity
+@Bean
+public SimpleRabbitListenerContainerFactory optimizedListenerFactory(ConnectionFactory cf) {
+    SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
+    factory.setConnectionFactory(cf);
+    // ✅ Backpressure enforced: each consumer worker receives at most 30 messages in-flight
+    factory.setPrefetchCount(30);
+    return factory;
+}
+```
+
+#### Bug 2: The Infinite Poison-Pill `requeue = true` CPU Spin
+* **Outage Incident**: RabbitMQ cluster and consumer CPU spiked to 100%, processing zero business orders while logging millions of identical exceptions per minute.
+* **Root Cause**: An unhandled `NullPointerException` inside a listener caught all exceptions and called `basicReject(requeue = true)` or let default Spring auto-requeue trigger. The broker immediately re-delivered the identical poison message to the same consumer thousands of times per second.
+
+```java`
+// ❌ BUG: Blindly requeuing fatal unparseable messages creates an infinite 100% CPU crash loop
+@RabbitListener(queues = "orders.queue")
+public void badProcessOrder(OrderEvent order, Channel channel, @Header(AmqpHeaders.DELIVERY_TAG) long tag) throws Exception {
+    try {
+        validateOrder(order); // Throws NullPointerException on invalid payload
+        channel.basicAck(tag, false);
+    } catch (Exception ex) {
+        // 💥 DISASTER: Requeues immediately at head of queue! Spams CPU at 50,000 retries/sec!
+        channel.basicReject(tag, true);
+    }
+}
+
+// ✅ REFACTORED: Inspect x-delivery-count and route fatal defects to DLQ with requeue = false
+@RabbitListener(queues = "orders.queue")
+public void safeProcessOrder(
+        OrderEvent order, 
+        Channel channel, 
+        @Header(AmqpHeaders.DELIVERY_TAG) long tag,
+        @Header(value = "x-delivery-count", required = false) Long count
+) throws Exception {
+    try {
+        validateOrder(order);
+        channel.basicAck(tag, false);
+    } catch (Exception ex) {
+        if (count != null && count >= 3) {
+            // ✅ Break loop: Reject without requeue routes directly to Dead Letter Exchange
+            log.error("Exceeded max retry threshold. Quarantining order to DLQ.");
+            channel.basicNack(tag, false, false);
+        } else {
+            // Transient error: permit limited retry
+            channel.basicNack(tag, false, true);
+        }
+    }
+}
+```
+
+#### Bug 3: Silent Message Dropping via Missing Publisher Confirms & Disabled Mandatory Flag
+* **Outage Incident**: During an infrastructure migration, 12,000 customer payment events vanished without any application errors or broker logs.
+* **Root Cause**: `RabbitTemplate` was invoked with `convertAndSend()` without enabling publisher confirms or the `mandatory` flag. When the target exchange name was misspelled in configuration, RabbitMQ silently discarded the messages because fire-and-forget publishing assumes delivery success unless explicit confirmation is requested.
+
+```java`
+// ❌ BUG: Fire-and-forget send silently swallows missing exchange or unroutable key errors
+public void badPublish(RabbitTemplate template, OrderEvent order) {
+    // 💥 Silent data loss! If exchange or routing key does not exist, message evaporates silently!
+    template.convertAndSend("misspelled.exchange", "order.created", order);
+}
+
+// ✅ REFACTORED: Enable mandatory flag, register ReturnsCallback, and await CorrelationData future
+public CompletableFuture<Boolean> safePublish(RabbitTemplate template, OrderEvent order) {
+    CorrelationData correlationData = new CorrelationData(order.orderId());
+    template.convertAndSend(
+            "order.events.exchange", 
+            "order.created.us", 
+            order, 
+            correlationData
+    );
+    // ✅ Returns future confirming actual write to broker disk/quorum log
+    return correlationData.getFuture().thenApply(CorrelationData.Confirm::isAck);
+}
+```
+
+---
+
+### 4. Security Vulnerabilities & Mitigations (SecurityLab)
+
+#### Vulnerability 1: Insecure Default `guest/guest` Credentials & Anonymous Access (CVE-2015-8786)
+* **Vulnerability Description**: RabbitMQ ships with default credentials (`guest` / `guest`). While modern versions restrict `guest` to localhost, misconfigured Docker containers or reverse proxies expose the management API and AMQP port publicly, allowing attackers to purge queues, delete exchanges, or intercept sensitive customer data.
+* **Mitigation**: Delete the default `guest` account immediately upon broker provisioning. Create least-privilege service accounts with explicit regex permissions for configure, write, and read operations on designated virtual hosts.
+
+```bash`
+# 🚨 VULNERABILITY: Default guest user left active on production broker
+# rabbitmqctl authenticate_user guest guest -> SUCCESS!
+
+# 🛡️ MITIGATION: Delete guest user and configure fine-grained virtual host RBAC
+rabbitmqctl delete_user guest
+rabbitmqctl add_user order_service "VaultSecuredPass_9871!"
+rabbitmqctl set_permissions -p /ecommerce order_service "^order\..*" "^order\..*" "^order\..*"
+```
+
+```java`
+// 🛡️ MITIGATION: Spring Boot Configuration enforcing dedicated service user and vhost
+@Bean
+public ConnectionFactory secureRabbitConnectionFactory() {
+    CachingConnectionFactory factory = new CachingConnectionFactory("rabbitmq.internal.enterprise", 5671);
+    factory.setUsername("order_service");
+    factory.setPassword("VaultSecuredPass_9871!");
+    factory.setVirtualHost("/ecommerce");
+    return factory;
+}
+```
+
+#### Vulnerability 2: Plaintext AMQP Traffic Permitting Wire Sniffing & Credential Harvesting
+* **Vulnerability Description**: Transmitting messages over unencrypted AMQP (port 5672) allows attackers with access to the cloud VPC or Kubernetes node network to inspect unencrypted credit cards, addresses, and bearer tokens.
+* **Mitigation**: Terminate TLS 1.3 on port 5671 with mutual certificate verification (mTLS), requiring the Spring Boot client to present a trusted X.509 certificate.
+
+```java`
+// 🚨 VULNERABILITY: Unencrypted plaintext AMQP on port 5672
+ConnectionFactory insecureFactory = new CachingConnectionFactory("localhost", 5672);
+
+// 🛡️ MITIGATION: Configure TLS 1.3 with validated TrustStore and KeyStore on port 5671
+@Bean
+public ConnectionFactory secureTlsConnectionFactory() throws Exception {
+    com.rabbitmq.client.ConnectionFactory rawFactory = new com.rabbitmq.client.ConnectionFactory();
+    rawFactory.setHost("rabbitmq.secure.enterprise");
+    rawFactory.setPort(5671);
+
+    // Enforce TLS 1.3 protocol
+    rawFactory.useSslProtocol("TLSv1.3");
+
+    CachingConnectionFactory cachingFactory = new CachingConnectionFactory(rawFactory);
+    cachingFactory.getRabbitConnectionFactory().setKeyStoreLocation("classpath:client-keystore.p12");
+    cachingFactory.getRabbitConnectionFactory().setKeyStorePassphrase("KeyStorePass123!");
+    cachingFactory.getRabbitConnectionFactory().setTrustStoreLocation("classpath:server-truststore.p12");
+    cachingFactory.getRabbitConnectionFactory().setTrustStorePassphrase("TrustStorePass123!");
+    return cachingFactory;
+}
+```
+
+---
+
+### 5. Architectural & Design Anti-Patterns (DesignLab)
+
+#### Anti-Pattern 1: High-Frequency AMQP Channel Churn Leaking Erlang BEAM Processes
+* **The Anti-Pattern**: Opening and closing an AMQP `Channel` for every published message. In RabbitMQ, each channel is a lightweight Erlang actor process. Creating 5,000 channels/sec exhausts Erlang BEAM process limits (`+P 1048576`), crashing the entire broker.
+* **The Refactoring**: Leverage Spring AMQP's `CachingConnectionFactory` with an appropriately sized `channelCacheSize` (e.g. 50–100), multiplexing traffic across reused channels.
+
+```java`
+// ⚠️ ANTI-PATTERN: Manually opening and closing raw channels per message exhausts Erlang processes
+public void badPublish(Connection connection, byte[] payload) throws Exception {
+    Channel channel = connection.createChannel(); // 💥 Creates new Erlang actor process!
+    channel.basicPublish("order.exchange", "order.key", null, payload);
+    channel.close(); // Thrashing broker process scheduler!
+}
+
+// 🏗️ REFACTOR: Leverage Spring RabbitTemplate channel pooling
+@Service
+public class OptimizedPublisher {
+    @Autowired private RabbitTemplate rabbitTemplate;
+
+    public void goodPublish(OrderEvent event) {
+        // ✅ Reuses pooled channel from CachingConnectionFactory; zero Erlang process churn
+        rabbitTemplate.convertAndSend("order.exchange", "order.key", event);
+    }
+}
+```
+
+#### Anti-Pattern 2: Synchronous `sendAndReceive()` Blocking Web Worker Threads
+* **The Anti-Pattern**: Using RabbitMQ for synchronous request-reply RPC via `rabbitTemplate.sendAndReceive()` in REST controllers. If downstream worker queues back up, the HTTP request thread blocks until timeout (typically 5 seconds), causing Tomcat worker exhaustion and HTTP 504 gateway timeouts.
+* **The Refactoring**: Asynchronous event publishing with immediate HTTP 202 Accepted, streaming execution updates back via WebSocket or polling endpoints.
+
+```java`
+// ⚠️ ANTI-PATTERN: Synchronous RPC blocks web server thread waiting for AMQP response
+@RestController
+public class BadRpcOrderController {
+    @Autowired private RabbitTemplate rabbitTemplate;
+
+    @PostMapping("/orders")
+    public ResponseEntity<String> createOrder(@RequestBody OrderEvent order) {
+        // 💥 Blocks HTTP worker thread for up to 10 seconds!
+        Object reply = rabbitTemplate.convertSendAndReceive("order.rpc.exchange", "rpc.key", order);
+        return ResponseEntity.ok(reply.toString());
+    }
+}
+
+// 🏗️ REFACTOR: Asynchronous decoupled ingestion with immediate 202 Accepted
+@RestController
+public class AsyncOrderController {
+    @Autowired private OrderEventPublisher publisher;
+
+    @PostMapping("/orders")
+    public ResponseEntity<OrderReceipt> createOrderAsync(@RequestBody OrderEvent order) {
+        publisher.publishOrderCreated(order); // Dispatched asynchronously
+        return ResponseEntity.accepted().body(new OrderReceipt(order.orderId(), "ACCEPTED"));
+    }
+}
+```
+
+#### Anti-Pattern 3: Using Legacy Classic Mirrored Queues Instead of Modern Quorum Queues
+* **The Anti-Pattern**: Configuring high availability using classic mirrored queues (`x-ha-policy: all`). Classic mirrored queues use synchronization rings that stall message flow during node restarts and suffer from catastrophic split-brain state under network partitions.
+* **The Refactoring**: Use RabbitMQ **Quorum Queues** (`x-queue-type: quorum`). Quorum Queues are based on the Raft consensus algorithm, guaranteeing linearizable reads and zero split-brain data loss across cluster nodes.
+
+```java`
+// ⚠️ ANTI-PATTERN: Legacy classic mirrored queues are deprecated and prone to split-brain data loss
+@Bean
+public Queue badMirroredQueue() {
+    return QueueBuilder.durable("legacy.mirrored.queue")
+            .withArgument("x-ha-policy", "all") // 💥 Deprecated in RabbitMQ 3.13; removed in 4.0!
+            .build();
+}
+
+// 🏗️ REFACTOR: Modern Raft-backed Quorum Queues
+@Bean
+public Queue modernQuorumQueue() {
+    return QueueBuilder.durable("modern.quorum.queue")
+            .quorum() // ✅ Raft consensus; safe against network partitions and node reboots
+            .deliveryLimit(3)
+            .build();
+}
+```
+
+---
+
+## 🛠️ Production Readiness & Architectural Verification Checklist
+
+- [x] **Quorum Queues Standardized**: Configured `QueueBuilder.durable().quorum()` for all business queues; avoided legacy classic mirrored queues.
+- [x] **Channel Caching Sized**: Set `channelCacheSize` $\ge$ maximum concurrent producer and consumer threads (e.g., 50–100).
+- [x] **Publisher Confirms & Returns Enabled**: Configured `publisherConfirmType(CORRELATED)` and `mandatory=true` with active callback handlers.
+- [x] **Consumer Prefetch Constrained**: Explicitly configured `prefetchCount` (20–50) to prevent consumer JVM memory starvation.
+- [x] **Manual Acknowledgment Safe**: Configured `AcknowledgeMode.MANUAL` with `channel.basicAck()` inside successful transaction blocks.
+- [x] **Poison-Pill Quarantine Active**: Inspected `x-delivery-count` and configured `basicNack(multiple=false, requeue=false)` routing to DLQ after 3 failures.
+- [x] **Default Guest User Purged**: Removed default `guest` account and provisioned dedicated service accounts with least-privilege vhost permissions.
+- [x] **TLS 1.3 Active**: Enforced mTLS on port 5671 for all client and inter-node cluster communications.
+- [x] **Zero Dynamic Channel Churn**: Verified code reuses pooled channels from `RabbitTemplate` rather than calling `createChannel()` per message.
+- [x] **W3C Distributed Tracing Active**: Enabled `setObservationEnabled(true)` across template and listener container factories.
 

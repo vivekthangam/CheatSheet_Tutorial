@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🎭 Spring AOP Master Guide](spring_aop_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [🎭 Spring AOP Master Guide](spring_aop_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) |
+| ---------------------------- | -------------------------------------------------------- | ----------------------------------------------------- |
 
 # 🎭 Spring AOP & Proxy Architecture: 50+ Real-World Production Interview Scenarios Master Guide
 
@@ -30,7 +31,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: Proxy Generation & Bytecode Mechanics: JDK vs CGLIB
-
+## Q1: When does Spring Boot 3 choose CGLIB over JDK Dynamic Proxies, and what happens at the JVM ClassLoader and Metaspace level?
 ### Q1: When does Spring Boot 3 choose CGLIB over JDK Dynamic Proxies, and what happens at the JVM ClassLoader and Metaspace level?
 - **Scenario Context:** In Spring Boot 2.x and 3.x, developers noticed that even when a service implements a business interface (`OrderService` implementing `IOrderService`), Spring injects a CGLIB subclass proxy instead of a JDK Dynamic Proxy.
 - **What the Interviewer Evaluates:** Understanding of `spring.aop.proxy-target-class=true` default behavior, the `ProxyFactory` decision tree, and the Metaspace memory implications of runtime bytecode generation.
@@ -47,7 +48,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"What happens if a method on a CGLIB-proxied class is declared `final`?"*
   - *Winning Answer:* "CGLIB cannot override `final` methods because Java bytecode prohibits overriding final methods in subclasses. The compiler will not complain, but when calling the final method, the call executes directly on the unproxied subclass instance, completely bypassing the AOP interceptor chain!"
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 // Target Service
 @Service
 public class OrderServiceImpl implements OrderService {
@@ -79,7 +80,7 @@ public class OrderServiceImpl implements OrderService {
 - **Follow-Up Trap:** *"Can you use `AopTestUtils.getTargetObject(proxy)` in production code?"*
   - *Winning Answer:* "Never! `AopTestUtils` is designed strictly for unit and integration testing where you need to inspect raw private fields without proxy interception. Using it in production strips all cross-cutting infrastructure concerns."
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @Component
 public class DynamicDispatcher {
 
@@ -103,7 +104,7 @@ public class DynamicDispatcher {
 ---
 
 # Category 2: Pointcuts, Designators & AspectJ Matching
-
+## Q3: What is the exact performance and matching difference between `execution()`, `within()`, and `@annotation()` pointcut designators?
 ### Q3: What is the exact performance and matching difference between `execution()`, `within()`, and `@annotation()` pointcut designators?
 - **Scenario Context:** A team introduces an aspect that audits API requests. Under load testing, overall system throughput drops by 12%. The APM profiler indicates excessive CPU time spent in AspectJ Pointcut expression matching.
 - **What the Interviewer Evaluates:** Pointcut evaluation cost, AST class-level filtering vs method-level signature matching, and compiler optimization in Spring AOP.
@@ -113,7 +114,7 @@ public class DynamicDispatcher {
     2. **`@annotation(com.example.Audited)` [Moderate]**: Inspects method-level annotations via reflection. Does not require parameter signature pattern matching.
     3. **`execution(* com.example..*.*(..))` [Slowest / High Overhead]**: Performs complex regular expression and syntax tree parsing across return types, package hierarchies, method names, and parameter types for every single method on every bean in the context.
   - **Performance Optimization Rule:** Always combine method designators with a type-level `within()` guard:
-    ```java
+    ```java`
     // SLOW: Scans every single bean in the JVM
     @Pointcut("@annotation(Audited)")
 
@@ -123,7 +124,7 @@ public class DynamicDispatcher {
 - **Follow-Up Trap:** *"Does `@annotation()` match methods declared on an interface if the annotation is placed on the interface method rather than the class implementation?"*
   - *Winning Answer:* "By default in Spring AOP with CGLIB proxies, **NO!** Java annotations on interface methods are not inherited by implementing classes. Because CGLIB subclasses the implementation class, it cannot see annotations placed exclusively on the interface. The annotation must be placed directly on the implementing class or method."
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @Aspect
 @Component
 public class OptimizedAuditAspect {
@@ -148,7 +149,7 @@ public class OptimizedAuditAspect {
 ---
 
 # Category 3: Advices, Ordering & Interceptor Chain Recursion
-
+## Q4: How does Spring AOP's `ReflectiveMethodInvocation` implement recursive interceptor execution, and what causes `StackOverflowError` in complex aspect chains?
 ### Q4: How does Spring AOP's `ReflectiveMethodInvocation` implement recursive interceptor execution, and what causes `StackOverflowError` in complex aspect chains?
 - **Scenario Context:** A microservice defines 8 different aspects (security, tenancy, logging, metrics, transaction, caching, circuit breaker, validation). In a deep recursive business algorithm, threads throw `java.lang.StackOverflowError` inside Spring AOP internals.
 - **What the Interviewer Evaluates:** Mastery of the Gang-of-Four Chain of Responsibility pattern implemented via recursive iteration (`currentInterceptorIndex++`), and the stack frame overhead of AOP proxies.
@@ -156,7 +157,7 @@ public class OptimizedAuditAspect {
   - When an unproxied method executes, it allocates **1 stack frame** on the thread's JVM execution stack.
   - When an AOP-proxied method executes, Spring instantiates a `ReflectiveMethodInvocation` containing a `List<MethodInterceptor>`.
   - `invocation.proceed()` does not use a flat `for` loop. It uses **mutual recursion**:
-    ```java
+    ```java`
     public Object proceed() throws Throwable {
         if (this.currentInterceptorIndex == this.interceptorsAndDynamicMethodMatchers.size() - 1) {
             return invokeJoinpoint(); // Reached the actual target method!
@@ -170,9 +171,9 @@ public class OptimizedAuditAspect {
   - With 8 aspects, a single method call consumes **16 to 20 additional stack frames** before reaching business logic!
   - If the business logic itself uses recursive algorithms (e.g. tree traversal), the thread stack (`-Xss`, default 1MB) exhausts exponentially faster, precipitating `StackOverflowError`.
 - **Follow-Up Trap:** *"How can you eliminate AOP stack frame overhead entirely in high-performance or deeply recursive systems?"*
-  - *Winning Answer:* "Migrate from Spring AOP runtime proxies to **AspectJ Compile-Time Weaving (CTW)** or **Load-Time Weaving (LTW)**. AspectJ inlines the aspect bytecode directly into the target class method body, reducing the call stack to a direct static or inline method call with zero proxy or interceptor object overhead!"
+  - *Winning Answer:* "Migrate from Spring AOP runtime proxies to **AspectJ Compile-Time Weaving (CTW)**or**Load-Time Weaving (LTW)**. AspectJ inlines the aspect bytecode directly into the target class method body, reducing the call stack to a direct static or inline method call with zero proxy or interceptor object overhead!"
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 // Demonstrating advice ordering discipline
 @Aspect
 @Component
@@ -200,7 +201,7 @@ public class IdempotencyAspect {
 ---
 
 # Category 4: Self-Invocation, `AopContext` & AspectJ Weaving
-
+## Q5: What is the architectural difference between Spring AOP (Runtime Proxy) and AspectJ (Bytecode Weaving), and how do you configure Load-Time Weaving (LTW) in Spring Boot 3?
 ### Q5: What is the architectural difference between Spring AOP (Runtime Proxy) and AspectJ (Bytecode Weaving), and how do you configure Load-Time Weaving (LTW) in Spring Boot 3?
 - **Scenario Context:** A team requires aspect execution on private methods and self-invoked internal methods, which Spring AOP cannot intercept. They decide to adopt AspectJ LTW with Java 21.
 - **What the Interviewer Evaluates:** Deep understanding of JVM Class Instrumentation (`java.lang.instrument.ClassFileTransformer`), the AspectJ compiler (`ajc`), `-javaagent`, and `META-INF/aop.xml`.
@@ -225,7 +226,7 @@ public class IdempotencyAspect {
 - **Follow-Up Trap:** *"Why does AspectJ LTW cause unexpected ClassLoader constraints in containerized native images (GraalVM)?"*
   - *Winning Answer:* "GraalVM Native Image does closed-world static analysis at build time and strictly forbids dynamic class loading and runtime bytecode transformation. Therefore, AspectJ LTW is fundamentally incompatible with GraalVM Native Image; you must use **Compile-Time Weaving (CTW)** instead."
 - **Production Sample Code & Walkthrough:**
-```xml
+```xml`
 <!-- src/main/resources/META-INF/aop.xml -->
 <aspectj>
     <aspects>
@@ -237,7 +238,7 @@ public class IdempotencyAspect {
 </aspectj>
 ```
 
-```java
+```java`
 // AspectJ Aspect capable of intercepting PRIVATE and SELF-INVOKED methods
 @Aspect
 public class InternalMethodAuditAspect {
@@ -253,7 +254,7 @@ public class InternalMethodAuditAspect {
 ---
 
 # Category 5: Production Patterns: Idempotency, SLA & Multi-Tenancy
-
+## Q6: How do you design an enterprise-grade Distributed Idempotency Aspect using Spring AOP and Redis?
 ### Q6: How do you design an enterprise-grade Distributed Idempotency Aspect using Spring AOP and Redis?
 - **Scenario Context:** A high-volume payment processing endpoint receives duplicate HTTP webhooks from external providers due to network retries. You must build a reusable `@Idempotent` aspect ensuring that concurrent requests with the exact same idempotency key are rejected or de-duplicated without database deadlocks.
 - **What the Interviewer Evaluates:** SpEL expression evaluation against method parameters, atomic distributed locks (`SET NX PX`), and handling concurrent in-flight executions.
@@ -267,7 +268,7 @@ public class InternalMethodAuditAspect {
 - **Follow-Up Trap:** *"What happens if the target method fails with an exception—should the idempotency lock be deleted or retained?"*
   - *Winning Answer:* "If it is a transient error (e.g. database timeout), the lock should be deleted immediately in the `catch` block so the caller can retry. If it is a non-retryable business failure (e.g. invalid card number), store the failure state in Redis to reject subsequent retries immediately."
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Idempotent {
@@ -326,14 +327,14 @@ public class DistributedIdempotencyAspect {
 ---
 
 # Category 6: Production War Room Incidents & Forensics
-
+## Q7: WAR ROOM RCA: High-Traffic Outage caused by ThreadLocal Memory Leak in Custom AOP Metric Aspect
 ### Q7: WAR ROOM RCA: High-Traffic Outage caused by ThreadLocal Memory Leak in Custom AOP Metric Aspect
 - **Severity:** P0 Outage (JVM memory exhaustion & heap dump freeze)
 - **Mean Time to Recovery (MTTR):** 45 minutes
 - **Symptoms:** Under sustained traffic of 15,000 req/sec, Tomcat worker threads experienced latency spikes $>10\text{s}$. Memory graphs showed linear heap growth in `ThreadLocalMap` entries until pods crashed with `OutOfMemoryError: Java heap space`.
 - **Root Cause Forensics:**
   A developer created a custom `@LatencyMetric` aspect using `ThreadLocal<StopWatch>`:
-  ```java
+  ```java`
   @Aspect
   public class BadMetricAspect {
       private ThreadLocal<StopWatch> timer = new ThreadLocal<>();
@@ -350,7 +351,7 @@ public class DistributedIdempotencyAspect {
   3. When an unhandled exception occurred, `@AfterReturning` was skipped entirely, exacerbating the memory leak.
 - **The Permanent Fix:**
   1. Replace `@Before` + `@AfterReturning` with an **`@Around`** advice using a local method variable instead of `ThreadLocal`:
-  ```java
+  ```java`
   @Around("@annotation(Metric)")
   public Object measure(ProceedingJoinPoint pjp) throws Throwable {
       long start = System.currentTimeMillis();
@@ -367,13 +368,16 @@ public class DistributedIdempotencyAspect {
 
 ## ⚖️ Spring AOP Architectural Summary Table
 
-| Requirement / Scenario | Recommended Solution | Mechanism |
-| :--- | :--- | :--- |
-| **Standard Spring Boot 3 Bean Proxy** | CGLIB / Byte Buddy | Subclass bytecode generation (`proxy-target-class=true`) |
-| **Intercepting Private / Self Calls** | AspectJ LTW or CTW | Bytecode instrumentation via `ajc` or `-javaagent` |
-| **Enforcing Advice Precedence** | `@Order(Ordered.HIGHEST_PRECEDENCE)` | Coordinated recursion in `ReflectiveMethodInvocation` |
-| **Dynamic Key Extraction** | SpEL with `MethodBasedEvaluationContext` | Resolves `#param.id` from method join point args |
-| **Memory Leak Protection** | Avoid `ThreadLocal` in aspects | Use `@Around` advice with local primitive variables |
+| Requirement / Scenario                | Recommended Solution                     | Mechanism                                                |
+| :------------------------------------ | :--------------------------------------- | :------------------------------------------------------- |
+| **Standard Spring Boot 3 Bean Proxy** | CGLIB / Byte Buddy                       | Subclass bytecode generation (`proxy-target-class=true`) |
+| **Intercepting Private / Self Calls** | AspectJ LTW or CTW                       | Bytecode instrumentation via `ajc` or `-javaagent`       |
+| **Enforcing Advice Precedence**       | `@Order(Ordered.HIGHEST_PRECEDENCE)`     | Coordinated recursion in `ReflectiveMethodInvocation`    |
+| **Dynamic Key Extraction**            | SpEL with `MethodBasedEvaluationContext` | Resolves `#param.id` from method join point args         |
+| **Memory Leak Protection**            | Avoid `ThreadLocal` in aspects           | Use `@Around` advice with local primitive variables      |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🎭 Spring AOP Master Guide](spring_aop_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [🎭 Spring AOP Master Guide](spring_aop_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) |
+| --- | --- | --- |

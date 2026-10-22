@@ -1,0 +1,75 @@
+# ==============================================================================
+# DOCKER-COMPOSE.PROD.YML: Hardened Enterprise Production Deployment Suite
+# Features: cgroups v2 Limits, Read-Only Root Filesystem, Capability Dropping,
+#           tmpfs Scratches, Non-Blocking Logging, and Network Segmentation
+# ==============================================================================
+version: "3.9"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.production
+    image: enterprise/cloud-api:2.5.0
+    container_name: enterprise-cloud-api
+    restart: unless-stopped
+    
+    # 1. Network Exposure: Bound strictly to localhost loopback (guards against UFW bypass)
+    ports:
+      - "127.0.0.1:8080:8080"
+    
+    # 2. Immutable Filesystem Hardening: Read-only root container layer
+    read_only: true
+    
+    # 3. In-Memory Scratch Mounts: Writable areas backed strictly by RAM
+    tmpfs:
+      - /app/tmp:size=64M,uid=10001,gid=10001,mode=1777
+      - /tmp:size=32M,mode=1777
+      - /run:size=16M,mode=1777
+
+    # 4. Linux Security Hardening: Drop ALL capabilities and prevent privilege escalation
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=seccomp-profile.json
+
+    # 5. cgroups v2 Resource Guarantees & Quotas (CFS Bandwidth & OOM Guard)
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1024M
+          pids: 200
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+
+    # 6. Container Healthcheck Protocol
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:8080/actuator/health/liveness || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+
+    # 7. Production Log Rotation Driver (Non-blocking async disk logging)
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        mode: "non-blocking"
+        max-buffer-size: "4m"
+
+    # 8. Isolated Bridge Network
+    networks:
+      - internal_mesh
+
+networks:
+  internal_mesh:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.28.0.0/16

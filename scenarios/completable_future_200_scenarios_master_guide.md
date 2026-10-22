@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [⚡ Back to CompletableFuture Guide](completable_future.md)
+| [🏠 Back to Home](README.md) | [⚡ Back to CompletableFuture Guide](completable_future.md) |
+| --- | --- |
 
 # ⚡ CompletableFuture & Asynchronous Programming: 200 Real-World Interview Scenarios Master Guide
 
@@ -44,7 +45,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Follow-Up Trap:** *"What happens if you call `future.complete(\"A\")` followed immediately by `future.complete(\"B\")`?"*
   - *Winning Answer:* "The second call returns `false` and is completely ignored. The future retains value `\"A\"` forever."
 - **Production Code Example:**
-  ```java
+  ```java`
   // 1. Initially Incomplete: result == null
   CompletableFuture<String> orderStatus = new CompletableFuture<>();
   System.out.println("isDone initially: " + orderStatus.isDone()); // false
@@ -83,7 +84,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Follow-Up Trap:** *"Does `completeExceptionally()` wrap checked exceptions into ExecutionException immediately?"*
   - *Winning Answer:* "No! `AltResult` stores the raw `Throwable`. The wrapping into `ExecutionException` (for `get()`) or `CompletionException` (for `join()`) occurs on-demand when the result is retrieved."
 - **Production Code Example:**
-  ```java
+  ```java`
   CompletableFuture<PaymentReceipt> paymentGateway = new CompletableFuture<>();
 
   // Worker Thread completes with exception across memory barrier
@@ -122,7 +123,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Follow-Up Trap:** *"How do you guarantee that `fn` NEVER runs on either the calling or completing thread?"*
   - *Winning Answer:* "Use `thenApplyAsync(fn, customExecutor)`. This forces the callback to be scheduled onto the provided thread pool, completely decoupling it from both threads."
 - **Production Code Example:**
-  ```java
+  ```java`
   CompletableFuture<String> future = new CompletableFuture<>();
 
   // Case A: Future NOT yet complete -> Completing thread executes callback
@@ -163,7 +164,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Follow-Up Trap:** *"If a future is already completed, does `thenApplyAsync()` execute synchronously?"*
   - *Winning Answer:* "NO! Even if the future is already complete, `thenApplyAsync()` ALWAYS submits the task to the executor queue, guaranteeing asynchronous execution on the target pool."
 - **Production Code Example:**
-  ```java
+  ```java`
   ExecutorService billingPool = Executors.newFixedThreadPool(4, r -> new Thread(r, "billing-pool"));
   CompletableFuture<String> base = CompletableFuture.supplyAsync(() -> "INV-9901");
 
@@ -191,7 +192,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
   - **`Future.get()` (Legacy Java 5 Contract):**
     - Throws checked exceptions: `InterruptedException` and `ExecutionException`.
     - Forces ugly try-catch blocks:
-      ```java
+      ```java`
       try { String res = future.get(); }
       catch (InterruptedException | ExecutionException e) { ... }
       ```
@@ -203,7 +204,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Follow-Up Trap:** *"If a thread blocked on `join()` is interrupted, does it throw `InterruptedException`?"*
   - *Winning Answer:* "No! It ignores the interrupt flag and continues waiting until the future completes, though the thread's interrupt status will remain set."
 - **Production Code Example:**
-  ```java
+  ```java`
   List<CompletableFuture<String>> futures = List.of(
       CompletableFuture.supplyAsync(() -> "Service A"),
       CompletableFuture.supplyAsync(() -> "Service B"),
@@ -229,7 +230,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
   - Normal `complete(v)` only sets the result if the future was incomplete (CAS from `null` to `v`).
   - **`obtrudeValue(v)` (Forced Overwrite):**
     - Performs an **unconditional volatile write**:
-      ```java
+      ```java`
       result = (v == null) ? NIL : v;
       ```
     - Overwrites the existing result, **even if the future was ALREADY completed normally or exceptionally**!
@@ -241,7 +242,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Follow-Up Trap:** *"What was `obtrudeValue()` actually designed for?"*
   - *Winning Answer:* "Strictly for error recovery and diagnostic overrides in testing frameworks, never for business production workflows."
 - **Production Code Example:**
-  ```java
+  ```java`
   CompletableFuture<String> configFuture = CompletableFuture.completedFuture("PRODUCTION_CONFIG");
   System.out.println("Initial Value: " + configFuture.join()); // PRODUCTION_CONFIG
 
@@ -261,16 +262,16 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
   - **In `CompletableFuture`:**
     1. **`mayInterruptIfRunning` IS COMPLETELY IGNORED!**
     2. Calling `future.cancel(true)` simply calls:
-       ```java
+       ```java`
        completeExceptionally(new CancellationException());
        ```
-    3. The background thread executing the supplier **IS NOT INTERRUPTED AND CONTINUES RUNNING TO COMPLETION**!
-    4. However, the future's result is marked as `CancellationException`, and downstream callbacks are cancelled.
+    1. The background thread executing the supplier **IS NOT INTERRUPTED AND CONTINUES RUNNING TO COMPLETION**!
+    2. However, the future's result is marked as `CancellationException`, and downstream callbacks are cancelled.
   - **Consequence:** `cancel()` does NOT stop running CPU or I/O work in `CompletableFuture`!
 - **Follow-Up Trap:** *"How do you actually abort an in-flight HTTP call when a CompletableFuture is cancelled?"*
   - *Winning Answer:* "Register a cancellation hook using `whenComplete((res, ex) -> { if (future.isCancelled()) httpRequest.abort(); })`."
 - **Production Code Example:**
-  ```java
+  ```java`
   CompletableFuture<String> networkTask = CompletableFuture.supplyAsync(() -> {
       System.out.println("Task started on: " + Thread.currentThread().getName());
       try {
@@ -304,7 +305,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
   - **`CompletableFuture.failedFuture(Throwable ex)` (Java 9+):**
     - Returns a new `CompletableFuture` that is **already completed exceptionally** with `ex`.
     - Eliminates the legacy Java 8 boilerplate:
-      ```java
+      ```java`
       // Java 8:
       CompletableFuture<T> f = new CompletableFuture<>();
       f.completeExceptionally(ex);
@@ -316,7 +317,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Follow-Up Trap:** *"Does `completedFuture(null)` allocate a result object?"*
   - *Winning Answer:* "No! It points directly to the static pre-allocated `AltResult NIL` singleton."
 - **Production Code Example:**
-  ```java
+  ```java`
   public CompletableFuture<UserProfile> fetchUserProfile(String userId) {
       // 1. Cache hit branch: Return already-completed future (Zero thread spawn overhead)
       if (cache.containsKey(userId)) {
@@ -340,7 +341,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Standout Technical Answer:**
   - In `ThreadPoolExecutor.submit(Callable)`: if an uncaught exception is thrown, it is captured in the future.
   - In `CompletableFuture.supplyAsync(supplier)`:
-    ```java
+    ```java`
     public void run() {
         if (d != null && f != null) {
             if (f.result == null) {
@@ -359,7 +360,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Follow-Up Trap:** *"What happens if an `OutOfMemoryError` is caught by `supplyAsync`?"*
   - *Winning Answer:* "It completes the future exceptionally with `OutOfMemoryError`, but the worker thread survives, which can leave the JVM in a corrupt, half-allocated state unless handled by an UncaughtExceptionHandler."
 - **Production Code Example:**
-  ```java
+  ```java`
   CompletableFuture<Integer> failingTask = CompletableFuture.supplyAsync(() -> {
       // Uncaught RuntimeException thrown inside lambda
       throw new ArithmeticException("Division by zero in risk calculation");
@@ -390,7 +391,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Follow-Up Trap:** *"Can you chain a `thenApply()` onto a `CompletableFuture<Void>`?"*
   - *Winning Answer:* "Yes! The argument passed into `thenApply(Function<Void, R>)` will simply be `null`."
 - **Production Code Example:**
-  ```java
+  ```java`
   // 1. supplyAsync: Returns CompletableFuture<PaymentReceipt> (Produces Data)
   CompletableFuture<PaymentReceipt> chargeFuture = CompletableFuture.supplyAsync(() -> {
       return paymentGateway.chargeCreditCard(request);
@@ -413,18 +414,18 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Standout Technical Answer:**
   - Calling `Thread.sleep(1000)` inside an async task **freezes an OS carrier worker thread for 1 second**, burning thread pool capacity.
   - **Java 9 `delayedExecutor` Architecture:**
-    ```java
+    ```java`
     Executor delayed = CompletableFuture.delayedExecutor(5, TimeUnit.SECONDS, customPool);
     CompletableFuture.supplyAsync(this::fetchData, delayed);
     ```
   - **How It Works Under the Hood:**
     1. Does NOT block any worker thread.
     2. Schedules a tiny delay task inside a system-wide shared daemon scheduler:
-       ```java
+       ```java`
        static final ScheduledThreadPoolExecutor delayer;
        ```
-    3. Once the 5-second timer expires, the delayer submits the actual task (`fetchData`) to `customPool`!
-    4. **Zero worker threads are blocked during the 5-second waiting period!**
+    1. Once the 5-second timer expires, the delayer submits the actual task (`fetchData`) to `customPool`!
+    2. **Zero worker threads are blocked during the 5-second waiting period!**
 - **Follow-Up Trap:** *"What happens if you omit the `customPool` argument in `delayedExecutor(delay, unit)`?"*
   - *Winning Answer:* "It defaults to submitting the task to `ForkJoinPool.commonPool()` once the timer fires."
 
@@ -436,7 +437,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
   - **The Deadlock Architecture:**
     - Suppose you have a fixed thread pool of 4 threads: `ExecutorService pool = Executors.newFixedThreadPool(4)`.
     - 4 requests arrive simultaneously. Each submits a parent task to `pool`:
-      ```java
+      ```java`
       CompletableFuture.supplyAsync(() -> {
           // Parent Task running on Thread 1
           CompletableFuture<String> child = CompletableFuture.supplyAsync(this::childFetch, pool);
@@ -458,14 +459,14 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Standout Technical Answer:**
   - If a service returns an internal `CompletableFuture<Order>` to client code:
     - Malicious or buggy client code could call:
-      ```java
+      ```java`
       returnedFuture.complete(fraudulentOrder);
       // Or:
       returnedFuture.cancel(true);
       ```
     - This would prematurely complete or crash the service's internal pipeline!
   - **Java 9 `copy()` Protection:**
-    ```java
+    ```java`
     public CompletableFuture<Order> getOrderAsync(String id) {
         return internalFuture.copy(); // Returns a new dependent future!
     }
@@ -484,13 +485,13 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
   - In Java 8, all `*Async()` methods without an explicit executor hardcoded `ForkJoinPool.commonPool()`.
   - **Java 9+ `defaultExecutor()` Override:**
     - An instance method on `CompletableFuture`:
-      ```java
+      ```java`
       public Executor defaultExecutor() {
           return ASYNC_POOL; // Defaults to ForkJoinPool.commonPool()
       }
       ```
     - Subclasses can override `defaultExecutor()`:
-      ```java
+      ```java`
       public class IsolatedFuture<T> extends CompletableFuture<T> {
           private static final Executor MY_POOL = Executors.newFixedThreadPool(16);
           @Override public Executor defaultExecutor() { return MY_POOL; }
@@ -509,7 +510,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
   - **The Leak Scenario:**
     - A shared singleton future (e.g., `appStartupFuture`) remains incomplete for hours or serves as an event hub.
     - Incoming web requests attach callbacks:
-      ```java
+      ```java`
       appStartupFuture.thenAccept(v -> requestContext.process(requestData));
       ```
     - Every call to `thenAccept` allocates a `UniAccept` node and pushes it onto `appStartupFuture.stack`.
@@ -532,7 +533,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Follow-Up Trap:** *"Does `getNow()` cancel the future if it is incomplete?"*
   - *Winning Answer:* "No! It merely polls the state. The future continues executing in the background."
 - **Production Code Example:**
-  ```java
+  ```java`
   CompletableFuture<Double> liveStockPrice = CompletableFuture.supplyAsync(() -> {
       simulateSlowNetwork(2000);
       return 189.75;
@@ -561,7 +562,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Follow-Up Trap:** *"What does `future.isCancelled()` check under the hood?"*
   - *Winning Answer:* "It checks whether `result instanceof AltResult && ((AltResult)result).ex instanceof CancellationException`."
 - **Production Code Example:**
-  ```java
+  ```java`
   CompletableFuture<String> success = CompletableFuture.completedFuture("OK");
   CompletableFuture<String> failure = CompletableFuture.failedFuture(new IllegalStateException("Out of memory"));
   CompletableFuture<String> cancelled = new CompletableFuture<>();
@@ -584,7 +585,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 ### Q18: Can a `CompletableFuture` be garbage collected while its background task is still running?
 - **What the Interviewer Evaluates:** GC root reachability, executor task queues, and object lifecycle independence.
 - **Standout Technical Answer:**
-  - **YES, the `CompletableFuture` object itself CAN be garbage collected** if client code drops all references to it, **BUT the background computation thread will CONTINUE RUNNING**!
+  - **YES, the `CompletableFuture` object itself CAN be garbage collected**if client code drops all references to it,**BUT the background computation thread will CONTINUE RUNNING**!
   - **The GC Trace:**
     - `supplyAsync(supplier, pool)`:
       - The `Supplier` runnable is wrapped in an `AsyncSupply` task.
@@ -605,7 +606,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
   - **The Java 21 Shift (Structured Concurrency - JEP 453):**
     - In Java 21+, `StructuredTaskScope` implements `AutoCloseable`.
     - While `CompletableFuture` remains without `AutoCloseable`, async task management migrated to:
-      ```java
+      ```java`
       try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
           Supplier<Order> orderSub = scope.fork(() -> fetchOrder(id));
           scope.join().throwIfFailed();
@@ -621,7 +622,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 ### Q20: How do you bridge a legacy callback-based API (e.g., AWS SDK v1, OkHttp) into a `CompletableFuture`?
 - **What the Interviewer Evaluates:** Manual completion patterns, adapter implementation, and error forwarding.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public static CompletableFuture<Response> toFuture(OkHttpClient client, Request request) {
       CompletableFuture<Response> future = new CompletableFuture<>();
 
@@ -655,14 +656,14 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
     - Transforms the value synchronously.
     - If `fn` returns a standard value `String`: returns **`CompletableFuture<String>`**.
     - **The Trap:** If `fn` returns another future `CompletableFuture<String>`:
-      ```java
+      ```java`
       CompletableFuture<CompletableFuture<String>> nested = 
           getUser(id).thenApply(user -> fetchOrdersAsync(user));
       ```
       Produces a **horrible nested future** (`CompletableFuture<CompletableFuture<U>>`)!
   - **`thenCompose(Function<T, CompletableFuture<U>> fn)` (Monadic FlatMap - $T \to M[U]$):**
     - **Flattens the pipeline**:
-      ```java
+      ```java`
       CompletableFuture<String> flat = 
           getUser(id).thenCompose(user -> fetchOrdersAsync(user));
       ```
@@ -671,7 +672,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **Follow-Up Trap:** *"Can `thenCompose` accept a null return from its function?"*
   - *Winning Answer:* "No! If the mapping function returns `null`, `thenCompose` throws a `NullPointerException` and completes the stage exceptionally."
 - **Production Code Example:**
-  ```java
+  ```java`
   // Mock async services
   CompletableFuture<User> fetchUserAsync(String userId) {
       return CompletableFuture.supplyAsync(() -> new User(userId, "Alice"));
@@ -701,13 +702,13 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 ### Q22: Walk through the exact execution sequence of: `thenApply()`, `thenAccept()`, and `thenRun()`.
 - **What the Interviewer Evaluates:** Functional interface taxonomy (`Function`, `Consumer`, `Runnable`) and pipeline termination.
 - **Standout Technical Answer:**
-  | Method | Functional Interface | Input | Output | Resulting Future |
-  | :--- | :--- | :--- | :--- | :--- |
-  | **`thenApply`** | `Function<T, R>` | Receives $T$ | Returns $R$ | `CompletableFuture<R>` |
-  | **`thenAccept`** | `Consumer<T>` | Receives $T$ | Returns `void` | `CompletableFuture<Void>` |
-  | **`thenRun`** | `Runnable` | Receives nothing | Returns `void` | `CompletableFuture<Void>` |
+| Method           | Functional Interface | Input            | Output         | Resulting Future          |
+| :--------------- | :------------------- | :--------------- | :------------- | :------------------------ |
+| **`thenApply`**  | `Function<T, R>`     | Receives $T$     | Returns $R$    | `CompletableFuture<R>`    |
+| **`thenAccept`** | `Consumer<T>`        | Receives $T$     | Returns `void` | `CompletableFuture<Void>` |
+| **`thenRun`**    | `Runnable`           | Receives nothing | Returns `void` | `CompletableFuture<Void>` |
   - **Chaining Sequence Example:**
-    ```java
+    ```java`
     CompletableFuture.supplyAsync(() -> 100)           // Yields Integer 100
         .thenApply(n -> n * 2)                         // Yields Integer 200
         .thenAccept(n -> System.out.println("Result: " + n)) // Consumes 200, yields Void
@@ -722,7 +723,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **What the Interviewer Evaluates:** Short-circuiting error propagation, bypass of subsequent transformations, and exception bubbling.
 - **Standout Technical Answer:**
   - Suppose you have:
-    ```java
+    ```java`
     CompletableFuture.supplyAsync(() -> "data")
         .thenApply(s -> s.toUpperCase())     // Stage 1: Success
         .thenApply(s -> { throw new IllegalStateException("Boom!"); }) // Stage 2: CRASHES!
@@ -759,7 +760,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **What the Interviewer Evaluates:** Fan-out architecture, multi-subscriber multicast, and completion stack branching.
 - **Standout Technical Answer:**
   - **YES! This is the Fan-Out (Publish-Subscribe) Pattern:**
-    ```java
+    ```java`
     CompletableFuture<Order> orderFuture = fetchOrderAsync(id);
 
     // Subscriber 1: Inventory Service
@@ -784,7 +785,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 - **What the Interviewer Evaluates:** Direct synchronous evaluation vs deferred callback chaining.
 - **Standout Technical Answer:**
   - When you write:
-    ```java
+    ```java`
     CompletableFuture.completedFuture("hello").thenApply(String::toUpperCase);
     ```
     - `completedFuture("hello")` returns an already-finished future (`result == "hello"`).
@@ -811,7 +812,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
   - *Winning Answer:* "The `thenAcceptBoth` stage immediately fails with `f1`'s exception, without waiting for `f2` to complete."
 
 #### Production Code Example:
-```java
+```java`
 // Scenario: Generate an order receipt by coordinating Customer Info and Order Total
 CompletableFuture<String> customerFuture = CompletableFuture.supplyAsync(() -> {
     // Simulated remote microservice call (100ms)
@@ -848,7 +849,7 @@ receiptPipeline.join();
   - *Winning Answer:* "The stage fails with `CancellationException` and the runnable never executes."
 
 #### Production Code Example:
-```java
+```java`
 // Scenario: System startup readiness barrier
 CompletableFuture<Void> dbMigration = CompletableFuture.runAsync(() -> {
     System.out.println("Running database migrations...");
@@ -884,7 +885,7 @@ startupBarrier.join();
   - *Winning Answer:* "NO! If the first future to finish completes exceptionally, the either stage immediately fails exceptionally without waiting for the second future."
 
 #### Production Code Example:
-```java
+```java`
 // Scenario: Trigger downstream processing as soon as EITHER fast cache OR backup database notifies
 CompletableFuture<Void> cachePing = CompletableFuture.runAsync(() -> {
     try { Thread.sleep(20); } catch (InterruptedException e) {}
@@ -915,7 +916,7 @@ firstHealthySignal.join();
   - `f1.acceptEither(f2, Consumer<T> action)`:
     - Both `f1` and `f2` must produce the same type $T$.
     - **Hedged Requests Pattern:** Send the same read request to Service Replica A and Service Replica B simultaneously:
-      ```java
+      ```java`
       CompletableFuture<Price> replicaA = fetchFromReplicaA();
       CompletableFuture<Price> replicaB = fetchFromReplicaB();
 
@@ -927,7 +928,7 @@ firstHealthySignal.join();
   - *Winning Answer:* "No! The losing future continues executing in the background unless explicitly cancelled via callback hooks."
 
 #### Production Code Example:
-```java
+```java`
 // Scenario: Hedged Read Request to two geo-distributed replica clusters (US-East vs EU-West)
 CompletableFuture<String> replicaUSEast = CompletableFuture.supplyAsync(() -> {
     try { Thread.sleep(120); } catch (InterruptedException e) {}
@@ -954,7 +955,7 @@ consumerStage.join();
 - **What the Interviewer Evaluates:** Tail-call recursion, asynchronous loop unrolling, and avoiding thread stack exhaustion.
 - **Standout Technical Answer:**
   - Naive recursive chaining:
-    ```java
+    ```java`
     // DANGEROUS! Blows JVM stack if futures complete synchronously!
     public CompletableFuture<Void> loop(int count) {
         if (count <= 0) return CompletableFuture.completedFuture(null);
@@ -965,7 +966,7 @@ consumerStage.join();
     - If `doAsyncWork()` completes synchronously (e.g., from cache), `thenCompose` calls `loop()` in the **same physical stack frame**.
     - For 50,000 iterations, pushes 50,000 stack frames $\to$ **`StackOverflowError`**!
   - **The Asynchronous Trampoline / Iterative Unrolling Fix:**
-    ```java
+    ```java`
     public CompletableFuture<Void> safeLoop(int totalIterations) {
         CompletableFuture<Void> start = CompletableFuture.completedFuture(null);
         for (int i = 0; i < totalIterations; i++) {
@@ -983,7 +984,7 @@ consumerStage.join();
 ### Q32: How do you map a list of items to async tasks and collect all results into `CompletableFuture<List<T>>`?
 - **What the Interviewer Evaluates:** Combining Streams with CompletableFuture, flattening lists of futures, and avoiding blocking inside streams.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public <T, R> CompletableFuture<List<R>> mapAllAsync(List<T> items, Function<T, CompletableFuture<R>> asyncFn) {
       // Step 1: Launch all async tasks concurrently
       List<CompletableFuture<R>> futures = items.stream()
@@ -1024,7 +1025,7 @@ consumerStage.join();
 
 #### Production Code Example
 
-```java
+```java`
 // Simulated service that throws an exception
 CompletableFuture<String> failingService = CompletableFuture.supplyAsync(() -> {
     throw new RuntimeException("Payment Gateway Timeout!");
@@ -1067,7 +1068,7 @@ System.out.println("Recovered Result: " + handlePipeline.join());
 
 #### Production Code Example
 
-```java
+```java`
 CompletableFuture<Double> orderFuture = CompletableFuture.supplyAsync(() -> 250.0);
 
 // Case A: handle transforms the result type from Double to String
@@ -1096,18 +1097,18 @@ System.out.println("Audited Amount: " + auditedFuture.join());    // Preserves o
     - Runs `f1` and `f2` **concurrently in parallel**!
     - Neither depends on the other.
     - Once both finish, merges their outputs: `(r1, r2) -> combined`.
-    - Represents **Fork-Join Parallelism**: $\text{Total Time} = \max(t_1, t_2)$.
+    - Represents **Fork-Join Parallelism**: $\text{Total Time} = \max(t\_1, t\_2)$.
   - **`thenCompose(fn)` (Sequential Dependent Execution):**
     - Runs `f1` first.
     - Takes `f1`'s output and passes it to launch `f2`.
     - `f2` **cannot start until `f1` finishes**!
-    - Represents **Sequential Pipelining**: $\text{Total Time} = t_1 + t_2$.
+    - Represents **Sequential Pipelining**: $\text{Total Time} = t\_1 + t\_2$.
 - **Follow-Up Trap:** *"What happens if you accidentally use `thenCompose` when operations are independent?"*
   - *Winning Answer:* "You double the latency! Two 500ms operations that could have completed in 500ms in parallel will take 1,000ms sequentially."
 
 #### Production Code Example
 
-```java
+```java`
 // --- Pattern 1: thenCombine (Parallel Independent Fan-Out) ---
 // Two external APIs called in parallel: Flight API (100ms) and Hotel API (100ms)
 // Total wall-clock time: ~100ms (max of both)
@@ -1146,7 +1147,7 @@ System.out.printf("Composed Profile: %s in %d ms%n",
 ### Q36: How do you build an asynchronous Retry Pipeline with exponential backoff using `CompletableFuture`?
 - **What the Interviewer Evaluates:** Recursive asynchronous retry logic, scheduled executors, and backoff math.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncRetry {
       private static final ScheduledExecutorService scheduler = 
           Executors.newSingleThreadScheduledExecutor();
@@ -1193,14 +1194,14 @@ System.out.printf("Composed Profile: %s in %d ms%n",
   - **Left Identity:**
     $$\text{unit}(x).\text{flatMap}(f) \equiv f(x)$$
     In Java:
-    ```java
+    ```java`
     CompletableFuture.completedFuture(x).thenCompose(f) == f.apply(x)
     ```
     - Both yield identical asynchronous behavior and values.
   - **Right Identity:**
     $$m.\text{flatMap}(\text{unit}) \equiv m$$
     In Java:
-    ```java
+    ```java`
     m.thenCompose(CompletableFuture::completedFuture) == m
     ```
   - **The Impurity in Java:**
@@ -1216,7 +1217,7 @@ System.out.printf("Composed Profile: %s in %d ms%n",
   - The computation itself (`Supplier.get()`) runs completely unsynchronized on a worker thread.
   - **The Synchronization Point (Atomic Completion):**
     - Only upon completion does the worker thread interact with the future:
-      ```java
+      ```java`
       boolean casSuccess = CAS_RESULT.compareAndSet(this, null, value);
       ```
     - The CAS establishes a **Release Barrier**.
@@ -1233,7 +1234,7 @@ System.out.printf("Composed Profile: %s in %d ms%n",
 - **Standout Technical Answer:**
   - In functional programming, transformations should be pure ($T \to U$).
   - **The Concurrency Anti-Pattern:**
-    ```java
+    ```java`
     List<Order> sharedList = new ArrayList<>();
     future.thenApply(order -> {
         sharedList.add(order); // DATA RACE!
@@ -1285,7 +1286,7 @@ System.out.printf("Composed Profile: %s in %d ms%n",
 
 #### Production Code Example - Q41: Non-Blocking Multi-Service Aggregation with allOf()
 
-```java
+```java`
 // Scenario: Travel Booking Engine calls 3 microservices concurrently: Flight, Hotel, and Car Rental
 long startTime = System.currentTimeMillis();
 
@@ -1333,7 +1334,7 @@ System.out.println(itineraryFuture.join());
     - Because each input future can produce a **completely different type** (`CompletableFuture<User>`, `CompletableFuture<List<Order>>`, `CompletableFuture<Double>`), Java's type system cannot construct a strongly typed heterogeneous tuple like `Tuple3<User, List<Order>, Double>` dynamically.
     - Therefore, `allOf` strictly acts as a **Completion Signal Barrier**, returning `CompletableFuture<Void>`.
   - **Idiomatic Result Collection:**
-    ```java
+    ```java`
     CompletableFuture<User> userFuture = fetchUser();
     CompletableFuture<Orders> ordersFuture = fetchOrders();
     CompletableFuture<Credit> creditFuture = fetchCredit();
@@ -1361,7 +1362,7 @@ System.out.println(itineraryFuture.join());
     - Calling `allOf.join()` throws a single `CompletionException` wrapping `TimeoutException`.
     - **The exceptions from `f2` (`SqlException`) and `f3` (`AuthException`) are COMPLETELY MASKED AND INVISIBLE** in the `allOf` error object!
   - **The Solution (Collecting All Errors):**
-    ```java
+    ```java`
     CompletableFuture.allOf(futures)
         .handle((res, ex) -> {
             List<Throwable> allErrors = futures.stream()
@@ -1393,7 +1394,7 @@ System.out.println(itineraryFuture.join());
     - `anyOf` does NOT cancel the losing futures!
     - If `f2` and `f3` are heavy database queries or socket reads, they continue burning CPU, holding open JDBC connections, and leaking carrier threads for seconds or minutes!
   - **Production Defense Pattern:**
-    ```java
+    ```java`
     CompletableFuture<Object> any = CompletableFuture.anyOf(f1, f2, f3);
     any.whenComplete((res, ex) -> {
         // Explicitly cancel all losing futures!
@@ -1411,7 +1412,7 @@ System.out.println(itineraryFuture.join());
 - **What the Interviewer Evaluates:** Distributed consensus aggregation, atomic quorum counters, and early termination.
 - **Standout Technical Answer:**
   - In a distributed system with 5 replicas, you want to return as soon as a **Quorum of 3 replicas** confirm the write:
-  ```java
+  ```java`
   public static <T> CompletableFuture<List<T>> firstKSuccessful(
       List<CompletableFuture<T>> futures, int k) {
       CompletableFuture<List<T>> quorumFuture = new CompletableFuture<>();
@@ -1448,7 +1449,7 @@ System.out.println(itineraryFuture.join());
 - **What the Interviewer Evaluates:** Tail-latency reduction, speculative retries, and non-blocking timers.
 - **Standout Technical Answer:**
   - **Hedged Requests Concept:** Send request to Service A. If Service A doesn't reply within its $p95$ latency (e.g., 50ms), send an identical request to Service B without cancelling Service A. Take whichever finishes first.
-  ```java
+  ```java`
   public static <T> CompletableFuture<T> hedgedRequest(
       Supplier<CompletableFuture<T>> requestSupplier, 
       long delayMs, 
@@ -1479,7 +1480,7 @@ System.out.println(itineraryFuture.join());
 - **What the Interviewer Evaluates:** Bi-completion error handling precedence, race condition resolution, and exception selection.
 - **Standout Technical Answer:**
   - Suppose:
-    ```java
+    ```java`
     CompletableFuture<String> f1 = CompletableFuture.failedFuture(new IOException("Network error"));
     CompletableFuture<String> f2 = CompletableFuture.failedFuture(new SQLException("Database error"));
     CompletableFuture<String> combined = f1.thenCombine(f2, (r1, r2) -> r1 + r2);
@@ -1499,14 +1500,14 @@ System.out.println(itineraryFuture.join());
 - **What the Interviewer Evaluates:** Architectural trade-offs, type safety, intermediate object allocations, and readability.
 - **Standout Technical Answer:**
   - **Approach A: Nested `thenCombine`:**
-    ```java
+    ```java`
     f1.thenCombine(f2, Tuple2::new)
       .thenCombine(f3, (t, r3) -> new Result(t.v1(), t.v2(), r3));
     ```
     - **Pros:** 100% Type-Safe! Zero type casts.
     - **Cons:** Clunky syntax; creates intermediate tuple objects (`Tuple2`); awkward when combining 5+ futures.
   - **Approach B: `CompletableFuture.allOf()`:**
-    ```java
+    ```java`
     CompletableFuture.allOf(f1, f2, f3)
         .thenApply(v -> new Result(f1.join(), f2.join(), f3.join()));
     ```
@@ -1514,14 +1515,14 @@ System.out.println(itineraryFuture.join());
     - **Cons:** Requires calling `.join()` manually (though guaranteed non-blocking).
   - **Standard Best Practice:** For 2 futures, use `thenCombine`. For 3 or more futures, use `CompletableFuture.allOf()`.
 - **Follow-Up Trap:** *"Why is `CompletableFuture.allOf()` faster than sequential `thenCompose()` for independent futures?"*
-  - *Winning Answer:* "`thenCompose` executes tasks sequentially ($t_1 + t_2 + t_3$), while `allOf` runs them simultaneously in parallel ($\max(t_1, t_2, t_3)$)."
+  - *Winning Answer:* "`thenCompose` executes tasks sequentially ($t\_1 + t\_2 + t\_3$), while `allOf` runs them simultaneously in parallel ($\max(t\_1, t\_2, t\_3)$)."
 
 ---
 
 ### Q49: How do you implement the Asynchronous Scatter-Gather Pattern with a timeout?
 - **What the Interviewer Evaluates:** Microservice aggregation, fan-out querying, timeout enforcement, and partial failure tolerance.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public record Quote(String vendor, double price) {}
 
   public CompletableFuture<List<Quote>> getQuotesScatterGather(
@@ -1553,7 +1554,7 @@ System.out.println(itineraryFuture.join());
 - **Standout Technical Answer:**
   - If you have 10,000 items to process asynchronously, firing 10,000 HTTP requests concurrently will overwhelm your network router, exhaust file descriptors, and trigger HTTP 429 Too Many Requests.
   - **Bounded Concurrency Semaphore Pattern:**
-    ```java
+    ```java`
     public class BoundedAsyncProcessor {
         private final Semaphore semaphore;
         private final Executor executor;
@@ -1596,7 +1597,7 @@ System.out.println(itineraryFuture.join());
 - **Standout Technical Answer:**
   - Standard `CompletableFuture.allOf()` waits for **ALL futures to finish**, even if the very first future fails in 1ms!
   - **Fast-Fail Implementation:**
-  ```java
+  ```java`
   public static <T> CompletableFuture<Void> allOfFastFail(List<CompletableFuture<T>> futures) {
       CompletableFuture<Void> controlFuture = new CompletableFuture<>();
 
@@ -1628,7 +1629,7 @@ System.out.println(itineraryFuture.join());
 ### Q52: How do you build an Asynchronous Multi-Master Fallback Chain (Primary $\to$ Secondary $\to$ Tertiary)?
 - **What the Interviewer Evaluates:** Asynchronous error recovery, fallback chaining, and avoiding callback hell.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public CompletableFuture<Config> fetchConfigWithFallbacks() {
       return fetchFromPrimaryDatacenter()
           .exceptionallyCompose(ex -> {
@@ -1652,7 +1653,7 @@ System.out.println(itineraryFuture.join());
 ### Q53: How do you aggregate Paginated Async APIs asynchronously until `nextPageToken == null`?
 - **What the Interviewer Evaluates:** Recursive asynchronous pagination, accumulation across pages, and non-blocking I/O.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public record Page(List<Item> items, String nextPageToken) {}
 
   public CompletableFuture<List<Item>> fetchAllPagesAsync(String initialToken) {
@@ -1680,7 +1681,7 @@ System.out.println(itineraryFuture.join());
 ### Q54: How do you emulate a `CyclicBarrier` using `CompletableFuture`?
 - **What the Interviewer Evaluates:** Barrier synchronization patterns, dynamic future replacement, and multi-thread rendezvous.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncBarrier {
       private final int parties;
       private final AtomicInteger count;
@@ -1713,7 +1714,7 @@ System.out.println(itineraryFuture.join());
 ### Q55: How do you merge multiple `CompletableFuture<Map<K, V>>` instances into a single unified map?
 - **What the Interviewer Evaluates:** Stream reduction over maps, collision resolution, and async aggregation.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public static <K, V> CompletableFuture<Map<K, V>> mergeMapsAsync(
       List<CompletableFuture<Map<K, V>>> futures, 
       BinaryOperator<V> mergeFunction
@@ -1740,7 +1741,7 @@ System.out.println(itineraryFuture.join());
 ### Q56: How do you race an in-memory Cache, Redis, and Database with cascading fallback?
 - **What the Interviewer Evaluates:** Multi-tier cache lookup, competitive racing, and fallback pipelining.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public CompletableFuture<User> getUser(String id) {
       return getFromLocalCache(id) // Step 1: In-memory L1 cache
           .thenCompose(user -> {
@@ -1772,7 +1773,7 @@ System.out.println(itineraryFuture.join());
 ### Q57: How do you coordinate an Asynchronous 2-Phase Commit (2PC) with compensation?
 - **What the Interviewer Evaluates:** Distributed transactions, prepare/commit phases, and rollback compensation.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public CompletableFuture<Void> execute2PC(ServiceA a, ServiceB b, Transaction tx) {
       CompletableFuture<Boolean> prepareA = a.prepareAsync(tx);
       CompletableFuture<Boolean> prepareB = b.prepareAsync(tx);
@@ -1802,7 +1803,7 @@ System.out.println(itineraryFuture.join());
 ### Q58: How do you multiplex real-time market feeds using `anyOf()` without busy waiting?
 - **What the Interviewer Evaluates:** Real-time event streaming, competitive listener sockets, and asynchronous event loops.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public void startFeedMultiplexer(List<MarketFeedSource> sources) {
       listenRecursive(sources);
   }
@@ -1830,7 +1831,7 @@ System.out.println(itineraryFuture.join());
 ### Q59: How do you implement an Asynchronous Zip operation combining two streams of Futures in lockstep?
 - **What the Interviewer Evaluates:** Functional zip mechanics, lockstep synchronization, and stream pairs.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public static <A, B, C> List<CompletableFuture<C>> zip(
       List<CompletableFuture<A>> listA, 
       List<CompletableFuture<B>> listB, 
@@ -1873,18 +1874,18 @@ System.out.println(itineraryFuture.join());
 ### Q61: What is the deep architectural difference between `exceptionally()`, `handle()`, and `whenComplete()`?
 - **What the Interviewer Evaluates:** Exception handling taxonomy, type transformation capabilities, and side-effect vs recovery semantics.
 - **Standout Technical Answer:**
-  | Feature | `exceptionally()` | `handle()` | `whenComplete()` |
-  | :--- | :--- | :--- | :--- |
-  | **Executes On** | **Exceptions ONLY** | **Success AND Failure** | **Success AND Failure** |
-  | **Functional Interface** | `Function<Throwable, T>` | `BiFunction<T, Throwable, R>` | `BiConsumer<T, Throwable>` |
-  | **Can Change Type?** | **NO** ($T \to T$) | **YES** ($T \to R$) | **NO** (Returns `void`) |
-  | **Can Recover?** | **YES** (Returns fallback $T$) | **YES** (Returns fallback $R$) | **NO** (Preserves original state) |
-  | **Primary Use Case** | Default fallback values | Status wrapping (e.g., Result DTO) | Audit logging, metrics, cleanup |
+| Feature                  | `exceptionally()`             | `handle()`                         | `whenComplete()`                  |
+| :----------------------- | :---------------------------- | :--------------------------------- | :-------------------------------- |
+| **Executes On**|**Exceptions ONLY**|**Success AND Failure**|**Success AND Failure**           |
+| **Functional Interface** | `Function<Throwable, T>`      | `BiFunction<T, Throwable, R>`      | `BiConsumer<T, Throwable>`        |
+| **Can Change Type?**|**NO**($T \to T$)             | **YES**($T \to R$)                 | **NO** (Returns `void`)           |
+| **Can Recover?**|**YES**(Returns fallback $T$) | **YES**(Returns fallback $R$)      | **NO** (Preserves original state) |
+| **Primary Use Case**     | Default fallback values       | Status wrapping (e.g., Result DTO) | Audit logging, metrics, cleanup   |
   - **Core Rule:** Use `exceptionally` for simple fallback values; use `handle` when transforming the entire response model; use `whenComplete` for logging and telemetry.
 - **Follow-Up Trap:** *"What happens if the function passed to `exceptionally()` itself throws a RuntimeException?"*
   - *Winning Answer:* "The returned future completes exceptionally with the NEW exception, replacing the original exception."
 - **Production Code Example:**
-  ```java
+  ```java`
   // Simulated failing database service
   CompletableFuture<User> userFuture = CompletableFuture.supplyAsync(() -> {
       throw new IllegalStateException("Primary database pool exhausted");
@@ -1923,7 +1924,7 @@ System.out.println(itineraryFuture.join());
 - **Standout Technical Answer:**
   - **The Java 8 Problem:**
     - If fallback logic requires an **asynchronous call** (e.g., query secondary cache on failure):
-      ```java
+      ```java`
       // Java 8:
       CompletableFuture<String> f = primaryCall().handle((res, ex) -> {
           if (ex != null) return secondaryAsyncCall(); // Returns CompletableFuture<String>
@@ -1932,7 +1933,7 @@ System.out.println(itineraryFuture.join());
       ```
     - Writing `.thenCompose(Function.identity())` was obscure and error-prone.
   - **Java 12 `exceptionallyCompose()` Solution:**
-    ```java
+    ```java`
     // Java 12+:
     CompletableFuture<String> f = primaryCall()
         .exceptionallyCompose(ex -> secondaryAsyncCall()); // Cleanly flattens natively!
@@ -1954,7 +1955,7 @@ System.out.println(itineraryFuture.join());
     - Designed specifically for **Lambdas and Stream Pipelines**.
     - Java's functional interfaces (`Function`, `Supplier`, `Consumer`) **cannot throw checked exceptions**.
     - If `join()` threw `ExecutionException`, developers could not use it inside streams:
-      ```java
+      ```java`
       // COMPILER ERROR if get() is used:
       list.stream().map(f -> f.get()).toList(); 
 
@@ -1970,7 +1971,7 @@ System.out.println(itineraryFuture.join());
 ### Q64: Write a utility to recursively unwrap root causes from deeply nested `CompletionException` wrappers.
 - **What the Interviewer Evaluates:** Defensive exception analysis, unwrapping recursive execution wrappers, and clean logging.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class ExceptionUtils {
       public static Throwable extractRootCause(Throwable throwable) {
           Objects.requireNonNull(throwable);
@@ -1996,7 +1997,7 @@ System.out.println(itineraryFuture.join());
 ### Q65: How do you implement an Asynchronous Circuit Breaker with `CompletableFuture`?
 - **What the Interviewer Evaluates:** State machines (CLOSED, OPEN, HALF_OPEN), failure thresholds, and fail-fast short circuiting.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncCircuitBreaker {
       private enum State { CLOSED, OPEN, HALF_OPEN }
       private final AtomicReference<State> state = new AtomicReference<>(State.CLOSED);
@@ -2042,7 +2043,7 @@ System.out.println(itineraryFuture.join());
 ### Q66: How do you implement the Saga Pattern with Asynchronous Compensations in `CompletableFuture`?
 - **What the Interviewer Evaluates:** Distributed transactions, compensation rollbacks, and error recovery workflows.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class BookingSaga {
       public CompletableFuture<BookingResult> executeSaga(BookingRequest req) {
           return bookFlight(req)
@@ -2075,7 +2076,7 @@ System.out.println(itineraryFuture.join());
 - **What the Interviewer Evaluates:** Exception suppression, `Throwable.addSuppressed()`, and JMM error guarantees.
 - **Standout Technical Answer:**
   - Suppose:
-    ```java
+    ```java`
     CompletableFuture.failedFuture(new IOException("Disk Full"))
         .whenComplete((res, ex) -> {
             throw new NullPointerException("NPE in callback");
@@ -2085,10 +2086,10 @@ System.out.println(itineraryFuture.join());
     1. The returned future will **COMPLETE EXCEPTIONALLY**.
     2. **The Primary Exception is the ORIGINAL UPSTREAM EXCEPTION (`IOException: Disk Full`)**!
     3. The secondary exception (`NullPointerException`) is **ATTACHED AS A SUPPRESSED EXCEPTION**:
-       ```java
+       ```java`
        ex.getSuppressed()[0] instanceof NullPointerException
        ```
-    4. HotSpot automatically calls `originalException.addSuppressed(callbackException)`!
+    1. HotSpot automatically calls `originalException.addSuppressed(callbackException)`!
   - Ensures critical root-cause exceptions are never lost when clean-up code fails.
 - **Follow-Up Trap:** *"What happens if upstream completed NORMALLY, but `whenComplete` throws an exception?"*
   - *Winning Answer:* "The returned future completes exceptionally with the exception thrown by `whenComplete`."
@@ -2099,7 +2100,7 @@ System.out.println(itineraryFuture.join());
 - **What the Interviewer Evaluates:** Dissecting error categories, transient vs deliberate cancellations, and status codes.
 - **Standout Technical Answer:**
   - In `handle((res, ex) -> ...)`:
-    ```java
+    ```java`
     if (ex != null) {
         Throwable root = ExceptionUtils.extractRootCause(ex);
         if (root instanceof TimeoutException) {
@@ -2125,10 +2126,10 @@ System.out.println(itineraryFuture.join());
 - **Standout Technical Answer:**
   - **The Problem:**
     - `MDC.put("traceId", "abc-123")` stores data in a **`ThreadLocal`**.
-    - When `supplyAsync(supplier, pool)` runs, it executes on a **different worker thread** where `MDC.get("traceId")` is **`null`**!
+    - When `supplyAsync(supplier, pool)` runs, it executes on a **different worker thread**where `MDC.get("traceId")` is**`null`**!
     - Log aggregation tools (Datadog, Splunk) lose correlation across async stages!
   - **The Solution: Decorating the Executor / Task:**
-    ```java
+    ```java`
     public class MdcContextExecutor implements Executor {
         private final Executor delegate;
 
@@ -2160,7 +2161,7 @@ System.out.println(itineraryFuture.join());
 ### Q70: How do you build an Asynchronous Dead Letter Queue (DLQ) Publisher for permanently failed stages?
 - **What the Interviewer Evaluates:** Resilient error handling, asynchronous event publishing, and failure containment.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public <T> CompletableFuture<T> withDlq(
       CompletableFuture<T> stage, 
       String payloadId, 
@@ -2190,7 +2191,7 @@ System.out.println(itineraryFuture.join());
 - **What the Interviewer Evaluates:** Silent failures, un-joined futures, and absence of error logging in async code.
 - **Standout Technical Answer:**
   - Consider:
-    ```java
+    ```java`
     public void processPayment(Payment p) {
         CompletableFuture.supplyAsync(() -> paymentService.charge(p))
             .thenApply(receipt -> emailService.send(receipt));
@@ -2217,12 +2218,12 @@ System.out.println(itineraryFuture.join());
 - **Standout Technical Answer:**
   - `future.exceptionally(Function<Throwable, T> fn)` takes a standard `Function`.
   - It does NOT permit throwing checked exceptions:
-    ```java
+    ```java`
     // COMPILER ERROR! Unhandled IOException:
     future.exceptionally(ex -> Files.readString(Path.of("backup.txt")));
     ```
   - **The Clean Solution:**
-    ```java
+    ```java`
     future.exceptionally(ex -> {
         try {
             return Files.readString(Path.of("backup.txt"));
@@ -2240,7 +2241,7 @@ System.out.println(itineraryFuture.join());
 ### Q73: How do you implement an Asynchronous Stale-While-Revalidate Cache Pattern using `exceptionally()`?
 - **What the Interviewer Evaluates:** High-availability cache patterns, non-blocking background refreshes, and graceful degradation.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class StaleWhileRevalidateCache<K, V> {
       private final Map<K, CacheEntry<V>> cache = new ConcurrentHashMap<>();
 
@@ -2297,7 +2298,7 @@ System.out.println(itineraryFuture.join());
 ### Q75: How do you implement an Idempotency Guard on Asynchronous Retry Pipelines?
 - **What the Interviewer Evaluates:** Preventing double charging, distributed locks, and atomic deduplication.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class IdempotentPaymentService {
       private final ConcurrentHashMap<String, CompletableFuture<PaymentReceipt>> inFlight = 
           new ConcurrentHashMap<>();
@@ -2325,7 +2326,7 @@ System.out.println(itineraryFuture.join());
 ### Q76: How do you integrate Resilience4j CircuitBreaker with `CompletableFuture.supplyAsync()`?
 - **What the Interviewer Evaluates:** Production-grade third-party resiliency frameworks, decorating async suppliers, and metrics.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   CircuitBreaker circuitBreaker = CircuitBreaker.ofDefaults("backendService");
   Executor customPool = Executors.newFixedThreadPool(16);
 
@@ -2345,7 +2346,7 @@ System.out.println(itineraryFuture.join());
 ### Q77: How do you capture and record Prometheus metrics for async pipeline durations and failures?
 - **What the Interviewer Evaluates:** Observability, Micrometer Timer integration, and tracking async SLAs.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   Timer asyncTimer = meterRegistry.timer("async.order.process");
 
   Timer.Sample sample = Timer.start(meterRegistry);
@@ -2386,7 +2387,7 @@ System.out.println(itineraryFuture.join());
     - It attempts to allocate new objects to handle the error, immediately throwing another OOM!
     - Leaves heap allocations in a corrupt, non-deterministic state.
   - **The Correct Architecture:**
-    ```java
+    ```java`
     future.whenComplete((res, ex) -> {
         if (ex != null) {
             Throwable root = ExceptionUtils.extractRootCause(ex);
@@ -2406,13 +2407,13 @@ System.out.println(itineraryFuture.join());
 - **What the Interviewer Evaluates:** Asynchronous mental model vs synchronous control flow, and exception propagation differences.
 - **Standout Technical Answer:**
   - In imperative Java:
-    ```java
+    ```java`
     try { doWork(); }
     finally { cleanup(); } // GUARANTEED to execute immediately on the same thread stack.
     ```
   - In `CompletableFuture.whenComplete()`:
     1. **Asynchronous Scheduling:** `whenComplete` executes only when the future transitions to terminal state, which could be hours later or on an arbitrary thread.
-    2. **Exception Handling:** If `cleanup()` throws an exception in imperative code, it replaces the `try` exception. In `whenComplete()`, if both fail, the upstream exception is preserved and the callback's exception is attached as **Suppressed**!
+    2. **Exception Handling:**If `cleanup()` throws an exception in imperative code, it replaces the `try` exception. In `whenComplete()`, if both fail, the upstream exception is preserved and the callback's exception is attached as**Suppressed**!
     3. **Cancellation:** If a thread running imperative code is terminated or interrupted, `finally` still runs; in `CompletableFuture`, if the application shuts down before the future completes, `whenComplete` never executes!
 - **Follow-Up Trap:** *"Can you guarantee `whenComplete` runs if the JVM is halted via `kill -9`?"*
   - *Winning Answer:* "No native Java code can run on SIGKILL (`kill -9`)."
@@ -2428,7 +2429,7 @@ System.out.println(itineraryFuture.join());
   - **Java 9 `orTimeout(long timeout, TimeUnit unit)` Architecture:**
     - Completely **Non-Blocking**!
     - Schedules a timer task in a shared, daemon-backed scheduler:
-      ```java
+      ```java`
       static final ScheduledThreadPoolExecutor delayer;
       ```
     - The scheduled task holds a weak/direct reference to the target future.
@@ -2437,7 +2438,7 @@ System.out.println(itineraryFuture.join());
        - The timer task is cancelled or fires harmlessly. `completeExceptionally()` fails CAS because `result != null`.
     2. **Timeout Expired:** If the timer expires while `result == null`:
        - The timer thread executes:
-         ```java
+         ```java`
          future.completeExceptionally(new TimeoutException());
          ```
        - Downstream stages are cancelled or trigger error handlers immediately.
@@ -2447,7 +2448,7 @@ System.out.println(itineraryFuture.join());
 
 #### Production Code Example - Q81: Non-Blocking Timeout Enforcement with orTimeout()
 
-```java
+```java`
 // Scenario: Strict 100ms SLA for payment authorization
 CompletableFuture<String> slowAuthService = CompletableFuture.supplyAsync(() -> {
     try { Thread.sleep(500); } catch (InterruptedException e) {} // Simulates lagging network
@@ -2477,7 +2478,7 @@ System.out.println("Result: " + timeoutGuardedFuture.join());
     - If the future does not complete within the specified timeout duration, it **COMPLETES NORMALLY WITH `value`**!
     - Does NOT throw `TimeoutException`.
   - **Production Use Case (Ad Recommendations / Search):**
-    ```java
+    ```java`
     CompletableFuture<List<Product>> recs = recommendationEngine.getPersonalizedRecsAsync(userId)
         .completeOnTimeout(defaultTrendingProducts, 200, TimeUnit.MILLISECONDS);
     ```
@@ -2488,7 +2489,7 @@ System.out.println("Result: " + timeoutGuardedFuture.join());
 
 #### Production Code Example - Q82: Graceful Degradation with completeOnTimeout()
 
-```java
+```java`
 // Scenario: E-Commerce Homepage Personalized Recommendations with Fast Fallback
 List<String> defaultTrendingProducts = List.of("Wireless Earbuds", "Smart Watch", "USB-C Charger");
 
@@ -2516,7 +2517,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
     - Unlike `FutureTask`, which stores a reference to the running `Thread runner`, `CompletableFuture` decouples the future representation from thread execution.
     - Calling `cancel(true)` simply marks the future as cancelled with `CancellationException`; **the worker thread running the task continues executing uninterrupted!**
   - **The Production Fix: Atomic Cancellation Token Pattern:**
-    ```java
+    ```java`
     public class CancellableTask<T> {
         private final AtomicBoolean cancelled = new AtomicBoolean(false);
         private volatile Thread workerThread;
@@ -2552,7 +2553,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
     - Cancellation propagates **DOWNSTREAM** (cancelling Stage 1 cancels Stage 2 and Stage 3).
     - But cancellation **DOES NOT PROPAGATE UPSTREAM**! Cancelling Stage 3 does NOT cancel Stage 1 or Stage 2!
   - **Bidirectional Cascading Cancellation Pattern:**
-    ```java
+    ```java`
     public static <T, R> CompletableFuture<R> chainWithCancel(
         CompletableFuture<T> parent, 
         Function<T, CompletableFuture<R>> nextFn
@@ -2579,14 +2580,14 @@ System.out.println("Displaying Products: " + displayProducts.join());
 - **What the Interviewer Evaluates:** Barrier timeouts, multi-future deadline enforcement, and API modernization.
 - **Standout Technical Answer:**
   - **Java 9+ (Native and Clean):**
-    ```java
+    ```java`
     CompletableFuture.allOf(f1, f2, f3)
         .orTimeout(3, TimeUnit.SECONDS);
     ```
     - If all finish within 3 seconds, completes normally.
     - If any future takes $> 3$ seconds, the barrier completes exceptionally with `TimeoutException`.
   - **Java 8 (Racing against a Timer Future):**
-    ```java
+    ```java`
     public static CompletableFuture<Void> allOfWithTimeout(
         List<CompletableFuture<?>> futures, long timeoutMs, ScheduledExecutorService scheduler
     ) {
@@ -2610,7 +2611,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
 - **What the Interviewer Evaluates:** Distributed context propagation, remaining deadline calculation, and preventing wasted calls.
 - **Standout Technical Answer:**
   - When Request A has an overall SLA of 500ms, and Stage 1 takes 300ms, Stage 2 must know it only has **200ms remaining**, not 500ms!
-  ```java
+  ```java`
   public class SlaContext {
       private final long deadlineEpochMs;
 
@@ -2647,7 +2648,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
       - **The Cancelled Task Accumulation Bug:** In `ScheduledThreadPoolExecutor`, calling `cancel()` on a scheduled task does NOT immediately remove it from the binary heap! It remains in the heap until its scheduled execution time arrives!
       - Millions of cancelled timer nodes fill the heap, causing an `OutOfMemoryError`!
   - **The JVM Flag Defense:**
-    ```bash
+    ```bash`
     -Djava.util.concurrent.ScheduledThreadPoolExecutor.removeOnCancelPolicy=true
     ```
     - Forces the scheduler to remove cancelled timer nodes from the heap immediately upon cancellation.
@@ -2659,7 +2660,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
 ### Q88: How do you build an Asynchronous Watchdog Timer that resets on activity?
 - **What the Interviewer Evaluates:** Heartbeat monitoring, stateful timer replacement, and connection timeouts.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncWatchdog {
       private final long timeoutMs;
       private final ScheduledExecutorService scheduler;
@@ -2699,21 +2700,21 @@ System.out.println("Displaying Products: " + displayProducts.join());
   - Both completion paths converge on the exact same volatile field: `result`.
   - **The Race Resolution:**
     1. The worker thread finishes the computation and executes:
-       ```java
+       ```java`
        boolean won = CAS_RESULT.compareAndSet(this, null, value);
        ```
-    2. The CAS succeeds: `result` is set to `value`.
-    3. One nanosecond later, the `Delayer` thread wakes up and executes:
-       ```java
+    1. The CAS succeeds: `result` is set to `value`.
+    2. One nanosecond later, the `Delayer` thread wakes up and executes:
+       ```java`
        this.completeExceptionally(new TimeoutException());
        ```
-    4. Inside `completeExceptionally`:
-       ```java
+    1. Inside `completeExceptionally`:
+       ```java`
        boolean timeoutWon = CAS_RESULT.compareAndSet(this, null, new AltResult(new TimeoutException()));
        ```
-    5. **The CAS FAILS (`timeoutWon == false`)!**
-    6. `completeExceptionally` returns `false` and exits harmlessly.
-  - **Outcome:** The future completes **NORMALLY** with the business value! The timeout is safely ignored with zero side-effects.
+    1. **The CAS FAILS (`timeoutWon == false`)!**
+    2. `completeExceptionally` returns `false` and exits harmlessly.
+  - **Outcome:**The future completes**NORMALLY** with the business value! The timeout is safely ignored with zero side-effects.
 - **Follow-Up Trap:** *"Can both the timeout exception and the normal value be visible to different callers?"*
   - *Winning Answer:* "Never! Atomic CAS guarantees that exactly one value is committed to memory and all threads observe identical state."
 
@@ -2724,14 +2725,14 @@ System.out.println("Displaying Products: " + displayProducts.join());
 - **Standout Technical Answer:**
   - Suppose a team implements custom timeouts using `Executors.newSingleThreadScheduledExecutor()`.
   - Developer A writes a scheduled task that performs a synchronous blocking database query:
-    ```java
+    ```java`
     scheduler.schedule(() -> db.ping(), 10, TimeUnit.SECONDS); // BLOCKS FOR 30 SECONDS!
     ```
   - **The Catastrophe:**
     - Because the scheduled executor has **ONLY ONE THREAD**, that single thread is trapped inside `db.ping()`.
     - **ALL OTHER TIMEOUTS across the entire application are BLOCKED from firing!**
     - High-priority requests that should have timed out at 100ms continue waiting for 30 seconds!
-  - **Rule:** A scheduled timer thread must **NEVER execute user business logic or blocking I/O**! It should strictly act as a clock tick, immediately offloading any work to a worker thread pool.
+  - **Rule:**A scheduled timer thread must**NEVER execute user business logic or blocking I/O**! It should strictly act as a clock tick, immediately offloading any work to a worker thread pool.
 - **Follow-Up Trap:** *"How many threads does HotSpot's internal `CompletableFuture.delayer` have?"*
   - *Winning Answer:* "Exactly 1 thread (`corePoolSize = 1`), with `setRemoveOnCancelPolicy(true)` and daemon status."
 
@@ -2740,7 +2741,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
 ### Q91: How do you build an Asynchronous Polling Loop with a hard overall timeout?
 - **What the Interviewer Evaluates:** Recursive polling, state condition verification, and compound timeout deadlines.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncPoller {
       public static <T> CompletableFuture<T> pollUntil(
           Supplier<CompletableFuture<T>> poller, 
@@ -2793,7 +2794,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
   - Using `Thread.sleep(5000)` in unit tests makes CI/CD suites painfully slow and causes flaky tests on busy CI servers.
   - **Deterministic Testing with Virtual Clocks:**
     - Inject a custom `ScheduledExecutorService` (or use test frameworks like Awaitility or Virtual Clock / JMockit):
-      ```java
+      ```java`
       // Explicitly advance time programmatically:
       DeterministicScheduler testScheduler = new DeterministicScheduler();
 
@@ -2823,7 +2824,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
       - OS spends 80% of CPU cycles on thread context switching.
   - **The Non-Blocking Alternative:**
     - Use `orTimeout()` and return the `CompletableFuture` asynchronously to the servlet container (e.g., Spring WebFlux `Mono.fromFuture()` or `DeferredResult`):
-      ```java
+      ```java`
       return future.orTimeout(2, TimeUnit.SECONDS);
       ```
     - 2,000 concurrent requests can be handled by **4 worker threads** with sub-millisecond response latency!
@@ -2854,7 +2855,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
 - **Standout Technical Answer:**
   - Consider the ordering of methods:
   - **Pattern A: `orTimeout()` BEFORE `exceptionally()`:**
-    ```java
+    ```java`
     fetchDataAsync()
         .orTimeout(2, TimeUnit.SECONDS)
         .exceptionally(ex -> fallbackData);
@@ -2863,7 +2864,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
     - `exceptionally()` **CATCHES THE `TimeoutException` AND RETURNS `fallbackData`**!
     - The client receives `fallbackData` successfully.
   - **Pattern B: `orTimeout()` AFTER `exceptionally()`:**
-    ```java
+    ```java`
     fetchDataAsync()
         .exceptionally(ex -> fallbackData)
         .orTimeout(2, TimeUnit.SECONDS);
@@ -2879,7 +2880,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
 ### Q96: How do you build an Asynchronous Bulkhead with a Queue Timeout using `CompletableFuture`?
 - **What the Interviewer Evaluates:** Queue wait time limits, thread pool protection, and fast rejection.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class BoundedAsyncBulkhead {
       private final ArrayBlockingQueue<Runnable> queue;
       private final ThreadPoolExecutor executor;
@@ -2930,7 +2931,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
     - If `f1` and `f2` consume expensive server resources (e.g., streaming large files), you must manually cancel the loser via callbacks.
 - **Follow-Up Trap:** *"Can you write a helper that automatically cancels the loser of `applyToEither`?"*
   - *Winning Answer:* "Yes:
-    ```java
+    ```java`
     public static <T, R> CompletableFuture<R> raceWithCancel(
         CompletableFuture<T> f1, CompletableFuture<T> f2, Function<T, R> fn) {
         return f1.applyToEither(f2, res -> {
@@ -2939,7 +2940,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
             return fn.apply(res);
         });
     }
-    ```"
+    ```"`
 
 ---
 
@@ -2947,11 +2948,11 @@ System.out.println("Displaying Products: " + displayProducts.join());
 - **What the Interviewer Evaluates:** Defensive argument validation, null hostility, and default exceptions.
 - **Standout Technical Answer:**
   - If you call:
-    ```java
+    ```java`
     future.completeExceptionally(null);
     ```
   - In HotSpot's internal implementation:
-    ```java
+    ```java`
     result = new AltResult((ex == null) ? new NullPointerException() : ex);
     ```
   - The JVM automatically substitutes `new NullPointerException()`!
@@ -2964,7 +2965,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
 ### Q99: How do you implement an Asynchronous Debounce Pattern using `CompletableFuture`?
 - **What the Interviewer Evaluates:** Debouncing user input (search autocomplete), cancelling in-flight timers, and stateful futures.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncDebouncer<T, R> {
       private final long delayMs;
       private final Function<T, CompletableFuture<R>> action;
@@ -3010,7 +3011,7 @@ System.out.println("Displaying Products: " + displayProducts.join());
   - Naive exponential backoff ($2^k \times \text{base}$) causes all retrying clients to wake up at the exact same millisecond, hammering the failing server with synchronized bursts (**Thundering Herd**).
   - **AWS Full Jitter Formula:**
     $$\text{Sleep} = \text{random\_between}(0, \min(\text{cap}, \text{base} \times 2^{\text{attempt}}))$$
-  ```java
+  ```java`
   public class JitterRetry {
       private static final ThreadLocalRandom random = ThreadLocalRandom.current();
 
@@ -3032,11 +3033,11 @@ System.out.println("Displaying Products: " + displayProducts.join());
 - **What the Interviewer Evaluates:** Thread pool contamination, shared resource starvation, and enterprise microservice stability.
 - **Standout Technical Answer:**
   - Calling `CompletableFuture.supplyAsync(supplier)` without an explicit executor routes tasks to:
-    ```java
+    ```java`
     ForkJoinPool.commonPool()
     ```
   - **The Fatal Production Traps:**
-    1. **Sized to CPU Cores Minus One:** On an 8-core server, it has **ONLY 7 WORKER THREADS**!
+    1. **Sized to CPU Cores Minus One:**On an 8-core server, it has**ONLY 7 WORKER THREADS**!
     2. **Shared Across Entire JVM Process:**
        - All parallel streams (`collection.parallelStream()`).
        - All default `CompletableFuture` stages.
@@ -3045,13 +3046,13 @@ System.out.println("Displaying Products: " + displayProducts.join());
        - If developer A calls a third-party REST API or SQL database inside a `supplyAsync` without specifying an executor:
        - **7 slow HTTP calls freeze ALL 7 worker threads for 3 seconds!**
        - Unrelated critical business services in the same JVM that need `supplyAsync` or parallel streams are **completely starved of threads and freeze**!
-  - **Architectural Rule:** In production code, **NEVER omit the Executor argument** in `supplyAsync`, `runAsync`, or `*Async` methods! Always inject a dedicated, isolated thread pool.
+  - **Architectural Rule:**In production code,**NEVER omit the Executor argument** in `supplyAsync`, `runAsync`, or `*Async` methods! Always inject a dedicated, isolated thread pool.
 - **Follow-Up Trap:** *"What happens if `availableProcessors()` reports 1 core in a constrained container?"*
   - *Winning Answer:* "HotSpot sets common pool parallelism to 1, meaning a single blocked task completely freezes all parallel async execution for the entire application!"
 
 #### Production Code Example - Q101: CommonPool Starvation Hazard vs Custom Bulkhead Executor
 
-```java
+```java`
 // ❌ ANTI-PATTERN: Omitting executor defaults to ForkJoinPool.commonPool()
 // If 8 slow HTTP calls run concurrently on an 8-core machine, commonPool is 100% frozen!
 CompletableFuture<String> dangerousFuture = CompletableFuture.supplyAsync(() -> {
@@ -3084,7 +3085,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** Domain-Driven fault isolation, preventing cascade failures, and thread pool compartmentalization.
 - **Standout Technical Answer:**
   - A failure in Payment Service must NEVER take down User Profile Service or Search Service.
-  ```java
+  ```java`
   @Configuration
   public class AsyncBulkheadConfig {
       // Bulkhead 1: High-throughput, low-latency in-memory cache operations
@@ -3120,9 +3121,9 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** Mathematical concurrency modeling, CPU vs I/O bound ratios, and preventing over-threading.
 - **Standout Technical Answer:**
   - **Brian Goetz Sizing Formula:**
-    $$N_{\text{threads}} = N_{\text{cpu}} \times U_{\text{cpu}} \times \left(1 + \frac{W}{C}\right)$$
-    - $N_{\text{cpu}}$: Number of available CPU cores.
-    - $U_{\text{cpu}}$: Target CPU utilization ($0.0 \le U_{\text{cpu}} \le 1.0$, typically $0.80$ for $80\%$).
+    $$N\_{\text{threads}} = N\_{\text{cpu}} \times U\_{\text{cpu}} \times \left(1 + \frac{W}{C}\right)$$
+    - $N\_{\text{cpu}}$: Number of available CPU cores.
+    - $U\_{\text{cpu}}$: Target CPU utilization ($0.0 \le U\_{\text{cpu}} \le 1.0$, typically $0.80$ for $80\%$).
     - $W / C$: **Wait Time to Compute Time Ratio** ($\text{Wait Time} / \text{Service Time}$).
   - **Calculation for an I/O-Bound Async Task:**
     - Suppose tasks make database queries:
@@ -3130,10 +3131,10 @@ safeFuture.thenAcceptAsync(result -> {
       - CPU processing time $C = 5\text{ms}$.
       - Ratio: $W / C = 95 / 5 = 19$.
       - On an 8-core CPU targeting 80% utilization:
-        $$N_{\text{threads}} = 8 \times 0.80 \times (1 + 19) = 6.4 \times 20 = \mathbf{128\text{ threads}}$$
+        $$N\_{\text{threads}} = 8 \times 0.80 \times (1 + 19) = 6.4 \times 20 = \mathbf{128\text{ threads}}$$
   - **Calculation for a CPU-Bound Async Task (Hashing/Compression):**
     - $W / C \approx 0$ (tasks spend 100% of time computing on CPU).
-    - $N_{\text{threads}} = N_{\text{cpu}} \times 1.0 = \mathbf{8\text{ threads}}$ (or $N_{\text{cpu}} + 1$).
+    - $N\_{\text{threads}} = N\_{\text{cpu}} \times 1.0 = \mathbf{8\text{ threads}}$ (or $N\_{\text{cpu}} + 1$).
 - **Follow-Up Trap:** *"What happens if you configure 1,000 threads for a CPU-bound task?"*
   - *Winning Answer:* "Throughput collapses! The CPU spends more time performing OS context switches and invalidating L1/L2 caches than executing real calculations."
 
@@ -3146,7 +3147,7 @@ safeFuture.thenAcceptAsync(result -> {
   - **The Web Gateway Disaster:**
     - Incoming HTTP requests arrive on Tomcat / Jetty web container threads (`http-nio-exec-*`).
     - The request submits an asynchronous task to a saturated thread pool:
-      ```java
+      ```java`
       CompletableFuture.supplyAsync(this::slowQuery, saturatedPoolWithCallerRuns);
       ```
     - The pool's queue is full, so `CallerRunsPolicy` activates:
@@ -3163,7 +3164,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** JDK factory flaws, unbounded queues, and heap exhaustion.
 - **Standout Technical Answer:**
   - `Executors.newFixedThreadPool(n)` delegates to:
-    ```java
+    ```java`
     new ThreadPoolExecutor(n, n, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<Runnable>())
     ```
   - **The Unbounded Queue Trap:**
@@ -3172,7 +3173,7 @@ safeFuture.thenAcceptAsync(result -> {
     - If downstream microservices slow down, producers continue submitting tasks to the queue at 5,000 tasks/second.
     - Because the queue is practically infinite, **tasks never get rejected**!
     - Millions of tasks with their captured closures, payloads, and buffers pile up in heap memory.
-    - **Result:** The JVM exhausts heap space and crashes with **`java.lang.OutOfMemoryError: Java heap space`**!
+    - **Result:**The JVM exhausts heap space and crashes with**`java.lang.OutOfMemoryError: Java heap space`**!
   - **Remedy:** ALWAYS construct `ThreadPoolExecutor` explicitly with a bounded queue: `new ArrayBlockingQueue<>(1000)`.
 - **Follow-Up Trap:** *"What is the flaw of `Executors.newCachedThreadPool()`?"*
   - *Winning Answer:* "It has an unbounded thread count (`maxPoolSize = Integer.MAX_VALUE`) with a `SynchronousQueue`. High traffic spawns 10,000 native OS threads in seconds, crashing the OS with `OutOfMemoryError: unable to create native thread`!"
@@ -3182,7 +3183,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q106: How do you design a Production-Grade `ThreadFactory` for `CompletableFuture` pools?
 - **What the Interviewer Evaluates:** Thread naming, observability, daemon status, and uncaught exception handlers.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class CustomThreadFactory implements ThreadFactory {
       private final String poolPrefix;
       private final AtomicInteger threadNumber = new AtomicInteger(1);
@@ -3219,7 +3220,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Standout Technical Answer:**
   - Abruptly killing an application via `kill -9` leaves in-flight financial transactions half-completed.
   - **The Canonical 2-Phase Shutdown Protocol (Doug Lea Pattern):**
-  ```java
+  ```java`
   public static void shutdownGracefully(ExecutorService pool, long timeoutSeconds) {
       pool.shutdown(); // Phase 1: Disable new task submissions
       try {
@@ -3249,7 +3250,7 @@ safeFuture.thenAcceptAsync(result -> {
   - Suppose a pool has `corePoolSize = 2`, `maxPoolSize = 2`, queue capacity = 10.
   - Task 1 is submitted. It runs on Thread 1.
   - Inside Task 1, it needs to process sub-tasks:
-    ```java
+    ```java`
     CompletableFuture<String> subTask1 = CompletableFuture.supplyAsync(this::fetchA, pool);
     CompletableFuture<String> subTask2 = CompletableFuture.supplyAsync(this::fetchB, pool);
 
@@ -3262,7 +3263,7 @@ safeFuture.thenAcceptAsync(result -> {
       - The 4 sub-tasks are pushed into the queue.
       - **NO THREADS ARE AVAILABLE TO RUN THE SUB-TASKS!**
       - The parents wait forever for the sub-tasks; the sub-tasks wait forever in the queue for the parents to release the threads!
-  - **Rule:** Tasks running inside a thread pool must **NEVER synchronously block waiting for other tasks submitted to the SAME thread pool**!
+  - **Rule:**Tasks running inside a thread pool must**NEVER synchronously block waiting for other tasks submitted to the SAME thread pool**!
 - **Follow-Up Trap:** *"How does `thenCompose` prevent this deadlock?"*
   - *Winning Answer:* "`thenCompose` attaches a callback and releases the parent worker thread immediately back to the pool, allowing it to execute the sub-tasks."
 
@@ -3293,7 +3294,7 @@ safeFuture.thenAcceptAsync(result -> {
   - By default in `ThreadPoolExecutor`:
     - `corePoolSize` threads are **PERMANENT**: they remain allocated in memory forever, even if the pool sits completely idle for days!
   - **`allowCoreThreadTimeOut(true)` Optimization:**
-    ```java
+    ```java`
     ThreadPoolExecutor pool = new ThreadPoolExecutor(10, 50, 60L, TimeUnit.SECONDS, new ArrayBlockingQueue<>(100));
     pool.allowCoreThreadTimeOut(true);
     ```
@@ -3313,13 +3314,13 @@ safeFuture.thenAcceptAsync(result -> {
   - Thread pools reuse worker threads across thousands of independent user requests.
   - **The Security Leak Catastrophe:**
     1. Request 1 (User Alice - Admin) runs on Thread 5:
-       ```java
+       ```java`
        SecurityContextHolder.setRole("ADMIN"); // Writes to ThreadLocal
        ```
-    2. Request 1 finishes, but forgets to call `SecurityContextHolder.clear()`.
-    3. Thread 5 returns to the pool with its `ThreadLocalMap` **still containing `"ADMIN"`**!
-    4. Request 2 (User Bob - Guest) arrives 10ms later and is assigned to Thread 5.
-    5. Request 2 queries `SecurityContextHolder.getRole()`:
+    1. Request 1 finishes, but forgets to call `SecurityContextHolder.clear()`.
+    2. Thread 5 returns to the pool with its `ThreadLocalMap` **still containing `"ADMIN"`**!
+    3. Request 2 (User Bob - Guest) arrives 10ms later and is assigned to Thread 5.
+    4. Request 2 queries `SecurityContextHolder.getRole()`:
        - **Bob inherits Alice's `"ADMIN"` role!**
        - **Catastrophic Security Privilege Escalation Bug!**
   - **Rule:** Any `ThreadLocal` set in an async worker thread MUST be cleaned up inside a `finally` block or cleared via thread pool interceptors (`afterExecute`).
@@ -3331,7 +3332,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q112: How do you monitor thread pool saturation using Micrometer / Prometheus metrics?
 - **What the Interviewer Evaluates:** Production observability, thread pool instrumentation, and alerting thresholds.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   ThreadPoolExecutor pool = new ThreadPoolExecutor(16, 32, 60L, TimeUnit.SECONDS, new ArrayBlockingQueue<>(500));
 
   // Instrument with Micrometer:
@@ -3353,7 +3354,7 @@ safeFuture.thenAcceptAsync(result -> {
   - If a worker thread inside a `ForkJoinPool` must perform a blocking operation (e.g., waiting on a native lock or socket):
     - Normally, that thread is disabled, reducing the pool's effective parallelism.
   - **`ManagedBlocker` Protocol:**
-    ```java
+    ```java`
     ForkJoinPool.managedBlock(new ForkJoinPool.ManagedBlocker() {
         @Override
         public boolean block() throws InterruptedException {
@@ -3400,7 +3401,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** Dynamic runtime tuning, JMX management, and operational incident remediation.
 - **Standout Technical Answer:**
   - `ThreadPoolExecutor` provides thread-safe runtime mutation setters:
-    ```java
+    ```java`
     // Operational War Room Incident: Downstream traffic spikes 5x
     public void tunePoolDynamically(int newCore, int newMax) {
         if (newMax < pool.getCorePoolSize()) {
@@ -3425,7 +3426,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q116: How do you handle `RejectedExecutionException` gracefully in asynchronous pipelines?
 - **What the Interviewer Evaluates:** Saturation handling, circuit breaking, and returning fallback futures on rejection.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public <T> CompletableFuture<T> executeSafely(Supplier<T> task, ExecutorService pool, T fallback) {
       try {
           return CompletableFuture.supplyAsync(task, pool);
@@ -3465,7 +3466,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** OS-level diagnostics, voluntary vs involuntary context switches, and CPU efficiency.
 - **Standout Technical Answer:**
   - Run `pidstat` targeting the Java process ID:
-    ```bash
+    ```bash`
     pidstat -w -u -p <pid> 1 10
     ```
   - **Metrics Analyzed:**
@@ -3488,13 +3489,13 @@ safeFuture.thenAcceptAsync(result -> {
   1. Find the top native thread ID using `top -H -p <pid>`:
      - Suppose thread ID `12345` is consuming 99% CPU.
   2. Convert the decimal thread ID to **hexadecimal**:
-     ```bash
+     ```bash`
      printf "%x\n" 12345
      # Output: 0x3039
      ```
-  3. Generate Java thread dump via `jcmd <pid> Thread.dump_to_file /tmp/threads.tdump`.
-  4. Grep for the hexadecimal `nid=0x3039`:
-     ```bash
+  1. Generate Java thread dump via `jcmd <pid> Thread.dump_to_file /tmp/threads.tdump`.
+  2. Grep for the hexadecimal `nid=0x3039`:
+     ```bash`
      grep -A 20 "nid=0x3039" /tmp/threads.tdump
      ```
   - Pinpoints the **exact Java class, method name, and line number** burning CPU in production within 30 seconds!
@@ -3507,7 +3508,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** Loom integration, passing virtual thread executors to CompletableFuture, and migration strategies.
 - **Standout Technical Answer:**
   - You can seamlessly power `CompletableFuture` pipelines using Virtual Threads:
-    ```java
+    ```java`
     ExecutorService virtualExecutor = Executors.newVirtualThreadPerTaskExecutor();
 
     CompletableFuture.supplyAsync(this::blockingCall, virtualExecutor)
@@ -3548,7 +3549,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** Reactive Streams specification, lazy vs eager evaluation, and subscription mechanics.
 - **Standout Technical Answer:**
   - **The Bridge:**
-    ```java
+    ```java`
     CompletableFuture<User> future = service.fetchUserAsync();
     Mono<User> mono = Mono.fromFuture(future);
     ```
@@ -3558,7 +3559,7 @@ safeFuture.thenAcceptAsync(result -> {
   - **The Production Trap with `Mono.fromFuture(future)`:**
     - If you pass an *already instantiated* future to `Mono.fromFuture(future)`, the task is **already running** even if the WebFlux client cancels the HTTP request!
   - **The Resilient Idiom (Lazy Deferral):**
-    ```java
+    ```java`
     Mono<User> lazyMono = Mono.fromFuture(() -> service.fetchUserAsync());
     ```
     - Defers the invocation of `fetchUserAsync()` until a downstream client actually subscribes!
@@ -3570,7 +3571,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q123: How do you convert a Project Reactor `Mono` back into a `CompletableFuture`?
 - **What the Interviewer Evaluates:** Reactive-to-future conversion, error propagation, and single-value materialization.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   Mono<String> mono = webClient.get().uri("/data").retrieve().bodyToMono(String.class);
 
   CompletableFuture<String> future = mono.toFuture();
@@ -3604,7 +3605,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q125: How do you integrate Java 9 `Flow.Publisher` with `CompletableFuture`?
 - **What the Interviewer Evaluates:** Reactive Streams in JDK 9, `Flow.Subscriber` implementation, and single-item completion.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class FlowToFutureAdapter {
       public static <T> CompletableFuture<T> fetchFirst(Flow.Publisher<T> publisher) {
           CompletableFuture<T> future = new CompletableFuture<>();
@@ -3651,7 +3652,7 @@ safeFuture.thenAcceptAsync(result -> {
   - **The `CompletableFuture.allOf()` Limitation:**
     - As proven in Q43, `allOf()` does not automatically cancel siblings when one task fails; all siblings run to completion, wasting CPU and I/O.
   - **`StructuredTaskScope.ShutdownOnFailure` (Java 21 JEP 453):**
-    ```java
+    ```java`
     try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
         Supplier<User> userSub = scope.fork(() -> fetchUser(id));
         Supplier<Orders> ordersSub = scope.fork(() -> fetchOrders(id));
@@ -3662,7 +3663,7 @@ safeFuture.thenAcceptAsync(result -> {
         Dashboard d = new Dashboard(userSub.get(), ordersSub.get());
     } // Closes scope: all resources guaranteed freed!
     ```
-  - **Automatic Cancellation:** The moment `fetchUser` fails, the scope **INSTANTANEOUSLY CANCELS `fetchOrders`** via thread interruption!
+  - **Automatic Cancellation:**The moment `fetchUser` fails, the scope**INSTANTANEOUSLY CANCELS `fetchOrders`** via thread interruption!
 - **Follow-Up Trap:** *"Can you use Virtual Threads with `StructuredTaskScope`?"*
   - *Winning Answer:* "Yes! `StructuredTaskScope` forks tasks on Virtual Threads by default, achieving millions of concurrent subtasks with zero OS thread overhead."
 
@@ -3674,7 +3675,7 @@ safeFuture.thenAcceptAsync(result -> {
   - **The `CompletableFuture.anyOf()` Flaw:**
     - As proven in Q44, `anyOf()` leaves losing futures running in the background forever.
   - **`StructuredTaskScope.ShutdownOnSuccess` (Java 21):**
-    ```java
+    ```java`
     try (var scope = new StructuredTaskScope.ShutdownOnSuccess<Price>()) {
         scope.fork(() -> queryVendorA());
         scope.fork(() -> queryVendorB());
@@ -3696,7 +3697,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Standout Technical Answer:**
   - **Pinning:** When a Virtual Thread runs inside a `synchronized` block/method or native call, it cannot unmount from its OS carrier thread during blocking I/O!
   - **The JVM Diagnostic Flag:**
-    ```bash
+    ```bash`
     -Djdk.tracePinnedThreads=full
     ```
   - **Log Output Analysis:**
@@ -3722,7 +3723,7 @@ safeFuture.thenAcceptAsync(result -> {
     - Expensive Inheritance: `InheritableThreadLocal` deeply copies the map for every child thread.
   - **`ScopedValue` Architecture:**
     - **Immutable and Bound to Lexical Scope**:
-      ```java
+      ```java`
       public static final ScopedValue<SecurityContext> CONTEXT = ScopedValue.newInstance();
 
       ScopedValue.where(CONTEXT, userContext).run(() -> {
@@ -3740,7 +3741,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q130: How do you perform Non-Blocking Asynchronous HTTP calls using Java 11 `HttpClient.sendAsync()`?
 - **What the Interviewer Evaluates:** Modern JDK networking, reactive HTTP pipelines, and non-blocking byte consumption.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   HttpClient client = HttpClient.newBuilder()
       .version(HttpClient.Version.HTTP_2)
       .connectTimeout(Duration.ofSeconds(5))
@@ -3770,7 +3771,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q131: How do you stream large HTTP response bodies chunk-by-chunk asynchronously without buffering in RAM?
 - **What the Interviewer Evaluates:** Reactive body handlers, memory-efficient streaming, and chunked byte processing.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   CompletableFuture<Void> streamFuture = client.sendAsync(
       request, 
       HttpResponse.BodyHandlers.ofByteArrayConsumer(optBytes -> {
@@ -3781,7 +3782,7 @@ safeFuture.thenAcceptAsync(result -> {
       })
   ).thenAccept(response -> log.info("Stream download complete: {}", response.statusCode()));
   ```
-  - **Memory Efficiency:** Can download a 50GB database backup file while consuming **less than 16MB of JVM heap**, because bytes are processed as raw chunks and immediately discarded!
+  - **Memory Efficiency:**Can download a 50GB database backup file while consuming**less than 16MB of JVM heap**, because bytes are processed as raw chunks and immediately discarded!
 - **Follow-Up Trap:** *"What happens if the disk write is slower than the incoming network packets?"*
   - *Winning Answer:* "TCP flow control automatically activates: the client window closes, signalling the server to slow down network transmission."
 
@@ -3791,7 +3792,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** The architectural paradigm shift of Project Loom and returning to sequential, readable code.
 - **Standout Technical Answer:**
   - In Java 8–20: Reactive callbacks (`thenCompose`, `thenApply`) were **mandated** because blocking an OS thread was too expensive.
-    ```java
+    ```java`
     // Reactive Callback Spaghetti:
     fetchUser(id).thenCompose(u -> fetchOrders(u)
         .thenCombine(fetchBalance(u), (o, b) -> render(u, o, b)));
@@ -3799,7 +3800,7 @@ safeFuture.thenAcceptAsync(result -> {
   - In Java 21+ with Virtual Threads:
     - Blocking a virtual thread is practically **FREE**!
     - The exact same concurrency can be written sequentially:
-      ```java
+      ```java`
       // Imperative, Debuggable, Clean:
       User u = fetchUser(id);
       try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
@@ -3824,7 +3825,7 @@ safeFuture.thenAcceptAsync(result -> {
     - It continuously executes machine instructions on physical CPU registers.
     - If you have 8 physical CPU cores, the hardware can execute **EXACTLY 8 CPU INSTRUCTIONS IN PARALLEL**, period!
     - Spawning 100,000 virtual threads for CPU-bound work only creates scheduling overhead inside the JVM carrier scheduler.
-  - **Rule:** For CPU-bound tasks, use `ThreadPoolExecutor` or `ForkJoinPool` sized strictly to $N_{\text{cpu}}$ cores.
+  - **Rule:** For CPU-bound tasks, use `ThreadPoolExecutor` or `ForkJoinPool` sized strictly to $N\_{\text{cpu}}$ cores.
 - **Follow-Up Trap:** *"Can CPU-bound tasks starve I/O-bound virtual threads?"*
   - *Winning Answer:* "Yes! If CPU-bound tasks hog all carrier threads, virtual threads waiting to run I/O callbacks will be delayed."
 
@@ -3834,20 +3835,20 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** Spring framework modernization, virtual thread task executors, and configuration toggles.
 - **Standout Technical Answer:**
   - When you set:
-    ```properties
+    ```properties`
     spring.threads.virtual.enabled=true
     ```
   - **Spring Framework Behavior:**
     1. Spring automatically replaces the default `@Async` `SimpleAsyncTaskExecutor` with `VirtualThreadTaskExecutor`.
     2. Any method annotated with `@Async` returning `CompletableFuture<T>`:
-       ```java
+       ```java`
        @Async
        public CompletableFuture<Order> processOrder(Long id) {
            // Runs on a fresh, lightweight Virtual Thread!
            return CompletableFuture.completedFuture(orderService.calculate(id));
        }
        ```
-    3. Spawns an ephemeral virtual thread per invocation with zero thread pool configuration needed.
+    1. Spawns an ephemeral virtual thread per invocation with zero thread pool configuration needed.
 - **Follow-Up Trap:** *"Does Spring's virtual thread executor require setting core and max pool sizes?"*
   - *Winning Answer:* "No! Core and max pool sizes are completely ignored because virtual threads are not pooled."
 
@@ -3873,11 +3874,11 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** Real-world performance benchmarking, memory footprints, and architectural trade-offs.
 - **Standout Technical Answer:**
   - High-concurrency benchmark (10,000 simultaneous I/O requests):
-  | Architecture | Throughput (RPS) | Memory (RAM) | Code Complexity | Debuggability |
-  | :--- | :--- | :--- | :--- | :--- |
-  | **CompletableFuture + ThreadPool** | Medium ($\approx 15\text{K}$) | High ($1.2\text{ GB}$) | High (Callbacks) | Poor (Fragmented stacks) |
-  | **Spring WebFlux (Reactor Mono)** | Ultra-High ($\approx 45\text{K}$) | Ultra-Low ($180\text{ MB}$) | Very High (Reactive) | Terrible (Mono stack traces) |
-  | **Java 21 Virtual Threads (Loom)** | Ultra-High ($\approx 44\text{K}$) | Low ($250\text{ MB}$) | **Extremely Low (Imperative)** | **Flawless (Standard IDE debugging)** |
+| Architecture                       | Throughput (RPS)                  | Memory (RAM)                | Code Complexity                | Debuggability                         |
+| :--------------------------------- | :-------------------------------- | :-------------------------- | :----------------------------- | :------------------------------------ |
+| **CompletableFuture + ThreadPool** | Medium ($\approx 15\text{K}$)     | High ($1.2\text{ GB}$)      | High (Callbacks)               | Poor (Fragmented stacks)              |
+| **Spring WebFlux (Reactor Mono)**  | Ultra-High ($\approx 45\text{K}$) | Ultra-Low ($180\text{ MB}$) | Very High (Reactive)           | Terrible (Mono stack traces)          |
+| **Java 21 Virtual Threads (Loom)**| Ultra-High ($\approx 44\text{K}$) | Low ($250\text{ MB}$)       |**Extremely Low (Imperative)**|**Flawless (Standard IDE debugging)** |
   - **Industry Consensus:** Virtual Threads achieve 98% of WebFlux's reactive throughput while maintaining the simplicity and debuggability of standard imperative Java!
 - **Follow-Up Trap:** *"In what scenario does WebFlux still beat Virtual Threads?"*
   - *Winning Answer:* "Streaming scenarios requiring backpressure flow control across network boundaries (e.g., SSE, continuous WebSocket feeds)."
@@ -3887,7 +3888,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q137: How do you build an Asynchronous WebSocket Client pipeline using `CompletableFuture`?
 - **What the Interviewer Evaluates:** JDK 11 WebSocket API, event listeners, and asynchronous handshakes.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncWebSocketManager {
       public CompletableFuture<WebSocket> connect(URI uri) {
           HttpClient client = HttpClient.newHttpClient();
@@ -3921,7 +3922,7 @@ safeFuture.thenAcceptAsync(result -> {
   - **Java 22+ Stream Gatherers (`Stream.gather(...)`):**
     - Enables custom intermediate transformations inside streams.
     - Example: Asynchronously batching and windowing items:
-      ```java
+      ```java`
       List<CompletableFuture<BatchResult>> results = items.stream()
           .gather(Gatherers.windowFixed(100)) // Chunks into batches of 100
           .map(batch -> CompletableFuture.supplyAsync(() -> processBatch(batch), customPool))
@@ -3942,7 +3943,7 @@ safeFuture.thenAcceptAsync(result -> {
     - Memory overhead: **$< 1\text{ KB}$ of heap memory**.
     - The carrier OS thread is immediately freed to execute other virtual threads!
     - When `future.complete()` is called, the virtual thread is scheduled back onto any available carrier thread and resumes.
-  - **Verdict:** Calling `future.get()` inside a virtual thread is **COMPLETELY SAFE AND HIGHLY SCALABLE**!
+  - **Verdict:**Calling `future.get()` inside a virtual thread is**COMPLETELY SAFE AND HIGHLY SCALABLE**!
 - **Follow-Up Trap:** *"Is there any downside at all to calling `get()` inside a virtual thread?"*
   - *Winning Answer:* "Only that the virtual thread's stack chunk remains resident on the heap until the future completes; if millions of virtual threads wait for hours, heap memory will gradually rise."
 
@@ -3951,7 +3952,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q140: How do you build an Asynchronous Fan-Out Request with Failover using `CompletableFuture` and Virtual Threads?
 - **What the Interviewer Evaluates:** Hybrid architectural integration, combining CompletableFuture combinators with Loom executors.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class ResilientAggregator {
       private static final ExecutorService VIRTUAL_POOL = Executors.newVirtualThreadPerTaskExecutor();
 
@@ -3979,19 +3980,19 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** Low-level atomic concurrency, Treiber stack data structures, and lock-free memory reclamation.
 - **Standout Technical Answer:**
   - Every `CompletableFuture` has a volatile field:
-    ```java
+    ```java`
     volatile Completion stack;
     ```
   - **The Registration Protocol (`pushStack`):**
     - When a callback is registered via `thenApply(fn)` while `result == null`:
       1. Allocates a `UniApply` node representing the callback.
       2. In a CAS spin-loop:
-         ```java
+         ```java`
          do {
              node.next = stack;
          } while (!CAS_STACK.compareAndSet(this, node.next, node));
          ```
-      3. Uses **Treiber's Lock-Free Stack Algorithm** (1986).
+      1. Uses **Treiber's Lock-Free Stack Algorithm** (1986).
     - Multiple threads can concurrently register callbacks to the same future with **zero mutex locks**!
   - **The Completion Protocol (`postComplete`):**
     - When `complete()` is called, the completing thread pops all nodes from `stack` and executes them.
@@ -4005,7 +4006,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Standout Technical Answer:**
   - `Completion` extends `ForkJoinTask<Void>` and implements `Runnable`, `AsynchronousCompletionTask`.
   - **Core Field Layout:**
-    ```java
+    ```java`
     abstract static class Completion extends ForkJoinTask<Void> implements Runnable {
         volatile Completion next; // Pointer to next node in Treiber stack
         // Inherited from ForkJoinTask: int status
@@ -4027,7 +4028,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Standout Technical Answer:**
   - When a future completes, both the completing thread and the thread that registered the callback might try to execute the callback simultaneously.
   - **The `claim()` Barrier:**
-    ```java
+    ```java`
     final boolean claim() {
         Executor e = executor;
         if (compareAndSetForkJoinTaskStatus(0, 1)) {
@@ -4039,7 +4040,7 @@ safeFuture.thenAcceptAsync(result -> {
         return false; // Another thread already claimed this node!
     }
     ```
-  - **Guaranteed Single Execution:** The atomic CAS from `0` to `1` on the task status guarantees that **EXACTLY ONE THREAD** ever claims and executes the callback!
+  - **Guaranteed Single Execution:**The atomic CAS from `0` to `1` on the task status guarantees that**EXACTLY ONE THREAD** ever claims and executes the callback!
 - **Follow-Up Trap:** *"Why is `executor = null` set inside `claim()`?"*
   - *Winning Answer:* "To clear the strong reference to the `Executor`, allowing the executor to be garbage-collected once the task finishes."
 
@@ -4049,7 +4050,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** Stack semantics vs queue semantics, execution ordering guarantees, and specification details.
 - **Standout Technical Answer:**
   - Suppose you write:
-    ```java
+    ```java`
     f.thenRun(() -> System.out.println("1"));
     f.thenRun(() -> System.out.println("2"));
     f.thenRun(() -> System.out.println("3"));
@@ -4067,7 +4068,7 @@ safeFuture.thenAcceptAsync(result -> {
     - Callback 2 is pushed next.
     - Callback 3 is pushed last (top of stack: `stack -> 3 -> 2 -> 1`).
     - `postComplete()` pops nodes starting from the top of the stack, executing **3, then 2, then 1**!
-  - **Crucial Rule:** The `CompletableFuture` specification **NEVER GUARANTEES callback execution order**. Code must never rely on callbacks running in registration order!
+  - **Crucial Rule:**The `CompletableFuture` specification**NEVER GUARANTEES callback execution order**. Code must never rely on callbacks running in registration order!
 - **Follow-Up Trap:** *"How do you enforce sequential order across multiple actions?"*
   - *Winning Answer:* "Chain them sequentially: `f.thenRun(action1).thenRun(action2).thenRun(action3)`."
 
@@ -4080,7 +4081,7 @@ safeFuture.thenAcceptAsync(result -> {
     - If dead nodes remain in the stack, they retain references to closures, parameters, and results.
   - **The `cleanStack()` Protocol:**
     - Traverses the `stack` linked list:
-      ```java
+      ```java`
       for (Completion p = null, q = stack; q != null; ) {
           Completion s = q.next;
           if (q.status < 0) { // Node cancelled or dead
@@ -4104,12 +4105,12 @@ safeFuture.thenAcceptAsync(result -> {
   - In `CompletableFuture`:
     - `result == null` strictly signifies **INCOMPLETE / IN-FLIGHT**!
   - If a user completes a future with `null`:
-    ```java
+    ```java`
     future.complete(null);
     ```
   - If HotSpot stored `result = null`, callers would believe the future is still in-flight!
   - **The Sentinel Solution:**
-    ```java
+    ```java`
     static final class AltResult {
         final Throwable ex;
         AltResult(Throwable x) { this.ex = x; }
@@ -4132,7 +4133,7 @@ safeFuture.thenAcceptAsync(result -> {
     - Extremely fast, but bypassed all JVM memory safety and security manager checks.
   - **Java 9+ (VarHandle - JEP 193):**
     - Replaced `Unsafe` with strongly-typed `VarHandle`:
-      ```java
+      ```java`
       private static final VarHandle RESULT;
       private static final VarHandle STACK;
       private static final VarHandle NEXT;
@@ -4143,7 +4144,7 @@ safeFuture.thenAcceptAsync(result -> {
           NEXT = l.findVarHandle(Completion.class, "next", Completion.class);
       }
       ```
-    - **Performance:** C2 JIT compiler recognizes `VarHandle` intrinsics, emitting the **exact same hardware CPU instructions (e.g., `LOCK CMPXCHG` on x86)** as `Unsafe` with zero performance degradation!
+    - **Performance:**C2 JIT compiler recognizes `VarHandle` intrinsics, emitting the**exact same hardware CPU instructions (e.g., `LOCK CMPXCHG` on x86)** as `Unsafe` with zero performance degradation!
 - **Follow-Up Trap:** *"What is the difference between `VarHandle.compareAndSet` and `VarHandle.setRelease`?"*
   - *Winning Answer:* "`compareAndSet` provides full sequential consistency (Acquire + Release fence), while `setRelease` only provides a Release fence, avoiding the full CPU memory bus lock."
 
@@ -4157,7 +4158,7 @@ safeFuture.thenAcceptAsync(result -> {
       `postComplete(A) -> postComplete(B) -> postComplete(C) ...`
     - The JVM would blow the physical call stack with **`StackOverflowError`** in $< 1,000$ stages!
   - **The Iterative Trampoline Loop:**
-    ```java
+    ```java`
     final void postComplete() {
         CompletableFuture<?> f = this; Completion h;
         while ((h = f.stack) != null || (f != this && (h = (f = this).stack) != null)) {
@@ -4186,18 +4187,18 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** GC root reachability through dependent stages, retaining root futures, and closure retention.
 - **Standout Technical Answer:**
   - Suppose you have a pipeline:
-    ```java
+    ```java`
     CompletableFuture<byte[]> heavyData = CompletableFuture.supplyAsync(() -> new byte[100_000_000]); // 100MB
     CompletableFuture<Integer> leafStage = heavyData.thenApply(bytes -> bytes.length);
     ```
   - **The Leak Scenario:**
     - Code stores `leafStage` in a static cache or long-lived singleton.
-    - **In memory:** `leafStage`'s internal `UniApply` node holds a strong reference pointer to **`heavyData`** via its `src` field!
+    - **In memory:**`leafStage`'s internal `UniApply` node holds a strong reference pointer to**`heavyData`** via its `src` field!
     - Even though `leafStage` only needs the integer size `100_000_000`:
       - **The entire 100MB byte array inside `heavyData.result` CANNOT BE GARBAGE COLLECTED!**
       - It is strongly anchored to GC roots through `leafStage -> UniApply -> heavyData -> 100MB array`!
   - **The Fix:** Once downstream computation finishes, detach source futures or use `copy()`:
-    ```java
+    ```java`
     leafStage = leafStage.copy(); // Cuts references to upstream source stages!
     ```
 - **Follow-Up Trap:** *"Does `minimalCompletionStage()` also suffer from this retention?"*
@@ -4209,7 +4210,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** Dual-source coordination, atomic CAS completion bits, and multi-producer synchronization.
 - **Standout Technical Answer:**
   - Used in `thenCombine`, `thenAcceptBoth`, `runAfterBoth`.
-  - **The Challenge:** Future A and Future B are completing concurrently on Thread 1 and Thread 2. How do they run the callback **exactly once** without locking?
+  - **The Challenge:**Future A and Future B are completing concurrently on Thread 1 and Thread 2. How do they run the callback**exactly once** without locking?
   - **The BiCompletion Protocol:**
     1. A single `BiCompletion` node is created.
     2. It is pushed onto **BOTH Future A's stack AND Future B's stack** (via a companion `CoCompletion` relay node).
@@ -4217,12 +4218,12 @@ safeFuture.thenAcceptAsync(result -> {
     4. Whichever thread (Thread 1 or Thread 2) completes its future first checks if the other future is complete.
        - If the other future is still incomplete: the first thread exits!
     5. The second thread completes its future, discovers both are done, and executes:
-       ```java
+       ```java`
        if (b.compareAndSetForkJoinTaskStatus(0, 1)) {
            // WINNER! Executes the BiFunction callback!
        }
        ```
-    6. **Zero Mutexes:** Coordination is achieved entirely through lock-free atomic CAS instructions.
+    1. **Zero Mutexes:** Coordination is achieved entirely through lock-free atomic CAS instructions.
 - **Follow-Up Trap:** *"What happens if Thread 1 and Thread 2 call `tryFire` at the exact same clock cycle?"*
   - *Winning Answer:* "The atomic CAS on `status` permits exactly one thread to succeed; the loser thread's call fails CAS and returns immediately."
 
@@ -4282,7 +4283,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** Forced exceptional completion, bypass of CAS guards, and testing hooks.
 - **Standout Technical Answer:**
   - `future.obtrudeException(Throwable ex)`:
-    ```java
+    ```java`
     result = new AltResult((ex == null) ? new NullPointerException() : ex);
     postComplete();
     ```
@@ -4299,7 +4300,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** Interface vs implementation contracts, defensive copies, and interoperability.
 - **Standout Technical Answer:**
   - In `CompletionStage`:
-    ```java
+    ```java`
     CompletableFuture<T> toCompletableFuture();
     ```
   - **Implementations:**
@@ -4318,7 +4319,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** GC reachability graphs, ephemeral stage reclamation, and WeakReference mechanics.
 - **Standout Technical Answer:**
   - Consider:
-    ```java
+    ```java`
     f.thenApply(s -> s.toUpperCase()).thenAccept(System.out::println);
     ```
   - The intermediate `thenApply` future is **never stored in a local variable**.
@@ -4356,7 +4357,7 @@ safeFuture.thenAcceptAsync(result -> {
   - In `CompletableFuture.allOf()`:
     - If 10,000 futures are combined, holding strong references to all 10,000 futures after they complete would prevent GC of all result objects!
   - **The `BiRelay.tryFire()` Unlinking Optimization:**
-    ```java
+    ```java`
     final CompletableFuture<?> tryFire(int mode) {
         CompletableFuture<?> d; CompletableFuture<T> a; CompletableFuture<U> b;
         if ((d = dep) == null || !d.biRelay(a = src, b = snd))
@@ -4393,7 +4394,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **What the Interviewer Evaluates:** JVM object initialization mechanics, constructor failures, and uncompleted futures.
 - **Standout Technical Answer:**
   - `new CompletableFuture<>()` has an empty default constructor that performs zero I/O and zero logic:
-    ```java
+    ```java`
     public CompletableFuture() {}
     ```
   - It **CANNOT throw any checked or unchecked business exception** (except `OutOfMemoryError` if the heap is full).
@@ -4411,7 +4412,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Standout Technical Answer:**
   - **The Problem:** 1,000 concurrent requests miss the cache simultaneously for the same hot product ID. If all 1,000 query the database, the database collapses (**Cache Stampede**).
   - **The Single-Flight Solution:**
-    ```java
+    ```java`
     public class SingleFlightCache<K, V> {
         private final ConcurrentHashMap<K, CompletableFuture<V>> inFlight = new ConcurrentHashMap<>();
         private final Function<K, CompletableFuture<V>> loader;
@@ -4442,7 +4443,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q162: How do you build an Asynchronous Token Bucket Rate Limiter using `CompletableFuture`?
 - **What the Interviewer Evaluates:** Rate limiting algorithms, non-blocking permit scheduling, and traffic shaping.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncTokenBucket {
       private final int capacity;
       private final double refillTokensPerMs;
@@ -4492,7 +4493,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q163: How do you query 100 Sharded Database Partitions concurrently with Partial Fault Tolerance?
 - **What the Interviewer Evaluates:** Fan-out queries across distributed clusters, partial failure degradation, and SLA enforcement.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public record ShardResult(int shardId, List<Row> data, boolean success) {}
 
   public CompletableFuture<List<Row>> queryCluster(List<DatabaseShard> shards, Query query, long slaTimeoutMs) {
@@ -4530,7 +4531,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q164: How do you implement Asynchronous Write-Behind (Write-Back) Caching with batch flushing?
 - **What the Interviewer Evaluates:** High-throughput write optimization, decoupling client latency from database writes, and buffer draining.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncWriteBehindBuffer<K, V> {
       private final ConcurrentLinkedQueue<Map.Entry<K, V>> buffer = new ConcurrentLinkedQueue<>();
       private final DatabaseWriter dbWriter;
@@ -4568,7 +4569,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q165: How do you implement an Asynchronous CQRS Command Dispatcher with CompletableFuture?
 - **What the Interviewer Evaluates:** Command Query Responsibility Segregation, event sourcing, and non-blocking command execution.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncCommandBus {
       private final Map<Class<? extends Command>, CommandHandler<?, ?>> handlers = new ConcurrentHashMap<>();
 
@@ -4597,7 +4598,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Standout Technical Answer:**
   - **The Dual-Write Bug:** Writing to DB and Kafka in two separate async calls (`db.save().thenCompose(v -> kafka.send())`) causes inconsistent state if Kafka is unreachable after the DB commits.
   - **The Transactional Outbox Pattern with CompletableFuture:**
-    ```java
+    ```java`
     @Transactional
     public CompletableFuture<Void> createOrder(Order order) {
         // Step 1: Save order AND outbox record in the SAME ACID database transaction!
@@ -4620,7 +4621,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q167: How do you build a Parallel Image Processing & Cloud Upload Pipeline with Bounded Concurrency?
 - **What the Interviewer Evaluates:** Mixed CPU and I/O workloads, bulkhead isolation, and pipelining.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class ImagePipeline {
       private final ExecutorService cpuPool; // Sized to CPU cores for resizing
       private final ExecutorService ioPool;  // Sized to 50 threads for S3 upload
@@ -4643,7 +4644,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q168: How do you coordinate an Asynchronous Non-Blocking Distributed Lock with Redis Redlock?
 - **What the Interviewer Evaluates:** Distributed concurrency, atomic leasing, non-blocking lock acquisition, and lease renewal.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncRedisLock {
       public CompletableFuture<Boolean> acquireLockAsync(String key, String lockVal, long ttlMs) {
           return redisAsyncCommands.set(key, lockVal, SetArgs.Builder.nx().px(ttlMs))
@@ -4673,7 +4674,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Standout Technical Answer:**
   - **The $N+1$ GraphQL Problem:** Rendering a list of 100 posts triggers 100 individual SQL queries to fetch each author.
   - **Async DataLoader Coordination:**
-    ```java
+    ```java`
     public class UserDataLoader {
         private final List<Long> batchedUserIds = new CopyOnWriteArrayList<>();
         private final CompletableFuture<Map<Long, User>> batchPromise = new CompletableFuture<>();
@@ -4702,7 +4703,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q170: How do you design an Asynchronous Idempotent Webhook Delivery Engine with Exponential Retries?
 - **What the Interviewer Evaluates:** Reliable webhook delivery, idempotency, retry budgets, and async dead-letter queues.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class WebhookDeliveryService {
       public CompletableFuture<Void> sendWebhook(String url, WebhookPayload payload) {
           return AsyncRetry.retry(
@@ -4731,7 +4732,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q171: High-Frequency Trading (HFT): How do you route an order to the fastest exchange venue using `anyOf()`?
 - **What the Interviewer Evaluates:** Low-latency trading architectures, competitive venue routing, and order cancellation.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public CompletableFuture<OrderAck> routeToFastestVenue(Order order, List<ExchangeGateway> venues) {
       List<CompletableFuture<OrderAck>> quotes = venues.stream()
           .map(venue -> venue.submitOrderAsync(order))
@@ -4757,7 +4758,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q172: How do you build an Asynchronous Shadow Traffic Router for Canary Deployments?
 - **What the Interviewer Evaluates:** Dark launching, zero-impact shadow traffic, and side-effect isolation.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public CompletableFuture<Response> routeWithShadow(Request req) {
       CompletableFuture<Response> productionCall = prodService.callAsync(req);
 
@@ -4783,7 +4784,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q173: How do you implement an Asynchronous In-Memory Multi-Index Search Engine?
 - **What the Interviewer Evaluates:** Parallel searching across multiple inverted indexes, lock-free sets, and set intersection.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public CompletableFuture<Set<Long>> search(String tag1, String tag2, String tag3) {
       CompletableFuture<Set<Long>> f1 = CompletableFuture.supplyAsync(() -> index.getDocIds(tag1), searchPool);
       CompletableFuture<Set<Long>> f2 = CompletableFuture.supplyAsync(() -> index.getDocIds(tag2), searchPool);
@@ -4807,7 +4808,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q174: How do you build an Asynchronous Audit Event Dispatcher with Zero Latency Penalty?
 - **What the Interviewer Evaluates:** Non-blocking auditing, decoupled event publishing, and failure containment.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncAuditLogger {
       private final RingBuffer<AuditEvent> ringBuffer;
       private final ExecutorService auditPool;
@@ -4833,7 +4834,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q175: How do you implement an Asynchronous Real-Time Fraud Detection Engine with Parallel Rule Evaluation?
 - **What the Interviewer Evaluates:** Complex event processing, rule scoring, fast-fail fraud triggers, and parallel execution.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public record FraudEvaluation(boolean isBlocked, int riskScore, List<String> reasons) {}
 
   public CompletableFuture<FraudEvaluation> evaluateTransaction(Transaction tx) {
@@ -4870,7 +4871,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q176: How do you build an Asynchronous Rolling 5-Minute Window Metrics Collector?
 - **What the Interviewer Evaluates:** Sliding window algorithms, lock-free ring buffers, and scheduled summaries.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class SlidingWindowCounter {
       private final LongAdder[] buckets = new LongAdder[60]; // 60 buckets of 5 seconds each = 5 minutes
       private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
@@ -4905,7 +4906,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q177: How do you implement Asynchronous Multi-Region Data Replication with Conflict Resolution?
 - **What the Interviewer Evaluates:** Cross-region replication, vector clocks, and asynchronous active-active consensus.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public CompletableFuture<ReplicationAck> replicateAcrossRegions(Record data, List<RegionClient> regions) {
       List<CompletableFuture<Boolean>> acks = regions.stream()
           .map(region -> region.sendReplicaAsync(data)
@@ -4930,7 +4931,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q178: How do you build an Asynchronous Feature Flag Evaluator with Local Stale Fallback?
 - **What the Interviewer Evaluates:** High-availability configuration, non-blocking evaluation, and resilient fallback caches.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncFeatureFlagService {
       private final Map<String, Boolean> localCache = new ConcurrentHashMap<>();
 
@@ -4957,7 +4958,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q179: How do you implement Asynchronous Request Throttling with Exponential Delay Backpressure?
 - **What the Interviewer Evaluates:** Traffic smoothing, non-blocking queue pacing, and feedback loops.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class AsyncThrottler {
       private final AtomicInteger inFlightRequests = new AtomicInteger(0);
       private final int maxThreshold = 100;
@@ -4988,7 +4989,7 @@ safeFuture.thenAcceptAsync(result -> {
 ### Q180: How do you build an Asynchronous Telemetry Aggregator for 10,000 IoT Sensors?
 - **What the Interviewer Evaluates:** High-throughput async ingestion, partition batching, and async stream flushing.
 - **Standout Technical Answer:**
-  ```java
+  ```java`
   public class SensorAggregator {
       private final ConcurrentHashMap<String, SensorReading> latestReadings = new ConcurrentHashMap<>();
 
@@ -5018,7 +5019,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Incident Summary:** An international e-commerce portal completely froze during Black Friday market open. CPU was 5%, memory was normal, but all API endpoints hung indefinitely.
 - **Root Cause Analysis:**
   - A newly deployed recommendation widget executed:
-    ```java
+    ```java`
     CompletableFuture.supplyAsync(() -> restClient.getRecommendedProducts());
     ```
   - Because no executor was passed, it defaulted to `ForkJoinPool.commonPool()`.
@@ -5028,7 +5029,7 @@ safeFuture.thenAcceptAsync(result -> {
   - All parallel streams and default `CompletableFuture` stages across the entire application froze!
 - **Standout Resolution & Fix:**
   - Injected dedicated bulkhead thread pool:
-    ```java
+    ```java`
     CompletableFuture.supplyAsync(() -> restClient.getRecommendedProducts(), recommendationPool);
     ```
   - Configured strict 300ms timeout with fallback.
@@ -5041,7 +5042,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Incident Summary:** A FinTech banking microservice silently failed to charge customer credit cards. Over $500,000 in orders were fulfilled without payment. Zero exceptions were in application logs.
 - **Root Cause Analysis:**
   - Developer wrote:
-    ```java
+    ```java`
     public void executeCheckout(Order order) {
         CompletableFuture.supplyAsync(() -> paymentService.charge(order), paymentPool)
             .thenAccept(receipt -> fulfillmentService.ship(order));
@@ -5065,7 +5066,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Incident Summary:** A payment worker node spiked to 100% CPU on all cores and crashed with `StackOverflowError` after a network hiccup.
 - **Root Cause Analysis:**
   - Retry logic was implemented recursively:
-    ```java
+    ```java`
     public CompletableFuture<Receipt> retry(Payment p) {
         return charge(p).thenCompose(r -> r == null ? retry(p) : CompletableFuture.completedFuture(r));
     }
@@ -5083,7 +5084,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Incident Summary:** Regular users intermittently gained full administrative access to user accounts.
 - **Root Cause Analysis:**
   - Admin login handler stored authentication context:
-    ```java
+    ```java`
     SecurityContextHolder.set(adminAuth);
     ```
   - Async payment tasks executed on a shared `ThreadPoolExecutor`:
@@ -5119,7 +5120,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Incident Summary:** An ETL batch job reading 500,000 files crashed with `OutOfMemoryError: Java heap space` on a 64GB heap.
 - **Root Cause Analysis:**
   - Code gathered all file read futures into `allOf`:
-    ```java
+    ```java`
     List<CompletableFuture<byte[]>> futures = files.stream().map(this::readFileAsync).toList();
     CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
     ```
@@ -5141,7 +5142,7 @@ safeFuture.thenAcceptAsync(result -> {
   - High-concurrency synchronized bursts pulverized the database CPU at identical intervals.
 - **Standout Resolution & Fix:**
   - Implemented **AWS Full Jitter** (Q100):
-    ```java
+    ```java`
     long delay = ThreadLocalRandom.current().nextLong(0, Math.min(cap, base * (1L << attempt)));
     ```
   - Distributed retries evenly across time, allowing the database to recover smoothly.
@@ -5154,7 +5155,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Incident Summary:** Public API gateway stopped accepting incoming TCP connections. Kubernetes health checks failed, triggering pod restart loops.
 - **Root Cause Analysis:**
   - Async thread pool was configured with:
-    ```java
+    ```java`
     new ThreadPoolExecutor.CallerRunsPolicy()
     ```
   - When the database slowed down, the async pool's queue filled up.
@@ -5174,7 +5175,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Incident Summary:** A real-time pricing microservice froze with 100% CPU across all worker threads. Thread dumps showed threads spinning inside `ConcurrentHashMap`.
 - **Root Cause Analysis:**
   - Code attempted recursive memoization inside `computeIfAbsent`:
-    ```java
+    ```java`
     cache.computeIfAbsent(keyA, k -> {
         return fetchAsync(keyA).thenCompose(val -> {
             cache.computeIfAbsent(keyB, k2 -> fetchAsync(keyB)); // DEADLOCK!
@@ -5202,7 +5203,8 @@ safeFuture.thenAcceptAsync(result -> {
 - **Standout Resolution & Fix:**
   - Attached cancellation hooks to unconditionally abort losing HTTP calls upon winner completion.
 - **Follow-Up Trap:** *"What command verifies open socket count per process on Linux?"*
-  - *Winning Answer:* "`lsof -p <pid> | grep sock | wc -l`."
+| - *Winning Answer:* "`lsof -p <pid>` | grep sock | wc -l`."` |
+| --- | --- | --- |
 
 ---
 
@@ -5210,7 +5212,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Incident Summary:** A distributed consensus engine committed two conflicting transactions simultaneously, corrupting user balances.
 - **Root Cause Analysis:**
   - A developer added a debug recovery hook:
-    ```java
+    ```java`
     if (timeout) future.obtrudeValue(DefaultVote.REJECT);
     ```
   - In production, a node completed normally with `VOTE_COMMIT`, but delayed network packets triggered the timeout hook, overwriting the result to `REJECT`.
@@ -5241,7 +5243,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Incident Summary:** Customer orders were missing items, and intermittent `ArrayIndexOutOfBoundsException` appeared during order packing.
 - **Root Cause Analysis:**
   - Pipeline aggregated items concurrently:
-    ```java
+    ```java`
     List<Item> consolidated = new ArrayList<>();
     futures.forEach(f -> f.thenApply(item -> {
         consolidated.add(item); // DATA RACE!
@@ -5274,7 +5276,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Incident Summary:** HTTP clients experienced infinite timeouts waiting for API responses.
 - **Root Cause Analysis:**
   - Code constructed an async pipeline but forgot to map the terminal future to the HTTP response:
-    ```java
+    ```java`
     CompletableFuture<User> future = service.fetchUser(id);
     future.thenApply(this::transform); // Creates a NEW future that was never returned!
     return CompletableFuture.completedFuture(null); // Returned dummy future!
@@ -5282,7 +5284,7 @@ safeFuture.thenAcceptAsync(result -> {
   - The client received a null response immediately or hung waiting for a future that was never returned.
 - **Standout Resolution & Fix:**
   - Chain and return the terminal future explicitly:
-    ```java
+    ```java`
     return service.fetchUser(id).thenApply(this::transform);
     ```
 - **Follow-Up Trap:** *"Does `thenApply` mutate the future in-place?"*
@@ -5294,7 +5296,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Incident Summary:** AWS monthly cloud bill spiked by $85,000 in one afternoon due to DynamoDB read/write throttling overages.
 - **Root Cause Analysis:**
   - Async retry loop had no maximum retry cap:
-    ```java
+    ```java`
     future.exceptionallyCompose(ex -> retry(task)); // Infinite retry!
     ```
   - When DynamoDB throttled a partition, 1,000 workers entered tight retry loops, generating 100,000,000 requests in 60 minutes.
@@ -5324,7 +5326,7 @@ safeFuture.thenAcceptAsync(result -> {
 - **Incident Summary:** Kafka consumer group suffered silent message loss during pod restarts. 10,000 orders were skipped.
 - **Root Cause Analysis:**
   - Consumer loop executed:
-    ```java
+    ```java`
     for (ConsumerRecord r : records) {
         CompletableFuture.runAsync(() -> process(r), pool); // Asynchronous!
     }
@@ -5334,7 +5336,7 @@ safeFuture.thenAcceptAsync(result -> {
   - When the pod restarted, Kafka considered the messages processed, permanently dropping 10,000 orders.
 - **Standout Resolution & Fix:**
   - Await `CompletableFuture.allOf()` before committing Kafka offsets:
-    ```java
+    ```java`
     CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
     consumer.commitSync();
     ```

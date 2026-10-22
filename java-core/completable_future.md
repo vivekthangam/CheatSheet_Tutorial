@@ -1,33 +1,34 @@
 # ⚡ Java CompletableFuture & Asynchronous Non-Blocking Pipelines: Dual-Track Engineering Master Guide
 
-[🏠 Back to Home](README.md) | [🔥 200 CompletableFuture Scenarios Guide](completable_future_200_scenarios_master_guide.md) | [🧵 Java Concurrency & Threads](java_thread.md) | [📚 Collections Reference](java_collection.md) | [☕ JVM & GC Internals](jvm_gc_profiling_master_guide.md)
+| [🏠 Back to Home](README.md) | [🔥 200 CompletableFuture Scenarios Guide](completable_future_200_scenarios_master_guide.md) | [🧵 Java Concurrency & Threads](java_thread.md) | [📚 Collections Reference](java_collection.md) | [☕ JVM & GC Internals](jvm_gc_profiling_master_guide.md) |
+| --- | --- | --- | --- | --- |
 
 ---
 
 # MODULE 0: THE COMPLETE JARGON-BUSTING GLOSSARY
 
-| Term / Acronym | The Simple Plain-English Meaning | The Everyday Mental Model (Analogy) | Low-Level Technical Definition | What Breaks If You Get This Wrong? |
-|---|---|---|---|---|
-| **allOf** | A barrier operator that waits for an array of futures to complete before proceeding. | A restaurant host waiting for all 4 family members to arrive before seating them at the table. | Creates a `CompletableFuture<Void>` that completes when all input `CompletableFuture<?>` instances finish execution, whether normally or exceptionally. Does not aggregate return values directly. | Forgetting to unpack individual futures or ignoring error handling causes silent pipeline stalls if any child future fails. |
-| **anyOf** | An operator that completes as soon as ANY of the provided futures completes. | A taxi hail where you call Uber, Lyft, and a local cab, getting into whichever arrives first and canceling the rest. | Creates a `CompletableFuture<Object>` that completes with the result or exception of the fastest completing input future. | Remaining uncompleted futures continue executing in the background, wasting CPU and memory resources unless explicitly cancelled. |
-| **Async Suffix (`thenApplyAsync`)** | Forking a continuation callback to a designated executor instead of running on the completing thread. | Handing your luggage ticket to a dedicated baggage porter instead of carrying it yourself to the hotel room. | Executes the completion callback on a specified `Executor` (or `ForkJoinPool.commonPool()` by default) rather than synchronously inlining execution on the thread that completed the upstream promise. | Running blocking I/O inside non-async methods (`thenApply`) steals and stalls the completing I/O thread, degrading overall throughput. |
-| **Backpressure** | Flow-control signaling that prevents a fast producer from overwhelming a slower consumer. | A water dam opening and closing sluice gates so downstream towns are not flooded during torrential rain. | Mechanism regulating emission rates across execution stages. Native in Reactive Streams (`Subscription.request(n)`), but must be managed manually in `CompletableFuture` via bounded queues or semaphores. | Unbounded async task submission causes thread pool queue bloat, spiking heap usage and triggering container `OOMKilled` crashes. |
-| **CAS (Compare-And-Swap)** | Atomic hardware CPU instruction updating memory state without locks. | A cashier verifying a coupon is still valid before deducting your discount. | Atomic hardware instruction (`LOCK CMPXCHG`) used in `CompletableFuture` to transition internal completion state (`RESULT` field) and push/pop completion records from the Treiber stack. | Lock-free loops without backoff spin-burn 100% CPU when encountering high memory bus contention. |
-| **complete()** | Manually sets the return value of a future and triggers all downstream callbacks. | Ringing a customer's vibrating pager to notify them their burger is ready at the pickup window. | Atomically sets the `result` field of the `CompletableFuture` via CAS. Returns `true` if the call transitioned the future from uncompleted to completed; returns `false` if already completed. | Forgetting to invoke `complete()` or `completeExceptionally()` on custom promises leaves downstream pipelines frozen forever. |
-| **completeExceptionally()** | Manually marks a future as failed with a throwable exception. | Sounding a fire alarm in the restaurant kitchen to notify waiting patrons that no food is coming. | Atomically transitions the `result` field to an `AltResult` packaging the `Throwable`. Triggers all downstream `exceptionally()`, `handle()`, and `whenComplete()` stages. | Swallowing exceptions without invoking `completeExceptionally()` causes calling threads waiting on `.join()` to hang indefinitely. |
-| **completeOnTimeout()** | Completes a future with a fallback value if it does not finish within a specified duration. | Ordering pizza and eating a frozen sandwich if the delivery driver doesn't arrive within 45 minutes. | Scheduled guard (Java 9+) that registers a task on `CompletableFuture.Delayer`. If the future is not completed when the timer expires, it transitions the future to the provided default value. | Relying on fallback values without logging or alerting hides critical downstream microservice outages and cascading failures. |
-| **exceptionally()** | Catches exceptions in an async pipeline and returns a fallback recovery value. | A car's spare tire that drops down automatically if a primary tire blows out on the highway. | Appends an error handling stage (`Function<Throwable, ? extends T>`) that only executes if the upstream stage completes exceptionally. Returns a fallback value to restore normal pipeline flow. | Catching errors without checking the underlying cause wraps critical system failures in generic payloads, masking bugs. |
-| **ForkJoinPool.commonPool()** | The default JVM-wide shared worker thread pool used by parallel streams and async tasks. | The public municipal bus used by every citizen in the city. | A static work-stealing thread pool configured with parallelism equal to `Runtime.getRuntime().availableProcessors() - 1`. Backs default `CompletableFuture` async calls when no executor is passed. | Running blocking network or database I/O on `commonPool` starvates parallel streams and async tasks JVM-wide, freezing the entire application. |
-| **handle()** | A bifunction callback receiving both result and exception, executing regardless of outcome. | A flight flight-recorder log that records flight telemetry whether the plane lands safely or crashes. | Appends a completion stage (`BiFunction<T, Throwable, R>`) that always executes, receiving the value (or `null`) and the `Throwable` (or `null`). Allows transforming results and handling errors in one place. | Returning `null` from `handle()` without downstream null-checks introduces cascading `NullPointerException` failures. |
-| **join()** | Blocks the calling thread until the future completes, returning the value or throwing an unchecked exception. | Standing at the gate until the boarding door opens, refusing to do anything else. | Synchronously blocks the calling thread via `ForkJoinPool.managedBlock()` or `LockSupport.park()`. Unlike `get()`, wraps exceptions in unchecked `CompletionException`. | Calling `.join()` inside high-throughput web request threads turns non-blocking code into thread-starved blocking code. |
-| **orTimeout()** | Fails a future with a `TimeoutException` if it does not complete within a given duration. | A timer buzzer that cancels an online bidding session if no bid is received within 30 seconds. | Java 9+ guard that schedules an exceptional completion task. If the primary future does not finish within the duration, it is forcibly failed with `java.util.concurrent.TimeoutException`. | Missing timeout guards on network calls causes threads and resources to leak indefinitely during downstream network partitions. |
-| **supplyAsync()** | Submits a supplier task to an executor and returns a `CompletableFuture` representing its result. | Ordering customized furniture online: the workshop builds it in the background while you track the tracking number. | Submits an `AsyncSupply<T>` task wrapping `Supplier<T>` to an `Executor`. Returns a `CompletableFuture<T>` that completes when the task finishes. | Calling `supplyAsync(supplier)` without passing a custom `Executor` silently dumps the task into the shared `ForkJoinPool.commonPool()`. |
-| **thenAccept()** | Consumes the result of a future without returning a new value (terminal consumer). | Eating the burger once delivered; no further food is produced. | Appends a stage (`Consumer<T>`) that executes upon upstream completion, returning `CompletableFuture<Void>`. | Attempting to chain further transformations after `thenAccept()` fails because the resulting future holds `Void`. |
-| **thenApply()** | Transforms the result of a future into a new value synchronously on completion. | Slicing the newly baked bread into individual sandwich slices. | Appends a mapping stage (`Function<T, U>`) executing when the upstream completes, returning `CompletableFuture<U>`. Equivalent to `map()` in functional streams. | Returning another `CompletableFuture` from `thenApply()` results in an awkward nested `CompletableFuture<CompletableFuture<V>>`. |
-| **thenCombine()** | Merges the results of two independent futures using a BiFunction callback. | Waiting for both the burger and the fries to finish cooking, then packaging them together into a meal bag. | Appends a stage that executes when BOTH independent upstream futures complete, applying `BiFunction<T, U, V>` to produce `CompletableFuture<V>`. | Chaining sequentially instead of using `thenCombine` doubles latency by running independent tasks serially. |
-| **thenCompose()** | Flattens a nested future returned by an async function into a single flat future. | Opening an envelope that contains another shipping ticket, and having the courier automatically deliver that package. | Appends a stage (`Function<T, CompletionStage<U>>`) that unwraps the inner `CompletableFuture<U>`, returning a flat `CompletableFuture<U>`. Equivalent to `flatMap()`. | Using `thenApply` instead of `thenCompose` forces ugly `.join().join()` chains and breaks asynchronous pipeline chaining. |
-| **Treiber Stack** | A lock-free concurrent LIFO stack backed by CAS atomic operations. | A spring-loaded cafeteria plate dispenser where workers push plates on top and customers pop them off. | The internal data structure inside `CompletableFuture` (the `stack` field) that stores chained `Completion` callbacks without acquiring locks. | Corrupting stack node pointers via reflection or native memory access breaks callback dispatch. |
-| **whenComplete()** | Executes a side-effect callback upon completion without altering the pipeline result. | Sending a notification text message that money was deposited into your bank account. | Appends a stage (`BiConsumer<T, Throwable>`) executed upon completion. Passes through the original value or exception unaltered to the next stage. | Misinterpreting `whenComplete()` as an error recovery stage; it cannot replace an exceptional result with a fallback value. |
+| Term / Acronym                      | The Simple Plain-English Meaning                                                                              | The Everyday Mental Model (Analogy)                                                                                   | Low-Level Technical Definition                                                                                                                                                                                  | What Breaks If You Get This Wrong?                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **allOf**                           | A barrier operator that waits for an array of futures to complete before proceeding.                          | A restaurant host waiting for all 4 family members to arrive before seating them at the table.                        | Creates a `CompletableFuture<Void>` that completes when all input `CompletableFuture<?>` instances finish execution, whether normally or exceptionally. Does not aggregate return values directly.              | Forgetting to unpack individual futures or ignoring error handling causes silent pipeline stalls if any child future fails.                    |
+| **anyOf**                           | An operator that completes as soon as ANY of the provided futures completes.                                  | A taxi hail where you call Uber, Lyft, and a local cab, getting into whichever arrives first and canceling the rest.  | Creates a `CompletableFuture<Object>` that completes with the result or exception of the fastest completing input future.                                                                                       | Remaining uncompleted futures continue executing in the background, wasting CPU and memory resources unless explicitly cancelled.              |
+| **Async Suffix (`thenApplyAsync`)** | Forking a continuation callback to a designated executor instead of running on the completing thread.         | Handing your luggage ticket to a dedicated baggage porter instead of carrying it yourself to the hotel room.          | Executes the completion callback on a specified `Executor` (or `ForkJoinPool.commonPool()` by default) rather than synchronously inlining execution on the thread that completed the upstream promise.          | Running blocking I/O inside non-async methods (`thenApply`) steals and stalls the completing I/O thread, degrading overall throughput.         |
+| **Backpressure**                    | Flow-control signaling that prevents a fast producer from overwhelming a slower consumer.                     | A water dam opening and closing sluice gates so downstream towns are not flooded during torrential rain.              | Mechanism regulating emission rates across execution stages. Native in Reactive Streams (`Subscription.request(n)`), but must be managed manually in `CompletableFuture` via bounded queues or semaphores.      | Unbounded async task submission causes thread pool queue bloat, spiking heap usage and triggering container `OOMKilled` crashes.               |
+| **CAS (Compare-And-Swap)**          | Atomic hardware CPU instruction updating memory state without locks.                                          | A cashier verifying a coupon is still valid before deducting your discount.                                           | Atomic hardware instruction (`LOCK CMPXCHG`) used in `CompletableFuture` to transition internal completion state (`RESULT` field) and push/pop completion records from the Treiber stack.                       | Lock-free loops without backoff spin-burn 100% CPU when encountering high memory bus contention.                                               |
+| **complete()**                      | Manually sets the return value of a future and triggers all downstream callbacks.                             | Ringing a customer's vibrating pager to notify them their burger is ready at the pickup window.                       | Atomically sets the `result` field of the `CompletableFuture` via CAS. Returns `true` if the call transitioned the future from uncompleted to completed; returns `false` if already completed.                  | Forgetting to invoke `complete()` or `completeExceptionally()` on custom promises leaves downstream pipelines frozen forever.                  |
+| **completeExceptionally()**         | Manually marks a future as failed with a throwable exception.                                                 | Sounding a fire alarm in the restaurant kitchen to notify waiting patrons that no food is coming.                     | Atomically transitions the `result` field to an `AltResult` packaging the `Throwable`. Triggers all downstream `exceptionally()`, `handle()`, and `whenComplete()` stages.                                      | Swallowing exceptions without invoking `completeExceptionally()` causes calling threads waiting on `.join()` to hang indefinitely.             |
+| **completeOnTimeout()**             | Completes a future with a fallback value if it does not finish within a specified duration.                   | Ordering pizza and eating a frozen sandwich if the delivery driver doesn't arrive within 45 minutes.                  | Scheduled guard (Java 9+) that registers a task on `CompletableFuture.Delayer`. If the future is not completed when the timer expires, it transitions the future to the provided default value.                 | Relying on fallback values without logging or alerting hides critical downstream microservice outages and cascading failures.                  |
+| **exceptionally()**                 | Catches exceptions in an async pipeline and returns a fallback recovery value.                                | A car's spare tire that drops down automatically if a primary tire blows out on the highway.                          | Appends an error handling stage (`Function<Throwable, ? extends T>`) that only executes if the upstream stage completes exceptionally. Returns a fallback value to restore normal pipeline flow.                | Catching errors without checking the underlying cause wraps critical system failures in generic payloads, masking bugs.                        |
+| **ForkJoinPool.commonPool()**       | The default JVM-wide shared worker thread pool used by parallel streams and async tasks.                      | The public municipal bus used by every citizen in the city.                                                           | A static work-stealing thread pool configured with parallelism equal to `Runtime.getRuntime().availableProcessors() - 1`. Backs default `CompletableFuture` async calls when no executor is passed.             | Running blocking network or database I/O on `commonPool` starvates parallel streams and async tasks JVM-wide, freezing the entire application. |
+| **handle()**                        | A bifunction callback receiving both result and exception, executing regardless of outcome.                   | A flight flight-recorder log that records flight telemetry whether the plane lands safely or crashes.                 | Appends a completion stage (`BiFunction<T, Throwable, R>`) that always executes, receiving the value (or `null`) and the `Throwable` (or `null`). Allows transforming results and handling errors in one place. | Returning `null` from `handle()` without downstream null-checks introduces cascading `NullPointerException` failures.                          |
+| **join()**                          | Blocks the calling thread until the future completes, returning the value or throwing an unchecked exception. | Standing at the gate until the boarding door opens, refusing to do anything else.                                     | Synchronously blocks the calling thread via `ForkJoinPool.managedBlock()` or `LockSupport.park()`. Unlike `get()`, wraps exceptions in unchecked `CompletionException`.                                         | Calling `.join()` inside high-throughput web request threads turns non-blocking code into thread-starved blocking code.                        |
+| **orTimeout()**                     | Fails a future with a `TimeoutException` if it does not complete within a given duration.                     | A timer buzzer that cancels an online bidding session if no bid is received within 30 seconds.                        | Java 9+ guard that schedules an exceptional completion task. If the primary future does not finish within the duration, it is forcibly failed with `java.util.concurrent.TimeoutException`.                     | Missing timeout guards on network calls causes threads and resources to leak indefinitely during downstream network partitions.                |
+| **supplyAsync()**                   | Submits a supplier task to an executor and returns a `CompletableFuture` representing its result.             | Ordering customized furniture online: the workshop builds it in the background while you track the tracking number.   | Submits an `AsyncSupply<T>` task wrapping `Supplier<T>` to an `Executor`. Returns a `CompletableFuture<T>` that completes when the task finishes.                                                               | Calling `supplyAsync(supplier)` without passing a custom `Executor` silently dumps the task into the shared `ForkJoinPool.commonPool()`.       |
+| **thenAccept()**                    | Consumes the result of a future without returning a new value (terminal consumer).                            | Eating the burger once delivered; no further food is produced.                                                        | Appends a stage (`Consumer<T>`) that executes upon upstream completion, returning `CompletableFuture<Void>`.                                                                                                    | Attempting to chain further transformations after `thenAccept()` fails because the resulting future holds `Void`.                              |
+| **thenApply()**                     | Transforms the result of a future into a new value synchronously on completion.                               | Slicing the newly baked bread into individual sandwich slices.                                                        | Appends a mapping stage (`Function<T, U>`) executing when the upstream completes, returning `CompletableFuture<U>`. Equivalent to `map()` in functional streams.                                                | Returning another `CompletableFuture` from `thenApply()` results in an awkward nested `CompletableFuture<CompletableFuture<V>>`.               |
+| **thenCombine()**                   | Merges the results of two independent futures using a BiFunction callback.                                    | Waiting for both the burger and the fries to finish cooking, then packaging them together into a meal bag.            | Appends a stage that executes when BOTH independent upstream futures complete, applying `BiFunction<T, U, V>` to produce `CompletableFuture<V>`.                                                                | Chaining sequentially instead of using `thenCombine` doubles latency by running independent tasks serially.                                    |
+| **thenCompose()**                   | Flattens a nested future returned by an async function into a single flat future.                             | Opening an envelope that contains another shipping ticket, and having the courier automatically deliver that package. | Appends a stage (`Function<T, CompletionStage<U>>`) that unwraps the inner `CompletableFuture<U>`, returning a flat `CompletableFuture<U>`. Equivalent to `flatMap()`.                                          | Using `thenApply` instead of `thenCompose` forces ugly `.join().join()` chains and breaks asynchronous pipeline chaining.                      |
+| **Treiber Stack**                   | A lock-free concurrent LIFO stack backed by CAS atomic operations.                                            | A spring-loaded cafeteria plate dispenser where workers push plates on top and customers pop them off.                | The internal data structure inside `CompletableFuture` (the `stack` field) that stores chained `Completion` callbacks without acquiring locks.                                                                  | Corrupting stack node pointers via reflection or native memory access breaks callback dispatch.                                                |
+| **whenComplete()**                  | Executes a side-effect callback upon completion without altering the pipeline result.                         | Sending a notification text message that money was deposited into your bank account.                                  | Appends a stage (`BiConsumer<T, Throwable>`) executed upon completion. Passes through the original value or exception unaltered to the next stage.                                                              | Misinterpreting `whenComplete()` as an error recovery stage; it cannot replace an exceptional result with a fallback value.                    |
 
 ---
 
@@ -37,12 +38,12 @@
 
 ### The Pain: Why Legacy Asynchronous Java Failed in Production
 Before Java 8 introduced `CompletableFuture`, asynchronous programming in Java was crippled by the limitations of the legacy `java.util.concurrent.Future` interface (introduced in Java 5):
-1. **The Synchronous Blocking Bottleneck (`future.get()`):** A legacy `Future` could not register a callback. To read the result of a background database query, the calling thread had to invoke `future.get()`. This call **blocked the thread indefinitely**, wasting CPU memory ($1\text{MB}$ stack per thread) and defeating the entire purpose of asynchronous execution.
+1. **The Synchronous Blocking Bottleneck (`future.get()`):**A legacy `Future` could not register a callback. To read the result of a background database query, the calling thread had to invoke `future.get()`. This call**blocked the thread indefinitely**, wasting CPU memory ($1\text{MB}$ stack per thread) and defeating the entire purpose of asynchronous execution.
 2. **No Pipeline Composition (Callback Hell):** You could not chain asynchronous steps (e.g., *"fetch user ID $\to$ fetch permissions $\to$ charge credit card"*). Developers were forced into convoluted, nested callback architectures that were impossible to read, debug, or maintain.
 3. **No Parallel Fan-In / Fan-Out:** There was no native mechanism to combine multiple futures (e.g., *"wait for Flight API and Hotel API to finish, then combine results"*). Teams had to write custom `CountDownLatch` or `CyclicBarrier` plumbing for every single parallel workflow.
 4. **Silent Exception Swallowing:** If a background task threw an unhandled exception, it remained hidden inside the future until someone remembered to block on `.get()`. Unhandled errors silently disappeared into the void.
 
-```mermaid
+```mermaid`
 flowchart TB
     subgraph LegacyModel ["1. Legacy Synchronous Blocking (Java 5 Future) - Thread Starvation"]
         direction TB
@@ -59,11 +60,11 @@ flowchart TB
         R2["Web Request Arrives"] --> T2["HTTP Worker Thread"]
         T2 -->|supplyAsync(task, ioPool)| CF1["CompletableFuture (Vibrating Pager)"]
         T2 -.->|Returns IMMEDIATELY to Event Loop| Free["Thread Free to Serve Next User!"]
-        
+
         CF1 -->|thenApplyAsync: Transform| S2["Stage 2: DTO Enrichment"]
         S2 -->|thenCombine: Merge| S3["Stage 3: Parallel Aggregator"]
         S3 -->|exceptionally: Recovery| S4["Stage 4: Circuit Breaker Fallback"]
-        
+
         IOPool["Dedicated I/O Thread Pool"] -->|Pushes Completion Event| CF1
         S4 --> Resp2["Non-blocking Response Dispatch"]
     end
@@ -88,14 +89,15 @@ flowchart TB
 
 4. **Production Failure Modes & SRE Diagnostics**:
    - **Silent `ForkJoinPool.commonPool()` Starvation**: Calling `supplyAsync(supplier)` without passing a custom executor defaults to HotSpot's shared `ForkJoinPool.commonPool()`. If an engineer introduces blocking REST/DB calls, the small pool (sized to CPU cores minus 1) becomes completely blocked. All parallel streams and async tasks across the entire JVM freeze.
-     - *SRE Diagnostic*: `jstack <PID> | grep -E "ForkJoinPool.commonPool-worker.*TIMED_WAITING"`.
+| - *SRE Diagnostic*: `jstack <PID>` | grep -E "ForkJoinPool.commonPool-worker.*TIMED_WAITING"`.` |
+| --- | --- |
      - *Resolution*: Always pass dedicated, bounded executors: `supplyAsync(task, myCustomIoExecutor)`.
    - **Uncaught Cascading Exception Swallowing**: Unlike synchronous code that throws checked exceptions up the stack, an unhandled exception inside a `CompletableFuture` pipeline wraps the error into an internal `AltResult` object and silently halts downstream stages unless explicit error handlers (`exceptionally`, `handle`) are attached. SREs observe missing downstream events without any error logs.
 
 <details>
 <summary>View Legacy ASCII Model Diagram</summary>
 
-```text
+```text`
 LEGACY SYNCHRONOUS BLOCKING (Java 5 Future):
 [ Web Request ] ──► [ Worker Thread ] ──► Submits Task
                            │
@@ -114,8 +116,8 @@ MODERN ASYNCHRONOUS PIPELINE (Java 8+ CompletableFuture):
 </details>
 
 ### The Physical Analogy: The Fast-Food Restaurant Vibrating Pager
-- **Synchronous Blocking (`Thread.sleep()` or `Future.get()`):** You order a burger at the counter. The cashier walks into the kitchen to cook it. You stand **frozen at the register** for 15 minutes. No other customer can order. The line backs out into the parking lot!
-- **Asynchronous Non-Blocking (`CompletableFuture`):** You order a burger. The cashier hands you a **vibrating pager (`CompletableFuture<Burger>`)** and immediately takes the next customer's order.
+- **Synchronous Blocking (`Thread.sleep()` or `Future.get()`):**You order a burger at the counter. The cashier walks into the kitchen to cook it. You stand**frozen at the register** for 15 minutes. No other customer can order. The line backs out into the parking lot!
+- **Asynchronous Non-Blocking (`CompletableFuture`):**You order a burger. The cashier hands you a**vibrating pager (`CompletableFuture<Burger>`)** and immediately takes the next customer's order.
   - You sit at a table, scroll on your phone, or chat with friends.
   - You write instructions on a napkin:
     - *"When the pager buzzes (`thenApply`), grab a tray of fries."*
@@ -217,7 +219,7 @@ MODERN ASYNCHRONOUS PIPELINE (Java 8+ CompletableFuture):
 
 ## 3. The Fundamental Contrast Matrix
 
-```mermaid
+```mermaid`
 flowchart TB
     subgraph SyncExecution ["1. Synchronous Sequential Execution - Total: 1000ms Latency"]
         direction TB
@@ -232,42 +234,42 @@ flowchart TB
         Entry["Non-Blocking Dispatcher"]
         Entry -->|supplyAsync(poolA)| T_DB["DB Query Task (500ms)<br/>CompletableFuture&lt;UserProfile&gt;"]
         Entry -->|supplyAsync(poolB)| T_API["Payment Gateway Task (500ms)<br/>CompletableFuture&lt;CreditInfo&gt;"]
-        
+
         T_DB -->|thenCombine: BiFunction| Merge["Merge & Aggregate DTO<br/>CompletableFuture&lt;CheckoutContext&gt;"]
         T_API --> Merge
-        
+
         Merge -->|thenComposeAsync| FinalCharge["Asynchronous Settlement<br/>CompletableFuture&lt;Receipt&gt;"]
         FinalCharge -->|exceptionally| Circuit["Circuit Breaker Fallback"]
         Circuit --> Res2["Non-Blocking HTTP 200 Sent"]
-        
+
         L2["Latency: max(500ms, 500ms) = 500ms (50% Latency Reduction!)<br/>Thread Consumption: Worker threads released immediately after task launch!"]
     end
 ```
-
+### Architectural Breakdown: Synchronous Sequential vs. Asynchronous DAG Execution
 #### Architectural Breakdown: Synchronous Sequential vs. Asynchronous DAG Execution
 
 1. **Visual Architecture & DAG Graph Topology**:
-   - **Sequential Execution Topology**: Linear single-lane queue where each I/O operation forces the thread to block sequentially. Total latency equals the sum of all individual step latencies ($\sum t_i$).
-   - **Asynchronous Directed Acyclic Graph (DAG)**: Tree-structured computation graph. Begins with an asynchronous fan-out (`supplyAsync`) across independent worker thread pools. Tasks execute concurrently in separate OS thread contexts. A join node (`thenCombine` or `allOf`) acts as an asynchronous barrier, feeding downstream monadic transformation stages (`thenCompose`) and ending at a circuit-breaker error boundary (`exceptionally`). Total latency is governed by the critical path: $\max(t_1, t_2) + t_{\text{merge}}$.
+   - **Sequential Execution Topology**: Linear single-lane queue where each I/O operation forces the thread to block sequentially. Total latency equals the sum of all individual step latencies ($\sum t\_i$).
+   - **Asynchronous Directed Acyclic Graph (DAG)**: Tree-structured computation graph. Begins with an asynchronous fan-out (`supplyAsync`) across independent worker thread pools. Tasks execute concurrently in separate OS thread contexts. A join node (`thenCombine` or `allOf`) acts as an asynchronous barrier, feeding downstream monadic transformation stages (`thenCompose`) and ending at a circuit-breaker error boundary (`exceptionally`). Total latency is governed by the critical path: $\max(t\_1, t\_2) + t\_{\text{merge}}$.
 
 2. **Execution Flow & Coordination Mechanics**:
-   - **Fan-Out Phase**: Dispatcher submits queries to `poolA` (Database) and `poolB` (HTTP Gateway). Two independent `CompletableFuture` instances ($F_A$ and $F_B$) are returned immediately to the caller.
-   - **Barrier & Merger Phase (`thenCombine`)**: A `BiApply` completion node is registered onto both $F_A$ and $F_B$. Whichever future finishes second detects that the sibling future is already completed (its `result` is non-null) and immediately fires the combiner function (`(profile, credit) -> context`).
+   - **Fan-Out Phase**: Dispatcher submits queries to `poolA` (Database) and `poolB` (HTTP Gateway). Two independent `CompletableFuture` instances ($F\_A$ and $F\_B$) are returned immediately to the caller.
+   - **Barrier & Merger Phase (`thenCombine`)**: A `BiApply` completion node is registered onto both $F\_A$ and $F\_B$. Whichever future finishes second detects that the sibling future is already completed (its `result` is non-null) and immediately fires the combiner function (`(profile, credit) -> context`).
    - **Monadic Flattening (`thenCompose`)**: Rather than returning a nested `CompletableFuture<CompletableFuture<Receipt>>`, `thenCompose` registers a `UniCompose` callback that automatically unwraps the inner future and re-routes its result to the terminal consumer.
 
 3. **Low-Level Kernel & JVM Mechanics**:
-   - **Volatile Read/Write Memory Barriers**: Inside `CompletableFuture`, state transitions rely on a volatile write to `result`. Under the Java Memory Model (JMM), a volatile write creates a *happens-before* relationship with any subsequent volatile read. When the combining thread reads `result` from sibling future $F_A$, CPU cache coherence (MESI protocol) guarantees that all state written by $F_A$'s worker thread on Core #1 is instantly visible to the thread completing $F_B$ on Core #2.
+   - **Volatile Read/Write Memory Barriers**: Inside `CompletableFuture`, state transitions rely on a volatile write to `result`. Under the Java Memory Model (JMM), a volatile write creates a *happens-before* relationship with any subsequent volatile read. When the combining thread reads `result` from sibling future $F\_A$, CPU cache coherence (MESI protocol) guarantees that all state written by $F\_A$'s worker thread on Core #1 is instantly visible to the thread completing $F\_B$ on Core #2.
    - **Lock-Free `BiCompletion` Registration**: The `BiCompletion` object pushes itself onto the Treiber stacks of both upstream futures using atomic Compare-And-Swap (`CAS`) operations. No Java monitors or kernel mutexes (`pthread_mutex`) are ever acquired.
 
 4. **Production Failure Modes & SRE Diagnostics**:
    - **Thread Pool Self-Induced Deadlock**: If `FinalCharge` is submitted to the same fixed-size thread pool as upstream tasks and its internal implementation calls `.join()`, under high request volume all threads become occupied waiting on child tasks queued behind them in the same executor queue. The application freezes completely.
      - *SRE Rule*: Never invoke `.join()` or `.get()` inside asynchronous callback functions. Keep thread pools isolated by workload type (I/O-bound vs CPU-bound).
-   - **Zombie Background Execution upon Upstream Failure**: If $F_A$ fails exceptionally, `thenCombine` immediately fails the merged future. However, $F_B$ may continue running for seconds in the background, consuming database connections and CPU cycles. Mitigate by attaching an exception listener that explicitly triggers `fb.cancel(true)` if $F_A$ fails.
+   - **Zombie Background Execution upon Upstream Failure**: If $F\_A$ fails exceptionally, `thenCombine` immediately fails the merged future. However, $F\_B$ may continue running for seconds in the background, consuming database connections and CPU cycles. Mitigate by attaching an exception listener that explicitly triggers `fb.cancel(true)` if $F\_A$ fails.
 
 <details>
 <summary>View Legacy ASCII Paradigm Comparison</summary>
 
-```text
+```text`
 ASYNC EXECUTION PARADIGM COMPARISON:
 
 1. SYNCHRONOUS BLOCKING:
@@ -284,20 +286,20 @@ ASYNC EXECUTION PARADIGM COMPARISON:
 
 ### Paradigms Master Matrix
 
-| Paradigm | Concurrency Model | Thread Utilization | Backpressure Support | Error Propagation Mechanism | Ideal Workload |
-|---|---|---|---|---|---|
-| **Synchronous Imperative** | Thread-per-request | Pinned & Blocked during I/O | OS socket buffers / TCP window | Standard `try/catch` | Low-concurrency, CPU-bound tasks, simple scripts. |
-| **`Future<T>` (Java 5)** | Polling or Blocking (`get()`) | Blocked on `.get()` | None | Throws `ExecutionException` | Obsolete; avoid in modern systems. |
-| **`CompletableFuture<T>`** | Asynchronous Non-Blocking | Non-blocking callback dispatch | Manual (Semaphores / Queues) | `exceptionally()`, `handle()` | Microservice fan-out, API aggregators, async I/O. |
-| **Project Reactor (`Mono`/`Flux`)** | Reactive Streams (Event-Loop) | Non-blocking single-thread loops | Native (`Subscription.request(n)`)| Functional operators (`onErrorResume`)| High-concurrency event streaming, WebFlux. |
-| **Virtual Threads (Project Loom)** | Synchronous code, Async runtime | Carrier thread unmounts on I/O | Semaphore / Executor bounds | Standard `try/catch` | High-throughput blocking I/O written imperatively. |
+| Paradigm                            | Concurrency Model               | Thread Utilization               | Backpressure Support               | Error Propagation Mechanism            | Ideal Workload                                     |
+| ----------------------------------- | ------------------------------- | -------------------------------- | ---------------------------------- | -------------------------------------- | -------------------------------------------------- |
+| **Synchronous Imperative**          | Thread-per-request              | Pinned & Blocked during I/O      | OS socket buffers / TCP window     | Standard `try/catch`                   | Low-concurrency, CPU-bound tasks, simple scripts.  |
+| **`Future<T>` (Java 5)**            | Polling or Blocking (`get()`)   | Blocked on `.get()`              | None                               | Throws `ExecutionException`            | Obsolete; avoid in modern systems.                 |
+| **`CompletableFuture<T>`**          | Asynchronous Non-Blocking       | Non-blocking callback dispatch   | Manual (Semaphores / Queues)       | `exceptionally()`, `handle()`          | Microservice fan-out, API aggregators, async I/O.  |
+| **Project Reactor (`Mono`/`Flux`)** | Reactive Streams (Event-Loop)   | Non-blocking single-thread loops | Native (`Subscription.request(n)`) | Functional operators (`onErrorResume`) | High-concurrency event streaming, WebFlux.         |
+| **Virtual Threads (Project Loom)**  | Synchronous code, Async runtime | Carrier thread unmounts on I/O   | Semaphore / Executor bounds        | Standard `try/catch`                   | High-throughput blocking I/O written imperatively. |
 
 ---
 
 ## 4. Beginner Hands-On Code Walkthrough (Step-by-Step "Hello World")
 
 ### Step 1: Project Setup & Dependency Declaration (`pom.xml`)
-```xml
+```xml`
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -320,7 +322,7 @@ ASYNC EXECUTION PARADIGM COMPARISON:
 ### Step 2: Minimal Implementation Code with Production Annotations
 This program demonstrates parallel scatter-gather, transformation, error recovery, and timeout protection using a custom thread pool:
 
-```java
+```java`
 package com.enterprise.async;
 
 import java.util.concurrent.*;
@@ -399,14 +401,14 @@ public final class AsyncPipelineMasterclass {
 ```
 
 ### Step 3: Exact Terminal Commands to Run
-```powershell
+```powershell`
 javac -d target/classes src/main/java/com/enterprise/async/AsyncPipelineMasterclass.java
 java -cp target/classes com.enterprise.async.AsyncPipelineMasterclass
 ```
 
 ### Step 4: Verification Step
 Observe the clean output:
-```text
+```text`
 Final Decision for USR-9982: Approved=true, Amount=$50000.00
 ```
 Verify that the tasks ran on `io-worker-1` and `io-worker-2` without touching the JVM's default `ForkJoinPool.commonPool`.
@@ -431,7 +433,7 @@ COMPLETABLEFUTURE FAILURE LIFECYCLE & POISON PILLS:
 
 ### Failure State 1: Silent Exception Swallowing
 - **Trigger:** Calling `supplyAsync()` and attaching downstream `thenApply()` stages without appending an `exceptionally()` or `handle()` block.
-- **Under-the-Hood Mechanics:** When a stage throws an exception (e.g. `NullPointerException`), HotSpot wraps it inside an `AltResult` object and completes the future exceptionally. All subsequent normal stages (`thenApply`, `thenAccept`) check `if (result instanceof AltResult) return;` and skip execution. If the calling code never invokes `.join()` or `.get()`, the error is **completely swallowed**—zero logs, zero stack traces, silent data loss.
+- **Under-the-Hood Mechanics:**When a stage throws an exception (e.g. `NullPointerException`), HotSpot wraps it inside an `AltResult` object and completes the future exceptionally. All subsequent normal stages (`thenApply`, `thenAccept`) check `if (result instanceof AltResult) return;` and skip execution. If the calling code never invokes `.join()` or `.get()`, the error is**completely swallowed**—zero logs, zero stack traces, silent data loss.
 - **Quarantine & Fix:** Always attach `.whenComplete((res, ex) -> logError(ex))` or `.exceptionally()` to every asynchronous pipeline.
 
 ### Failure State 2: CommonPool Thread Starvation
@@ -445,7 +447,7 @@ COMPLETABLEFUTURE FAILURE LIFECYCLE & POISON PILLS:
 
 ### Mistake 1: Blocking Inside Async Pipelines via `.get()` or `.join()`
 - **Anti-Pattern:**
-  ```java
+  ```java`
   // INCORRECT: Blocking the calling thread inside an async workflow!
   CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> fetchToken());
   String token = future.join(); // 💥 BLOCKS THE THREAD! Defeats async!
@@ -453,7 +455,7 @@ COMPLETABLEFUTURE FAILURE LIFECYCLE & POISON PILLS:
   ```
 - **Why It Crashes Production:** Calling `.join()` synchronously blocks the thread, consuming thread pool slots and preventing other incoming requests from being processed.
 - **Corrected Baseline:**
-  ```java
+  ```java`
   // CORRECT: Chain transformations non-blockingly using thenCompose
   CompletableFuture<User> userFuture = CompletableFuture.supplyAsync(() -> fetchToken(), ioExecutor)
           .thenCompose(token -> CompletableFuture.supplyAsync(() -> fetchUser(token), ioExecutor));
@@ -464,14 +466,14 @@ COMPLETABLEFUTURE FAILURE LIFECYCLE & POISON PILLS:
 
 ### Mistake 2: Using `thenApply` Instead of `thenCompose` for Async Operations
 - **Anti-Pattern:**
-  ```java
+  ```java`
   // INCORRECT: Produces a nested CompletableFuture<CompletableFuture<Profile>>
   CompletableFuture<CompletableFuture<Profile>> nestedFuture = 
       fetchUserAsync().thenApply(user -> fetchProfileAsync(user));
   ```
 - **Why It Crashes Production:** To get the final result, developers are forced to write `nestedFuture.join().join()`, introducing blocking synchronization and race condition hazards.
 - **Corrected Baseline:**
-  ```java
+  ```java`
   // CORRECT: thenCompose flattens the nested future into CompletableFuture<Profile>
   CompletableFuture<Profile> flatFuture = 
       fetchUserAsync().thenCompose(user -> fetchProfileAsync(user));
@@ -482,13 +484,13 @@ COMPLETABLEFUTURE FAILURE LIFECYCLE & POISON PILLS:
 
 ### Mistake 3: Missing Timeout Guards Leading to Resource Leaks
 - **Anti-Pattern:**
-  ```java
+  ```java`
   // INCORRECT: Infinite timeout on network call
   CompletableFuture<PaymentResponse> payment = CompletableFuture.supplyAsync(() -> callBank(), ioExecutor);
   ```
 - **Why It Crashes Production:** If the remote bank suffers a network partition, the HTTP connection hangs indefinitely. The thread pool queues accumulate thousands of stalled tasks, leading to memory leaks and system exhaustion.
 - **Corrected Baseline:**
-  ```java
+  ```java`
   // CORRECT: Always enforce explicit timeouts with fallback handling
   CompletableFuture<PaymentResponse> payment = CompletableFuture.supplyAsync(() -> callBank(), ioExecutor)
           .orTimeout(3, TimeUnit.SECONDS)
@@ -514,7 +516,7 @@ COMPLETABLEFUTURE FAILURE LIFECYCLE & POISON PILLS:
 
 ## 1. The Core Architectural Archetypes
 
-```mermaid
+```mermaid`
 flowchart TB
     subgraph Arch1 ["1. Promise / Future Callback DAGs (CompletableFuture)"]
         direction TB
@@ -540,7 +542,7 @@ flowchart TB
         V_Prop["Execution: User-space Cooperative Schedulers<br/>Memory: ~1KB heap continuation chunk<br/>Backpressure: OS Socket buffers & Semaphores"]
     end
 ```
-
+### Architectural Breakdown: The Three Asynchronous Engine Archetypes
 #### Architectural Breakdown: The Three Asynchronous Engine Archetypes
 
 1. **Visual Architecture & Engine Topology**:
@@ -564,7 +566,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Archetypes Diagram</summary>
 
-```text
+```text`
 ASYNCHRONOUS ENGINE ARCHETYPES:
 
 1. Promise / Future Callback Pipelines (CompletableFuture, JavaScript Promises)
@@ -607,11 +609,11 @@ ASYNCHRONOUS ENGINE ARCHETYPES:
 
 ## 3. Master Comparison Matrix
 
-| System / Framework | Backpressure Support | Multi-Item Streams | Memory Footprint per Task | Stack Trace Debuggability | Thread Hijacking Protection |
-|---|---|---|---|---|---|
-| **`CompletableFuture`** | ❌ Manual (Semaphores) | ❌ Single-Item Only | Ultra-Low ($~64\text{ bytes}$) | Difficult (Async boundaries) | ✅ Via dedicated Executors |
-| **Project Reactor** | ✅ Native (`request(n)`)| ✅ Native (`Flux<T>`) | Low ($~128\text{ bytes}$) | Very Difficult (Operator fusion) | ✅ Via Schedulers (`publishOn`) |
-| **Virtual Threads (Loom)**| ❌ Via Semaphores | ❌ Standard Iterators| Extremely Low ($<1\text{KB}$) | ✅ Exceptional (Full stack traces)| ⚠️ Carrier thread pinning risk |
+| System / Framework         | Backpressure Support    | Multi-Item Streams   | Memory Footprint per Task      | Stack Trace Debuggability         | Thread Hijacking Protection    |
+| -------------------------- | ----------------------- | -------------------- | ------------------------------ | --------------------------------- | ------------------------------ |
+| **`CompletableFuture`**    | ❌ Manual (Semaphores)   | ❌ Single-Item Only   | Ultra-Low ($~64\text{ bytes}$) | Difficult (Async boundaries)      | ✅ Via dedicated Executors      |
+| **Project Reactor**        | ✅ Native (`request(n)`) | ✅ Native (`Flux<T>`) | Low ($~128\text{ bytes}$)      | Very Difficult (Operator fusion)  | ✅ Via Schedulers (`publishOn`) |
+| **Virtual Threads (Loom)** | ❌ Via Semaphores        | ❌ Standard Iterators | Extremely Low ($<1\text{KB}$)  | ✅ Exceptional (Full stack traces) | ⚠️ Carrier thread pinning risk |
 
 ---
 
@@ -722,7 +724,7 @@ SCATTER-GATHER TOPOLOGY:
 ```
 
 ### Production-Ready Implementation
-```java
+```java`
 package com.enterprise.async.blueprints;
 
 import java.util.concurrent.*;
@@ -790,7 +792,7 @@ DYNAMIC BACKPRESSURE TOPOLOGY:
 ```
 
 ### Production-Ready Implementation
-```java
+```java`
 package com.enterprise.async.blueprints;
 
 import java.util.concurrent.*;
@@ -831,7 +833,7 @@ public final class ThrottledAsyncExecutor<T, R> {
 - **PagerDuty Severity:** P1 (Critical Outage)
 - **Symptoms:** Checkout service latency spikes from 20ms to 60,000ms. All parallel streams, async jobs, and background workers freeze simultaneously.
 - **Log Excerpt:**
-  ```text
+  ```text`
   [WARN] [2026-09-07T10:15:33Z] Thread dump:
   "ForkJoinPool.commonPool-worker-1" #42 daemon prio=5 os_prio=0 cpu=12.4ms elapsed=420s
      java.lang.Thread.State: TIMED_WAITING (parking)
@@ -848,17 +850,17 @@ A junior developer called `CompletableFuture.supplyAsync(() -> callFraudVerifica
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Increase default common pool parallelism temporarily via JVM flag override:
-   ```bash
+   ```bash`
    -Djava.util.concurrent.ForkJoinPool.common.parallelism=64
    ```
-2. Restart application pods to drain blocked threads.
+1. Restart application pods to drain blocked threads.
 
 ### 4. Permanent Architectural Fix
 1. Enforce ArchUnit architectural linting test to fail builds if `supplyAsync` or `runAsync` is called without an explicit `Executor`:
-   ```java
+   ```java`
    noClasses().should().callMethod(CompletableFuture.class, "supplyAsync", Supplier.class);
    ```
-2. Configure isolated, bounded `ThreadPoolExecutor` instances for every external downstream dependency.
+1. Configure isolated, bounded `ThreadPoolExecutor` instances for every external downstream dependency.
 
 ---
 
@@ -886,16 +888,16 @@ An order fulfillment pipeline was constructed using `CompletableFuture.supplyAsy
 
 ### Scenario 1.1: The Chained Callback Execution Thread Trap
 1. **Exact Scenario & Question:** Consider the code:
-   ```java
+   ```java`
    CompletableFuture<String> f = CompletableFuture.supplyAsync(() -> "Hello", customExecutor);
    f.thenApply(s -> s + " World");
    ```
    Which thread executes the `thenApply` callback? Is it guaranteed to be a thread from `customExecutor`?
-2. **What the Interviewer Evaluates:** Understanding of non-blocking callback dispatching, thread hand-off mechanics, and the difference between sync and async methods.
-3. **The Unforgettable Answer:**
+1. **What the Interviewer Evaluates:** Understanding of non-blocking callback dispatching, thread hand-off mechanics, and the difference between sync and async methods.
+2. **The Unforgettable Answer:**
    - **The 30-Second Intuitive Mental Model:** If you arrive at the restaurant after your burger is already cooked and sitting on the counter, you grab the tray yourself. If the burger is still cooking, the chef hands it to you when ready.
-   - **The Deep Technical Mechanics:** It is **non-deterministic**! If the upstream future has already completed by the time `thenApply` is invoked, the callback executes synchronously on the **calling thread** that registered it. If the future is still running, the callback executes on the **worker thread from `customExecutor`** that completes the future. If you strictly require the callback to run on a dedicated executor, you must explicitly invoke `thenApplyAsync(fn, customExecutor)`.
-4. **Follow-Up Trap Question & Winning Answer:**
+   - **The Deep Technical Mechanics:**It is**non-deterministic**! If the upstream future has already completed by the time `thenApply` is invoked, the callback executes synchronously on the **calling thread**that registered it. If the future is still running, the callback executes on the**worker thread from `customExecutor`** that completes the future. If you strictly require the callback to run on a dedicated executor, you must explicitly invoke `thenApplyAsync(fn, customExecutor)`.
+3. **Follow-Up Trap Question & Winning Answer:**
    - *Trap Question:* *"What happens if the callback inside thenApply performs a 10-second blocking database query?"*
    - *Winning Answer:* *"If it runs on the completing thread, it steals and freezes an I/O worker thread. If it runs on the calling thread, it freezes the calling HTTP request thread. Therefore, blocking tasks must NEVER be run inside non-async continuation methods."*
 
@@ -905,18 +907,18 @@ An order fulfillment pipeline was constructed using `CompletableFuture.supplyAsy
 
 ### Scenario 2.1: Managing Memory and Backpressure in `CompletableFuture.allOf`
 1. **Exact Scenario & Question:** You need to process 1,000,000 records asynchronously. A developer writes:
-   ```java
+   ```java`
    List<CompletableFuture<Void>> futures = records.stream()
        .map(r -> CompletableFuture.runAsync(() -> process(r), executor))
        .toList();
    CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
    ```
    What crashes in production under high load, and how do you redesign it?
-2. **What the Interviewer Evaluates:** Heap allocation analysis, thread pool queue saturation, out-of-memory error mechanisms, and backpressure design.
-3. **The Unforgettable Answer:**
+1. **What the Interviewer Evaluates:** Heap allocation analysis, thread pool queue saturation, out-of-memory error mechanisms, and backpressure design.
+2. **The Unforgettable Answer:**
    - **The 30-Second Intuitive Mental Model:** You cannot order 1,000,000 pizzas at once and expect your kitchen counter to hold them all. You must order 100 at a time, wait for them to be eaten, and then order the next 100.
-   - **The Deep Technical Mechanics:** Creating 1,000,000 `CompletableFuture` instances at once creates 1,000,000 task wrappers in the executor queue, consuming hundreds of megabytes of heap memory. If the downstream `process()` latency spikes, the queue exhausts memory, triggering `OutOfMemoryError: Java heap space`. The system lacks **Backpressure**. The solution is to partition the stream into micro-batches or throttle task submission using a `Semaphore` with bounded permits (e.g. 100 concurrent tasks max).
-4. **Follow-Up Trap Question & Winning Answer:**
+   - **The Deep Technical Mechanics:**Creating 1,000,000 `CompletableFuture` instances at once creates 1,000,000 task wrappers in the executor queue, consuming hundreds of megabytes of heap memory. If the downstream `process()` latency spikes, the queue exhausts memory, triggering `OutOfMemoryError: Java heap space`. The system lacks**Backpressure**. The solution is to partition the stream into micro-batches or throttle task submission using a `Semaphore` with bounded permits (e.g. 100 concurrent tasks max).
+3. **Follow-Up Trap Question & Winning Answer:**
    - *Trap Question:* *"How does `CompletableFuture.allOf` handle exceptions if 5 out of the 1,000,000 tasks fail?"*
    - *Winning Answer:* *"It completes exceptionally, but only captures the exception of the FIRST failing future. The remaining 4 exceptions are suppressed unless the developer explicitly loops through all individual futures to inspect their `.isCompletedExceptionally()` state."*
 
@@ -934,6 +936,6 @@ An order fulfillment pipeline was constructed using `CompletableFuture.supplyAsy
      2. If state is `CLOSED`, execute the future with an `.orTimeout()` guard.
      3. Attach `.whenComplete((res, ex) -> ...)`: if an exception occurs, increment failure count. If threshold is breached, execute CAS transition `CLOSED -> OPEN` and record timestamp.
      4. When in `HALF_OPEN`, permit exactly 1 probe request; if successful, CAS transition `HALF_OPEN -> CLOSED`.
-4. **Follow-Up Trap Question & Winning Answer:**
+1. **Follow-Up Trap Question & Winning Answer:**
    - *Trap Question:* *"How do you prevent a stampede of requests from all probing the service simultaneously when transitioning from OPEN to HALF_OPEN?"*
    - *Winning Answer:* *"Use CAS to atomically transition from `OPEN` to `HALF_OPEN`: `state.compareAndSet(State.OPEN, State.HALF_OPEN)`. Only the single thread that successfully wins the CAS race is granted permission to dispatch the probe request; all other concurrent threads fail fast immediately."*

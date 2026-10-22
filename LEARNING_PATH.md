@@ -1,5 +1,5 @@
 # 🗺️ The Master Learning Curriculum & Architecture Roadmap
-### The Systematic Blueprint for Navigating 150+ Enterprise Engineering Guides
+## The Systematic Blueprint for Navigating 150+ Enterprise Engineering Guides
 
 > **Navigation Bar**:
 > [ 🏠 Back to Home / README ](README.md) • [ 📚 All 150+ Guides Categorized ](all_markdown_files_categorized.md) • [ 🧭 Master Navigation Portal ](README.md#🧭-master-navigation-portal)
@@ -35,23 +35,24 @@ Learning modern software engineering and systems architecture cannot be done by 
 
 Choose your specialized curriculum path below:
 
-| # | Curriculum Path | Target Roles | Estimated Modules |
-| :-: | :--- | :--- | :-: |
-| **Path 1** | [Full-Stack Java & Enterprise Spring Developer](#-path-1-full-stack-java--enterprise-spring-developer-path) | Backend Engineer, Full-Stack Dev, Spring Lead | 15 Core Guides |
-| **Path 2** | [Database Architect & Relational/NoSQL Persistence](#-path-2-database-architect--storage-systems-path) | Data Engineer, DB Architect, Backend Staff | 8 Core Guides |
-| **Path 3** | [Cloud Native, Containers, Kubernetes & SRE](#-path-3-cloud-native-kubernetes-devops--sre-path) | DevOps Engineer, SRE, Platform Architect | 14 Core Guides |
-| **Path 4** | [Distributed Systems, Messaging & Event Streaming](#-path-4-distributed-systems-messaging--event-streaming-path) | Distributed Systems Dev, Event Architect | 7 Core Guides |
-| **Path 5** | [Enterprise Security, Identity & Cryptography](#-path-5-enterprise-security-identity--cryptography-path) | Security Architect, AppSec, Identity Lead | 7 Core Guides |
-| **Path 6** | [Systems Programming & Low-Level Concurrency](#-path-6-systems-programming--low-level-concurrency-path) | Systems Dev, Infra Engineer (Rust, Go, C++) | 6 Core Guides |
-| **Path 7** | [Modern Polyglot Web, API & Frontend Architecture](#-path-7-modern-polyglot-web-api--frontend-path) | Frontend Architect, Full-Stack Lead | 7 Core Guides |
-| **Path 8** | [Global Engineering Leadership & Professional English](#-path-8-global-engineering-leadership--communication-path) | Tech Lead, Engineering Manager, Global Aspirant | 8 Core Guides |
+| #          | Curriculum Path                                                                                                    | Target Roles                                    | Estimated Modules |
+| :--------: | :----------------------------------------------------------------------------------------------------------------- | :---------------------------------------------- | :---------------: |
+| **Path 1** | [Full-Stack Java & Enterprise Spring Developer](#-path-1-full-stack-java--enterprise-spring-developer-path)        | Backend Engineer, Full-Stack Dev, Spring Lead   | 15 Core Guides    |
+| **Path 2** | [Database Architect & Relational/NoSQL Persistence](#-path-2-database-architect--storage-systems-path)             | Data Engineer, DB Architect, Backend Staff      | 8 Core Guides     |
+| **Path 3** | [Cloud Native, Containers, Kubernetes & SRE](#-path-3-cloud-native-kubernetes-devops--sre-path)                    | DevOps Engineer, SRE, Platform Architect        | 14 Core Guides    |
+| **Path 4** | [Distributed Systems, Messaging & Event Streaming](#-path-4-distributed-systems-messaging--event-streaming-path)   | Distributed Systems Dev, Event Architect        | 7 Core Guides     |
+| **Path 5** | [Enterprise Security, Identity & Cryptography](#-path-5-enterprise-security-identity--cryptography-path)           | Security Architect, AppSec, Identity Lead       | 7 Core Guides     |
+| **Path 6** | [Systems Programming & Low-Level Concurrency](#-path-6-systems-programming--low-level-concurrency-path)            | Systems Dev, Infra Engineer (Rust, Go, C++)     | 6 Core Guides     |
+| **Path 7** | [Modern Polyglot Web, API & Frontend Architecture](#-path-7-modern-polyglot-web-api--frontend-path)                | Frontend Architect, Full-Stack Lead             | 7 Core Guides     |
+| **Path 8** | [Global Engineering Leadership & Professional English](#-path-8-global-engineering-leadership--communication-path) | Tech Lead, Engineering Manager, Global Aspirant | 8 Core Guides     |
 
 ---
 
 ## ☕ Path 1: Full-Stack Java & Enterprise Spring Developer Path
 
 ### Goal: Transform from Java coder to Tier-1 Enterprise Spring Architect
-* **Duration**: 8–12 Weeks | **Level**: Beginner to Staff+
+| * **Duration**: 8–12 Weeks | **Level**: Beginner to Staff+ |
+| -------------------------- | ----------------------------- |
 
 ```
 Step 1: Core Terms ──► Step 2: Multithreading ──► Step 3: CompletableFuture ──► Step 4: Spring Boot 3
@@ -90,8 +91,11 @@ Step 9: Microservices ─► Step 10: Testing ─────► Step 11: 200+ S
 
 ## 🗄️ Path 2: Database Architect & Storage Systems Path
 
+| --- | --- |
+| --- | --- |
 ### Goal: Master Relational Theory, Normalization, ACID, and Document Polyglot Persistence
-* **Duration**: 6–8 Weeks | **Level**: Intermediate to Staff+
+| * **Duration**: 6–8 Weeks | **Level**: Intermediate to Staff+ |
+| ------------------------- | --------------------------------- |
 
 ```
 Step 1: SQL Basics & Queries ──► Step 2: Normalization (1NF-6NF) ──► Step 3: ACID & ARIES Internals
@@ -119,10 +123,15 @@ Step 6: MongoDB Polyglot ◄── Step 5: Spring Data JPA / JDBC ◄── Step
 
 ---
 
+| --- | --- |
+| --- | --- |
 ## ☁️ Path 3: Cloud Native, Kubernetes, DevOps & SRE Path
 
+| --- | --- |
+| --- | --- |
 ### Goal: Build, Orchestrate, Secure, and Monitor Resilient Planetary Infrastructure
-* **Duration**: 8–10 Weeks | **Level**: Intermediate to Principal Platform Architect
+| * **Duration**: 8–10 Weeks | **Level**: Intermediate to Principal Platform Architect |
+| --- | --- |
 
 ```
 Step 1: Linux & Shell ──► Step 2: Docker Internals ──► Step 3: Kubernetes Masterclass
@@ -151,12 +160,17 @@ Step 6: LGTM & OTel   ◄── Step 5: GitOps (ArgoCD) ◄── Step 4: CI/CD 
    * Deploy zero-trust telemetry with [LGTM Stack & OpenTelemetry](observability-sre/lgtm_master_guide.md) and [OpenTelemetry Master Guide](observability-sre/opentelemetry_master_guide.md).
    * Review incident runbooks in [Universal Troubleshooting Guide](topics/troubleshooting_mastery.md).
 
+| --- | --- |
+| --- | --- |
 ---
 
+| --- | --- |
+| --- | --- |
 ## 📬 Path 4: Distributed Systems, Messaging & Event Streaming Path
 
+| --- | --- |
 ### Goal: Architect High-Throughput, Low-Latency Event-Driven Topologies
-* **Duration**: 4–6 Weeks | **Level**: Intermediate to Staff Architect
+| * **Duration**: 4–6 Weeks | **Level**: Intermediate to Staff Architect |
 
 ```
 Step 1: MQ Beginners ──► Step 2: MQ Masterclass ──► Step 3: Kafka Internals (KRaft)
@@ -178,13 +192,19 @@ Step 6: 200 MQ Scenarios ◄── Step 5: Microservices Patterns ◄── Step
 4. **Production War Rooms & Scenario Mastery**:
    * Solve 200 production messaging failures in [Message Queues: 200 Production Scenarios](scenarios/message_queues_200_scenarios_master_guide.md).
 
+| --- | --- |
+| --- | --- |
+| --- | --- |
 ---
 
+| --- | --- |
+| --- | --- |
 ## 🛡️ Path 5: Enterprise Security, Identity & Cryptography Path
 
 ### Goal: Build Zero-Trust Security, Modern Identity (OAuth2/OIDC), and Cryptographic Defenses
-* **Duration**: 4–6 Weeks | **Level**: Senior to Security Architect
+| * **Duration**: 4–6 Weeks | **Level**: Senior to Security Architect |
 
+| --- | --- |
 ```
 Step 1: Crypto Algorithms ──► Step 2: Java/Spring Crypto ──► Step 3: Auth & Identity Masterclass
                                                                         │
@@ -192,6 +212,7 @@ Step 1: Crypto Algorithms ──► Step 2: Java/Spring Crypto ──► Step 3:
 Step 6: 200 Security Scenarios ◄── Step 5: OPA & Rego Policy ◄── Step 4: HashiCorp Vault Secrets
 ```
 
+| --- | --- |
 #### Step-by-Step Curriculum:
 1. **Mathematical & Cryptographic Foundations**:
    * Explore AES-GCM, RSA, Ed25519, and Post-Quantum PQC in [Cryptography Algorithms Encyclopedia](security-identity/cryptography_algorithms_master_guide.md).
@@ -205,13 +226,17 @@ Step 6: 200 Security Scenarios ◄── Step 5: OPA & Rego Policy ◄── Ste
 4. **Hands-on Labs & Scenarios**:
    * Run the 9 hands-on labs and 200 scenarios in [Security & Infrastructure 200 Scenarios](scenarios/security_infra_200_scenarios_master_guide.md).
 
+| --- | --- |
+| --- | --- |
+| --- | --- |
 ---
 
 ## ⚙️ Path 6: Systems Programming & Low-Level Concurrency Path
 
 ### Goal: Master Systems Architecture, Memory Management, and Bare-Metal Concurrency
-* **Duration**: 6–8 Weeks | **Level**: Senior to Principal Systems Engineer
+| * **Duration**: 6–8 Weeks | **Level**: Senior to Principal Systems Engineer |
 
+| --- | --- |
 ```
 Step 1: C/C++ Systems & Memory ──► Step 2: JVM JIT & Tiered Compilation ──► Step 3: Go GMP Scheduler
                                                                                     │
@@ -219,6 +244,7 @@ Step 1: C/C++ Systems & Memory ──► Step 2: JVM JIT & Tiered Compilation �
 Step 6: Rust & Go Scenarios ◄── Step 5: Rust Technical Terms ◄── Step 4: Rust Systems Architecture
 ```
 
+| --- | --- |
 #### Step-by-Step Curriculum:
 1. **Memory Allocators & Bare-Metal Architecture**:
    * Study kernel memory (`brk`/`mmap`), virtual pages, and cache lines in [C & C++ Architecture Master Guide](systems-languages/c_cpp_master_guide.md).
@@ -230,12 +256,16 @@ Step 6: Rust & Go Scenarios ◄── Step 5: Rust Technical Terms ◄── Ste
 3. **Production Systems Scenarios**:
    * Solve 50+ memory and concurrency traps in [Rust Scenarios](scenarios/rust_scenarios_master_guide.md), [Golang Scenarios](scenarios/golang_scenarios_master_guide.md), and [Rust & Golang Dual Scenarios](scenarios/rust_golang_scenarios_master_guide.md).
 
+| --- | --- |
+| --- | --- |
+| --- | --- |
 ---
 
 ## ⚛️ Path 7: Modern Polyglot Web, API & Frontend Path
 
+| --- | --- |
 ### Goal: Master React 19, Angular Signals, Next.js RSC, and Polyglot RPC Protocols
-* **Duration**: 6–8 Weeks | **Level**: Intermediate to Principal Frontend/Fullstack Architect
+| * **Duration**: 6–8 Weeks | **Level**: Intermediate to Principal Frontend/Fullstack Architect |
 
 ```
 Step 1: Frontend Terms ──► Step 2: React 19 Architecture ──► Step 3: Next.js App Router (RSC)
@@ -244,6 +274,7 @@ Step 1: Frontend Terms ──► Step 2: React 19 Architecture ──► Step 3:
 Step 6: Cross-Platform Desktop (Tauri) ◄── Step 5: gRPC & GraphQL ◄── Step 4: Angular Signals
 ```
 
+| --- | --- |
 #### Step-by-Step Curriculum:
 1. **Frontend Fundamentals & Runtimes**:
    * Master the V8 event loop, microtasks, and closures in [Frontend Polyglot Technical Terms](frontend-web/frontend_polyglot_technical_terms_master_guide.md).
@@ -259,12 +290,15 @@ Step 6: Cross-Platform Desktop (Tauri) ◄── Step 5: gRPC & GraphQL ◄─�
    * Solve 50+ frontend performance and state traps in [Frontend Polyglot 50+ Scenarios](scenarios/frontend_scenarios_master_guide.md).
    * Automate cross-browser verification with [Test Automation Master Guide (Playwright/Selenium)](testing-qa/test_automation_master_guide.md).
 
+| --- | --- |
+| --- | --- |
+| --- | --- |
 ---
 
 ## 🗣️ Path 8: Global Engineering Leadership & Communication Path
 
 ### Goal: Speak with Unshakable Fluency, Lead Technical Debates, and Ace Staff+ Interviews
-* **Duration**: Ongoing | **Level**: All Engineers Aspiring for Global Leadership
+| * **Duration**: Ongoing | **Level**: All Engineers Aspiring for Global Leadership |
 
 ```
 Step 1: Spoken English Foundations ──► Step 2: 500 Real-World Scenarios ──► Step 3: Root Words & Etymology
@@ -293,12 +327,12 @@ Step 6: System Design Masterclass  ◄── Step 5: Advanced Lexicon (IELTS) �
 
 To ensure every document delivers a smooth, frictionless learning experience, each guide in this repository conforms to the standard structure checklist:
 
-| Structural Component | What to Expect in the Guide | Why It Matters for Learners |
-| :--- | :--- | :--- |
-| **Top Navigation Breadcrumbs** | `[🏠 Home] • [📚 Categorized Index] • [🗺️ Learning Path]` | Immediate orientation; never get lost in a 5,000-line markdown file. |
-| **Executive Summary & Mental Model** | Real-world analogy (Filing Cabinet, Fast Food Pager, Hotel Butler) | Eliminates cognitive overload before exposing complex formalisms. |
-| **Upfront Master Feature Matrix** | Bird's-eye table of all APIs, components, and characteristics | Gives learners a map of the entire territory upfront. |
-| **Prerequisites & Low-Level Context** | OS signals, memory layout, network packets, RFC references | Eliminates mysterious magic; grounds abstractions in reality. |
-| **Master Deep-Dive Catalog (2.1 to 2.10)** | Production blueprints, pros, cons, and hard limits | Directly applicable, enterprise-grade reference code. |
-| **Production Scenarios & War Room RCAs** | Detailed incident post-mortems, forensic commands, and fixes | Prepares engineers for production on-call and outage triage. |
-| **Staff+ Interview Question Bank** | 50+ Senior/Staff questions with comprehensive technical answers | Complete preparation for Tier-1 engineering interview loops. |
+| Structural Component                       | What to Expect in the Guide                                        | Why It Matters for Learners                                          |
+| :----------------------------------------- | :----------------------------------------------------------------- | :------------------------------------------------------------------- |
+| **Top Navigation Breadcrumbs**             | `[🏠 Home] • [📚 Categorized Index] • [🗺️ Learning Path]`         | Immediate orientation; never get lost in a 5,000-line markdown file. |
+| **Executive Summary & Mental Model**       | Real-world analogy (Filing Cabinet, Fast Food Pager, Hotel Butler) | Eliminates cognitive overload before exposing complex formalisms.    |
+| **Upfront Master Feature Matrix**          | Bird's-eye table of all APIs, components, and characteristics      | Gives learners a map of the entire territory upfront.                |
+| **Prerequisites & Low-Level Context**      | OS signals, memory layout, network packets, RFC references         | Eliminates mysterious magic; grounds abstractions in reality.        |
+| **Master Deep-Dive Catalog (2.1 to 2.10)** | Production blueprints, pros, cons, and hard limits                 | Directly applicable, enterprise-grade reference code.                |
+| **Production Scenarios & War Room RCAs**   | Detailed incident post-mortems, forensic commands, and fixes       | Prepares engineers for production on-call and outage triage.         |
+| **Staff+ Interview Question Bank**         | 50+ Senior/Staff questions with comprehensive technical answers    | Complete preparation for Tier-1 engineering interview loops.         |

@@ -1,7 +1,8 @@
-[🏠 Back to Home](../README.md) | [🐍 Python Master Guide](../systems-languages/python_master_guide.md) | [🦀 Rust Systems Guide](../systems-languages/rust_master_guide.md) | [🐹 Golang Architecture](../systems-languages/golang_master_guide.md) | [🍃 Spring Boot Master Guide](../spring-framework/spring_master_guide.md)
+| [🏠 Back to Home](../README.md) | [🐍 Python Master Guide](../systems-languages/python_master_guide.md) | [🦀 Rust Systems Guide](../systems-languages/rust_master_guide.md) | [🐹 Golang Architecture](../systems-languages/golang_master_guide.md) | [🍃 Spring Boot Master Guide](../spring-framework/spring_master_guide.md) |
+| ------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 
 # ☕ Java Master Guide: From Core Syntax & OOP to High-Performance Concurrency, Memory Internals, Spring Boot 3 & Enterprise Architecture
-
+## *(The Comprehensive Enterprise Engineering Handbook: HotSpot JVM Internals, Tiered JIT Compilation, ClassLoaders, Modern Java 17/21 Syntax, OOP & Sealed Types, Generational GC, JCF Internals, Modern I/O & NIO.2, Virtual Threads Loom, and Production Hardening)*
 ### *(The Comprehensive Enterprise Engineering Handbook: HotSpot JVM Internals, Tiered JIT Compilation, ClassLoaders, Modern Java 17/21 Syntax, OOP & Sealed Types, Generational GC, JCF Internals, Modern I/O & NIO.2, Virtual Threads Loom, and Production Hardening)*
 
 [![Java 21 LTS](https://img.shields.io/badge/Java-21%20LTS%20HotSpot-ED8B00.svg?style=for-the-badge&logo=openjdk&logoColor=white)]()
@@ -78,7 +79,7 @@
 # 1. The Java Runtime Architecture & Execution Engine
 
 To engineer resilient, high-throughput systems on the JVM, developers must look beyond syntax and understand how Java source code is transformed, verified, loaded into memory, and ex
-```mermaid
+```mermaid`
 flowchart TD
     subgraph SRC["Source Code & Compilation"]
         JAVA["Java Source Code (*.java)"]
@@ -138,10 +139,10 @@ flowchart TD
     class MEM,SHARED,PRIVATE,HEAP,META,STACK,PC,NAT memStyle;
     class EXE,INTERP,JIT,C1,C2,GC exeStyle;
 ```
+## Architectural Breakdown: HotSpot JVM Architecture Topology
+### Architectural Breakdown: HotSpot JVM Architecture Topology
 
-#### Architectural Breakdown: HotSpot JVM Architecture Topology
-
-##### 1. Visual Architecture & Component Topology
+#### 1. Visual Architecture & Component Topology
 - **Dual-Phase Execution Topology**: HotSpot splits execution into a compilation frontend (`javac` emitting portable `.class` bytecodes) and a sophisticated runtime engine (JVM). The JVM manages memory virtualization, security isolation, and adaptive machine-code synthesis.
 - **ClassLoader Subsystem**: Acts as the gatekeeper between external storage (filesystems, network streams, JAR archives) and the runtime memory substrate. Structured into three strict lifecycle phases: Loading, Linking (Verification, Preparation, Resolution), and Initialization (`<clinit>`).
 - **Partitioned Memory Substrate**:
@@ -170,7 +171,8 @@ flowchart TD
 ##### 3. Low-Level Kernel, JVM & Hardware Mechanics
 - **HotSpot OOP-Klass Model**: In memory, HotSpot decouples Java objects into ordinary object pointers (`oopDesc` containing an 8-byte Mark Word and a 4/8-byte compressed Klass pointer `_metadata._compressed_klass`) and metadata descriptors (`InstanceKlass` in native Metaspace).
 - **CPU Instruction Pointer & PC Register**: On x86_64, while the native OS thread relies on the hardware RIP register to execute machine instructions, the JVM PC Register tracks the current bytecode offset within the active method's bytecode array when executing in interpreted mode. Once JIT-compiled, the thread runs directly on hardware registers without interpretive overhead.
-- **Kernel Memory Mapping & Page Faults**: Heap allocation (`-Xms`, `-Xmx`) is reserved via `mmap(MAP_NORESERVE | MAP_ANONYMOUS)` from the Linux kernel. Physical pages (RAM) are committed lazily upon first write via OS page faults unless `-XX:+AlwaysPreTouch` is enabled during startup.
+| - **Kernel Memory Mapping & Page Faults**: Heap allocation (`-Xms`, `-Xmx`) is reserved via `mmap(MAP_NORESERVE` | MAP_ANONYMOUS)` from the Linux kernel. Physical pages (RAM) are committed lazily upon first write via OS page faults unless `-XX:+AlwaysPreTouch` is enabled during startup.` |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 - **TLAB Allocation Mechanics**: To avoid global mutex contention on heap allocation pointers, HotSpot allocates objects using bump-the-pointer mechanics within Thread-Local Allocation Buffers (TLABs). Each thread claims a dedicated chunk of Eden using atomic CAS (`cmpxchg`) instructions.
 
 ##### 4. Production Failure Modes & SRE Diagnostics
@@ -181,7 +183,7 @@ flowchart TD
 - **JIT CodeCache Thrashing**: If `-XX:ReservedCodeCacheSize` is exhausted, C1/C2 stop compiling hot methods, forcing the entire JVM to downgrade to interpreted mode, causing severe latency degradation.
   - *Diagnostics*: Run `jcmd <pid> Compiler.codecache` to monitor compiled code footprints.
 - **SRE Diagnostic Runbook**:
-  ```bash
+  ```bash`
   # Inspect detailed runtime JVM flags, memory areas, and GC configuration
   jcmd <pid> VM.flags -all
 
@@ -265,7 +267,7 @@ Java source code is compiled into platform-independent intermediate representati
 
 ### Inspecting Bytecode via `javap -c -v`
 Consider a basic calculation method:
-```java
+```java`
 public class MathEngine {
     public int computeSum(int a, int b) {
         int factor = 10;
@@ -275,13 +277,13 @@ public class MathEngine {
 ```
 
 Disassembling the compiled class via terminal:
-```powershell
+```powershell`
 javac MathEngine.java
 javap -c -v MathEngine.class
 ```
 
 Output bytecode stream:
-```text
+```text`
 public int computeSum(int, int);
   descriptor: (II)I
   flags: (0x0001) ACC_PUBLIC
@@ -370,7 +372,8 @@ If an interpreted method contains a long-running loop that executes 100,000 iter
 │  │  │          JVM STACK            │ │       PC REGISTER           │ │ NATIVE METHOD STACK│  │ │
 │  │  │  Stack Frame 1 (Method A)     │ │  Tracks address of current  │ │ Native C/JNI calls │  │ │
 │  │  │  Stack Frame 2 (Method B)     │ │  bytecode instruction       │ │                    │  │ │
-│  │  │  [Local Vars | Operand Stack] │ │                             │ │                    │  │ │
+| │  │  │  [Local Vars | Operand Stack] │ │                             │ │                    │  │ │ |
+| -------------------- | ---------------------------------------------------------------------------- |
 │  │  └───────────────────────────────┘ └─────────────────────────────┘ └────────────────────┘  │ │
 │  └────────────────────────────────────────────────────────────────────────────────────────────┘ │
 └─────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -410,7 +413,7 @@ Every primitive has a corresponding heap-allocated reference wrapper (`Byte`, `S
 ### The Integer Cache Traps
 HotSpot pre-allocates and caches `Integer` object instances in the range `[-128, 127]`. Comparing objects using `==` (reference equality) instead of `.equals()` leads to subtle production bugs:
 
-```java
+```java`
 Integer a = 100;
 Integer b = 100;
 System.out.println(a == b); // true (Both refer to cached object in IntegerCache)
@@ -428,7 +431,7 @@ System.out.println(c.equals(d)); // true (Compares numerical values)
 
 ## 2.3 Variables, Type Promotion, Operators & Bitwise Logic
 
-```java
+```java`
 // 1. Bitwise Masking Operations
 int flags = 0b0000_0101; // Flags 1 and 3 enabled
 int READ_MASK = 0b0000_0001;
@@ -446,7 +449,7 @@ int logicalShift    = negativeValue >>> 2; // 1073741820 (Pushes 0s into the sig
 
 Modern Java (Java 14+) introduced expression-based switches that guarantee exhaustiveness, eliminate fall-through bug risks, and return values directly:
 
-```java
+```java`
 public enum AccountStatus { ACTIVE, SUSPENDED, DELETED, PENDING_VERIFICATION }
 
 public static int resolveAccessTier(AccountStatus status) {
@@ -479,7 +482,7 @@ public static String evaluateScore(int score) {
 Java eliminates tedious, error-prone manual casting via pattern matching:
 
 ### Modern Pattern Matching in Action (Java 17 & 21)
-```java
+```java`
 public record CreditCard(String pan, String cvv) {}
 public record CryptoWallet(String address, String network) {}
 
@@ -501,9 +504,9 @@ public static String inspectPaymentMethod(Object payment) {
 
 Introduced in Java 10, `var` enables local variable type inference without compromising Java's compile-time static type safety:
 
-```java
-// Compile-time static type: List<Map<String, List<Transaction>>>
-var complexAuditLog = new ArrayList<Map<String, List<Transaction>>>();
+```java`
+// Compile-time static type: `List<Map<String, List<Transaction>>>`
+var complexAuditLog = new ArrayList<`Map<String, List<Transaction>>>`();
 
 // Allowed in for-loops:
 for (var entry : complexAuditLog) {
@@ -529,7 +532,7 @@ Every object instantiated on the JVM executes an initialization hierarchy:
 3. Instance field initializers and instance initializer blocks execute in declaration order.
 4. The target class constructor body executes.
 
-```java
+```java`
 public class BaseService {
     protected final String serviceId;
 
@@ -570,7 +573,7 @@ public class OrderService extends BaseService {
 ```
 
 ### Runtime Polymorphic Dispatch (vtable)
-```java
+```java`
 public abstract class NotificationService {
     public abstract void send(String message);
 }
@@ -610,7 +613,7 @@ When `service.send("Alert")` is called at runtime, the JVM inspects the object's
 
 Java **Records** provide immutable data carriers with zero boilerplate:
 
-```java
+```java`
 public record TransactionEvent(
     String transactionId,
     BigDecimal amount,
@@ -645,7 +648,7 @@ public record TransactionEvent(
 
 Introduced in Java 17, Sealed types restrict which subclasses or implementations are permitted to extend them:
 
-```java
+```java`
 // Sealed interface permits strictly 3 implementation records
 public sealed interface OrderCommand
     permits PlaceOrderCommand, CancelOrderCommand, RefundOrderCommand {}
@@ -658,7 +661,7 @@ public record RefundOrderCommand(String orderId, double refundAmount) implements
 ### The Compiler Superpower: Exhaustive Pattern Matching
 Because the compiler knows all possible subtypes of `OrderCommand`, it verifies exhaustiveness without needing a fallback `default` branch:
 
-```java
+```java`
 public static void processCommand(OrderCommand cmd) {
     switch (cmd) {
         case PlaceOrderCommand p -> System.out.println("Placing: " + p.orderId());
@@ -681,7 +684,7 @@ In Java, `java.lang.String` is strictly immutable. Mutating a string creates a n
 ### The String Constant Pool (SCP)
 String literals are cached inside the String Constant Pool in heap memory:
 
-```java
+```java`
 String s1 = "Antigravity";
 String s2 = "Antigravity";
 String s3 = new String("Antigravity");
@@ -737,9 +740,9 @@ In Java 21, **Generational ZGC** (`-XX:+UseZGC -XX:+ZGenerational`) achieves sub
 
 Java generics exist strictly at **compile-time** to enforce type safety. At compile-time, the compiler strips generic type information via **Type Erasure** and inserts synthetic casts into bytecode:
 
-```java
+```java`
 // Source code:
-List<String> list = new ArrayList<>();
+`List<String>` list = new ArrayList<>();
 list.add("Java");
 String item = list.get(0);
 
@@ -755,9 +758,9 @@ String item = (String) list.get(0); // Synthetic cast inserted by compiler!
 
 The **PECS Rule**: *"Producer Extends, Consumer Super"*
 
-```java
+```java`
 // 1. Covariant Producer (? extends T): Read-only from collection
-public static double sumOfList(List<? extends Number> numbers) {
+public static double sumOfList(`List<? extends Number>` numbers) {
     double sum = 0.0;
     for (Number n : numbers) { // Legal: We can read Number from producer
         sum += n.doubleValue();
@@ -767,7 +770,7 @@ public static double sumOfList(List<? extends Number> numbers) {
 }
 
 // 2. Contravariant Consumer (? super T): Write-only to collection
-public static void populateNumbers(List<? super Integer> consumerList) {
+public static void populateNumbers(`List<? super Integer>` consumerList) {
     consumerList.add(10); // Legal: Integer is an Integer
     consumerList.add(20);
     // Object item = consumerList.get(0); // Yields raw Object only
@@ -778,7 +781,7 @@ public static void populateNumbers(List<? super Integer> consumerList) {
 
 ## 5.3 Advanced Enums: State, Methods & Strategy Pattern Enums
 
-```java
+```java`
 public enum PaymentProcessor {
     CREDIT_CARD(0.029, 0.30) {
         @Override
@@ -832,7 +835,7 @@ public enum PaymentProcessor {
                          Collection<E>
         ┌──────────────────────┼──────────────────────┐
         │                      │                      │
-     List<E>                Set<E>                 Queue<E>
+     `List<E>                Set<E>                 Queue<E>`
    (Ordered,              (Unique)                 (FIFO)
    Indexable)                  ▲                      ▲
         ▲                      │                      │
@@ -843,7 +846,7 @@ ArrayList   LinkedList         │                      ▲
                                               │              │
                                           ArrayDeque     LinkedList
 
-Map<K, V> (Key-Value Dictionary, NOT a child of Collection!)
+`Map<K, V>` (Key-Value Dictionary, NOT a child of Collection!)
    ▲
    ├── HashMap (Separate chaining buckets + Red-Black trees)
    ├── LinkedHashMap (Insertion order or Access order LRU)
@@ -855,11 +858,11 @@ Map<K, V> (Key-Value Dictionary, NOT a child of Collection!)
 
 ## 6.2 Stream API: Transformation Pipelines
 
-```java
-List<Order> rawOrders = getIncomingOrders();
+```java`
+`List<Order>` rawOrders = getIncomingOrders();
 
 // Idiomatic Java 21 Functional Stream Pipeline:
-Map<String, DoubleSummaryStatistics> spendingByCustomer = rawOrders.stream()
+`Map<String, DoubleSummaryStatistics>` spendingByCustomer = rawOrders.stream()
     .filter(order -> order.status() == OrderStatus.SETTLED) // Intermediate operation (lazy)
     .filter(order -> order.amount().compareTo(BigDecimal.ZERO) > 0)
     .collect(Collectors.groupingBy(                         // Terminal operation (eager)
@@ -891,7 +894,7 @@ Map<String, DoubleSummaryStatistics> spendingByCustomer = rawOrders.stream()
 ```
 
 ### Try-With-Resources & Suppressed Exceptions
-```java
+```java`
 public void processTransaction(File file) throws IOException {
     // Both stream and channel will be closed deterministically in reverse order!
     try (FileInputStream fis = new FileInputStream(file);
@@ -917,7 +920,7 @@ In Java 21 LTS, **Virtual Threads** decouple Java threads from expensive operati
 - **Platform Thread**: 1:1 mapping with OS kernel thread. Costs 1MB native stack memory (`-Xss1m`). Context switching costs $\approx 1-5\mu\text{s}$. Max $\approx 5,000$ threads per server.
 - **Virtual Thread**: $M:N$ user-mode green threads scheduled by HotSpot onto a small pool of ForkJoinPool **Carrier Threads**. Costs only a few hundred bytes on heap. Millions can run concurrently!
 
-```java
+```java`
 // Launching 100,000 concurrent Virtual Threads in Java 21:
 try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
     IntStream.range(0, 100_000).forEach(i -> {
@@ -941,7 +944,7 @@ try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
 
 This complete production blueprint demonstrates modern Java 21 Records, Sealed Interfaces, Pattern Matching, Virtual Thread Executors, and thread-safe Concurrent Maps:
 
-```java
+```java`
 package com.enterprise.blueprint.engine;
 
 import java.math.BigDecimal;
@@ -964,7 +967,7 @@ public final class OrderProcessingEngine {
     private final ConcurrentMap<String, OrderEvent> stateStore = new ConcurrentHashMap<>();
     private final ExecutorService virtualExecutor = Executors.newVirtualThreadPerTaskExecutor();
 
-    public CompletableFuture<String> submitOrder(String customerId, BigDecimal amount) {
+    public `CompletableFuture<String>` submitOrder(String customerId, BigDecimal amount) {
         return CompletableFuture.supplyAsync(() -> {
             String orderId = "ORD-" + UUID.randomUUID().toString().substring(0, 8);
 

@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [🅰️ Angular Scenarios](angular_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [▲ Next.js Scenarios](nextjs_scenarios_master_guide.md)
+| [🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [🅰️ Angular Scenarios](angular_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [▲ Next.js Scenarios](nextjs_scenarios_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------- |
 
 # ⚛️ React 18 & 19: 200+ Production Interview Scenarios Master Guide
 
@@ -7,7 +8,7 @@
 [![Architecture](https://img.shields.io/badge/Architecture-Fiber%20%26%20RSC-brightgreen.svg?style=for-the-badge)](https://react.dev/)
 [![Level](https://img.shields.io/badge/Tier-1%20Panels-Staff%20%2F%20Principal-red.svg?style=for-the-badge)](https://github.com/)
 
-An exhaustive, battle-tested compilation of **real-world production interview scenarios** covering the React ecosystem: **Fiber Reconciler linked-list architecture, Double Buffering (`current` vs `workInProgress`), Concurrent Mode interruptible rendering, Scheduler priority lanes (`useTransition`, `useDeferredValue`), Stale Closures in Hooks, `useSyncExternalStore` concurrent tearing defense, Virtualized Lists for 100k rows, React Server Components (RSC) wire protocol, Server Actions, React 19 `useActionState`, and Webpack 5 Module Federation micro-frontends**.
+An exhaustive, battle-tested compilation of **real-world production interview scenarios**covering the React ecosystem:**Fiber Reconciler linked-list architecture, Double Buffering (`current` vs `workInProgress`), Concurrent Mode interruptible rendering, Scheduler priority lanes (`useTransition`, `useDeferredValue`), Stale Closures in Hooks, `useSyncExternalStore` concurrent tearing defense, Virtualized Lists for 100k rows, React Server Components (RSC) wire protocol, Server Actions, React 19 `useActionState`, and Webpack 5 Module Federation micro-frontends**.
 
 Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**:
 1. **Exact Question Asked by Tier-1 Product Panels (with detailed scenario context)**
@@ -32,17 +33,17 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: React Fiber, Concurrent Lanes & Scheduling
-
+## Q1: How does React's Fiber Reconciler achieve Interruptible Rendering using Double Buffering and Linked-List Trees instead of the call stack?
 ### Q1: How does React's Fiber Reconciler achieve Interruptible Rendering using Double Buffering and Linked-List Trees instead of the call stack?
 - **Scenario Context:** In React 15 (Stack Reconciler), rendering a complex hierarchy of 10,000 components took 120ms of continuous JavaScript execution. During this time, the browser main thread was frozen—user clicks, typing, and animations stuttered severely (**Frame Dropping / Jank**). In React 18+, the same render completes smoothly without dropping frames.
-- **What the Interviewer Evaluates:** Stack Reconciler call stack limitations, Fiber node data structure (`child`, `sibling`, `return`), cooperative multitasking via `MessageChannel`, and the **Double Buffering** pattern (`current` vs `workInProgress`).
+- **What the Interviewer Evaluates:**Stack Reconciler call stack limitations, Fiber node data structure (`child`, `sibling`, `return`), cooperative multitasking via `MessageChannel`, and the**Double Buffering** pattern (`current` vs `workInProgress`).
 - **Standout Technical Answer:**
   - **The Stack Reconciler Flaw (React 15):**
     - Traversed component trees recursively using native JavaScript function calls.
     - JavaScript recursion cannot be paused midway; once a render begins, it monopolizes the main thread until the entire tree finishes ($O(N)$ blocking).
   - **The Fiber Reconciler Solution (React 16+):**
     - Replaced the native call stack with a **virtual stack frame implemented as a singly-linked list of Fiber nodes**:
-      ```typescript
+      ```typescript`
       interface FiberNode {
         tag: WorkTag;
         key: null | string;
@@ -73,7 +74,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Verify input responsiveness remains at 60fps while background calculation is deferred.
 
 - **Sample Code:**
-```tsx
+```tsx`
 import React, { useState, useTransition, useDeferredValue } from 'react';
 
 export function FiberConcurrentSearch({ dataSet }: { dataSet: string[] }) {
@@ -115,7 +116,7 @@ export function FiberConcurrentSearch({ dataSet }: { dataSet: string[] }) {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 User rapidly types "enterprise" (10 keystrokes in 400ms):
 [Sync Lane] Input value updated to "e" -> Paint
 [Transition Lane] Began filtering 10,000 items...
@@ -154,7 +155,7 @@ Result: Zero frame drops, zero typing lag. Keystroke latency < 16ms.
   3. Validate that fast machines render instantly without debounce delays.
 
 - **Sample Code:**
-```tsx
+```tsx`
 import React, { useState, useDeferredValue, memo } from 'react';
 
 const HeavyChartList = memo(({ search }: { search: string }) => {
@@ -183,7 +184,7 @@ export function AdaptiveSearch() {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Fast Desktop: Keypress 'A' -> Deferred render finishes in 31ms (No artificial 300ms debounce wait!).
 Slow Phone: Rapid typing 'ABCD' -> Phone defers intermediate renders ('A', 'AB', 'ABC') 
 and renders directly to 'ABCD' as soon as main thread is free.
@@ -202,16 +203,16 @@ and renders directly to 'ABCD' as soon as main thread is free.
     - If your component does not have proper **Cleanup Functions**, restoring the component will cause memory leaks, duplicate WebSocket connections, or dangling event listeners.
   - **The Bug Exposed by StrictMode:**
     - If `useEffect` adds an event listener or connects a socket without returning a cleanup function:
-      ```typescript
+      ```typescript`
       useEffect(() => {
         window.addEventListener('resize', handleResize);
         // MISSING CLEANUP!
       }, []);
       ```
     - StrictMode immediately proves that on unmount and remount, **two duplicate event listeners** now run in memory!
-  - **The Anti-Pattern:** Using a `useRef` flag to prevent the second effect runs **bypasses the exact safety check React designed**.
-  - **The Production Fix:** Always provide an **AbortController** or explicit teardown:
-    ```typescript
+  - **The Anti-Pattern:**Using a `useRef` flag to prevent the second effect runs**bypasses the exact safety check React designed**.
+  - **The Production Fix:**Always provide an**AbortController** or explicit teardown:
+    ```typescript`
     useEffect(() => {
       const controller = new AbortController();
       fetch('/api/data', { signal: controller.signal });
@@ -229,7 +230,7 @@ and renders directly to 'ABCD' as soon as main thread is free.
   3. Verify StrictMode double-invocations cleanly cancel stale in-flight requests.
 
 - **Sample Code:**
-```tsx
+```tsx`
 import React, { useState, useEffect } from 'react';
 
 export function ResilientUserLoader({ userId }: { userId: string }) {
@@ -271,7 +272,7 @@ export function ResilientUserLoader({ userId }: { userId: string }) {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 [StrictMode Dev Mount 1] Initiating fetch for /api/users/101
 [StrictMode Dev Cleanup] Invoking abortController.abort()
 [ABORT] Fetch for user 101 aborted safely.
@@ -312,7 +313,7 @@ Zero memory leaks, zero duplicate state mutations.
   3. Validate zero visual tearing during concurrent background store mutations.
 
 - **Sample Code:**
-```tsx
+```tsx`
 import React, { useSyncExternalStore } from 'react';
 
 // External Store (e.g. Micro-frontend global event bus or WebSocket hub)
@@ -357,7 +358,7 @@ export function BtcTicker() {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Concurrent Render initiated with Snapshot BTC = $65,000.
 Background WebSocket pushes BTC = $65,500 midway through Fiber traversal.
 useSyncExternalStore detected reference divergence!
@@ -368,7 +369,7 @@ DOM committed with unified BTC = $65,500 across all UI nodes. Zero visual tearin
 ---
 
 # Category 2: Hooks Internals, Stale Closures & Memory Leaks
-
+## Q5: What is a Stale Closure in React Hooks, and how does it cause silent bugs in `setInterval` or event callbacks?
 ### Q5: What is a Stale Closure in React Hooks, and how does it cause silent bugs in `setInterval` or event callbacks?
 - **Scenario Context:** An engineer creates a stopwatch component using `useEffect` with `setInterval`. Despite incrementing `count` every second (`setCount(count + 1)`), the stopwatch display gets permanently stuck at `1` and never advances.
 - **What the Interviewer Evaluates:** JavaScript Lexical Scope, Closure variable capturing at render time, Dependency Arrays, and Functional State Updates.
@@ -376,7 +377,7 @@ DOM committed with unified BTC = $65,500 across all UI nodes. Zero visual tearin
   - **Why Stale Closures Occur:**
     - In JavaScript, a closure retains references to variables in its outer lexical scope at the time the function was **created**.
     - When the component mounts (`count = 0`), `useEffect` executes and creates the interval callback:
-      ```typescript
+      ```typescript`
       setInterval(() => {
         setCount(count + 1); // Captured count = 0 forever!
       }, 1000);
@@ -401,7 +402,7 @@ DOM committed with unified BTC = $65,500 across all UI nodes. Zero visual tearin
   3. Validate accurate, zero-drift timing with zero stale closures.
 
 - **Sample Code:**
-```tsx
+```tsx`
 import React, { useState, useEffect, useRef } from 'react';
 
 // Production Custom Hook: Resilient to stale closures
@@ -436,7 +437,7 @@ export function ProductionStopwatch() {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Second 1: Elapsed: 1s
 Second 2: Elapsed: 2s
 Second 3: Elapsed: 3s
@@ -455,12 +456,12 @@ Timer advances accurately. Zero timer restarts, zero closure staleness.
     2. React allocates a dependency array `deps`.
     3. React executes a shallow equality loop (`Object.is`) comparing every element in `deps` against the previous render's deps.
     4. If deps match, React throws away the newly created function and returns the cached one.
-  - **The Cost:** You pay the memory allocation of the function **PLUS** the array allocation **PLUS** the CPU cycles of the comparison loop!
+  - **The Cost:**You pay the memory allocation of the function**PLUS**the array allocation**PLUS** the CPU cycles of the comparison loop!
   - **When `useCallback` is ACTUALLY Required:**
-    1. Passing the callback as a prop to a child wrapped in **`React.memo`**.
-    2. Passing the callback into the dependency array of a downstream **`useEffect`** or custom hook.
-    3. Passing callbacks down React Context providers to prevent context consumer re-render storms.
-  - In all other cases (e.g. passing an `onClick` handler to a native `<button>`), `useCallback` is pure waste.
+    5. Passing the callback as a prop to a child wrapped in **`React.memo`**.
+    6. Passing the callback into the dependency array of a downstream **`useEffect`** or custom hook.
+    7. Passing callbacks down React Context providers to prevent context consumer re-render storms.
+  - In all other cases (e.g. passing an `onClick` handler to a native <button>), `useCallback` is pure waste.
 - **Follow-Up Trap:** *"Why does wrapping a function in `useCallback` fail to prevent child re-renders if the child receives non-memoized objects as props?"*
   - *Winning Answer:* "Because `React.memo` does a shallow comparison of ALL props! If you pass a memoized `useCallback` but also pass `style={{ margin: 10 }}` or `data={['A']}`, the object/array reference is brand-new on every render, failing the shallow comparison and re-rendering the child anyway!"
 
@@ -472,7 +473,7 @@ Timer advances accurately. Zero timer restarts, zero closure staleness.
   3. Validate that child skips re-renders only when referential identity is preserved.
 
 - **Sample Code:**
-```tsx
+```tsx`
 import React, { useState, useCallback, memo } from 'react';
 
 // Memoized Child
@@ -494,7 +495,7 @@ export function ParentDashboard() {
         <div>
             <button onClick={() => setCount(c => c + 1)}>Counter: {count}</button>
             <button onClick={() => setUnrelatedState(s => !s)}>Toggle Unrelated</button>
-            
+
             {/* Child does NOT re-render when count or unrelatedState changes! */}
             <ExpensiveButton onClick={handleAction} label="Submit Action" />
         </div>
@@ -503,7 +504,7 @@ export function ParentDashboard() {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Initial Mount:
 [RENDER-CHILD] ExpensiveButton rendered: Submit Action
 
@@ -515,7 +516,7 @@ ExpensiveButton re-rendered: ZERO times (Referential stability verified).
 ---
 
 # Category 3: Re-rendering Physics & Profiler Optimization
-
+## Q7: Why does updating React Context trigger re-rendering in ALL consumer components, and how do you prevent Context Cascade Storms?
 ### Q7: Why does updating React Context trigger re-rendering in ALL consumer components, and how do you prevent Context Cascade Storms?
 - **Scenario Context:** An enterprise application stores user profile, theme, and real-time notification counts in a single monolithic `AppContext`. Every 3 seconds, when the notification count updates, all 150 components in the screen re-render, dropping framerates to 18fps.
 - **What the Interviewer Evaluates:** Context propagation mechanics, bail-out limitations in Context consumers, Context splitting, and selector-based subscriptions.
@@ -546,7 +547,7 @@ ExpensiveButton re-rendered: ZERO times (Referential stability verified).
   3. Validate that dispatch buttons never re-render when state mutates.
 
 - **Sample Code:**
-```tsx
+```tsx`
 import React, { createContext, useContext, useState, useMemo, ReactNode } from 'react';
 
 // Split Context: Separate State from Dispatch
@@ -587,7 +588,7 @@ export function ThemeToggleButton() {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Initial Render:
 [RENDER] ThemedHeader re-rendered!
 [RENDER] ThemeToggleButton rendered (Static)!
@@ -628,7 +629,7 @@ User clicks "Toggle Theme":
   3. Position rendered nodes using absolute translation offsets.
 
 - **Sample Code:**
-```tsx
+```tsx`
 import React, { useState, UIEvent } from 'react';
 
 interface VirtualListProps {
@@ -677,7 +678,7 @@ export function VirtualizedList({ items, itemHeight, viewportHeight }: VirtualLi
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Loaded 100,000 records.
 Total virtual height calculated: 4,000,000 px.
 Scroll Top: 120,000 px -> Computed visible range: Row 3000 to Row 3020.
@@ -688,7 +689,7 @@ Memory usage: 4.2 MB (Compared to 1.8 GB without virtualization - 99.7% reductio
 ---
 
 # Category 4: React Server Components (RSC) & Server Actions
-
+## Q9: How do React Server Components (RSC) fundamentally differ from SSR (Server-Side Rendering), and what is the RSC Wire Format?
 ### Q9: How do React Server Components (RSC) fundamentally differ from SSR (Server-Side Rendering), and what is the RSC Wire Format?
 - **Scenario Context:** An architect asks: "We already have SSR using `renderToString()`. Why do we need React Server Components?" A team member claims RSC is just another marketing term for SSR.
 - **What the Interviewer Evaluates:** SSR vs RSC execution model, zero client bundle size, JSON-like streaming wire protocol, and Server/Client component boundary rules.
@@ -696,7 +697,7 @@ Memory usage: 4.2 MB (Compared to 1.8 GB without virtualization - 99.7% reductio
   - **SSR (Server-Side Rendering):**
     - Renders the entire React tree into an **HTML string** on the server.
     - Sends the HTML to the browser for instant First Contentful Paint (FCP).
-    - **The Huge Drawback:** The browser must **still download the complete JavaScript bundle** for all components to execute **Hydration**! If you use a 500KB markdown parsing library, that 500KB library must be shipped to the client.
+    - **The Huge Drawback:**The browser must**still download the complete JavaScript bundle**for all components to execute**Hydration**! If you use a 500KB markdown parsing library, that 500KB library must be shipped to the client.
   - **RSC (React Server Components):**
     - RSCs execute **ONLY on the server**. Their code is **NEVER shipped to the client browser bundle ($0\text{KB}$ Client Bundle Size!)**.
     - If a Server Component imports a 500KB markdown library or directly queries a PostgreSQL database, **0 bytes of that library reach the client**.
@@ -715,7 +716,7 @@ Memory usage: 4.2 MB (Compared to 1.8 GB without virtualization - 99.7% reductio
   3. Compose Client Component as a child slot within the Server Component.
 
 - **Sample Code:**
-```tsx
+```tsx`
 // ProductDetails.server.tsx (Server Component - 0KB client bundle)
 // Direct database / filesystem access!
 import db from '@/lib/db';
@@ -751,7 +752,7 @@ export function FavoriteButton({ productId, initialCount }: { productId: string;
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Client requests page /products/101:
 Server executes ProductDetails query in 2.1ms.
 Streams RSC Wire Format containing serialized product data + Client Button slot marker.
@@ -768,7 +769,7 @@ Database driver, Prisma ORM, and SQL queries remained 100% on the server.
   - **Server Actions Security Architecture:**
     - Server Actions are asynchronous functions declared with `'use server'`.
     - Under the hood, React compiles them into **HTTP POST endpoints** with encrypted, opaque action IDs.
-    - **CSRF Defense**: Server Actions cannot be invoked via standard cross-origin `<img src>` or `<script>` tags. React automatically validates the `Host` and `Origin` request headers, rejecting requests that originate outside the application domain.
+    - **CSRF Defense**: Server Actions cannot be invoked via standard cross-origin `<img src>` or <script> tags. React automatically validates the `Host` and `Origin` request headers, rejecting requests that originate outside the application domain.
   - **Optimistic Updates with `useOptimistic`:**
     - Updates the UI **instantaneously** assuming the server action will succeed.
     - Takes current state and an update reducer:
@@ -786,7 +787,7 @@ Database driver, Prisma ORM, and SQL queries remained 100% on the server.
   3. Validate automatic rollback if server throws validation error.
 
 - **Sample Code:**
-```tsx
+```tsx`
 'use client';
 import React, { useOptimistic, useState } from 'react';
 
@@ -836,7 +837,7 @@ export function OptimisticWallet() {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Click "Transfer $200":
 Balance drops instantly from $1500 -> $1300 (0ms UI lag).
 Server Action resolves in 800ms -> Balance finalized at $1300.
@@ -850,7 +851,7 @@ useOptimistic catches failure: Rollback triggered! Balance immediately restored 
 ---
 
 # Category 5: State Management, Tearing & Cache Hydration
-
+## Q11: How do you design an enterprise optimistic cache invalidation strategy using TanStack Query (React Query) without Race Conditions?
 ### Q11: How do you design an enterprise optimistic cache invalidation strategy using TanStack Query (React Query) without Race Conditions?
 - **Scenario Context:** In a collaborative kanban board, two team members edit the same card description simultaneously. When User A saves, their slow network response arrives *after* User B's faster response, overwriting User B's changes with stale data (**Out-of-Order Mutation Overwrite**).
 - **What the Interviewer Evaluates:** Stale-While-Revalidate lifecycle, mutation query key cancellation (`cancelQueries`), snapshot rollback contexts, and optimistic cache reconciliation.
@@ -882,7 +883,7 @@ useOptimistic catches failure: Rollback triggered! Balance immediately restored 
   3. Revert cleanly on error and invalidate on completion.
 
 - **Sample Code:**
-```tsx
+```tsx`
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 interface CardItem { id: string; title: string; }
@@ -929,7 +930,7 @@ export function useUpdateCardMutation(cardId: string) {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 User edits card title to "Refactor Fiber":
 [onMutate] Aborted 1 pending background query for ['card', '101'].
 [onMutate] Cache optimistically updated. UI updates in 0ms.
@@ -941,7 +942,7 @@ Zero race conditions, zero ghost overwrites.
 ---
 
 # Category 6: Micro-Frontends & Module Federation
-
+## Q12: How does Webpack 5 Module Federation share React runtime singletons across independent MFE micro-apps, and what causes the "Shared module has no provider" crash?
 ### Q12: How does Webpack 5 Module Federation share React runtime singletons across independent MFE micro-apps, and what causes the "Shared module has no provider" crash?
 - **Scenario Context:** In a large financial platform with 10 independent micro-frontend apps (Shell, Billing, Trading, Auth), loading the Trading MFE inside the Shell causes a blank white screen with: `Uncaught Error: Shared module 'react' has no provider or was not initialized`.
 - **What the Interviewer Evaluates:** Module Federation runtime mechanics, remotes vs hosts, `singleton: true`, `requiredVersion`, and asynchronous initialization bootstrap chunks.
@@ -953,7 +954,7 @@ Zero race conditions, zero ghost overwrites.
       `Invalid Hook Call: Hooks can only be called inside the body of a function component.`
   - **Webpack 5 Module Federation Solution:**
     - Configure `ModuleFederationPlugin` with **Shared Scope**:
-      ```javascript
+      ```javascript`
       new ModuleFederationPlugin({
         name: 'trading_mfe',
         shared: {
@@ -981,7 +982,7 @@ Zero race conditions, zero ghost overwrites.
   3. Verify shared React runtime reuse across Shell and Remote apps.
 
 - **Sample Code:**
-```javascript
+```javascript`
 // webpack.config.js (Remote Micro-Frontend)
 const { ModuleFederationPlugin } = require('webpack').container;
 const deps = require('./package.json').dependencies;
@@ -1027,7 +1028,7 @@ if (container) {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Shell loads remoteEntry.js from https://mfe.internal/analytics/remoteEntry.js:
 [Module Federation] Negotiated shared module 'react' (version 18.2.0).
 [Module Federation] Shell React instance shared with Remote Analytics.
@@ -1059,17 +1060,19 @@ Hooks execute cleanly with zero dispatcher errors.
 
 ## ⚖️ Production React Performance Diagnostic Matrix
 
-| Engineering Symptom | Root Cause Mechanics | Production Remedy / Invariant |
-| :--- | :--- | :--- |
-| **Typing lag during heavy UI filtering** | Synchronous rendering blocks main browser thread | Wrap filtering setter in `startTransition()` or `useDeferredValue()` |
-| **Timer / Callback stuck on initial state** | Stale closure capturing initial render variables | Use functional updates `setState(prev => prev + 1)` or `useRef` |
-| **Entire screen re-renders on minor update** | Context Provider value reference changes on every render | Split contexts into State vs Dispatch; memoize provider values |
-| **100,000 table rows crashing browser RAM** | Excessive DOM nodes (each node costs ~2KB memory) | Implement list virtualization with `react-window` (render ~25 rows) |
-| **Large library bloating client bundle** | Shipped client-side in standard SSR bundle | Migrate component to React Server Component (RSC) for 0KB bundle |
-| **Race condition overwriting user edits** | Stale async responses arriving out of order | Abort in-flight queries via `queryClient.cancelQueries` in `onMutate` |
-| **"Invalid hook call" in Micro-Frontend** | Duplicate React instances loaded across MFEs | Enforce `singleton: true` in `ModuleFederationPlugin` with async bootstrap |
-| **Screen tears with half old / half new data** | Concurrent render paused while external store mutates | Replace manual subscriptions with `useSyncExternalStore` |
+| Engineering Symptom                            | Root Cause Mechanics                                     | Production Remedy / Invariant                                              |
+| :--------------------------------------------- | :------------------------------------------------------- | :------------------------------------------------------------------------- |
+| **Typing lag during heavy UI filtering**       | Synchronous rendering blocks main browser thread         | Wrap filtering setter in `startTransition()` or `useDeferredValue()`       |
+| **Timer / Callback stuck on initial state**    | Stale closure capturing initial render variables         | Use functional updates `setState(prev => prev + 1)` or `useRef`            |
+| **Entire screen re-renders on minor update**   | Context Provider value reference changes on every render | Split contexts into State vs Dispatch; memoize provider values             |
+| **100,000 table rows crashing browser RAM**    | Excessive DOM nodes (each node costs ~2KB memory)        | Implement list virtualization with `react-window` (render ~25 rows)        |
+| **Large library bloating client bundle**       | Shipped client-side in standard SSR bundle               | Migrate component to React Server Component (RSC) for 0KB bundle           |
+| **Race condition overwriting user edits**      | Stale async responses arriving out of order              | Abort in-flight queries via `queryClient.cancelQueries` in `onMutate`      |
+| **"Invalid hook call" in Micro-Frontend**      | Duplicate React instances loaded across MFEs             | Enforce `singleton: true` in `ModuleFederationPlugin` with async bootstrap |
+| **Screen tears with half old / half new data** | Concurrent render paused while external store mutates    | Replace manual subscriptions with `useSyncExternalStore`                   |
 
 ---
 
-[🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [🅰️ Angular Scenarios](angular_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [▲ Next.js Scenarios](nextjs_scenarios_master_guide.md)
+| ---------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------- |
+| --- | --- | --- | --- | --- |
+| [🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [🅰️ Angular Scenarios](angular_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [▲ Next.js Scenarios](nextjs_scenarios_master_guide.md) |

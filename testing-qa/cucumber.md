@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🧪 Test Automation Master Guide: Cucumber, Selenium 4 & Playwright](test_automation_master_guide.md)
+| [🏠 Back to Home](README.md) | [🧪 Test Automation Master Guide: Cucumber, Selenium 4 & Playwright](test_automation_master_guide.md) |
+| --- | --- |
 
 # 🥒 Cucumber BDD: Complete Architecture, Syntax & Enterprise Test Automation
 
@@ -29,7 +30,7 @@ A comprehensive, production-ready guide to Behavior Driven Development (BDD) wit
 
 Behavior Driven Development (BDD) bridges the communication gap between Business Stakeholders (Product Owners), Developers, and Quality Assurance (QA) engineers using a shared, human-readable Domain Specific Language (Gherkin).
 
-```mermaid
+```mermaid`
 flowchart LR
     A[Business Requirement] --> B[Gherkin Feature File\n.feature]
     B --> C[Cucumber Engine]
@@ -50,30 +51,30 @@ Imagine building a high-end restaurant:
   - The Investor asks for *"a light morning snack"*.
   - The Chef bakes a heavy 4-course duck confit because that's what made sense in code.
   - The Inspector rejects the meal because it violated calorie regulations.
-- **With BDD (The Shared Printed Menu):** All three sit down together (The **"Three Amigos"**). Before a single vegetable is chopped, they agree on a plain-English menu:
+- **With BDD (The Shared Printed Menu):**All three sit down together (The**"Three Amigos"**). Before a single vegetable is chopped, they agree on a plain-English menu:
   - *"Given the kitchen has fresh eggs and sourdough bread"*
   - *"When the customer orders avocado toast"*
   - *"Then serve it with lemon within 10 minutes."*
-- **Cucumber's Role:** Cucumber is the **Translator Engine**. It reads the plain-English menu (`.feature` file) and matches each sentence to Java automation code (`@Given`, `@When`, `@Then`). If the menu changes, the test fails!
+- **Cucumber's Role:**Cucumber is the**Translator Engine**. It reads the plain-English menu (`.feature` file) and matches each sentence to Java automation code (`@Given`, `@When`, `@Then`). If the menu changes, the test fails!
 
 ---
 
 ## 2. The 5 Core Building Blocks of Cucumber BDD
 
-| Term | What It Is | Real-World Analogy | Purpose in Testing |
-| :--- | :--- | :--- | :--- |
-| **`Feature`** | High-level business capability or epic. | The title of a restaurant menu section (e.g. "Breakfast Specials"). | Groups related user stories into a single `.feature` file. |
-| **`Scenario`** | A concrete user journey or business rule example. | A customer ordering a specific dish ("Ordering Avocado Toast with Extra Cheese"). | A single automated test execution. |
-| **`Scenario Outline` + `Examples:`** | A parameterized test template that loops over data rows. | A combo meal formula with pick-your-own beverage and sides. | Running the exact same test with 10 different usernames, roles, or prices. |
-| **Step Definition** | Java method annotated with `@Given`, `@When`, or `@Then`. | The chef's recipe instructions executing behind the scenes. | Translates plain Gherkin text into Selenium or REST Assured calls. |
-| **PicoContainer DI** | Lightweight Dependency Injection container for Cucumber. | A shared service cart pushed between kitchen stations. | Passes state (tokens, user IDs) between step definition classes safely without static variables. |
+| Term                                 | What It Is                                                | Real-World Analogy                                                                | Purpose in Testing                                                                               |
+| :----------------------------------- | :-------------------------------------------------------- | :-------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
+| **`Feature`**                        | High-level business capability or epic.                   | The title of a restaurant menu section (e.g. "Breakfast Specials").               | Groups related user stories into a single `.feature` file.                                       |
+| **`Scenario`**                       | A concrete user journey or business rule example.         | A customer ordering a specific dish ("Ordering Avocado Toast with Extra Cheese"). | A single automated test execution.                                                               |
+| **`Scenario Outline` + `Examples:`** | A parameterized test template that loops over data rows.  | A combo meal formula with pick-your-own beverage and sides.                       | Running the exact same test with 10 different usernames, roles, or prices.                       |
+| **Step Definition**                  | Java method annotated with `@Given`, `@When`, or `@Then`. | The chef's recipe instructions executing behind the scenes.                       | Translates plain Gherkin text into Selenium or REST Assured calls.                               |
+| **PicoContainer DI**                 | Lightweight Dependency Injection container for Cucumber.  | A shared service cart pushed between kitchen stations.                            | Passes state (tokens, user IDs) between step definition classes safely without static variables. |
 
 ---
 
 ## 3. Beginner Code Walkthrough: Clean Step Definition & State Sharing
 
 ### Step 1: Feature File (`login.feature`)
-```gherkin
+```gherkin`
 Feature: Customer Authentication
   As an online shopper
   I want to log in with valid credentials
@@ -91,7 +92,7 @@ Feature: Customer Authentication
 ```
 
 ### Step 2: Java Step Definition (`LoginSteps.java`)
-```java
+```java`
 package com.example.bdd.steps;
 
 import io.cucumber.java.en.Given;
@@ -145,7 +146,7 @@ public class LoginSteps {
 
 ## 5. Top 5 Beginner Mistakes in Production
 
-1. **Writing Technical Code in Gherkin:** Writing steps like `When user clicks on div with xpath "//button[@id='submit']"`. Gherkin must express **business behavior**, not technical HTML locators!
+1. **Writing Technical Code in Gherkin:**Writing steps like `When user clicks on div with xpath "//button[@id='submit']"`. Gherkin must express**business behavior**, not technical HTML locators!
 2. **Using Static Variables to Share State:** Using static fields across step classes breaks parallel test execution immediately.
 3. **Putting Assertions Inside `@When` Steps:** `@When` represents an action; `@Then` represents the verification. Putting assertions in `@When` violates BDD semantics.
 4. **Massive Monolithic Feature Files:** Putting 50 unrelated scenarios into one `.feature` file. Feature files should be small, focused, and taggable (e.g., `@Smoke`, `@Regression`, `@Payment`).
@@ -211,22 +212,22 @@ public class LoginSteps {
 
 Gherkin uses plain-text formatting with structured keywords:
 
-| Keyword | Description | Real-World Purpose |
-| :--- | :--- | :--- |
-| `Feature:` | High-level business feature or user story | Provides context (e.g., "User Authentication") |
-| `Background:` | Steps executed before **every** scenario in the file | Sets up common state (e.g., "Given the user is on login page") |
-| `Scenario:` | A concrete business rule example | Tests a single flow (e.g., "Successful login with valid credentials") |
-| `Scenario Outline:` | A parameterized test template | Runs the exact same scenario with multiple data rows |
-| `Examples:` | The data table for a `Scenario Outline` | Supplies parameters mapped to `<variable>` placeholders |
-| `Given` | Preconditions or initial context | "Given user has $500 balance" |
-| `When` | The action or event triggered | "When user transfers $200 to Alice" |
-| `Then` | Expected outcome or assertion | "Then balance should be $300" |
-| `And` / `But` | Syntactic sugar to chain multiple steps | "And a confirmation SMS is sent" |
-| `DocStrings` | Triple quotes `"""` for multiline text / JSON | Passing raw JSON request bodies |
-| `Data Tables` | Tabular data passed directly into a step | Passing lists or maps of test entities |
+| Keyword             | Description                                          | Real-World Purpose                                                    |
+| :------------------ | :--------------------------------------------------- | :-------------------------------------------------------------------- |
+| `Feature:`          | High-level business feature or user story            | Provides context (e.g., "User Authentication")                        |
+| `Background:`       | Steps executed before **every** scenario in the file | Sets up common state (e.g., "Given the user is on login page")        |
+| `Scenario:`         | A concrete business rule example                     | Tests a single flow (e.g., "Successful login with valid credentials") |
+| `Scenario Outline:` | A parameterized test template                        | Runs the exact same scenario with multiple data rows                  |
+| `Examples:`         | The data table for a `Scenario Outline`              | Supplies parameters mapped to `<variable>` placeholders               |
+| `Given`             | Preconditions or initial context                     | "Given user has $500 balance"                                         |
+| `When`              | The action or event triggered                        | "When user transfers $200 to Alice"                                   |
+| `Then`              | Expected outcome or assertion                        | "Then balance should be $300"                                         |
+| `And` / `But`       | Syntactic sugar to chain multiple steps              | "And a confirmation SMS is sent"                                      |
+| `DocStrings`        | Triple quotes `"""` for multiline text / JSON        | Passing raw JSON request bodies                                       |
+| `Data Tables`       | Tabular data passed directly into a step             | Passing lists or maps of test entities                                |
 
 ### Example Feature File: `shopping_cart.feature`
-```gherkin
+```gherkin`
 @Regression @Cart
 Feature: Shopping Cart & Discount Processing
   As a customer
@@ -266,17 +267,17 @@ Feature: Shopping Cart & Discount Processing
 
 Modern Cucumber (v3+) uses **Cucumber Expressions** by default because they are readable and type-safe.
 
-| Type | Cucumber Expression | Regex Equivalent | Matches Example |
-| :--- | :--- | :--- | :--- |
-| Integer | `{int}` | `(-?\\d+)` | `42`, `-5` |
-| Floating Point | `{float}` | `(-?\\d+(?:\\.\\d+)?)` | `19.99`, `0.5` |
-| String (Quoted) | `{string}` | `"([^"\\]*(\\.[^"\\]*)*)"` | `"MacBook Pro"` |
-| Word (No space) | `{word}` | `(\\S+)` | `active`, `pending` |
-| Anonymous | `{}` | `(.*)` | Matches any text |
-| Custom Objects | `{product}` | Custom Registered Type | Converts JSON/String to POJO |
+| Type            | Cucumber Expression | Regex Equivalent           | Matches Example              |
+| :-------------- | :------------------ | :------------------------- | :--------------------------- |
+| Integer         | `{int}`             | `(-?\\d+)`                 | `42`, `-5`                   |
+| Floating Point  | `{float}`           | `(-?\\d+(?:\\.\\d+)?)`     | `19.99`, `0.5`               |
+| String (Quoted) | `{string}`          | `"([^"\\]*(\\.[^"\\]*)*)"` | `"MacBook Pro"`              |
+| Word (No space) | `{word}`            | `(\\S+)`                   | `active`, `pending`          |
+| Anonymous       | `{}`                | `(.*)`                     | Matches any text             |
+| Custom Objects  | `{product}`         | Custom Registered Type     | Converts JSON/String to POJO |
 
 ### Example Comparison
-```java
+```java`
 // ✅ Modern: Cucumber Expression (Clean, Readable)
 @Given("user has {int} items in their cart with total {float}")
 public void userHasItemsInCart(int count, float total) {
@@ -295,7 +296,7 @@ public void userHasItemsInCartRegex(int count, double total) {
 ## ☕ 3. Java Step Definitions & State Management
 
 ### 3.1 Step Definition Implementation
-```java
+```java`
 package com.example.bdd.steps;
 
 import io.cucumber.java.en.Given;
@@ -336,7 +337,7 @@ public class CartStepDefinitions {
 ### 3.2 State Sharing with PicoContainer (No Static Variables!)
 Never use `static` fields to pass state between step definition classes—it causes race conditions during parallel test runs. Use `cucumber-picocontainer`:
 
-```java
+```java`
 // TestContext.java (Shared across step definitions)
 public class TestContext {
     private User currentUser;
@@ -353,7 +354,7 @@ public class TestContext {
 
 Hooks run automatically before and after scenarios or steps to manage test setup and teardown.
 
-```mermaid
+```mermaid`
 sequenceDiagram
     participant Runner as Test Runner
     participant Hook as @Before / @After Hooks
@@ -371,7 +372,7 @@ sequenceDiagram
 ```
 
 ### Hook Implementation Code
-```java
+```java`
 package com.example.bdd.hooks;
 
 import io.cucumber.java.Before;
@@ -424,7 +425,7 @@ public class TestHooks {
 ## 📊 5. Advanced Test Data: Data Tables & Custom Type Registry
 
 ### 5.1 Mapping Data Tables to Java POJOs
-```gherkin
+```gherkin`
 Given the following users exist in the system:
   | email              | role       | active |
   | admin@fintech.com  | SUPER_ADMIN| true   |
@@ -432,7 +433,7 @@ Given the following users exist in the system:
   | user@fintech.com   | GUEST      | false  |
 ```
 
-```java
+```java`
 public record UserDTO(String email, String role, boolean active) {}
 
 // Step Definition: Cucumber automatically transforms the table into List<UserDTO>
@@ -449,7 +450,7 @@ public void createUsers(List<UserDTO> users) {
 ### 🧩 Scenario 1: REST API Testing with RestAssured & Cucumber
 **Problem:** Test an Order Creation REST API endpoint including status code, JSON path validation, and auth header.
 
-```gherkin
+```gherkin`
 @API @Orders
 Scenario: Create a new customer order via REST API
   Given user has valid bearer authentication token
@@ -466,7 +467,7 @@ Scenario: Create a new customer order via REST API
   And the response body should contain a valid UUID "orderId"
 ```
 
-```java
+```java`
 public class OrderApiSteps {
     private Response response;
     private String authToken;
@@ -502,7 +503,7 @@ public class OrderApiSteps {
 ### 🧩 Scenario 2: Dynamic Data Table with Calculations & Summaries
 **Problem:** Verify that a multi-currency tax calculation engine computes tax for different US states accurately.
 
-```gherkin
+```gherkin`
 Scenario: Multi-state sales tax calculation
   When the invoice is calculated for the following line items:
     | item         | state | netAmount | taxRate |
@@ -517,7 +518,7 @@ Scenario: Multi-state sales tax calculation
 ### 🧩 Scenario 3: Database Verification After Async Event (Polling Assertion)
 **Problem:** After placing an order, Kafka fires an event. The notification worker asynchronously writes a record to `notification_audit` table. We need a polling assertion.
 
-```java
+```java`
 @Then("a notification record for user {string} should appear in database within {int} seconds")
 public void verifyDatabaseRecordWithPolling(String userEmail, int timeoutSeconds) {
     org.awaitility.Awaitility.await()
@@ -532,7 +533,7 @@ public void verifyDatabaseRecordWithPolling(String userEmail, int timeoutSeconds
 ## 🏃 7. Test Runners & Parallel Execution
 
 ### 7.1 Modern JUnit 5 Platform Suite Runner
-```java
+```java`
 package com.example.bdd;
 
 import org.junit.platform.suite.api.ConfigurationParameter;
@@ -553,7 +554,7 @@ public class RunCucumberTest {
 ```
 
 ### 7.2 Parallel Execution in `pom.xml`
-```xml
+```xml`
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-surefire-plugin</artifactId>
@@ -576,15 +577,15 @@ public class RunCucumberTest {
 
 ## ⚖️ 8. Gherkin & Cucumber Cheat Sheet
 
-| Command / Annotation | Description | Best Practice |
-| :--- | :--- | :--- |
-| `@Before(order = n)` | Runs before each scenario | Use low numbers for DB/Env init, high for browser setup |
-| `@After` | Runs after each scenario | Always check `scenario.isFailed()` to attach failure screenshots |
-| `@BeforeStep` | Runs before every step | Useful for network tracing or UI highlighting |
-| `Scenario.attach(byte[], mime, name)` | Embeds media into HTML report | Attach screenshots, API payloads, or logs |
-| `Scenario Outline` + `Examples` | Data-driven testing | Keep tables clean; do not exceed 10 columns |
-| `cucumber.execution.parallel.enabled` | Multi-threaded test execution | Use PicoContainer for thread-safe context |
-| `tags = "not @Ignored and (@Smoke or @Regression)"` | Tag expressions | Filter tests in CI/CD pipeline |
+| Command / Annotation                                | Description                   | Best Practice                                                    |
+| :-------------------------------------------------- | :---------------------------- | :--------------------------------------------------------------- |
+| `@Before(order = n)`                                | Runs before each scenario     | Use low numbers for DB/Env init, high for browser setup          |
+| `@After`                                            | Runs after each scenario      | Always check `scenario.isFailed()` to attach failure screenshots |
+| `@BeforeStep`                                       | Runs before every step        | Useful for network tracing or UI highlighting                    |
+| `Scenario.attach(byte[], mime, name)`               | Embeds media into HTML report | Attach screenshots, API payloads, or logs                        |
+| `Scenario Outline` + `Examples`                     | Data-driven testing           | Keep tables clean; do not exceed 10 columns                      |
+| `cucumber.execution.parallel.enabled`               | Multi-threaded test execution | Use PicoContainer for thread-safe context                        |
+| `tags = "not @Ignored and (@Smoke or @Regression)"` | Tag expressions               | Filter tests in CI/CD pipeline                                   |
 
 ---
 
@@ -596,13 +597,14 @@ public class RunCucumberTest {
 > **Answer & Explanation:**
 > - In modular BDD frameworks, step definitions are split across multiple classes (e.g., `UserSteps.java`, `CartSteps.java`, `PaymentSteps.java`).
 > - **Anti-Pattern:** Using `public static TestContext context` causes severe race conditions and data corruption when running scenarios concurrently.
-> - **Solution (PicoContainer DI):** PicoContainer creates a new instance of `TestContext` **per scenario** and constructor-injects the exact same scenario-scoped instance into all step classes participating in that scenario.
+> - **Solution (PicoContainer DI):**PicoContainer creates a new instance of `TestContext`**per scenario** and constructor-injects the exact same scenario-scoped instance into all step classes participating in that scenario.
 > - When the scenario ends, PicoContainer automatically disposes of the context, guaranteeing complete thread isolation without manual cleanup.
 
 #### Q2: How do you handle Custom Objects in Data Tables using `@DataTableType`?
 > **Answer & Explanation:**
 > - Rather than manually parsing `Map<String, String>` inside step definitions, define a custom transformer:
-> ```java
+>
+```java`
 > @DataTableType
 > public UserAccount userAccountEntry(Map<String, String> entry) {
 >     return new UserAccount(
@@ -629,7 +631,8 @@ public class RunCucumberTest {
 > **Senior Architect Answer:**
 > - Never use static `Thread.sleep()`.
 > - Use **Awaitility** with polling and exponential backoff:
-> ```java
+>
+```java`
 > @Then("the order status should be {string}")
 > public void verifyOrderStatus(String expectedStatus) {
 >     org.awaitility.Awaitility.await()

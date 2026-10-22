@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: The GMP Runtime Scheduler: $G$, $M$, $P$ Triad & Work-Stealing Mechanics
+## Scenario 1: The GMP Runtime Scheduler: $G$, $M$, $P$ Triad & Work-Stealing Mechanics
 **Interviewer Evaluation:** Assesses mechanical understanding of Go's $M:N$ user-space cooperative/preemptive scheduler, context switching overhead vs OS threads, and thread-local run queues.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Go bypasses OS-level 1:1 kernel thread scheduling by implementing an $M:N$ scheduler in user space:
 1. **$G$ (Goroutine)**:
    - Lightweight user-space thread.
@@ -44,10 +44,10 @@ Go bypasses OS-level 1:1 kernel thread scheduling by implementing an $M:N$ sched
    - Fixed count: equals `GOMAXPROCS` (defaults to host CPU core count).
    - Holds a **Local Run Queue (LRQ)** of up to 256 runnable Goroutines.
 4. **The Work-Stealing Algorithm**:
-   - When a thread $M$ attached to $P_1$ exhausts its local run queue:
+   - When a thread $M$ attached to $P\_1$ exhausts its local run queue:
      1. Checks the Global Run Queue (GRQ) with a lock (1 out of 61 times to prevent starvation).
      2. Checks the network poller (`netpoller`) for completed I/O.
-     3. **Steals half the runnable Goroutines** from another processor $P_2$'s Local Run Queue!
+     3. **Steals half the runnable Goroutines** from another processor $P\_2$'s Local Run Queue!
    - Guarantees 100% CPU core utilization with minimal global lock contention.
 
 ```
@@ -103,12 +103,12 @@ GMP Scheduler Architecture & Work Stealing:
 
 ---
 
-### Scenario 4: Channels Deep Dive: The `hchan` Struct, `sudog` & Lock Mechanics
+## Scenario 4: Channels Deep Dive: The `hchan` Struct, `sudog` & Lock Mechanics
 **Interviewer Evaluation:** Assesses C-level understanding of channel internals, circular ring buffers, waiting queues, and direct stack-to-stack memory copying.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Channels are NOT primitive runtime constructs; they are managed by the `runtime.hchan` struct:
-```go
+```go`
 type hchan struct {
     qcount   uint           // Total items in circular buffer
     dataqsiz uint           // Buffer capacity (e.g., make(chan T, 10))
@@ -124,10 +124,10 @@ type hchan struct {
 }
 ```
 - **Direct Memory Copy Optimization**:
-  If Goroutine $G_1$ is blocked on a channel receive (`<-ch`), it sleeps inside `recvq` as a `sudog`.
-  When Goroutine $G_2$ sends to `ch <- val`:
-  $G_2$ acquires `hchan.lock`, locates $G_1$'s `sudog`, and **copies `val` DIRECTLY into $G_1$'s stack memory** without intermediate buffering in `buf`!
-  $G_2$ then calls `runtime.goready(g1)` to mark $G_1$ runnable.
+  If Goroutine $G\_1$ is blocked on a channel receive (`<-ch`), it sleeps inside `recvq` as a `sudog`.
+  When Goroutine $G\_2$ sends to `ch <- val`:
+  $G\_2$ acquires `hchan.lock`, locates $G\_1$'s `sudog`, and **copies `val` DIRECTLY into $G\_1$'s stack memory** without intermediate buffering in `buf`!
+  $G\_2$ then calls `runtime.goready(g1)` to mark $G\_1$ runnable.
 
 ```
 Channel hchan Memory Architecture:
@@ -150,11 +150,11 @@ Channel hchan Memory Architecture:
 #### Technical Deep Dive
 Memorizing channel edge-case rules is mandatory for mission-critical Go engineering:
 
-| Operation | Unbuffered Channel | Buffered Channel (With Data) | Closed Channel | **Nil Channel (`var ch chan T`)** |
-| :--- | :--- | :--- | :--- | :--- |
-| **Read (`<-ch`)** | Blocks until sender | Returns buffered item | Returns zero-value, `ok=false` | **BLOCKS FOREVER!** |
-| **Write (`ch <- x`)**| Blocks until receiver| Buffers or blocks if full| **PANIC!** (`send on closed channel`) | **BLOCKS FOREVER!** |
-| **Close (`close(ch)`)**| Closes channel | Closes channel | **PANIC!** (`close of closed channel`) | **PANIC!** (`close of nil channel`) |
+| Operation               | Unbuffered Channel    | Buffered Channel (With Data) | Closed Channel                        | **Nil Channel (`var ch chan T`)**   |
+| :---------------------- | :-------------------- | :--------------------------- | :------------------------------------ | :---------------------------------- |
+| **Read (`<-ch`)**| Blocks until sender   | Returns buffered item        | Returns zero-value, `ok=false`        |**BLOCKS FOREVER!**                 |
+| **Write (`ch <- x`)**| Blocks until receiver | Buffers or blocks if full    |**PANIC!**(`send on closed channel`)  | **BLOCKS FOREVER!**                 |
+| **Close (`close(ch)`)**| Closes channel        | Closes channel               |**PANIC!**(`close of closed channel`) | **PANIC!** (`close of nil channel`) |
 
 ---
 
@@ -162,10 +162,10 @@ Memorizing channel edge-case rules is mandatory for mission-critical Go engineer
 
 ---
 
-### Scenario 6: Escape Analysis: Stack vs Heap Allocation Mechanics
+## Scenario 6: Escape Analysis: Stack vs Heap Allocation Mechanics
 **Interviewer Evaluation:** Assesses compiler internals, pointer analysis, avoiding GC overhead, and the `-gcflags="-m"` tool.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 - **Stack Allocation**: Ultra-fast (pointer bump on CPU register); zero GC overhead. Automatically freed when function returns.
 - **Heap Allocation**: Managed by runtime allocator; requires Tri-Color GC tracking. Adds latency and memory fragmentation.
 - **The Escape Analysis Algorithm**:
@@ -175,7 +175,7 @@ Memorizing channel edge-case rules is mandatory for mission-critical Go engineer
   3. **Unknown/Dynamic Size**: Slices sized dynamically via variables (`make([]byte, dynamicSize)`).
   4. **Stack Overflow**: Exceeds maximum stack frame limits.
 
-```bash
+```bash`
 # Verify compiler escape decisions:
 go build -gcflags="-m -m" main.go
 # Output: ./main.go:12: moved to heap: localVal
@@ -215,10 +215,10 @@ Processor P1 ---> [ mcache (Thread-Local, LOCK-FREE!) ]
 
 ---
 
-### Scenario 8: Tri-Color Mark-and-Sweep & Hybrid Write Barriers
+## Scenario 8: Tri-Color Mark-and-Sweep & Hybrid Write Barriers
 **Interviewer Evaluation:** Assesses garbage collector internals, the Tri-color abstraction, Stop-The-World (STW) minimization, and pointer mutation barriers.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Go uses a concurrent, non-generational, tri-color mark-and-sweep collector targeting sub-millisecond STW pauses:
 1. **The Three Sets**:
    - **White Set**: Unvisited candidate objects (garbage candidates).
@@ -243,10 +243,10 @@ Tri-Color Collector State Transitions:
 
 ---
 
-### Scenario 9: War Room: The Goroutine Leak Memory Collapse
+## Scenario 9: War Room: The Goroutine Leak Memory Collapse
 **Interviewer Evaluation:** Evaluates diagnosing memory leaks caused by unbuffered channel write blocks in HTTP handlers.
 
-#### Incident Scenario
+### Incident Scenario
 A production Gin API microservice experienced gradual memory growth over 48 hours, eventually crashing with Linux OOM Killer. CPU usage was near zero, but memory climbed steadily by 500MB every hour.
 
 #### Root Cause Analysis
@@ -254,7 +254,7 @@ A production Gin API microservice experienced gradual memory growth over 48 hour
    `curl http://localhost:6060/debug/pprof/goroutine?debug=2`.
 2. Found **180,000 active Goroutines** blocked at `runtime.chansend1()`.
 3. Code inspection revealed an unbuffered channel used for asynchronous analytics tracking:
-   ```go
+   ```go`
    func trackEvent(evt Event) {
        ch := make(chan Event) // Unbuffered!
        go func() {
@@ -262,11 +262,11 @@ A production Gin API microservice experienced gradual memory growth over 48 hour
        }()
    }
    ```
-4. If an error occurred upstream and the receiver dropped out, the background Goroutine remained **permanently suspended in memory**, retaining its 2KB stack and all referenced heap objects! 180,000 leaked Goroutines consumed 5GB+ RAM.
+1. If an error occurred upstream and the receiver dropped out, the background Goroutine remained **permanently suspended in memory**, retaining its 2KB stack and all referenced heap objects! 180,000 leaked Goroutines consumed 5GB+ RAM.
 
 #### Remediation & Prevention
 - Replaced unbuffered channel with a buffered channel with non-blocking send (`select` with `default`):
-  ```go
+  ```go`
   select {
   case ch <- evt:
   default:
@@ -281,15 +281,15 @@ A production Gin API microservice experienced gradual memory growth over 48 hour
 
 ---
 
-### Critical Go Runtime Environment Flags & Profiling
+## Critical Go Runtime Environment Flags & Profiling
 
-| Directive / Tool | Usage | Purpose |
-| :--- | :--- | :--- |
-| `GODEBUG=gctrace=1` | Run flag | Prints real-time GC pause times and heap sizing |
-| `GODEBUG=schedtrace=1000` | Run flag | Dumps GMP scheduler state every 1,000ms |
-| `go tool pprof` | CLI | Interactive CPU, memory, and Goroutine profiler |
-| `go build -race` | Compile flag | Injects ThreadSanitizer to catch data races |
-| `sync.Pool` | Standard lib | Reuses temporary byte buffers to eliminate GC allocations |
+| Directive / Tool          | Usage        | Purpose                                                   |
+| :------------------------ | :----------- | :-------------------------------------------------------- |
+| `GODEBUG=gctrace=1`       | Run flag     | Prints real-time GC pause times and heap sizing           |
+| `GODEBUG=schedtrace=1000` | Run flag     | Dumps GMP scheduler state every 1,000ms                   |
+| `go tool pprof`           | CLI          | Interactive CPU, memory, and Goroutine profiler           |
+| `go build -race`          | Compile flag | Injects ThreadSanitizer to catch data races               |
+| `sync.Pool`               | Standard lib | Reuses temporary byte buffers to eliminate GC allocations |
 
 ---
 

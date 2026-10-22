@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [🔐 Cryptography Guide](java_spring_cryptography_master_guide.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🏛️ Spring Data JPA Guide](spring_data_jpa.md) | [🔐 Cryptography Guide](java_spring_cryptography_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------- |
 
 # 🛡️ Spring Security 6 & OAuth2 / JWT Enterprise Master Guide
 
@@ -63,26 +64,26 @@ Imagine going to an international airport for a flight:
 
 ### Spring Security 6 Filter Chain Architecture
 
-| Execution Order | Filter Component | Core Responsibility | Security Context & Protocol Action |
-| :--- | :--- | :--- | :--- |
-| **Step 1** | `CorsFilter` | Evaluates cross-origin requests, pre-flight `OPTIONS` calls | Validates `Access-Control-Allow-Origin` headers before security processing |
-| **Step 2** | `CsrfFilter` | Cross-Site Request Forgery validation | Checks `_csrf` token on state-changing methods (`POST`, `PUT`, `DELETE`) |
-| **Step 3** | `JwtAuthenticationFilter` | Bearer token extraction and cryptographic verification | Validates RS256/HS256 signature, decodes claims, verifies expiration |
-| **Step 4** | `SecurityContextHolder` | In-memory authentication state persistence | Binds `Authentication` (`Principal`, `Authorities`) to `ThreadLocal` context |
-| **Step 5** | `AuthorizationFilter` | Role and authority access decision | Evaluates SpEL rules (`hasRole('ADMIN')`, `hasAuthority('order:write')`) |
-| **Step 6** | `DispatcherServlet` | Request routing to Spring MVC controller | Dispatches authenticated, authorized request to controller endpoint |
+| Execution Order | Filter Component          | Core Responsibility                                         | Security Context & Protocol Action                                           |
+| :-------------- | :------------------------ | :---------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| **Step 1**      | `CorsFilter`              | Evaluates cross-origin requests, pre-flight `OPTIONS` calls | Validates `Access-Control-Allow-Origin` headers before security processing   |
+| **Step 2**      | `CsrfFilter`              | Cross-Site Request Forgery validation                       | Checks `_csrf` token on state-changing methods (`POST`, `PUT`, `DELETE`)     |
+| **Step 3**      | `JwtAuthenticationFilter` | Bearer token extraction and cryptographic verification      | Validates RS256/HS256 signature, decodes claims, verifies expiration         |
+| **Step 4**      | `SecurityContextHolder`   | In-memory authentication state persistence                  | Binds `Authentication` (`Principal`, `Authorities`) to `ThreadLocal` context |
+| **Step 5**      | `AuthorizationFilter`     | Role and authority access decision                          | Evaluates SpEL rules (`hasRole('ADMIN')`, `hasAuthority('order:write')`)     |
+| **Step 6**      | `DispatcherServlet`       | Request routing to Spring MVC controller                    | Dispatches authenticated, authorized request to controller endpoint          |
 
 ---
 
 ## 2. The 5 Core Building Blocks
 
-| Term | What It Means | Real-World Analogy |
-| :--- | :--- | :--- |
-| **`SecurityFilterChain`** | The pipeline of servlet filters that checks every request before Spring MVC sees it. | The physical metal detectors and baggage scanners at the airport. |
-| **`Authentication`** | The verified identity of the user (e.g. `UsernamePasswordAuthenticationToken`). | The stamped boarding pass in your hand. |
-| **`SecurityContextHolder`** | The storage strategy holding the current user's authentication details during a request. | The personal pocket where you keep your boarding pass while walking through the airport. |
-| **`GrantedAuthority` / Role** | Specific permissions or roles assigned to the user (e.g. `ROLE_ADMIN`). | The seat assignment and class printed on your ticket (e.g. First Class vs Economy). |
-| **JWT (JSON Web Token)** | A digitally signed, tamper-proof token carrying user claims (stateless). | A plastic festival wristband with an un-forgeable holographic seal. |
+| Term                          | What It Means                                                                            | Real-World Analogy                                                                       |
+| :---------------------------- | :--------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| **`SecurityFilterChain`**     | The pipeline of servlet filters that checks every request before Spring MVC sees it.     | The physical metal detectors and baggage scanners at the airport.                        |
+| **`Authentication`**          | The verified identity of the user (e.g. `UsernamePasswordAuthenticationToken`).          | The stamped boarding pass in your hand.                                                  |
+| **`SecurityContextHolder`**   | The storage strategy holding the current user's authentication details during a request. | The personal pocket where you keep your boarding pass while walking through the airport. |
+| **`GrantedAuthority` / Role** | Specific permissions or roles assigned to the user (e.g. `ROLE_ADMIN`).                  | The seat assignment and class printed on your ticket (e.g. First Class vs Economy).      |
+| **JWT (JSON Web Token)**      | A digitally signed, tamper-proof token carrying user claims (stateless).                 | A plastic festival wristband with an un-forgeable holographic seal.                      |
 
 ---
 
@@ -90,7 +91,7 @@ Imagine going to an international airport for a flight:
 
 In Spring Security 6 (Spring Boot 3), the legacy `WebSecurityConfigurerAdapter` is completely removed. Security is configured declaratively using `@Bean SecurityFilterChain` and Lambda DSL:
 
-```java
+```java`
 package com.example.security.config;
 
 import org.springframework.context.annotation.Bean;
@@ -175,14 +176,14 @@ public class SecurityConfig {
 
 ## Master Security Architecture Decision Matrix
 
-| Strategy / Feature | Performance Overhead | Security Posture | Best Used For | Anti-Pattern For |
-| :--- | :--- | :--- | :--- | :--- |
-| **Stateless JWT (`Bearer`)** | Minimal ($<1\text{ms}$ signature check) | Zero-trust, stateless | High-scale REST APIs, Microservices | Traditional monoliths with server-rendered HTML |
-| **OAuth2 Resource Server** | Depends on JWKS caching | Enterprise Single Sign-On | Auth0, Okta, Keycloak integrations | Self-contained single-database apps |
-| **Method Security (`@PreAuthorize`)** | Nanosecond reflection/SpEL | Granular defense-in-depth | Service-layer domain permission checks | Replacing URL-level endpoint filters |
-| **CORS `CorsConfigurationSource`** | 0ms after browser cache | Browser cross-origin compliance | Single Page Apps (React/Angular) on separate domains | Internal microservice-to-microservice traffic |
-| **`BCryptPasswordEncoder`** | Configurable ($\approx 100\text{ms}$) | High (Salted, adaptive) | General password storage | Real-time HMAC token generation |
-| **`Argon2PasswordEncoder`** | Memory-hard ($\approx 64\text{MB}$) | Highest (PHC Winner) | High-assurance government/financial systems | Resource-constrained embedded systems |
+| Strategy / Feature                    | Performance Overhead                    | Security Posture                | Best Used For                                        | Anti-Pattern For                                |
+| :------------------------------------ | :-------------------------------------- | :------------------------------ | :--------------------------------------------------- | :---------------------------------------------- |
+| **Stateless JWT (`Bearer`)**          | Minimal ($<1\text{ms}$ signature check) | Zero-trust, stateless           | High-scale REST APIs, Microservices                  | Traditional monoliths with server-rendered HTML |
+| **OAuth2 Resource Server**            | Depends on JWKS caching                 | Enterprise Single Sign-On       | Auth0, Okta, Keycloak integrations                   | Self-contained single-database apps             |
+| **Method Security (`@PreAuthorize`)** | Nanosecond reflection/SpEL              | Granular defense-in-depth       | Service-layer domain permission checks               | Replacing URL-level endpoint filters            |
+| **CORS `CorsConfigurationSource`**    | 0ms after browser cache                 | Browser cross-origin compliance | Single Page Apps (React/Angular) on separate domains | Internal microservice-to-microservice traffic   |
+| **`BCryptPasswordEncoder`**           | Configurable ($\approx 100\text{ms}$)   | High (Salted, adaptive)         | General password storage                             | Real-time HMAC token generation                 |
+| **`Argon2PasswordEncoder`**           | Memory-hard ($\approx 64\text{MB}$)     | Highest (PHC Winner)            | High-assurance government/financial systems          | Resource-constrained embedded systems           |
 
 ---
 
@@ -190,7 +191,7 @@ public class SecurityConfig {
 
 Spring Security 6 enforces functional lambda configuration to avoid chaining confusion:
 
-```java
+```java`
 package com.example.security.config;
 
 import com.example.security.filter.JwtAuthenticationFilter;
@@ -238,13 +239,13 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
      4. If an unauthenticated request reaches an authorization filter, an `AccessDeniedException` or `AuthenticationException` is thrown, caught by `ExceptionTranslationFilter`.
 
 3. **Full Syntax & Method Signatures**:
-   ```java
+   ```java`
    @Bean
    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception;
    ```
 
 4. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java
+   ```java`
    @Configuration
    @EnableWebSecurity
    public class SecurityConfig {
@@ -256,8 +257,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
                .csrf(csrf -> csrf.disable())
                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                .authorizeHttpRequests(auth -> auth
-                   .requestMatchers("/api/auth/**").permitAll()
-                   .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                   .requestMatchers("/api/auth/**").permitAll()**
+                   .requestMatchers("/api/admin/**").hasRole("ADMIN")**
                    .anyRequest().authenticated()
                )
                .build();
@@ -265,7 +266,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
    }
    ```
    - **Sample HTTP Response**:
-     ```http
+     ```http`
      HTTP/1.1 401 Unauthorized
      WWW-Authenticate: Bearer
      Content-Type: application/json
@@ -287,7 +288,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
    - Extends `OncePerRequestFilter` to guarantee single execution per request dispatch (preventing duplicate execution across internal MVC forwards or asynchronous dispatches).
 
 3. **Production Implementation Blueprint**:
-   ```java
+   ```java`
    @Component
    public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -305,8 +306,11 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
                @NonNull HttpServletResponse response,
                @NonNull FilterChain filterChain) throws ServletException, IOException {
 
+| --- | --- | --- |
+| --- | --- | --- |
            final String authHeader = request.getHeader("Authorization");
-           if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+| if (authHeader == null |     | !authHeader.startsWith("Bearer ")) { |
+| --- | --- | --- |
                filterChain.doFilter(request, response);
                return; // Skip filter if no bearer token present
            }
@@ -346,7 +350,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
    - `@PreFilter` / `@PostFilter`: Filters collection arguments or returned collections based on user ownership.
 
 3. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java
+   ```java`
    @Configuration
    @EnableMethodSecurity(prePostEnabled = true)
    public class MethodSecurityConfig {}
@@ -381,7 +385,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
    - Spring Security queries the JWKS endpoint, retrieves the public RSA/EC key corresponding to `kid`, and verifies the signature off-line without making network calls for every request. Public keys are cached and refreshed automatically on key rotation!
 
 3. **Production `application.yml` & Configuration**:
-   ```yaml
+   ```yaml`
    spring:
      security:
        oauth2:
@@ -390,7 +394,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
              issuer-uri: https://auth.company.com/realms/enterprise
              jwk-set-uri: https://auth.company.com/realms/enterprise/protocol/openid-connect/certs
    ```
-   ```java
+   ```java`
    @Bean
    public SecurityFilterChain resourceServerFilterChain(HttpSecurity http) throws Exception {
        return http
@@ -398,7 +402,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
                .jwt(jwt -> jwt.jwtAuthenticationConverter(customJwtAuthenticationConverter()))
            )
            .authorizeHttpRequests(auth -> auth
-               .requestMatchers("/api/orders/**").hasAuthority("SCOPE_orders:read")
+               .requestMatchers("/api/orders/**").hasAuthority("SCOPE_orders:read")**
                .anyRequest().authenticated()
            )
            .build();
@@ -411,7 +415,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 1. **CORS (Cross-Origin Resource Sharing)**:
    - Must be configured at the security filter level (`CorsFilter`), because preflight HTTP `OPTIONS` requests omit authentication headers and must pass through without 401 rejections.
-   ```java
+   ```java`
    @Bean
    public CorsConfigurationSource corsConfigurationSource() {
        CorsConfiguration config = new CorsConfiguration();
@@ -422,7 +426,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
        config.setMaxAge(3600L); // Cache preflight for 1 hour
 
        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-       source.registerCorsConfiguration("/**", config);
+       source.registerCorsConfiguration("/**", config);**
        return source;
    }
    ```
@@ -430,7 +434,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 2. **CSRF (Cross-Site Request Forgery)**:
    - For stateless REST APIs with JWT in headers, disable CSRF: `csrf -> csrf.disable()`.
    - For session cookie apps, use the **CookieCsrfTokenRepository**:
-     ```java
+     ```java`
      .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
      ```
 
@@ -442,7 +446,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
    - In B2B SaaS, each corporate customer has their own dedicated IdP (e.g. Tenant A uses Okta, Tenant B uses Microsoft Azure Entra ID).
 
 2. **Dynamic JWT Decoder Routing**:
-   ```java
+   ```java`
    @Bean
    public AuthenticationManagerResolver<HttpServletRequest> tenantAuthManagerResolver() {
        return request -> {
@@ -477,7 +481,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 ## 2.9 Custom AuthenticationEntryPoint & AccessDeniedHandler
 
 1. **Uniform RFC 7807 Problem Details Response**:
-   ```java
+   ```java`
    @Bean
    public AuthenticationEntryPoint customAuthEntryPoint() {
        return (request, response, authException) -> {
@@ -502,17 +506,17 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 1. **Eliminating Deprecated Chaining**:
    - Old Spring Security used `.and()` chaining:
-     ```java
+     ```java`
      // ❌ DEPRECATED OLD SYNTAX
-     http.csrf().disable().and().authorizeRequests().antMatchers("/api/**").authenticated();
+     http.csrf().disable().and().authorizeRequests().antMatchers("/api/**").authenticated();**
      ```
    - Modern Spring Security 6 enforces **Lambda DSL**:
-     ```java
+     ```java`
      // ✅ MODERN SPRING SECURITY 6 SYNTAX
      http
          .csrf(AbstractHttpConfigurer::disable)
          .authorizeHttpRequests(auth -> auth
-             .requestMatchers("/api/**").authenticated()
+             .requestMatchers("/api/**").authenticated()**
          );
      ```
 
@@ -572,7 +576,7 @@ Storing JWT access tokens in browser `localStorage` exposes them to complete the
 2. **Refresh Token (Long-Lived: 7 days)**:
    - Stored in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie bound to `/api/v1/auth/refresh`. JavaScript has zero access to this cookie, completely neutralizing XSS token harvesting.
 
-```java
+```java`
 ResponseCookie refreshCookie = ResponseCookie.from("refreshToken", refreshToken)
     .httpOnly(true)
     .secure(true) // HTTPS only in production
@@ -591,7 +595,7 @@ response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.toString());
 In cloud-native zero-trust architectures, identity providers (Keycloak, Okta, Entra ID) periodically rotate their RSA/EC private keys.
 - **The Key ID (`kid`) Header**:
   Each issued JWT includes the `kid` in its header:
-  ```json
+  ```json`
   { "alg": "RS256", "typ": "JWT", "kid": "key-2026-q3" }
   ```
 - **Caching & Eviction**:
@@ -606,12 +610,13 @@ For internal microservice-to-microservice traffic, perimeter firewalls are insuf
 2. The server verifies the certificate against an internal corporate Certificate Authority (CA).
 3. Spring Security extracts the client identity via `X509AuthenticationFilter`:
 
-```java
+```java`
 @Bean
 public SecurityFilterChain mTLSSecurityFilterChain(HttpSecurity http) throws Exception {
     return http
         .x509(x509 -> x509
-            .subjectPrincipalRegex("CN=(.*?)(?:,|$)")
+| .subjectPrincipalRegex("CN=(.*?)(?:, | $)") |
+| ------------------------------------ | ---- |
             .userDetailsService(clientCertificateUserDetailsService())
         )
         .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
@@ -624,7 +629,7 @@ public SecurityFilterChain mTLSSecurityFilterChain(HttpSecurity http) throws Exc
 ## 4.4 Brute-Force Defense & Rate Limiting with Redis & Bucket4j
 
 To defend login endpoints (`/api/v1/auth/login`) against credential stuffing and brute-force attacks:
-```java
+```java`
 @Component
 public class RateLimitingFilter extends OncePerRequestFilter {
 
@@ -670,7 +675,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 - **The Permanent Fix:**
   1. Enforce `finally { SecurityContextHolder.clearContext(); }` in all custom security filters.
   2. Register `DelegatingSecurityContextAsyncTaskExecutor` as the default asynchronous task executor:
-     ```java
+     ```java`
      @Bean
      public AsyncTaskExecutor applicationTaskExecutor() {
          ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -686,19 +691,19 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 - **Severity:** P1 Outage (Complete frontend API failure)
 - **Symptoms:** All `POST`, `PUT`, and `DELETE` requests failed from the React web client with `CORS policy: Response to preflight request doesn't pass access control check: It does not have HTTP ok status (403 Forbidden)`.
 - **Root Cause:** The developer declared URL patterns using:
-  ```java
+  ```java`
   .authorizeHttpRequests(auth -> auth
-      .requestMatchers("/api/**").authenticated()
+      .requestMatchers("/api/**").authenticated()**
   )
   ```
   Browsers automatically emit HTTP `OPTIONS` requests before sending actual requests with custom headers (`Authorization`). Because the `OPTIONS` request contains no bearer token, the security filter chain rejected it with `403 Forbidden` before the CORS filter could attach the required `Access-Control-Allow-Origin` headers.
 - **The Permanent Fix:**
   1. Insert `http.cors(Customizer.withDefaults())` at the top of the security chain.
   2. Explicitly permit HTTP `OPTIONS` requests across all paths:
-     ```java
+     ```java`
      .authorizeHttpRequests(auth -> auth
-         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-         .requestMatchers("/api/**").authenticated()
+         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()**
+         .requestMatchers("/api/**").authenticated()**
      )
      ```
 
@@ -711,7 +716,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 - **Root Cause:** The backend configured `CookieCsrfTokenRepository.withHttpOnlyFalse()`, expecting the frontend to read the `XSRF-TOKEN` cookie and send it back as an `X-XSRF-TOKEN` header. However, Spring Security 6 introduced deferred CSRF tokens: the token is not written into the cookie until the token is explicitly accessed in the request.
 - **The Permanent Fix:**
   Implement a `CsrfCookieFilter` ensuring the token is resolved on every request:
-  ```java
+  ```java`
   public class CsrfCookieFilter extends OncePerRequestFilter {
       @Override
       protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -746,7 +751,7 @@ Method security is enforced via Spring AOP proxies (CGLIB or JDK dynamic proxies
 
 ### 6. How do you protect Spring Boot Actuator endpoints from unauthorized exposure?
 Configure a dedicated, prioritized `SecurityFilterChain` bean marked with `@Order(1)`:
-```java
+```java`
 @Bean
 @Order(1)
 public SecurityFilterChain actuatorSecurity(HttpSecurity http) throws Exception {

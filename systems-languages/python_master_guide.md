@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🦀 Rust Systems Guide](rust_master_guide.md) | [🐹 Golang Architecture](golang_master_guide.md) | [🤖 AI & GenAI Master Guide](ai_genai_master_guide.md)
+| [🏠 Back to Home](README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🦀 Rust Systems Guide](rust_master_guide.md) | [🐹 Golang Architecture](golang_master_guide.md) | [🤖 AI & GenAI Master Guide](ai_genai_master_guide.md) |
+| ---------------------------- | ------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------ |
 
 # 🐍 Python Master Guide: From Core Syntax to Data Science, Machine Learning, Deep Learning, Web Frameworks & Tooling
-
+## *(The Comprehensive Enterprise Engineering Handbook: CPython Internals, GIL Mechanics, Advanced OOP & Metaclasses, NumPy/Pandas Vectorization, OpenCV Computer Vision, Scikit-Learn & PyTorch Neural Networks, FastAPI & Django, and Scientific Tooling)*
 ### *(The Comprehensive Enterprise Engineering Handbook: CPython Internals, GIL Mechanics, Advanced OOP & Metaclasses, NumPy/Pandas Vectorization, OpenCV Computer Vision, Scikit-Learn & PyTorch Neural Networks, FastAPI & Django, and Scientific Tooling)*
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B%20CPython-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)]()
@@ -32,7 +33,7 @@
   - [3.5 The collections Powerhouse: deque, Counter, defaultdict, ChainMap](#35-the-collections-powerhouse-deque-counter-defaultdict-chainmap)
   - [3.6 Comprehensions & Memory Footprint Analysis](#36-comprehensions--memory-footprint-analysis)
 - [4. Track 3: Functions, Functional Programming & Generators](#4-track-3-functions-functional-programming--generators)
-  - [4.1 Parameter Dissection: *args, **kwargs, Keyword-Only & Positional-Only Arguments](#41-parameter-dissection-args-kwargs-keyword-only--positional-only-arguments)
+  - [4.1 Parameter Dissection: *args, **kwargs, Keyword-Only & Positional-Only Arguments](#41-parameter-dissection-args-kwargs-keyword-only--positional-only-arguments)**
   - [4.2 First-Class Functions, Closures & Free Variables](#42-first-class-functions-closures--free-variables)
   - [4.3 Advanced Decorators: Function, Class & Parameterized Decorators](#43-advanced-decorators-function-class--parameterized-decorators)
   - [4.4 The Iterator Protocol & Memory-Efficient Generators (yield, yield from)](#44-the-iterator-protocol--memory-efficient-generators-yield-yield-from)
@@ -120,7 +121,7 @@ To master Python at an enterprise and senior engineering level, one must underst
    - Python compiles source code into intermediate bytecode instructions stored in a `PyCodeObject`.
    - The compiled bytecode is cached in the `__pycache__/` directory with the `.pyc` extension to avoid re-compilation on subsequent runs if the file timestamp has not changed.
    - Inspecting bytecode via standard library `dis`:
-     ```python
+     ```python`
      import dis
 
      def compute_square(x: int) -> int:
@@ -133,7 +134,7 @@ To master Python at an enterprise and senior engineering level, one must underst
      #     BINARY_OP        5 (*)
      #     RETURN_VALUE
      ```
-2. **PVM Evaluation Loop**:
+1. **PVM Evaluation Loop**:
    - The Python Virtual Machine is a **stack-based computer** (unlike CPU registers, instructions push operands onto and pop results off an evaluation stack).
 
 ---
@@ -141,7 +142,7 @@ To master Python at an enterprise and senior engineering level, one must underst
 ## 1.2 Memory Management: Reference Counting & The Generational Cyclic GC
 
 In CPython, **everything is a `PyObject`** struct allocated on the heap, containing at minimum:
-```c
+```c`
 struct _object {
     _PyObject_HEAD_EXTRA
     Py_ssize_t ob_refcnt;          // Reference counter
@@ -181,19 +182,19 @@ struct _object {
 
 Python features dynamic, strong typing:
 
-| Type | Mutability | Memory Model & Characteristics |
-| :--- | :--- | :--- |
-| `int` | **Immutable** | Arbitrary-precision integer (no 32-bit/64-bit integer overflow; scales to available RAM). |
-| `float` | **Immutable** | C double (IEEE 754 64-bit floating point). |
-| `bool` | **Immutable** | Subclass of `int` (`True == 1`, `False == 0`). |
-| `str` | **Immutable** | Sequence of Unicode characters. Encoded dynamically as Latin-1, UCS-2, or UCS-4 depending on character range (PEP 393). |
-| `bytes` | **Immutable** | Raw 8-bit unsigned bytes (`b"hello"`). Essential for networking and cryptography. |
-| `bytearray`| **Mutable** | Mutable sequence of bytes, ideal for high-speed I/O buffer manipulation without copies. |
-| `NoneType`| **Immutable** | Singleton object `None` representing the absence of a value. |
+| Type        | Mutability    | Memory Model & Characteristics                                                                                          |
+| :---------- | :------------ | :---------------------------------------------------------------------------------------------------------------------- |
+| `int`       | **Immutable** | Arbitrary-precision integer (no 32-bit/64-bit integer overflow; scales to available RAM).                               |
+| `float`     | **Immutable** | C double (IEEE 754 64-bit floating point).                                                                              |
+| `bool`      | **Immutable** | Subclass of `int` (`True == 1`, `False == 0`).                                                                          |
+| `str`       | **Immutable** | Sequence of Unicode characters. Encoded dynamically as Latin-1, UCS-2, or UCS-4 depending on character range (PEP 393). |
+| `bytes`     | **Immutable** | Raw 8-bit unsigned bytes (`b"hello"`). Essential for networking and cryptography.                                       |
+| `bytearray` | **Mutable**   | Mutable sequence of bytes, ideal for high-speed I/O buffer manipulation without copies.                                 |
+| `NoneType`  | **Immutable** | Singleton object `None` representing the absence of a value.                                                            |
 
 ### Small Integer Caching & String Interning
 - **Small Int Cache**: CPython pre-allocates and caches integers in the range `[-5, 256]` at startup. Any variable assigned an integer in this range points to the exact same memory address.
-  ```python
+  ```python`
   a = 100
   b = 100
   a is b  # True (Same memory address in small int cache)
@@ -214,7 +215,7 @@ Python features dynamic, strong typing:
 
 ### The Walrus Operator (`:=` Assignment Expression):
 Introduced in Python 3.8, it assigns values to variables as part of a larger expression:
-```python
+```python`
 # Without Walrus: Redundant calls or clunky loop initialization
 data = fetch_next_chunk()
 while data:
@@ -232,7 +233,7 @@ while (data := fetch_next_chunk()):
 
 Introduced in Python 3.10 (PEP 634), structural pattern matching goes far beyond simple switch-case statements, unpacking complex objects, dictionaries, and classes:
 
-```python
+```python`
 from dataclasses import dataclass
 
 @dataclass
@@ -245,15 +246,15 @@ def handle_event(event: NetworkEvent) -> str:
         # Match by exact literal
         case NetworkEvent(event_type="PING", payload={}):
             return "PONG"
-        
+
         # Match and unpack dictionary keys with type checks
         case NetworkEvent(event_type="USER_ACTION", payload={"action": "LOGIN", "user_id": int(uid)}):
             return f"User {uid} authenticated successfully"
-        
+
         # Match with conditional guards
         case NetworkEvent(event_type="METRIC", payload={"cpu_usage": float(cpu)}) if cpu > 90.0:
             return f"ALERT: High CPU utilization at {cpu}%"
-        
+
         # Wildcard fallback
         case _:
             return "UNKNOWN_EVENT_IGNORED"
@@ -265,7 +266,7 @@ def handle_event(event: NetworkEvent) -> str:
 
 While dynamically typed, modern production Python codebases use **static type hints** validated by tools like `mypy` or `pyright`:
 
-```python
+```python`
 from typing import TypeVar, Generic, Protocol, Optional, Callable
 
 # 1. Structural Subtyping (Duck Typing formalized via Protocol)
@@ -302,7 +303,7 @@ class Repository(Generic[T]):
 
 ## 3.1 Lists: Dynamic Array Over-Allocation & Slicing Mechanics
 
-A Python `list` is not a linked list; it is a **contiguous dynamic array of pointers (`PyObject**`)**:
+A Python `list` is not a linked list; it is a **contiguous dynamic array of pointers (`PyObject**`)**:**
 
 ```
 List Object Header ──► [ Pointer 0 ] ──► PyObject (Integer 42)
@@ -322,7 +323,7 @@ List Object Header ──► [ Pointer 0 ] ──► PyObject (Integer 42)
 - **Tuples are Immutable**: Once created, elements cannot be appended, removed, or reassigned.
 - **Hashability**: A tuple is hashable **only if all its elements are hashable** (a tuple containing a list cannot be placed into a dictionary key or set).
 - **`NamedTuple` vs Class**:
-  ```python
+  ```python`
   from typing import NamedTuple
 
   class Coordinate(NamedTuple):
@@ -359,7 +360,7 @@ Since Python 3.6, CPython uses a **compact, order-preserving hash table** design
 ## 3.4 Sets & Frozensets: Hash-Set Theory & Mathematical Operations
 
 A `set` is implemented identically to a `dict`, but contains only keys with no value pointers:
-```python
+```python`
 set_a = {1, 2, 3, 4, 5}
 set_b = {4, 5, 6, 7, 8}
 
@@ -375,7 +376,7 @@ symmetric_diff = set_a ^ set_b# {1, 2, 3, 6, 7, 8}
 
 ## 3.5 The `collections` Powerhouse: `deque`, `Counter`, `defaultdict`, `ChainMap`
 
-```python
+```python`
 from collections import deque, Counter, defaultdict, ChainMap
 
 # 1. deque: Double-Ended Queue with O(1) pops and appends at both ends
@@ -404,7 +405,7 @@ print(active_config["PORT"])  # Resolves 8000 from env_config; falls back to def
 
 ## 3.6 Comprehensions & Memory Footprint Analysis
 
-```python
+```python`
 import sys
 
 # 1. List Comprehension: Evaluated eagerly in memory
@@ -420,9 +421,9 @@ print(f"Generator RAM: {sys.getsizeof(gen_exp)} bytes") # Exactly 200 bytes!
 
 # 4. Track 3: Functions, Functional Programming & Generators
 
-## 4.1 Parameter Dissection: `*args`, `**kwargs`, Keyword-Only & Positional-Only Arguments
+## 4.1 Parameter Dissection: `*args`, `**kwargs`, Keyword-Only & Positional-Only Arguments**
 
-```python
+```python`
 def enterprise_api(
     protocol: str,              # Standard positional or keyword
     /,                          # POSITIONAL-ONLY DIVIDER: Everything to left must be positional
@@ -447,7 +448,7 @@ enterprise_api("https", "users/list", "v1", "cache", timeout=10, retries=5, debu
 
 In Python, functions are first-class objects (can be passed as arguments, returned from other functions, and bound to variables).
 
-```python
+```python`
 def make_rate_limiter(max_calls: int):
     # Free variable enclosed in closure
     call_count = 0
@@ -471,7 +472,7 @@ print(api_limit())  # False (Limit reached)
 
 ## 4.3 Advanced Decorators: Function, Class & Parameterized Decorators
 
-```python
+```python`
 import time
 from functools import wraps
 from typing import Callable, Any
@@ -507,7 +508,7 @@ def call_external_gateway() -> dict:
 
 Any object that implements `__iter__()` (returns self) and `__next__()` (returns next item or raises `StopIteration`) conforms to the Iterator Protocol.
 
-```python
+```python`
 def stream_large_logfile(filepath: str):
     """Streams gigabytes of logs line-by-line with O(1) RAM."""
     with open(filepath, "r", encoding="utf-8") as f:
@@ -525,12 +526,12 @@ def pipeline():
 
 # 5. Track 4: Advanced Object-Oriented Programming & Metaprogramming
 
-## 5.1 Classes, Instances, `self`, and Name Mangling (`__private`)
+## 5.1 Classes, Instances, `self`, and Name Mangling (`__private`)__
 
 - **`self`**: Explicit reference to the current instance passed automatically as the first parameter to methods.
 - **Name Mangling**: Attributes prefixed with double underscores (`__attribute`) are automatically rewritten by the compiler to `_ClassName__attribute` to prevent accidental name collisions in derived subclasses.
 
-```python
+```python`
 class BankAccount:
     def __init__(self, account_id: str, balance: float) -> None:
         self.account_id = account_id
@@ -551,7 +552,7 @@ acc = BankAccount("ACC-901", 5000.0)
 
 Python supports multiple inheritance resolved through the **C3 Linearization Algorithm (Method Resolution Order - MRO)**:
 
-```python
+```python`
 class Base:
     def identify(self):
         return "Base"
@@ -579,7 +580,7 @@ print(Leaf.__mro__)
 
 ## 5.3 Abstract Base Classes (`abc.ABC`) & Structural Subtyping (`typing.Protocol`)
 
-```python
+```python`
 from abc import ABC, abstractmethod
 
 class BaseStorageAdapter(ABC):
@@ -600,7 +601,7 @@ class BaseStorageAdapter(ABC):
 
 ## 5.4 Enterprise Dataclasses: `frozen`, `slots`, `field` defaults, `__post_init__`
 
-```python
+```python`
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -622,27 +623,27 @@ class OrderRecord:
 
 ## 5.5 The Dunder (Magic) Methods Catalog
 
-| Category | Dunder Method | Invoked By / Purpose |
-| :--- | :--- | :--- |
-| **Lifecycle** | `__new__(cls, ...)` | Allocates the raw object instance in memory before `__init__`. |
-| **Lifecycle** | `__init__(self, ...)` | Initializes attributes of the newly created instance. |
-| **Lifecycle** | `__del__(self)` | Destructor invoked when `ob_refcnt == 0`. |
-| **Representation**| `__repr__(self)` | Unambiguous official string representation (for developers/debugging). |
-| **Representation**| `__str__(self)` | User-friendly readable string representation (called by `print()`). |
-| **Comparison** | `__eq__`, `__lt__`, `__gt__` | Overloads `==`, `<`, `>` operators. |
-| **Hashing** | `__hash__(self)` | Generates integer hash for dictionary keys and set insertion. |
-| **Container** | `__len__(self)` | Invoked by `len(obj)`. |
-| **Container** | `__getitem__(self, key)` | Subscript lookup: `obj[key]`. |
-| **Container** | `__setitem__(self, key, val)` | Subscript assignment: `obj[key] = val`. |
-| **Callable** | `__call__(self, ...)` | Allows instance to be invoked as a function: `obj()`. |
-| **Context** | `__enter__`, `__exit__` | Manages `with` statement blocks. |
+| Category           | Dunder Method                 | Invoked By / Purpose                                                   |
+| :----------------- | :---------------------------- | :--------------------------------------------------------------------- |
+| **Lifecycle**      | `__new__(cls, ...)`           | Allocates the raw object instance in memory before `__init__`.         |
+| **Lifecycle**      | `__init__(self, ...)`         | Initializes attributes of the newly created instance.                  |
+| **Lifecycle**      | `__del__(self)`               | Destructor invoked when `ob_refcnt == 0`.                              |
+| **Representation** | `__repr__(self)`              | Unambiguous official string representation (for developers/debugging). |
+| **Representation** | `__str__(self)`               | User-friendly readable string representation (called by `print()`).    |
+| **Comparison**     | `__eq__`, `__lt__`, `__gt__`  | Overloads `==`, `<`, `>` operators.                                    |
+| **Hashing**        | `__hash__(self)`              | Generates integer hash for dictionary keys and set insertion.          |
+| **Container**      | `__len__(self)`               | Invoked by `len(obj)`.                                                 |
+| **Container**      | `__getitem__(self, key)`      | Subscript lookup: `obj[key]`.                                          |
+| **Container**      | `__setitem__(self, key, val)` | Subscript assignment: `obj[key] = val`.                                |
+| **Callable**       | `__call__(self, ...)`         | Allows instance to be invoked as a function: `obj()`.                  |
+| **Context**        | `__enter__`, `__exit__`       | Manages `with` statement blocks.                                       |
 
 ---
 
 ## 5.6 Descriptors (`__get__`, `__set__`, `__delete__`) & Metaclasses (`type`)
 
 ### 1. Descriptor Protocol (How `@property`, ORM fields, and methods work internally):
-```python
+```python`
 class PositiveFloat:
     def __set_name__(self, owner, name):
         self.private_name = f"_{name}"
@@ -690,7 +691,7 @@ p = Product("Laptop", 1299.99)
 
 ## 6.2 `ThreadPoolExecutor` & `ProcessPoolExecutor` (`concurrent.futures`)
 
-```python
+```python`
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import math
 
@@ -709,7 +710,7 @@ if __name__ == "__main__":
 
 ## 6.3 Asyncio Event Loop, Coroutines, Tasks & `asyncio.gather()`
 
-```python
+```python`
 import asyncio
 import time
 
@@ -740,7 +741,7 @@ asyncio.run(main())
 
 NumPy is the foundational tensor library for all scientific computing and machine learning in Python, written in C and Fortran.
 
-```python
+```python`
 import numpy as np
 
 # 1. ndarray: Continuous memory block with homogeneous C types
@@ -762,7 +763,7 @@ result = matrix + vector
 
 ## 7.2 Pandas: DataFrames, Series, `loc`/`iloc`, GroupBy, Merges & Memory Tuning
 
-```python
+```python`
 import pandas as pd
 import numpy as np
 
@@ -789,7 +790,7 @@ dept_summary = df.groupby("department", observed=True).agg(
 
 ## 7.3 Matplotlib & Seaborn: Publication-Quality Statistical Visualizations
 
-```python
+```python`
 import matplotlib.pyplot as plt
 import seaborn as sns
 import numpy as np
@@ -820,7 +821,7 @@ plt.close()
 
 OpenCV (Open Source Computer Vision Library) represents images as NumPy arrays in **BGR format**:
 
-```python
+```python`
 import cv2
 import numpy as np
 
@@ -853,7 +854,7 @@ cv2.imwrite("detected_edges.jpg", image)
 
 ## 8.1 Scikit-Learn: Pipelines, Feature Scaling, Regression, Classification & Clustering
 
-```python
+```python`
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
@@ -894,18 +895,18 @@ model_pipeline = Pipeline(steps=[
 
 ## 8.3 Neural Network Foundations: Perceptrons, Activation Functions & Backpropagation
 
-$$\text{Output} = \sigma\left(\sum_{i=1}^{n} w_i x_i + b\right)$$
+$$\text{Output} = \sigma\left(\sum\_{i=1}^{n} w\_i x\_i + b\right)$$
 
 - **ReLU (Rectified Linear Unit)**: $f(x) = \max(0, x)$. Standard activation for hidden layers; mitigates the vanishing gradient problem.
 - **Sigmoid**: $\sigma(x) = \frac{1}{1 + e^{-x}}$. Maps values to $(0, 1)$; used in binary classification output.
-- **Softmax**: Multi-class probability distribution where $\sum P_i = 1$.
+- **Softmax**: Multi-class probability distribution where $\sum P\_i = 1$.
 - **Backpropagation**: Calculates the gradient of the loss function with respect to each network weight using the **Chain Rule** of calculus.
 
 ---
 
 ## 8.4 PyTorch Deep Learning Engine: Tensors, Autograd, `nn.Module` & Custom Training Loops
 
-```python
+```python`
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -957,7 +958,7 @@ def train_epoch(dataloader):
 
 FastAPI is the modern, high-speed Python web framework built on top of Starlette and Pydantic.
 
-```python
+```python`
 from fastapi import FastAPI, Depends, HTTPException, status
 from pydantic import BaseModel, Field, EmailStr
 from typing import Annotated
@@ -991,7 +992,7 @@ async def create_user(
 
 Django follows the **Model-Template-View (MTV)** architecture with an enterprise-grade ORM:
 
-```python
+```python`
 # models.py
 from django.db import models
 
@@ -1012,7 +1013,7 @@ class Customer(models.Model):
 
 ## 9.3 Flask: Lightweight WSGI Microframework & Blueprint Modularization
 
-```python
+```python`
 from flask import Flask, Blueprint, jsonify, request
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
@@ -1034,7 +1035,7 @@ app.register_blueprint(api_bp)
 - **What is Conda?**: Unlike `pip` (which compiles from source or installs Python wheels), Conda is a **cross-platform binary package manager** that manages Python versions, C/C++ dependencies, CUDA drivers, and MKL libraries.
 - **Miniconda**: Lightweight bootstrap containing only Python and `conda` (recommended over the bulky Anaconda installer).
 - **Core Commands**:
-  ```bash
+  ```bash`
   # Create isolated environment with specific Python version
   conda create -n ml_env python=3.11 -y
   conda activate ml_env
@@ -1057,7 +1058,7 @@ app.register_blueprint(api_bp)
 ## 10.3 Jupyter Notebooks & JupyterLab: Kernels, Magic Commands & Visual Computing
 
 Essential IPython Magic Commands:
-```python
+```python`
 # Time execution of a single statement across multiple runs
 %timeit np.dot(matrix_a, matrix_b)
 
@@ -1076,16 +1077,16 @@ Essential IPython Magic Commands:
 ## 10.4 Modern Package Management & Tooling: `uv`, Poetry, Ruff, Mypy & Pytest
 
 - **`uv` (Astral)**: An ultra-fast Python package installer and resolver written in Rust (10-100x faster than `pip`).
-  ```bash
+  ```bash`
   uv pip install fastapi uvicorn torch pandas
   ```
 - **Ruff**: An extremely fast Python linter and code formatter written in Rust that replaces Black, Flake8, and isort:
-  ```bash
+  ```bash`
   ruff check . --fix
   ruff format .
   ```
 - **Pytest**: Enterprise testing with fixtures:
-  ```python
+  ```python`
   import pytest
 
   @pytest.fixture
@@ -1102,7 +1103,7 @@ Essential IPython Magic Commands:
 
 ## Blueprint 1: Production Scikit-Learn Pipeline with Preprocessing & Model Serialization
 
-```python
+```python`
 import joblib
 import numpy as np
 import pandas as pd
@@ -1153,7 +1154,7 @@ if __name__ == "__main__":
 
 ## Blueprint 2: High-Throughput Async FastAPI ML Inference Microservice
 
-```python
+```python`
 import joblib
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, status
@@ -1204,7 +1205,7 @@ async def predict_loan_risk(application: LoanApplication):
 
 ## Blueprint 3: PyTorch Deep Learning Image Classification Pipeline
 
-```python
+```python`
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, Dataset
@@ -1254,7 +1255,7 @@ class ConvNet(nn.Module):
 
 ## Blueprint 4: Real-Time OpenCV Video Stream Processing & Face/Object Detection
 
-```python
+```python`
 import cv2
 import time
 
@@ -1307,7 +1308,7 @@ def run_realtime_video_stream():
 ---
 
 # 12. Production War Room Incidents & Post-Mortems (RCAs)
-
+## Incident 1: The Mutable Default Argument State Poisoning Disaster
 ### Incident 1: The Mutable Default Argument State Poisoning Disaster
 
 ```
@@ -1431,15 +1432,15 @@ def run_realtime_video_stream():
 ---
 
 # 13. Senior & Staff Python/ML Engineer Interview Bank (45 Questions)
-
-#### Q1: What is the exact difference between `__new__` and `__init__` in Python?
-> **Answer**: `__new__` is a static method responsible for actually **creating and allocating** the object instance in memory; it returns the newly allocated `cls` instance. `__init__` is responsible for **initializing** the newly created instance's attributes and returns nothing (`None`). `__new__` is used when implementing Singletons, subclassing immutable types (like `int` or `tuple`), or writing metaclasses.
+## Q1: What is the exact difference between `__new__` and `__init__` in Python?
+### Q1: What is the exact difference between `__new__` and `__init__` in Python?
+> **Answer**: `__new__` is a static method responsible for actually **creating and allocating**the object instance in memory; it returns the newly allocated `cls` instance. `__init__` is responsible for**initializing** the newly created instance's attributes and returns nothing (`None`). `__new__` is used when implementing Singletons, subclassing immutable types (like `int` or `tuple`), or writing metaclasses.
 
 #### Q2: Explain CPython's reference counting and why a secondary cyclic garbage collector is necessary.
 > **Answer**: Reference counting automatically deallocates objects the moment their reference count drops to zero ($O(1)$ immediate reclamation). However, it cannot handle **reference cycles** (e.g., Object A references B, and B references A). Even if external references are removed, both objects retain a reference count of 1. The cyclic GC inspects container objects across 3 generations using the tricolor marking algorithm to detect and collect circular reference subgraphs.
 
 #### Q3: What happens at the C-level when you execute `a = [1, 2, 3]`?
-> **Answer**: CPython allocates a `PyListObject` struct on the heap containing `ob_refcnt`, a pointer to `PyList_Type`, an allocated capacity counter, and a pointer to an array of pointers (`PyObject**`). It then populates the pointer array with references to the small integer objects `1`, `2`, and `3` cached at CPython initialization.
+> **Answer**: CPython allocates a `PyListObject` struct on the heap containing `ob_refcnt`, a pointer to `PyList_Type`, an allocated capacity counter, and a pointer to an array of pointers (`PyObject**`). It then populates the pointer array with references to the small integer objects `1`, `2`, and `3` cached at CPython initialization.**
 
 #### Q4: Why is `is` used when comparing against `None` instead of `==`?
 > **Answer**: `None` is a singleton in CPython; exactly one instance of `NoneType` exists in memory. `is` compares memory addresses directly ($O(1)$ pointer comparison). In contrast, `==` invokes the object's `__eq__()` magic method, which can be overridden by user classes to return misleading boolean values or cause performance overhead.
@@ -1580,8 +1581,9 @@ def run_realtime_video_stream():
 
 #### Q41: What is the difference between Ridge and Lasso regression?
 > **Answer**:
-> - **Ridge (L2 Regularization)**: Adds squared weight penalty ($\lambda \sum w_i^2$) to the loss function. Shrinks coefficients towards zero, handling multicollinearity without dropping features.
-> - **Lasso (L1 Regularization)**: Adds absolute weight penalty ($\lambda \sum |w_i|$). Drives unimportant coefficients to exactly zero, performing automatic feature selection.
+> - **Ridge (L2 Regularization)**: Adds squared weight penalty ($\lambda \sum w\_i^2$) to the loss function. Shrinks coefficients towards zero, handling multicollinearity without dropping features.
+| > - **Lasso (L1 Regularization)**: Adds absolute weight penalty ($\lambda \sum | w\_i | $). Drives unimportant coefficients to exactly zero, performing automatic feature selection. |
+| ------------------------------------------------------------------------------ | ---- | -------------------------------------------------------------------------------------------- |
 
 #### Q42: What is the function of `open_file_cache` or Python's `open()` buffering parameter?
 > **Answer**: The `buffering` argument in `open()` configures I/O buffer size: `0` for unbuffered (binary only), `1` for line-buffered (text mode), and `> 1` for a fixed-size byte buffer (e.g. 8192 bytes), minimizing expensive OS kernel `read()` and `write()` system calls.

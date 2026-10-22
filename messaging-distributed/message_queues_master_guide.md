@@ -57,13 +57,13 @@ Customer 3 ──> [ Cashier ] ──> Prints Ticket ──> [                ]
 
 ## 2. The 5 Core Building Blocks
 
-| Term | What It Means | Real-World Analogy |
-| :--- | :--- | :--- |
-| **Producer (Sender / Publisher)** | The app or service that creates and dispatches the message. | The customer writing and dropping a letter in the mailbox. |
-| **Consumer (Worker / Subscriber)** | The background service that reads and executes the task. | The recipient opening the envelope and performing the chore. |
-| **Message (Payload + Headers)** | The data packet being sent (usually a JSON string with metadata). | The paper letter inside the envelope. |
-| **Queue / Topic** | The holding buffer where messages wait in sequence. | The mailbox or conveyor belt. |
-| **Message Broker** | The server/cluster managing the queues (RabbitMQ, Kafka, AWS SQS). | The entire regional Post Office facility. |
+| Term                               | What It Means                                                      | Real-World Analogy                                           |
+| :--------------------------------- | :----------------------------------------------------------------- | :----------------------------------------------------------- |
+| **Producer (Sender / Publisher)**  | The app or service that creates and dispatches the message.        | The customer writing and dropping a letter in the mailbox.   |
+| **Consumer (Worker / Subscriber)** | The background service that reads and executes the task.           | The recipient opening the envelope and performing the chore. |
+| **Message (Payload + Headers)**    | The data packet being sent (usually a JSON string with metadata).  | The paper letter inside the envelope.                        |
+| **Queue / Topic**                  | The holding buffer where messages wait in sequence.                | The mailbox or conveyor belt.                                |
+| **Message Broker**                 | The server/cluster managing the queues (RabbitMQ, Kafka, AWS SQS). | The entire regional Post Office facility.                    |
 
 ---
 
@@ -81,15 +81,15 @@ Customer 3 ──> [ Cashier ] ──> Prints Ticket ──> [                ]
    (EVERY subscriber gets its own copy. Like an Instagram post to all followers.)
 ```
 
-1. **Queue (1-to-1):** Best for distributing heavy work (e.g. video rendering, PDF generation). Each job is executed by **one** worker.
-2. **Topic (1-to-Many Fanout):** Best for event announcements (e.g. `OrderPlaced`). The billing service, shipping service, and fraud service **all** need a copy.
+1. **Queue (1-to-1):**Best for distributing heavy work (e.g. video rendering, PDF generation). Each job is executed by**one** worker.
+2. **Topic (1-to-Many Fanout):**Best for event announcements (e.g. `OrderPlaced`). The billing service, shipping service, and fraud service**all** need a copy.
 
 ---
 
 ## 4. Beginner Code Walkthrough: Sending & Receiving Your First Message
 
 ### Step 1: The Producer (Sending an Order)
-```java
+```java`
 package com.example.messaging.producer;
 
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -118,7 +118,7 @@ public class OrderProducer {
 ```
 
 ### Step 2: The Consumer (Background Worker)
-```java
+```java`
 package com.example.messaging.consumer;
 
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -177,7 +177,7 @@ public class OrderConsumer {
 ## 6. Top 5 Beginner Mistakes in Production
 
 1. **Forgetting to Acknowledge (ACK):** If manual ACKs are enabled and your code forgets to call ACK, the broker holds unacked messages in RAM until it runs out of memory.
-2. **Sending Gigantic Files:** Never send 20MB video or image files directly in messages. Use the **Claim-Check Pattern**: Upload the file to AWS S3 and send only the file URL in the message payload.
+2. **Sending Gigantic Files:**Never send 20MB video or image files directly in messages. Use the**Claim-Check Pattern**: Upload the file to AWS S3 and send only the file URL in the message payload.
 3. **Missing Idempotency (Charging Twice):** Networks can retry messages. Always verify in the database if an order was already processed before executing irreversible actions.
 4. **Treating Queues as Databases:** Queues are First-In, First-Out pipes. You cannot query *"find message where userId=42"*. Use PostgreSQL/MongoDB for indexed queries.
 5. **Infinite Retry Loops:** Throwing an unhandled exception on a poison pill message without a max retry ceiling will hammer your consumer 1,000 times a second.
@@ -295,7 +295,7 @@ public class OrderConsumer {
 - **Standout Features (Why It Stands Out):**
   - **Decoupled Architecture:** Stateless brokers handle compute/routing; Apache BookKeeper "bookies" handle storage ledgers. Adding storage requires zero partition rebalancing.
   - **Built-In Tiered Storage:** Automatically offloads cold historical ledger segments directly to AWS S3 or Google Cloud Storage without plugins.
-  - **Flexible Subscription Modes:** Supports **Exclusive** (1 consumer), **Failover** (Active-Standby), **Shared** (RabbitMQ-style round-robin worker queue), and **Key_Shared** (Kafka-style partition hash ordering).
+  - **Flexible Subscription Modes:**Supports**Exclusive**(1 consumer),**Failover**(Active-Standby),**Shared**(RabbitMQ-style round-robin worker queue), and**Key_Shared** (Kafka-style partition hash ordering).
   - **Native Multi-Tenancy:** Namespaces, quotas, tenant authentication, and cross-datacenter geo-replication out of the box.
 - **Ideal Production Use Cases:**
   - Multi-tenant enterprise cloud platforms hosting hundreds of independent business units.
@@ -357,17 +357,17 @@ public class OrderConsumer {
 
 ## 3. Master Comparison Matrix of Messaging Engines
 
-| Dimension | Apache Kafka | RabbitMQ | Apache Pulsar | AWS SQS | Redis Streams | NATS JetStream |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Primary Paradigm** | Distributed Commit Log | Traditional Work Queue | Unified Log + Queue | Serverless Cloud Queue | In-Memory Stream | Lightweight Event Log |
-| **Max Single-Cluster Throughput** | $1,000,000+\text{ msg/s}$ | $50,000\text{ msg/s}$ | $1,000,000+\text{ msg/s}$ | Unlimited (Auto-scales) | $200,000\text{ msg/s}$ | $1,000,000+\text{ msg/s}$ |
-| **End-to-End Latency** | $2 - 10\text{ ms}$ | $1 - 3\text{ ms}$ | $5 - 15\text{ ms}$ | $10 - 40\text{ ms}$ | $< 1\text{ ms}$ (Microseconds) | $< 1\text{ ms}$ |
-| **Storage Backend** | OS Page Cache + NVMe | RAM + Disk Paging | Apache BookKeeper + S3 | AWS Internal Multi-AZ | Host RAM | Local Disk / Memory |
-| **Replayability** | **Yes** (Rewind Offsets) | **No** (Destructive ACK) | **Yes** (Ledger Offsets) | **No** (Destructive Delete) | **Yes** (Stream ID range) | **Yes** (Sequence range) |
-| **Routing Capability** | Topic + Partition Key | Exchanges (Topic, Direct, Fanout, Headers) | Topic + Key-Shared | Simple Topic ARN | Stream Key | Subject Wildcards |
-| **Individual Message TTL** | No (Topic-level only) | **Yes** | Yes (via BookKeeper) | **Yes** (Message retention) | No (Stream-level MAXLEN) | Yes |
-| **Delivery Guarantees** | At-Least-Once / EOS | At-Least-Once / Confirms | At-Least-Once / EOS | At-Least-Once (FIFO=1) | At-Least-Once | At-Least-Once / EOS |
-| **Operational Footprint** | Heavy (JVM + KRaft) | Medium (Erlang OTP) | Very Heavy (Brokers+Bookies) | **Zero** (Serverless) | Low (Single Binary) | **Ultra-Low** (Static Binary) |
+| Dimension                         | Apache Kafka              | RabbitMQ                                   | Apache Pulsar                | AWS SQS                     | Redis Streams                  | NATS JetStream                |
+| :-------------------------------- | :------------------------ | :----------------------------------------- | :--------------------------- | :-------------------------- | :----------------------------- | :---------------------------- |
+| **Primary Paradigm**              | Distributed Commit Log    | Traditional Work Queue                     | Unified Log + Queue          | Serverless Cloud Queue      | In-Memory Stream               | Lightweight Event Log         |
+| **Max Single-Cluster Throughput** | $1,000,000+\text{ msg/s}$ | $50,000\text{ msg/s}$                      | $1,000,000+\text{ msg/s}$    | Unlimited (Auto-scales)     | $200,000\text{ msg/s}$         | $1,000,000+\text{ msg/s}$     |
+| **End-to-End Latency**            | $2 - 10\text{ ms}$        | $1 - 3\text{ ms}$                          | $5 - 15\text{ ms}$           | $10 - 40\text{ ms}$         | $< 1\text{ ms}$ (Microseconds) | $< 1\text{ ms}$               |
+| **Storage Backend**               | OS Page Cache + NVMe      | RAM + Disk Paging                          | Apache BookKeeper + S3       | AWS Internal Multi-AZ       | Host RAM                       | Local Disk / Memory           |
+| **Replayability**|**Yes**(Rewind Offsets)   | **No**(Destructive ACK)                    | **Yes**(Ledger Offsets)      | **No**(Destructive Delete)  | **Yes**(Stream ID range)       | **Yes** (Sequence range)      |
+| **Routing Capability**            | Topic + Partition Key     | Exchanges (Topic, Direct, Fanout, Headers) | Topic + Key-Shared           | Simple Topic ARN            | Stream Key                     | Subject Wildcards             |
+| **Individual Message TTL**| No (Topic-level only)     |**Yes**| Yes (via BookKeeper)         |**Yes** (Message retention) | No (Stream-level MAXLEN)       | Yes                           |
+| **Delivery Guarantees**           | At-Least-Once / EOS       | At-Least-Once / Confirms                   | At-Least-Once / EOS          | At-Least-Once (FIFO=1)      | At-Least-Once                  | At-Least-Once / EOS           |
+| **Operational Footprint**| Heavy (JVM + KRaft)       | Medium (Erlang OTP)                        | Very Heavy (Brokers+Bookies) |**Zero**(Serverless)        | Low (Single Binary)            | **Ultra-Low** (Static Binary) |
 
 ---
 
@@ -441,7 +441,7 @@ Messaging systems split into two fundamentally divergent runtime architectures:
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-#### A. Traditional Broker Engine (e.g., RabbitMQ / ActiveMQ)
+### A. Traditional Broker Engine (e.g., RabbitMQ / ActiveMQ)
 - **State Model:** "Smart Broker, Dumb Consumer". The broker tracks delivery status, consumer locks, and acknowledgments for every single individual message.
 - **Storage Lifecycle:** Once a message is acknowledged (`basic.ack`), it is aggressively deleted from RAM and disk. Queues are designed to remain near-zero depth; queue buildup degrades broker memory.
 - **Concurrency & Memory Model:** Built on the Erlang BEAM runtime. Every queue is an Erlang lightweight process with its own mailbox. Messages are routed via in-memory pattern matching (Direct, Fanout, Topic, Headers).
@@ -489,14 +489,14 @@ Messaging systems split into two fundamentally divergent runtime architectures:
 
 ## 2. Distributions, Flavors & Runtimes
 
-| System | Primary Execution Flavor | Core Advantage | Tradeoffs / Drawbacks | When to Choose in Production |
-| :--- | :--- | :--- | :--- | :--- |
-| **Apache Kafka** | JVM (Java / Scala) + OS Page Cache | Astronomical throughput ($10^6\text{ msg/s}$), horizontal log partitioning, replayability, massive ecosystem. | JVM GC tuning required, metadata cluster management (KRaft/ZooKeeper), high architectural complexity. | High-volume event streams, CDC, metrics/telemetry, audit pipelines, order replay systems. |
-| **RabbitMQ** | Erlang BEAM Runtime | Extremely flexible routing (exchanges, topic wildcards), per-message TTL, native priority queues, low operational footprint. | Cannot replay messages; degraded performance when queues build up to millions of messages; cluster netsplit fragility. | Complex transactional workflows, task dispatching, push notifications, RPC-over-messaging, low-latency point-to-point. |
-| **Apache Pulsar** | Java (Broker) + Apache BookKeeper (Storage) | Compute/storage separation, multi-tenancy, built-in geo-replication, unified queueing + streaming. | High infrastructure footprint (Brokers + BookKeeper bookies + ZooKeeper), steep operational complexity. | Multi-tenant cloud platforms, tiered storage to S3, unified queue and streaming requirements. |
-| **Redpanda** | C++20 (Seastar thread-per-core) | Kafka-compatible API without JVM overhead; ultra-low $p99$ tail latency; zero GC pauses; single static binary. | Commercial license costs for advanced enterprise features; smaller third-party plugin ecosystem than Kafka. | Strict sub-5ms $p99$ requirements, edge environments, resource-constrained container pods. |
-| **AWS SQS** | Fully Managed Cloud Service | Zero infrastructure maintenance, auto-scales to infinity, built-in dead letter queues and visibility timeouts. | Vendor lock-in, latency ($10-30\text{ ms}$ minimum), payload capped at 256 KB, per-API request billing costs. | Cloud-native AWS workloads, serverless microservices (Lambda), decoupled worker queues without dedicated ops. |
-| **Redis Streams** | C In-Memory Single-Threaded Core | Sub-millisecond latency, zero broker footprint if Redis already exists, consumer groups supported. | Data set limited by physical server RAM, weaker persistence guarantees than dedicated disk-backed brokers. | Ephemeral streaming, high-frequency leaderboards, lightweight async job dispatching under 50k events/s. |
+| System            | Primary Execution Flavor                    | Core Advantage                                                                                                               | Tradeoffs / Drawbacks                                                                                                  | When to Choose in Production                                                                                           |
+| :---------------- | :------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| **Apache Kafka**  | JVM (Java / Scala) + OS Page Cache          | Astronomical throughput ($10^6\text{ msg/s}$), horizontal log partitioning, replayability, massive ecosystem.                | JVM GC tuning required, metadata cluster management (KRaft/ZooKeeper), high architectural complexity.                  | High-volume event streams, CDC, metrics/telemetry, audit pipelines, order replay systems.                              |
+| **RabbitMQ**      | Erlang BEAM Runtime                         | Extremely flexible routing (exchanges, topic wildcards), per-message TTL, native priority queues, low operational footprint. | Cannot replay messages; degraded performance when queues build up to millions of messages; cluster netsplit fragility. | Complex transactional workflows, task dispatching, push notifications, RPC-over-messaging, low-latency point-to-point. |
+| **Apache Pulsar** | Java (Broker) + Apache BookKeeper (Storage) | Compute/storage separation, multi-tenancy, built-in geo-replication, unified queueing + streaming.                           | High infrastructure footprint (Brokers + BookKeeper bookies + ZooKeeper), steep operational complexity.                | Multi-tenant cloud platforms, tiered storage to S3, unified queue and streaming requirements.                          |
+| **Redpanda**      | C++20 (Seastar thread-per-core)             | Kafka-compatible API without JVM overhead; ultra-low $p99$ tail latency; zero GC pauses; single static binary.               | Commercial license costs for advanced enterprise features; smaller third-party plugin ecosystem than Kafka.            | Strict sub-5ms $p99$ requirements, edge environments, resource-constrained container pods.                             |
+| **AWS SQS**       | Fully Managed Cloud Service                 | Zero infrastructure maintenance, auto-scales to infinity, built-in dead letter queues and visibility timeouts.               | Vendor lock-in, latency ($10-30\text{ ms}$ minimum), payload capped at 256 KB, per-API request billing costs.          | Cloud-native AWS workloads, serverless microservices (Lambda), decoupled worker queues without dedicated ops.          |
+| **Redis Streams** | C In-Memory Single-Threaded Core            | Sub-millisecond latency, zero broker footprint if Redis already exists, consumer groups supported.                           | Data set limited by physical server RAM, weaker persistence guarantees than dedicated disk-backed brokers.             | Ephemeral streaming, high-frequency leaderboards, lightweight async job dispatching under 50k events/s.                |
 
 ---
 
@@ -567,7 +567,7 @@ Messaging systems split into two fundamentally divergent runtime architectures:
 - **Standout Features (Why It Stands Out):**
   - **Decoupled Architecture:** Stateless brokers handle compute/routing; Apache BookKeeper "bookies" handle storage ledgers. Adding storage requires zero partition rebalancing.
   - **Built-In Tiered Storage:** Automatically offloads cold historical ledger segments directly to AWS S3 or Google Cloud Storage without plugins.
-  - **Flexible Subscription Modes:** Supports **Exclusive** (1 consumer), **Failover** (Active-Standby), **Shared** (RabbitMQ-style round-robin worker queue), and **Key_Shared** (Kafka-style partition hash ordering).
+  - **Flexible Subscription Modes:**Supports**Exclusive**(1 consumer),**Failover**(Active-Standby),**Shared**(RabbitMQ-style round-robin worker queue), and**Key_Shared** (Kafka-style partition hash ordering).
   - **Native Multi-Tenancy:** Namespaces, quotas, tenant authentication, and cross-datacenter geo-replication out of the box.
 - **Ideal Production Use Cases:**
   - Multi-tenant enterprise cloud platforms hosting hundreds of independent business units.
@@ -629,17 +629,17 @@ Messaging systems split into two fundamentally divergent runtime architectures:
 
 ### Master Comparison Matrix of Messaging Engines
 
-| Dimension | Apache Kafka | RabbitMQ | Apache Pulsar | AWS SQS | Redis Streams | NATS JetStream |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Primary Paradigm** | Distributed Commit Log | Traditional Work Queue | Unified Log + Queue | Serverless Cloud Queue | In-Memory Stream | Lightweight Event Log |
-| **Max Single-Cluster Throughput** | $1,000,000+\text{ msg/s}$ | $50,000\text{ msg/s}$ | $1,000,000+\text{ msg/s}$ | Unlimited (Auto-scales) | $200,000\text{ msg/s}$ | $1,000,000+\text{ msg/s}$ |
-| **End-to-End Latency** | $2 - 10\text{ ms}$ | $1 - 3\text{ ms}$ | $5 - 15\text{ ms}$ | $10 - 40\text{ ms}$ | $< 1\text{ ms}$ (Microseconds) | $< 1\text{ ms}$ |
-| **Storage Backend** | OS Page Cache + NVMe | RAM + Disk Paging | Apache BookKeeper + S3 | AWS Internal Multi-AZ | Host RAM | Local Disk / Memory |
-| **Replayability** | **Yes** (Rewind Offsets) | **No** (Destructive ACK) | **Yes** (Ledger Offsets) | **No** (Destructive Delete) | **Yes** (Stream ID range) | **Yes** (Sequence range) |
-| **Routing Capability** | Topic + Partition Key | Exchanges (Topic, Direct, Fanout, Headers) | Topic + Key-Shared | Simple Topic ARN | Stream Key | Subject Wildcards |
-| **Individual Message TTL** | No (Topic-level only) | **Yes** | Yes (via BookKeeper) | **Yes** (Message retention) | No (Stream-level MAXLEN) | Yes |
-| **Delivery Guarantees** | At-Least-Once / EOS | At-Least-Once / Confirms | At-Least-Once / EOS | At-Least-Once (FIFO=1) | At-Least-Once | At-Least-Once / EOS |
-| **Operational Footprint** | Heavy (JVM + KRaft) | Medium (Erlang OTP) | Very Heavy (Brokers+Bookies) | **Zero** (Serverless) | Low (Single Binary) | **Ultra-Low** (Static Binary) |
+| Dimension                         | Apache Kafka              | RabbitMQ                                   | Apache Pulsar                | AWS SQS                     | Redis Streams                  | NATS JetStream                |
+| :-------------------------------- | :------------------------ | :----------------------------------------- | :--------------------------- | :-------------------------- | :----------------------------- | :---------------------------- |
+| **Primary Paradigm**              | Distributed Commit Log    | Traditional Work Queue                     | Unified Log + Queue          | Serverless Cloud Queue      | In-Memory Stream               | Lightweight Event Log         |
+| **Max Single-Cluster Throughput** | $1,000,000+\text{ msg/s}$ | $50,000\text{ msg/s}$                      | $1,000,000+\text{ msg/s}$    | Unlimited (Auto-scales)     | $200,000\text{ msg/s}$         | $1,000,000+\text{ msg/s}$     |
+| **End-to-End Latency**            | $2 - 10\text{ ms}$        | $1 - 3\text{ ms}$                          | $5 - 15\text{ ms}$           | $10 - 40\text{ ms}$         | $< 1\text{ ms}$ (Microseconds) | $< 1\text{ ms}$               |
+| **Storage Backend**               | OS Page Cache + NVMe      | RAM + Disk Paging                          | Apache BookKeeper + S3       | AWS Internal Multi-AZ       | Host RAM                       | Local Disk / Memory           |
+| **Replayability**|**Yes**(Rewind Offsets)   | **No**(Destructive ACK)                    | **Yes**(Ledger Offsets)      | **No**(Destructive Delete)  | **Yes**(Stream ID range)       | **Yes** (Sequence range)      |
+| **Routing Capability**            | Topic + Partition Key     | Exchanges (Topic, Direct, Fanout, Headers) | Topic + Key-Shared           | Simple Topic ARN            | Stream Key                     | Subject Wildcards             |
+| **Individual Message TTL**| No (Topic-level only)     |**Yes**| Yes (via BookKeeper)         |**Yes** (Message retention) | No (Stream-level MAXLEN)       | Yes                           |
+| **Delivery Guarantees**           | At-Least-Once / EOS       | At-Least-Once / Confirms                   | At-Least-Once / EOS          | At-Least-Once (FIFO=1)      | At-Least-Once                  | At-Least-Once / EOS           |
+| **Operational Footprint**| Heavy (JVM + KRaft)       | Medium (Erlang OTP)                        | Very Heavy (Brokers+Bookies) |**Zero**(Serverless)        | Low (Single Binary)            | **Ultra-Low** (Static Binary) |
 
 ---
 
@@ -679,13 +679,13 @@ Do you need long-term event replay, immutable audit logs, or streaming $>100k ms
 Direct point-to-point connections require producers to know downstream topologies. Routing mechanics allow a single event to fan out dynamically to 10 different systems (billing, analytics, fraud, notification) without changing producer code.
 
 ### Under The Hood
-- **RabbitMQ:** Implements the AMQP 0-9-1 broker model. Producers publish to **Exchanges**. Exchanges evaluate routing keys using pattern matchers and clone pointers into target **Queues**.
-- **Kafka:** Topics are subdivided into physical **Partitions**. Producers execute:
+- **RabbitMQ:**Implements the AMQP 0-9-1 broker model. Producers publish to**Exchanges**. Exchanges evaluate routing keys using pattern matchers and clone pointers into target **Queues**.
+- **Kafka:**Topics are subdivided into physical**Partitions**. Producers execute:
   $$\text{Partition} = \text{MurmurHash2}(\text{Key}) \pmod{\text{NumPartitions}}$$
   Messages with identical keys are guaranteed to land on the same partition in strict sequential order.
 
 ### Production Code Example (RabbitMQ Topic Exchange with Dead Letter Route)
-```java
+```java`
 package com.enterprise.messaging.config;
 
 import org.springframework.amqp.core.*;
@@ -754,7 +754,7 @@ A single consumer thread cannot process 100,000 events/second if each event requ
 - In Kafka, **Partitions are the atomic unit of parallelism**. If a topic has 12 partitions, a Consumer Group can scale up to 12 active consumer threads. A 13th thread sits completely idle.
 - Consumer Group rebalances occur when a worker dies or joins. The Group Coordinator reassigns partitions using algorithms like **Cooperative Sticky Assignor** to prevent full-cluster "stop-the-world" consumer pauses.
 
-```java
+```java`
 package com.enterprise.messaging.consumer;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -851,7 +851,7 @@ Networks are unreliable. A producer sends a payment; the broker persists it and 
 - **Transactional Outbox Pattern:**
   Solves the dual-write problem: Updating a database and publishing a message cannot be atomic across separate systems without distributed two-phase commit (2PC). Instead, write the event into an `outbox` table in the *same* database transaction, then tail it to the broker via Debezium (CDC) or a polling publisher.
 
-```java
+```java`
 package com.enterprise.messaging.outbox;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -921,7 +921,7 @@ public class OrderService {
 ```
 
 ### Production Critical-Path Code
-```java
+```java`
 package com.enterprise.messaging.blueprints;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -1010,7 +1010,7 @@ public class ResilientPaymentProcessor {
 ```
 
 ### Production Critical-Path Code
-```java
+```java`
 package com.enterprise.messaging.blueprints;
 
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -1078,7 +1078,7 @@ public class HighThroughputBatchStreamer {
 ```
 
 ### Production Critical-Path Code
-```java
+```java`
 package com.enterprise.messaging.blueprints;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -1137,7 +1137,7 @@ public class ThirdPartyRateLimitedWorker {
 ```
 
 ### Production Critical-Path Code
-```java
+```java`
 package com.enterprise.messaging.blueprints;
 
 import org.springframework.amqp.core.Message;
@@ -1214,7 +1214,7 @@ public class PoisonPillSafeWorker {
 ```
 
 ### Production Critical-Path Code
-```java
+```java`
 package com.enterprise.messaging.blueprints;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -1277,15 +1277,15 @@ public class CdcCacheInvalidationService {
 
 ### Concrete Production Fix
 1. **Clamp `max.poll.records`:**
-   ```yaml
+   ```yaml`
    spring.kafka.consumer.max-poll-records: 50
    ```
-2. **Increase poll timeout ceiling:**
-   ```yaml
+1. **Increase poll timeout ceiling:**
+   ```yaml`
    spring.kafka.consumer.properties.max.poll.interval.ms: 600000
    ```
-3. **Decouple fetching from processing (Worker Thread Pool):**
-   ```java
+1. **Decouple fetching from processing (Worker Thread Pool):**
+   ```java`
    // The poller thread immediately deposits records into an internal bounded Disrupter/BlockingQueue
    // poll() is invoked every 50ms regardless of downstream processing speed!
    ```
@@ -1310,11 +1310,11 @@ public class CdcCacheInvalidationService {
 ### Concrete Production Fix
 1. **Enable Lazy Queues (Crucial for RabbitMQ):**
    Lazy queues bypass RAM entirely and stream incoming messages directly to disk, loading them into memory only when consumers request them:
-   ```bash
+   ```bash`
    rabbitmqctl set_policy Lazy "^payment\\." '{"queue-mode":"lazy"}' --apply-to queues
    ```
-2. **Set strict TTL and Max Length boundaries on queues:**
-   ```yaml
+1. **Set strict TTL and Max Length boundaries on queues:**
+   ```yaml`
    x-max-length: 500000
    x-overflow: reject-publish # Backpressures publishers immediately rather than killing broker
    ```
@@ -1337,7 +1337,7 @@ public class CdcCacheInvalidationService {
 
 ### Concrete Production Fix
 Set strict enterprise durability invariants across producers and brokers:
-```properties
+```properties`
 # 1. Producer Configuration
 acks=all
 enable.idempotence=true
@@ -1348,7 +1348,7 @@ min.insync.replicas=2
 replication.factor=3
 unclean.leader.election.enable=false
 ```
-*Result:* If only 1 replica is alive, the broker **rejects writes** (`NotEnoughReplicasException`) rather than accepting data that cannot be durably protected.
+* Result:* If only 1 replica is alive, the broker **rejects writes** (`NotEnoughReplicasException`) rather than accepting data that cannot be durably protected.
 
 ---
 
@@ -1371,7 +1371,7 @@ unclean.leader.election.enable=false
    Pause the partition on failure using `SeekToCurrentErrorHandler` or Spring Kafka's `DefaultErrorHandler(backOff)`:
    The consumer stops advancing the partition offset until Message 1 succeeds or is intentionally skipped to DLQ after manual triage.
 3. **Database State Guard (Optimistic Versioning):**
-   ```sql
+   ```sql`
    UPDATE orders SET status = 'CANCELLED', version = version + 1 
    WHERE id = ? AND status != 'CANCELLED' AND version = ?;
    ```
@@ -1464,7 +1464,7 @@ Incoming Transfer ──> [ Outbox DB Table ] ──> [ Debezium CDC ] ──> [
 - **Standout Technical Answer:**
   - **At-Most-Once:** Offsets/acks are committed *before* business processing begins. If the worker crashes mid-computation, the message is permanently lost.
   - **At-Least-Once (Industry Default):** Offsets/acks are committed *after* the business computation and DB write succeed. If the worker crashes before the ack completes, the next worker re-reads the message, risking duplicates.
-  - **Exactly-Once (EOS):** Requires coordination between producer, broker, and consumer. In Kafka, it is achieved via idempotent producers (`enable.idempotence=true`) and transactional APIs (`sendOffsetsToTransaction`) coordinating read-process-write loops across topics, or by pairing At-Least-Once delivery with **consumer-side idempotency keys** in downstream storage.
+  - **Exactly-Once (EOS):**Requires coordination between producer, broker, and consumer. In Kafka, it is achieved via idempotent producers (`enable.idempotence=true`) and transactional APIs (`sendOffsetsToTransaction`) coordinating read-process-write loops across topics, or by pairing At-Least-Once delivery with**consumer-side idempotency keys** in downstream storage.
 - **Follow-Up Trap:** *"Can Kafka guarantee Exactly-Once delivery to an external non-transactional REST API?"*
   - *Winning Answer:* "No. No distributed system can guarantee end-to-end exactly-once execution across non-transactional boundaries. If the remote REST call succeeds but the consumer dies before committing offset, the retried event will execute the REST call a second time. The downstream API *must* support idempotency tokens."
 
@@ -1487,7 +1487,7 @@ Incoming Transfer ──> [ Outbox DB Table ] ──> [ Debezium CDC ] ──> [
 ### Q4: How is Consumer Lag defined, measured, and mitigated in Kafka?
 - **What the Interviewer Evaluates:** Basic operational telemetry and horizontal scaling intuition.
 - **Standout Technical Answer:**
-  "Consumer Lag is the delta between the **Log End Offset (LEO)** (the newest record produced to a partition) and the **Current Committed Offset** of a consumer group:
+  "Consumer Lag is the delta between the **Log End Offset (LEO)**(the newest record produced to a partition) and the**Current Committed Offset** of a consumer group:
   $$\text{Lag} = \text{LEO} - \text{CurrentOffset}$$
   It represents unprocessed messages sitting on the broker.
   **Measurement:** Monitored via Kafka Exporter / Burrow using Prometheus and Grafana alerts.
@@ -1560,7 +1560,7 @@ Incoming Transfer ──> [ Outbox DB Table ] ──> [ Debezium CDC ] ──> [
 - **What the Interviewer Evaluates:** Multi-subscriber architectural topologies.
 - **Standout Technical Answer:**
   - **RabbitMQ:** Uses a `fanout` exchange. The exchange clones the message into $N$ distinct physical queues (one per subscriber). Message bytes are physically duplicated across queue mailboxes.
-  - **Kafka:** Handled natively by having multiple **Consumer Groups** reading the same topic. Zero message copying on the broker; both groups read the exact same physical byte segments independently.
+  - **Kafka:**Handled natively by having multiple**Consumer Groups** reading the same topic. Zero message copying on the broker; both groups read the exact same physical byte segments independently.
   - **AWS SNS + SQS:** An SNS topic fans out to multiple SQS queues subscribed to the topic. SNS replicates the message into each SQS queue."
 - **Follow-Up Trap:** *"Which of these architectures consumes the least broker disk space when scaling to 50 downstream subscriber services?"*
   - *Winning Answer:* "Apache Kafka. It stores the payload exactly once on disk regardless of whether you have 1 or 50 consumer groups."
@@ -1570,7 +1570,7 @@ Incoming Transfer ──> [ Outbox DB Table ] ──> [ Debezium CDC ] ──> [
 ### Q11: How do Message TTL and Expiration work in RabbitMQ?
 - **What the Interviewer Evaluates:** Temporal message expiration mechanics.
 - **Standout Technical Answer:**
-  "TTL can be set at the **Queue level** (`x-message-ttl`) or **per individual message** (via `expiration` property).
+  "TTL can be set at the **Queue level**(`x-message-ttl`) or**per individual message** (via `expiration` property).
   - *Queue-level TTL:* The broker checks the head of the queue; expired messages are evicted immediately.
   - *Per-message TTL:* RabbitMQ only checks expiration **when the message reaches the head of the queue**. If an expired message is trapped behind an unexpired message, it is not discarded until it reaches the front."
 - **Follow-Up Trap:** *"Can you use per-message TTL for accurate delayed retry queues?"*
@@ -1634,7 +1634,7 @@ Incoming Transfer ──> [ Outbox DB Table ] ──> [ Debezium CDC ] ──> [
   1. Content-based hashing (SHA-256 of payload).
   2. Explicit `MessageDeduplicationId` passed by the producer.
 
-  **The Limit:** SQS deduplicates within a rolling **5-minute window**. If the same deduplication ID arrives 5 minutes and 1 second later, SQS treats it as a new message and processes it again.
+  **The Limit:**SQS deduplicates within a rolling**5-minute window**. If the same deduplication ID arrives 5 minutes and 1 second later, SQS treats it as a new message and processes it again.
   **Throughput Limit:** Standard SQS is practically unlimited; SQS FIFO is capped at 300 msg/s (or 3,000 msg/s with batching) unless high-throughput FIFO mode is enabled with distinct `MessageGroupId` values."
 - **Follow-Up Trap:** *"Can you use SQS FIFO to achieve ordering across two different `MessageGroupId` values?"*
   - *Winning Answer:* "No. SQS FIFO guarantees ordering strictly *within* the same `MessageGroupId`. Messages with different group IDs are processed concurrently and out-of-order relative to each other."
@@ -1772,9 +1772,9 @@ Incoming Transfer ──> [ Outbox DB Table ] ──> [ Debezium CDC ] ──> [
   2. `.timeindex` (Time Index): Maps timestamps to offsets.
 
   **Lookup Journey:**
-  1. Kafka finds the target segment file via a fast in-memory SkipList or binary search over segment base offsets.
-  2. Inside the segment's `.index`, Kafka performs a binary search over a **Sparse Index** (entries written every $4\text{ KB}$ of log data).
-  3. It finds the nearest lower byte offset and reads sequentially through the `.log` file from that byte position to find the exact record."
+  3. Kafka finds the target segment file via a fast in-memory SkipList or binary search over segment base offsets.
+  4. Inside the segment's `.index`, Kafka performs a binary search over a **Sparse Index** (entries written every $4\text{ KB}$ of log data).
+  5. It finds the nearest lower byte offset and reads sequentially through the `.log` file from that byte position to find the exact record."
 - **Follow-Up Trap:** *"Why doesn't Kafka index every single message offset instead of using a sparse index?"*
   - *Winning Answer:* "A dense index containing every offset would explode memory usage. A sparse index is small enough to fit completely into the OS page cache memory, ensuring zero random disk reads during offset lookups."
 
@@ -1852,7 +1852,7 @@ Incoming Transfer ──> [ Outbox DB Table ] ──> [ Debezium CDC ] ──> [
   - **Kafka:** Tightly coupled architecture. Brokers store partition log segments on their own local disks. Scaling storage requires scaling broker compute and triggering costly cross-network partition reassignments.
   - **Apache Pulsar:** Decoupled architecture.
     - **Brokers:** Completely stateless; handle client TCP connections, routing, and caching.
-    - **Bookies (Apache BookKeeper):** Dedicated distributed storage nodes. Topics are broken down into **Ledger Segments**.
+    - **Bookies (Apache BookKeeper):**Dedicated distributed storage nodes. Topics are broken down into**Ledger Segments**.
     - *Advantage:* Scaling storage means adding Bookies with zero data rebalancing. Scaling compute means adding stateless brokers in seconds. Pulsar natively offloads cold ledgers directly to AWS S3 / GCS."
 - **Follow-Up Trap:** *"What is the architectural downside of Pulsar's decoupled design?"*
   - *Winning Answer:* "Operational complexity. Running Pulsar requires managing three separate distributed systems: ZooKeeper, BookKeeper clusters, and Pulsar Broker clusters."
@@ -1958,7 +1958,7 @@ Incoming Transfer ──> [ Outbox DB Table ] ──> [ Debezium CDC ] ──> [
 - **What the Interviewer Evaluates:** Distributed systems theory, Raft protocol implementation, and network partition resilience.
 - **Standout Technical Answer:**
   - **RabbitMQ Mirrored Queues (Classic - Deprecated):** Relied on a custom synchronization protocol prone to split-brain during network partitions. If a minority node lost connectivity, it could promote itself, causing data divergence and message loss when nodes rejoined.
-  - **RabbitMQ Quorum Queues (Modern):** Built on the **Raft consensus algorithm**. Requires a strict majority ($Q = \lfloor N/2 \rfloor + 1$) to commit writes. If a 5-node cluster splits into $3$ and $2$, the 3-node partition accepts writes; the 2-node partition rejects all writes. Unclean leader election is strictly prohibited.
+  - **RabbitMQ Quorum Queues (Modern):**Built on the**Raft consensus algorithm**. Requires a strict majority ($Q = \lfloor N/2 \rfloor + 1$) to commit writes. If a 5-node cluster splits into $3$ and $2$, the 3-node partition accepts writes; the 2-node partition rejects all writes. Unclean leader election is strictly prohibited.
   - **Apache Kafka KRaft (Event-Driven Raft):** Replaced external ZooKeeper with an internal Raft quorum running directly on broker controllers. Metadata state is maintained in a specialized, replicated, compacted Kafka topic (`@metadata`). A single active Controller Leader handles metadata updates, replicating them to Controller Followers via Raft log consensus.
 
   **Key Architectural Difference:**
@@ -1978,7 +1978,7 @@ Incoming Transfer ──> [ Outbox DB Table ] ──> [ Debezium CDC ] ──> [
   - **Orchestration (Centralized):** A dedicated Saga Orchestrator (e.g. Temporal, Camunda, or custom state machine) explicitly calls worker queues and waits for replies.
     - *Pros:* Centralized state machine, explicit timeouts, deterministic compensation logic, clear visibility.
     - *Cons:* Orchestrator service becomes a coordination dependency.
-  **Pivot Rule:** If a distributed transaction spans **more than 4 services** or involves complex conditional branching and compensatory rollbacks, immediately pivot from Choreography to Orchestration."
+  **Pivot Rule:**If a distributed transaction spans**more than 4 services** or involves complex conditional branching and compensatory rollbacks, immediately pivot from Choreography to Orchestration."
 - **Follow-Up Trap:** *"How does an orchestrator handle a compensation failure (e.g. a refund fails during rollback)?"*
   - *Winning Answer:* "Compensating transactions must be designed to be retried indefinitely until they succeed (idempotent retries). If retries fail past a threshold, the orchestrator raises a critical human-intervention alert."
 
@@ -1988,13 +1988,13 @@ Incoming Transfer ──> [ Outbox DB Table ] ──> [ Debezium CDC ] ──> [
 - **What the Interviewer Evaluates:** Internal distributed 2-Phase Commit (2PC) mechanics within Kafka.
 - **Standout Technical Answer:**
   "Kafka Transactions allow an application to consume from Topic A, write to Topic B, and commit offsets atomically:
-  1. Producer contacts the **Transaction Coordinator** (a broker managing a partition of `__transaction_state`).
+  1. Producer contacts the **Transaction Coordinator** (a broker managing a partition of `__transaction_state`).__
   2. Producer registers target partitions with the coordinator before writing.
   3. Producer writes records to data partitions normally.
   4. Producer sends consumer offsets to the coordinator (`sendOffsetsToTransaction`).
   5. Producer calls `commitTransaction()`.
   6. **2-Phase Commit:**
-     - *Phase 1:* Coordinator writes `PREPARE_COMMIT` marker to `__transaction_state`.
+     - *Phase 1:* Coordinator writes `PREPARE_COMMIT` marker to `__transaction_state`.__
      - *Phase 2:* Coordinator writes a special **Commit Marker** control record to all data topic partitions.
      - *Phase 3:* Coordinator writes `COMMITTED` to its transaction log.
   7. Downstream consumers configured with `isolation.level=read_committed` buffer uncommitted records and only emit them when the Commit Marker is encountered."
@@ -2023,7 +2023,7 @@ Incoming Transfer ──> [ Outbox DB Table ] ──> [ Debezium CDC ] ──> [
 - **What the Interviewer Evaluates:** Partition replication internals and leader epoch validation.
 - **Standout Technical Answer:**
   - **Log End Offset (LEO):** The offset of the next record to be written to a partition. Every replica (leader and followers) has its own local LEO.
-  - **High Watermark (HW):** The highest offset that has been successfully replicated across **all In-Sync Replicas (ISR)**.
+  - **High Watermark (HW):**The highest offset that has been successfully replicated across**all In-Sync Replicas (ISR)**.
 
   **Protection:**
   Consumers are **never allowed to read past the High Watermark**. Even if the Leader has written records up to offset 105 in its local log, if followers have only replicated up to offset 102, the HW is 102. Consumers can only read up to 102. This prevents consumers from seeing data that could be lost if the leader dies before replication commits."
@@ -2032,17 +2032,17 @@ Incoming Transfer ──> [ Outbox DB Table ] ──> [ Debezium CDC ] ──> [
 
 ---
 
-### Q43: How does the `__consumer_offsets` internal topic operate and prevent unbounded memory growth?
+### Q43: How does the `__consumer_offsets` internal topic operate and prevent unbounded memory growth?__
 - **What the Interviewer Evaluates:** Offset tracking internals and metadata compaction.
 - **Standout Technical Answer:**
-  "`__consumer_offsets` is an internal, compacted topic with 50 partitions managed by the Group Coordinator.
+  "`__consumer_offsets` is an internal, compacted topic with 50 partitions managed by the Group Coordinator.__
   - **Key Structure:** `[Group_ID, Topic_Name, Partition_ID]`
   - **Value:** `[Committed_Offset, Commit_Timestamp, Metadata]`
 
   **Compaction & Cleanup:**
   Because a consumer commits offsets every few seconds, millions of offset commits occur daily. The topic is configured with `cleanup.policy=compact`.
   Kafka's log cleaner continuously purges older offset commits for the same `[Group, Topic, Partition]` key, keeping only the latest committed offset. This bounds disk space to the number of active consumer-partition pairs."
-- **Follow-Up Trap:** *"How is a consumer group mapped to one of the 50 `__consumer_offsets` partitions?"*
+- **Follow-Up Trap:** *"How is a consumer group mapped to one of the 50 `__consumer_offsets` partitions?"*__
   - *Winning Answer:* "Using consistent hashing: `Math.abs(groupId.hashCode()) % 50`. The leader broker of that specific partition becomes the **Group Coordinator** for that consumer group."
 
 ---
@@ -2072,7 +2072,7 @@ Incoming Transfer ──> [ Outbox DB Table ] ──> [ Debezium CDC ] ──> [
   1. Local SSDs act as a small rolling cache (retaining e.g. 2 to 6 hours of hot data).
   2. As log segments become inactive, a background process copies them directly to object storage (AWS S3 / Google Cloud Storage) at $1/10\text{th}$ the cost.
   3. Brokers serve historical offset reads by streaming chunks directly from S3.
-  **Architectural Impact:** Allows topics to have **infinite retention**, converting Kafka from an ephemeral message bus into a permanent immutable event database without ballooning SSD storage costs."
+  **Architectural Impact:**Allows topics to have**infinite retention**, converting Kafka from an ephemeral message bus into a permanent immutable event database without ballooning SSD storage costs."
 - **Follow-Up Trap:** *"Does Tiered Storage impact real-time consumer latency?"*
   - *Winning Answer:* "Zero impact. Real-time consumers continue reading hot pages from the local OS page cache. Only lagging or historical replay consumers touch object storage."
 

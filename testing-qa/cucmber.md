@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🧪 Test Automation Master Guide](test_automation_master_guide.md) | [🥒 View Full Cucumber BDD Guide](cucumber.md)
+| [🏠 Back to Home](README.md) | [🧪 Test Automation Master Guide](test_automation_master_guide.md) | [🥒 View Full Cucumber BDD Guide](cucumber.md) |
+| ---------------------------- | ------------------------------------------------------------------ | ---------------------------------------------- |
 
 # 🥒 Cucumber BDD Architecture & Cheatsheet
 
@@ -12,4 +13,6 @@
 - **Failure Auditing:** Attach failure screenshots automatically via `scenario.attach(bytes, "image/png", "Error")`.
 - **Parallel Testing:** Multi-threaded execution configured via `junit-platform.properties` and PicoContainer.
 
-👉 **[Read the Full Test Automation Master Guide](test_automation_master_guide.md)** | **[Read the Full Cucumber BDD Guide](cucumber.md)**
+| ------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| --- | --- |
+| 👉 **[Read the Full Test Automation Master Guide](test_automation_master_guide.md)**|**[Read the Full Cucumber BDD Guide](cucumber.md)** |

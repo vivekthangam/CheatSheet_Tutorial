@@ -1,4 +1,5 @@
-﻿[Back to Home](../README.md) | [Interview Prep Guide](interview_prep.md) | [Tech Glossary](glossary.md)
+| [Back to Home](../README.md) | [Interview Prep Guide](interview_prep.md) | [Tech Glossary](glossary.md) |
+| --- | --- | --- |
 
 # ☸️ Kubernetes Mastery: The Architect's Zero-to-Hero Guide
 
@@ -18,12 +19,12 @@ Master the orchestration logic, internal mechanics, and "Search & Destroy" troub
 
 ## 🚀 The 4-Phase Strategic Roadmap
 
-| Phase | Title | Focus Area | Why & When? |
-| :--- | :--- | :--- | :--- |
-| **Phase 1** | **Foundations** | Control Plane, Pods, Namespaces, Nodes. | Use when migrating a single container to a managed environment. |
-| **Phase 2** | **State & Traffic** | Deployments, Services, Ingress, Volumes. | Use when your app needs a DB and a public domain name. |
-| **Phase 3** | **Hardening** | RBAC, Network Policies, Resource Quotas. | Use before launching to Production to prevent hacks. |
-| **Phase 4** | **Ecosystem** | Helm, GitOps (ArgoCD), Service Mesh (Istio). | Use when managing 50+ microservices at scale. |
+| Phase       | Title               | Focus Area                                   | Why & When?                                                     |
+| :---------- | :------------------ | :------------------------------------------- | :-------------------------------------------------------------- |
+| **Phase 1**|**Foundations**     | Control Plane, Pods, Namespaces, Nodes.      | Use when migrating a single container to a managed environment. |
+| **Phase 2**|**State & Traffic** | Deployments, Services, Ingress, Volumes.     | Use when your app needs a DB and a public domain name.          |
+| **Phase 3**|**Hardening**       | RBAC, Network Policies, Resource Quotas.     | Use before launching to Production to prevent hacks.            |
+| **Phase 4**|**Ecosystem**       | Helm, GitOps (ArgoCD), Service Mesh (Istio). | Use when managing 50+ microservices at scale.                   |
 
 ---
 
@@ -31,17 +32,17 @@ Master the orchestration logic, internal mechanics, and "Search & Destroy" troub
 
 ### 1. The Scheduler (kube-scheduler)
 *   **The Problem:** Manually deciding which node has enough CPU/RAM for a workload is impossible at scale.
-*   **Under the Hood:** Runs two cycles: **Filtering** (removes nodes that don't meet constraints like Taints or Resource limits) and **Scoring** (ranks remaining nodes based on soft preferences like spreading pods for High Availability).
-*   **Real-World:** Using **PodAntiAffinity** to ensure two instances of a "Payment API" never land on the same physical rack.
+*   **Under the Hood:**Runs two cycles:**Filtering**(removes nodes that don't meet constraints like Taints or Resource limits) and**Scoring** (ranks remaining nodes based on soft preferences like spreading pods for High Availability).
+*   **Real-World:**Using**PodAntiAffinity** to ensure two instances of a "Payment API" never land on the same physical rack.
 
 ### 2. Services & kube-proxy
 *   **The Problem:** Pods are ephemeral; their IPs change. You need a stable endpoint to talk to a set of Pods.
-*   **Under the Hood:** `kube-proxy` manages the Virtual IP (VIP) of the Service. In modern clusters, it uses **IPVS** or **eBPF** to intercept traffic at the kernel level and redirect it to a healthy Pod IP.
+*   **Under the Hood:**`kube-proxy` manages the Virtual IP (VIP) of the Service. In modern clusters, it uses**IPVS**or**eBPF** to intercept traffic at the kernel level and redirect it to a healthy Pod IP.
 *   **Real-World:** A React frontend hits `http://backend-service`, which DNS resolves to a stable ClusterIP.
 
 ### 3. Controller Manager (The Harmony Maker)
 *   **The Problem:** Maintaining "Desired State." If you want 3 replicas and one dies, something must fix it.
-*   **Under the Hood:** Runs an infinite **Control Loop**. It queries `etcd` for the "Desired State" and queries Nodes for "Actual State." If `Desired != Actual`, it instructs the API server to bridge the gap.
+*   **Under the Hood:**Runs an infinite**Control Loop**. It queries `etcd` for the "Desired State" and queries Nodes for "Actual State." If `Desired != Actual`, it instructs the API server to bridge the gap.
 
 ---
 
@@ -54,7 +55,8 @@ Master the orchestration logic, internal mechanics, and "Search & Destroy" troub
 > *   **The Problem:** Pods stay in `Pending` state forever.
 > *   **Root Cause:** **Resource Starvation.** You requested more CPU/RAM than any node has available.
 > *   **The Fix:** Lower `requests` or add larger nodes.
-> ```bash
+>
+```bash`
 > kubectl describe pod <name> # Look for: "Insufficient cpu"
 > ```
 
@@ -63,7 +65,8 @@ Master the orchestration logic, internal mechanics, and "Search & Destroy" troub
 > *   **The Problem:** K8s can't pull your image from a private registry.
 > *   **Root Cause:** Missing `imagePullSecrets`.
 > *   **The Fix:** Create a docker-registry secret and link it in the YAML.
-> ```bash
+>
+```bash`
 > kubectl create secret docker-registry regcred --docker-server=<url> --docker-username=<user> --docker-password=<pass>
 > ```
 
@@ -74,7 +77,8 @@ Master the orchestration logic, internal mechanics, and "Search & Destroy" troub
 > *   **The Problem:** Traffic reaches the Ingress but "disappears" before hitting the app.
 > *   **Root Cause:** **Label Selector Mismatch.** Service is looking for `app: pay`, but pods are labeled `app: fintech-api`.
 > *   **The Fix:** Ensure Service `selector` matches Pod `labels`.
-> ```bash
+>
+```bash`
 > kubectl get endpoints <svc> # If <none>, labels are wrong.
 > ```
 
@@ -85,7 +89,8 @@ Master the orchestration logic, internal mechanics, and "Search & Destroy" troub
 > *   **The Problem:** Database Pod stuck in `ContainerCreating` on a new node.
 > *   **Root Cause:** **Volume Locking.** RWO disks (AWS EBS) can only be on one node. If the old node hasn't released it, the new one is blocked.
 > *   **The Fix:** Force-delete the old Pod.
-> ```bash
+>
+```bash`
 > kubectl delete pod <old-pod> --grace-period=0 --force
 > ```
 
@@ -114,7 +119,7 @@ Master the orchestration logic, internal mechanics, and "Search & Destroy" troub
 
 ### Network Policies (The Internal Firewall)
 By default, all pods can talk to all pods. **Zero Trust** requires NetworkPolicies.
-```yaml
+```yaml`
 # Only allow Backend pods to talk to the Database
 spec:
   podSelector:
@@ -132,13 +137,13 @@ spec:
 ## 🛠️ The Ultimate Kubernetes Cheat Sheet
 
 ### Critical Debugging
-| Action | Command |
-| :--- | :--- |
-| **All Events** | `kubectl get events -A --sort-by='.lastTimestamp'` |
-| **Resource Usage** | `kubectl top nodes` / `kubectl top pods` |
-| **Inside the Pod** | `kubectl exec -it <name> -- /bin/sh` |
-| **Live Logs** | `kubectl logs -f <name> -c <container>` |
-| **Check RBAC** | `kubectl auth can-i create pods` |
+| Action             | Command                                            |
+| :----------------- | :------------------------------------------------- |
+| **All Events**     | `kubectl get events -A --sort-by='.lastTimestamp'` |
+| **Resource Usage** | `kubectl top nodes` / `kubectl top pods`           |
+| **Inside the Pod** | `kubectl exec -it <name> -- /bin/sh`               |
+| **Live Logs**      | `kubectl logs -f <name> -c <container>`            |
+| **Check RBAC**     | `kubectl auth can-i create pods`                   |
 
 ### Production Do's and Don'ts
 *   ✅ **DO:** Use `requests` for scheduling and `limits` for safety.

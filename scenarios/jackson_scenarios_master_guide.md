@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [📦 Jackson Master Guide](jackson_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [📦 Jackson Master Guide](jackson_master_guide.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) |
+| --- | --- | --- |
 
 # 📦 Jackson JSON & Serialization: 200 Real-World Production Scenarios Master Guide
 
@@ -51,7 +52,7 @@ An exhaustive, battle-tested compilation of **200 production-grade interview sce
 
 #### Production Code Example - Q1: O(1) Memory Ingestion via Streaming JsonParser
 
-```java
+```java`
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
@@ -105,7 +106,7 @@ public class StreamingJsonIngestionService {
 
 #### Production Code Example - Q2: Low-Memory Export Streaming with JsonGenerator
 
-```java
+```java`
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -155,13 +156,13 @@ public class StreamingExportService {
   - `ObjectMapper` is **thread-safe for operational methods** (`readValue()`, `writeValue()`, `readTree()`). It uses thread-safe concurrent maps to cache serializers and deserializers.
   - However, **mutator methods** (e.g. `configure()`, `registerModule()`, `setDateFormat()`, `setSerializationInclusion()`) modify shared internal state without synchronization!
   - If a mutator is invoked while another thread is serializing, the internal serializer cache (`SerializerCache`) is invalidated or corrupted, producing non-deterministic errors.
-  - **The Solution:** Configure `ObjectMapper` strictly once during application bootstrap, then derive immutable **`ObjectReader`** or **`ObjectWriter`** instances using `objectMapper.readerFor(Class)` or `objectMapper.writerWithView(Class)`.
+  - **The Solution:**Configure `ObjectMapper` strictly once during application bootstrap, then derive immutable**`ObjectReader`**or**`ObjectWriter`** instances using `objectMapper.readerFor(Class)` or `objectMapper.writerWithView(Class)`.
 - **Follow-Up Trap:** *"Can you safely call `objectMapper.copy()` per request to change settings?"*
   - *Winning Answer:* "Yes, `copy()` clones configuration safely, but it creates a brand new `ObjectMapper` instance with fresh serializer caches. Under high concurrency, this causes massive heap churn and Metaspace allocation. Use `objectMapper.reader()` and `objectMapper.writer()` instead, which are lightweight and allocation-free!"
 
 #### Production Code Example - Q3: Thread-Safe Per-Request Operations via ObjectReader and ObjectWriter
 
-```java
+```java`
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
 import com.fasterxml.jackson.databind.ObjectWriter;
@@ -212,7 +213,7 @@ public class ThreadSafeJacksonPatterns {
 ### Q5: What is the exact performance difference between parsing from a `byte[]` array vs an `InputStream` vs a `String`?
 - **What the Interviewer Evaluates:** Character decoding costs, UTF-8 byte processing, direct byte pointer access, and intermediate allocations.
 - **Standout Technical Answer:**
-  - Parsing from **`byte[]` (UTF-8 bytes)** is the **fastest mechanism** in Jackson:
+  - Parsing from **`byte[]` (UTF-8 bytes)**is the**fastest mechanism** in Jackson:
     - Jackson's `ByteQuadsCanonicalizer` parses UTF-8 bytes directly using 32-bit quad-word comparisons without intermediate character decoding.
     - Zero `char[]` conversions and zero string object allocations!
   - Parsing from **`String`**:
@@ -252,7 +253,7 @@ public class ThreadSafeJacksonPatterns {
 
 #### Production Code Example - Q7: Hardening StreamReadConstraints Against DoS Attacks
 
-```java
+```java`
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -315,7 +316,7 @@ public class HardenedJsonFactoryConfig {
 - **What the Interviewer Evaluates:** `JsonLocation`, debugging parser errors, and formatting diagnostic HTTP 400 bad request responses.
 - **Standout Technical Answer:**
   - When Jackson fails to parse invalid JSON, it throws a `JsonProcessingException` (e.g. `JsonParseException`, `MismatchedInputException`).
-  - Calling **`exception.getLocation()`** returns a **`JsonLocation`** object providing:
+  - Calling **`exception.getLocation()`**returns a**`JsonLocation`** object providing:
     1. `getLineNr()`: 1-indexed line number in the source document.
     2. `getColumnNr()`: 1-indexed character offset on that line.
     3. `getByteOffset()` / `getCharOffset()`: Total offset from the beginning of the stream.
@@ -423,7 +424,7 @@ public class HardenedJsonFactoryConfig {
   - Many log aggregators, Kafka pipelines, and Docker event streams output concatenated JSON objects:
     `{"event": 1}{"event": 2}{"event": 3}` or NDJSON separated by `\n`.
   - Calling `objectMapper.readValue(stream, Event.class)` reads ONLY the first object and stops or throws an error.
-  - **The Solution:** Use **`objectMapper.readerFor(Event.class).readValues(stream)`**:
+  - **The Solution:**Use**`objectMapper.readerFor(Event.class).readValues(stream)`**:
     - Returns a **`MappingIterator<Event>`**.
     - Lazily parses and yields each JSON object as the stream receives bytes.
     - Operates in constant $O(1)$ memory indefinitely across infinite continuous streams!
@@ -432,7 +433,7 @@ public class HardenedJsonFactoryConfig {
 
 #### Production Code Example - Q18: Continuous Stream Consumption with MappingIterator
 
-```java
+```java`
 import com.fasterxml.jackson.databind.MappingIterator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -464,7 +465,7 @@ public class ContinuousNdJsonConsumer {
 - **Standout Technical Answer:**
   - `JsonFactory` is heavyweight: it initializes byte canonicalizers, symbol tables, and buffer recyclers.
   - Instantiating a `new JsonFactory()` per request defeats all internal symbol table caching: every request must rebuild hash tables from scratch.
-  - **Rule:** `JsonFactory` is **100% thread-safe** after configuration. Maintain a single shared instance across the entire application lifecycle (or reuse the one inside the singleton `ObjectMapper`).
+  - **Rule:**`JsonFactory` is**100% thread-safe** after configuration. Maintain a single shared instance across the entire application lifecycle (or reuse the one inside the singleton `ObjectMapper`).
 - **Follow-Up Trap:** *"Is modifying a `JsonFactory` thread-safe after creation?"*
   - *Winning Answer:* "No! Like `ObjectMapper`, all configuration flags on `JsonFactory` must be set before concurrent use. Deriving a modified factory should be done via `factory.rebuild()`."
 
@@ -499,7 +500,7 @@ public class ContinuousNdJsonConsumer {
 
 #### Production Code Example - Q21: Safe Dynamic Extraction via JsonNode.path()
 
-```java
+```java`
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -545,7 +546,7 @@ public class SafeTreeTraversalDemo {
 
 #### Production Code Example - Q22: Fast Navigation with Pre-Compiled JsonPointer
 
-```java
+```java`
 import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -578,7 +579,7 @@ public class JsonPointerOptimizationDemo {
 - **What the Interviewer Evaluates:** `ObjectNode`, `ArrayNode`, node casting, in-place document modification, and memory efficiency.
 - **Standout Technical Answer:**
   - `JsonNode` is an abstract read-only interface.
-  - To mutate properties, cast the node to **`ObjectNode`** or **`ArrayNode`**:
+  - To mutate properties, cast the node to **`ObjectNode`**or**`ArrayNode`**:
     - `((ObjectNode) rootNode).put("updatedAt", Instant.now().toString());`
     - `((ObjectNode) rootNode).remove("sensitivePassword");`
     - `((ObjectNode) rootNode).putNull("obsoleteField");`
@@ -712,7 +713,7 @@ public class JsonPointerOptimizationDemo {
   - `JsonNode.deepCopy()` recursively clones every single node, map entry, and string reference in the subtree.
   - If a 100KB JSON document is cloned 5,000 times per second across worker threads, it generates **500MB/sec of short-lived heap allocations**!
   - GC pause times increase dramatically as Young Generation fills up.
-  - **Remedy:** Treat `JsonNode` as **strictly immutable** across threads. If mutations are needed, use persistent data structures or apply transformations during streaming rather than cloning entire trees.
+  - **Remedy:**Treat `JsonNode` as**strictly immutable** across threads. If mutations are needed, use persistent data structures or apply transformations during streaming rather than cloning entire trees.
 - **Follow-Up Trap:** *"Does `JsonNode.deepCopy()` duplicate immutable string contents?"*
   - *Winning Answer:* "It creates new `TextNode` objects, but the underlying `String` references point to the same character arrays in the JVM string pool because Java Strings are inherently immutable."
 
@@ -750,7 +751,7 @@ public class JsonPointerOptimizationDemo {
   - In JSON, objects are unordered collections of key-value pairs:
     `{"a": 1, "b": 2}` is semantically identical to `{"b": 2, "a": 1}`.
   - Comparing strings (`json1.equals(json2)`) will fail due to field ordering and whitespace differences.
-  - **`node1.equals(node2)`** in Jackson performs **Semantic Equivalence Verification**:
+  - **`node1.equals(node2)`**in Jackson performs**Semantic Equivalence Verification**:
     1. Verifies both nodes have identical number of fields.
     2. For every key in `node1`, verifies `node2` contains the same key with an equal value.
     3. Compares numbers accurately (e.g. integer `10` matches integer `10`).
@@ -791,7 +792,7 @@ public class JsonPointerOptimizationDemo {
   - In legacy systems, arrays often contain mixed data: `[101, "ACTIVE", {"metadata": true}]`.
   - Parse as `ArrayNode array = (ArrayNode) mapper.readTree(json);`.
   - Iterate over elements using modern Java 17+ pattern matching:
-    ```java
+    ```java`
     for (JsonNode element : array) {
         if (element.isNumber()) processId(element.asLong());
         else if (element.isTextual()) processStatus(element.asText());
@@ -846,7 +847,7 @@ public class JsonPointerOptimizationDemo {
 
 #### Production Code Example - Q41: Generic Type Preservation via TypeReference
 
-```java
+```java`
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -887,7 +888,7 @@ public class GenericTypeReferenceDemo {
 - **What the Interviewer Evaluates:** Dynamic generic resolution, `TypeFactory`, building wrapper DTO types (`ApiResponse<T>`) at runtime.
 - **Standout Technical Answer:**
   - When writing reusable frameworks or API clients, the wrapped generic class (`T`) is only known at runtime as a `Class<T>` variable. `TypeReference<T>` cannot be used because anonymous classes require concrete types at compile time.
-  - **The Solution:** Use **`objectMapper.getTypeFactory().constructParametricType(Wrapper.class, Target.class)`**:
+  - **The Solution:**Use**`objectMapper.getTypeFactory().constructParametricType(Wrapper.class, Target.class)`**:
     - Constructs a `JavaType` representing `ApiResponse<UserDto>` dynamically.
     - Pass the constructed `JavaType` directly to `objectMapper.readValue(json, javaType)`.
 - **Follow-Up Trap:** *"Can you nest parametric types dynamically, for example `ApiResponse<List<UserDto>>`?"*
@@ -895,7 +896,7 @@ public class GenericTypeReferenceDemo {
 
 #### Production Code Example - Q42: Dynamic Generic Resolution via TypeFactory
 
-```java
+```java`
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.type.TypeFactory;
@@ -949,7 +950,7 @@ public class DynamicGenericTypeDemo {
   - Jackson inspects annotations through **`AnnotationIntrospector`** (default: `JacksonAnnotationIntrospector`).
   - It resolves property names, serializers, deserializers, and view filters.
   - You can extend `JacksonAnnotationIntrospector` to inspect custom company annotations (e.g. `@InternalEnterpriseSecret`):
-    ```java
+    ```java`
     public class SecurityIntrospector extends JacksonAnnotationIntrospector {
         @Override
         public boolean hasIgnoreMarker(AnnotatedMember m) {
@@ -979,7 +980,7 @@ public class DynamicGenericTypeDemo {
 
 #### Production Code Example - Q45: Delegating vs Properties Mode in JsonCreator
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
@@ -1077,7 +1078,7 @@ public class JsonCreatorModesDemo {
   - By default, Jackson is highly permissive: it coerces `"true"` or integer `1` into boolean `true`, and empty strings `""` into `null`.
   - In strict banking or regulatory APIs, silent coercion hides client bugs and validation bypasses.
   - **Jackson 2.12+ `CoercionConfig`:**
-    ```java
+    ```java`
     mapper.coercionConfigFor(LogicalType.Boolean)
         .setCoercion(CoercionInputShape.String, CoercionAction.Fail)
         .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail);
@@ -1097,9 +1098,9 @@ public class JsonCreatorModesDemo {
     3. Incurs reflection lookup, boxing/unboxing, and intermediate token allocation.
     4. Throughput: ~200,000 ops/sec.
   - **MapStruct**:
-    1. Generates plain Java getter/setter bytecode at **compile-time**.
-    2. Zero reflection, zero token buffers, zero intermediary memory allocations.
-    3. Throughput: ~40,000,000 ops/sec (**200x faster!**).
+    5. Generates plain Java getter/setter bytecode at **compile-time**.
+    6. Zero reflection, zero token buffers, zero intermediary memory allocations.
+    7. Throughput: ~40,000,000 ops/sec (**200x faster!**).
   - **Rule:** Never use `convertValue()` inside high-frequency request loops. Use MapStruct or Java Record constructors for DTO conversions.
 - **Follow-Up Trap:** *"When is `convertValue()` acceptable in production?"*
   - *Winning Answer:* "Only in initialization code, low-frequency administrative controllers, or when converting untyped JSON payload maps into configuration records during application startup."
@@ -1158,7 +1159,7 @@ public class JsonCreatorModesDemo {
 
 #### Production Code Example - Q54: Composing Domain Entities with JsonUnwrapped
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -1244,7 +1245,7 @@ public class JsonUnwrappedDemo {
 
 #### Production Code Example - Q58: Robust Enum Mapping via JsonValue and JsonCreator
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -1344,7 +1345,7 @@ public class CustomEnumMappingDemo {
 
 #### Production Code Example - Q61: Hardening Polymorphism with BasicPolymorphicTypeValidator
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
@@ -1385,7 +1386,7 @@ public class SecureJacksonConfiguration {
 
 #### Production Code Example - Q62: Sealed Interfaces with JsonTypeInfo and JsonSubTypes
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -1478,7 +1479,7 @@ public class PolymorphicSealedPayments {
 
 #### Production Code Example - Q65: Graceful Unknown Type Handling with defaultImpl
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -1527,7 +1528,7 @@ public class GracefulPolymorphismDemo {
 
 #### Production Code Example - Q66: Polymorphic Deduction without Explicit Type Discriminator
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -1602,7 +1603,7 @@ public class PolymorphicDeductionDemo {
 ### Q70: How does `JsonTypeResolver` allow custom cryptographic verification of polymorphic type payloads before instantiation?
 - **What the Interviewer Evaluates:** Advanced Jackson extension points, `TypeResolverBuilder`, HMAC verification of polymorphic payloads.
 - **Standout Technical Answer:**
-  - You can implement a custom **`TypeResolverBuilder`** and **`TypeIdResolver`**.
+  - You can implement a custom **`TypeResolverBuilder`**and**`TypeIdResolver`**.
   - During deserialization:
     1. Inspects the incoming type ID token and an associated HMAC signature header.
     2. Validates the signature against a shared secret before invoking `Class.forName()` or `TypeFactory`.
@@ -1640,7 +1641,7 @@ public class PolymorphicDeductionDemo {
 - **Standout Technical Answer:**
   - When migrating from legacy `Id.CLASS` to secure `Id.NAME`:
   - Register **multiple names for the same class** in `@JsonSubTypes`:
-    ```java
+    ```java`
     @JsonSubTypes({
         @JsonSubTypes.Type(value = OrderEvent.class, name = "ORDER"),
         @JsonSubTypes.Type(value = OrderEvent.class, name = "com.legacy.OrderEvent")
@@ -1669,7 +1670,7 @@ public class PolymorphicDeductionDemo {
 - **Standout Technical Answer:**
   - Gadget chains rely on instantiating open, non-final classes that execute side-effects in getters/setters.
   - In your custom `PolymorphicTypeValidator`:
-    ```java
+    ```java`
     @Override
     public Validity validateSubClassName(MapperConfig<?> config, JavaType baseType, String subClassName) {
         Class<?> clazz = Class.forName(subClassName);
@@ -1708,7 +1709,7 @@ public class PolymorphicDeductionDemo {
 - **Standout Technical Answer:**
   - Historically (Jackson 2.8–2.10), Jackson maintained a hardcoded blocklist inside `SubTypeValidator` containing over 200 known gadget classes (`org.springframework.*`, `org.apache.commons.*`, `com.mchange.v2.c3p0.*`).
   - **The Flaw of Blacklists:** Every time security researchers discovered a new gadget library, a new CVE was filed and Jackson had to publish a patch.
-  - **The Paradigm Shift:** Jackson 2.11 deprecated blocklists in favor of **strict allowlisting** via `PolymorphicTypeValidator`.
+  - **The Paradigm Shift:**Jackson 2.11 deprecated blocklists in favor of**strict allowlisting** via `PolymorphicTypeValidator`.
 - **Follow-Up Trap:** *"Why are security blocklists fundamentally flawed in software engineering?"*
   - *Winning Answer:* "Because blocklists operate on default-permit: any class not explicitly forbidden is assumed safe. Allowlists operate on default-deny: everything is forbidden unless explicitly proven safe."
 
@@ -1759,7 +1760,7 @@ public class PolymorphicDeductionDemo {
 - **What the Interviewer Evaluates:** Canonical constructors of Java Records, bytecode parameter name reflection (`-parameters` compiler flag), and immutability.
 - **Standout Technical Answer:**
   - Standard Java POJOs require zero-argument constructors and mutable setters.
-  - **Java 17/21 Records:** Immutable data carriers with no zero-arg constructor and no setter methods; all state must be initialized through the **Canonical Constructor**.
+  - **Java 17/21 Records:**Immutable data carriers with no zero-arg constructor and no setter methods; all state must be initialized through the**Canonical Constructor**.
   - **The `-parameters` Requirement:**
     - To map JSON keys (`{"id": 10}`) to record constructor arguments (`long id`), Jackson needs access to constructor parameter names.
     - If compiled without the Java compiler flag **`-parameters`**, the bytecode retains only synthetic names (`arg0`, `arg1`), preventing Jackson from matching fields!
@@ -1769,7 +1770,7 @@ public class PolymorphicDeductionDemo {
 
 #### Production Code Example - Q81: Record Canonical Deserialization with Compact Constructors
 
-```java
+```java`
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
@@ -1828,7 +1829,7 @@ public class RecordDeserializationDemo {
 
 #### Production Code Example - Q83: Immutable Domain Model with Validating Builder
 
-```java
+```java`
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
@@ -1906,7 +1907,7 @@ public class ValidatingBuilderDemo {
 - **What the Interviewer Evaluates:** Java 21 pattern matching, record patterns, deconstruction, and clean polymorphic dispatch.
 - **Standout Technical Answer:**
   - In Java 21, once Jackson deserializes JSON into a sealed hierarchy of records, you can use **Record Patterns** with `switch`:
-    ```java
+    ```java`
     String result = switch (event) {
         case OrderCreated(String id, BigDecimal total) -> "Created " + id + " for $" + total;
         case OrderCancelled(String id, String reason) -> "Cancelled " + id + " due to " + reason;
@@ -1918,7 +1919,7 @@ public class ValidatingBuilderDemo {
 
 #### Production Code Example - Q85: Pattern Matching over Polymorphic JSON Records
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -1964,7 +1965,7 @@ public class Java21PatternMatchingDemo {
 - **Standout Technical Answer:**
   - If a JSON payload omits an optional property (e.g. `"currency"`), Jackson passes `null` to the canonical constructor.
   - Inside the **compact constructor**, use null-coalescing logic to set defaults:
-    ```java
+    ```java`
     public record AccountRecord(String id, String currency) {
         public AccountRecord {
             if (currency == null) {
@@ -2019,7 +2020,7 @@ public class Java21PatternMatchingDemo {
 - **What the Interviewer Evaluates:** Property discovery, record accessor introspection, and inclusion rules.
 - **Standout Technical Answer:**
   - On a traditional JavaBean, `@JsonInclude` can be placed on getter methods, private fields, or class level.
-  - On a record, `@JsonInclude(Include.NON_EMPTY)` can be placed at the **class level** or on **record component declarations**.
+  - On a record, `@JsonInclude(Include.NON_EMPTY)` can be placed at the **class level**or on**record component declarations**.
   - Behaves identically: suppresses nulls, empty collections, empty strings, and empty Optionals.
 - **Follow-Up Trap:** *"Does `@JsonInclude(Include.NON_DEFAULT)` work reliably on records?"*
   - *Winning Answer:* "No! `NON_DEFAULT` compares against an instance instantiated via the zero-arg constructor. Since records do NOT have zero-arg constructors, `NON_DEFAULT` comparison fails or behaves erratically."
@@ -2043,7 +2044,7 @@ public class Java21PatternMatchingDemo {
 - **Standout Technical Answer:**
   - If a record component is declared as `List<String> tags`, and an external caller passes an `ArrayList`, the caller can mutate the list post-construction, breaking record immutability!
   - **Best Practice:** Make a defensive copy in the compact constructor:
-    ```java
+    ```java`
     public record Document(String id, List<String> tags) {
         public Document {
             tags = (tags == null) ? List.of() : List.copyOf(tags);
@@ -2095,7 +2096,7 @@ public class Java21PatternMatchingDemo {
 - **Standout Technical Answer:**
   - `byte[]` and legacy `java.util.Date` are mutable objects.
   - Inside the compact constructor:
-    ```java
+    ```java`
     public record Payload(byte[] rawBytes, Date timestamp) {
         public Payload {
             rawBytes = (rawBytes == null) ? new byte[0] : rawBytes.clone();
@@ -2126,7 +2127,7 @@ public class Java21PatternMatchingDemo {
   - If a parent record embeds a child record: `record User(String name, Address address) {}`.
   - When `"address"` is omitted in JSON, Jackson sets `address = null`.
   - In the parent compact constructor:
-    ```java
+    ```java`
     public User {
         if (address == null) {
             address = new Address("UNKNOWN", "UNKNOWN");
@@ -2158,7 +2159,7 @@ public class Java21PatternMatchingDemo {
 - **Standout Technical Answer:**
   - Because records are immutable, you cannot call setters to update fields.
   - Implement **Wither methods** returning new record instances:
-    ```java
+    ```java`
     public record Order(String id, String status) {
         public Order withStatus(String newStatus) {
             return new Order(this.id, newStatus);
@@ -2186,7 +2187,7 @@ public class Java21PatternMatchingDemo {
 
 #### Production Code Example - Q101: Thread-Safe Monetary Serializer
 
-```java
+```java`
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.SerializerProvider;
 import com.fasterxml.jackson.databind.ser.std.StdSerializer;
@@ -2233,7 +2234,7 @@ public class ThreadSafeMoneySerializer extends StdSerializer<BigDecimal> {
 
 #### Production Code Example - Q102: Dirty Payload Normalizer with Custom StdDeserializer
 
-```java
+```java`
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.databind.DeserializationContext;
@@ -2291,7 +2292,7 @@ public class ResilientTagListDeserializer extends StdDeserializer<List<String>> 
 - **Standout Technical Answer:**
   - Standard serializers are static singletons: they format all fields identically.
   - **`ContextualSerializer`** allows a serializer to inspect the specific field it is attached to:
-    ```java
+    ```java`
     public interface ContextualSerializer {
         JsonSerializer<?> createContextual(SerializerProvider prov, BeanProperty property);
     }
@@ -2303,7 +2304,7 @@ public class ResilientTagListDeserializer extends StdDeserializer<List<String>> 
 
 #### Production Code Example - Q103: Dynamic Field Masking via ContextualSerializer
 
-```java
+```java`
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.BeanProperty;
 import com.fasterxml.jackson.databind.JsonSerializer;
@@ -2384,7 +2385,7 @@ public class ContextualMaskingSerializerDemo {
 
 #### Production Code Example - Q105: Complex Object Map Keys via KeySerializer and KeyDeserializer
 
-```java
+```java`
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationContext;
@@ -2448,7 +2449,7 @@ public class ComplexMapKeyDemo {
   - If a serializer maintains instance state (e.g. `private int counter;` or `private String lastProcessed;`):
     - Concurrent worker threads executing `serialize()` will overwrite each other's fields.
     - Causes thread safety bugs, data corruption, and race conditions under production load.
-  - **Rule:** Custom serializers must be strictly **stateless and immutable**.
+  - **Rule:**Custom serializers must be strictly**stateless and immutable**.
 - **Follow-Up Trap:** *"If a serializer needs configuration state, where should it be held?"*
   - *Winning Answer:* "In `final` fields initialized via constructor (e.g. during `createContextual()`). Once constructed, the serializer is immutable and safe across thousands of concurrent threads."
 
@@ -2458,7 +2459,7 @@ public class ComplexMapKeyDemo {
 - **What the Interviewer Evaluates:** Jackson modularity, `SimpleModule`, global serializer registration.
 - **Standout Technical Answer:**
   - Create a `SimpleModule` and add the serializer/deserializer:
-    ```java
+    ```java`
     SimpleModule module = new SimpleModule("CustomBusinessModule");
     module.addSerializer(BigDecimal.class, new ThreadSafeMoneySerializer());
     module.addDeserializer(LocalDate.class, new CustomDateDeserializer());
@@ -2504,7 +2505,7 @@ public class ComplexMapKeyDemo {
     1. Validates card length and digits.
     2. Strips spaces and hyphens.
     3. Retains first 6 digits (BIN) and last 4 digits per PCI-DSS standards.
-    4. Replaces middle digits with asterisks: `4111-11**-****-1111`.
+    4. Replaces middle digits with asterisks: `4111-11**-****-1111`.**
 - **Follow-Up Trap:** *"Why does PCI-DSS allow retaining the first 6 and last 4 digits?"*
   - *Winning Answer:* "The first 6 digits identify the issuing bank (Bank Identification Number - BIN) for routing, and the last 4 digits allow cardholder identification on receipts without exposing the full PAN (Primary Account Number)."
 
@@ -2664,7 +2665,7 @@ public class ComplexMapKeyDemo {
 
 #### Production Code Example - Q121: Multi-Role View Filtering and Strict Default Exclusion
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonView;
 import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -2737,7 +2738,7 @@ public class MultiRoleJsonViewDemo {
 
 #### Production Code Example - Q123: Dynamic Runtime Property Suppression with JsonFilter
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ser.impl.SimpleBeanPropertyFilter;
@@ -2790,7 +2791,7 @@ public class DynamicRuntimeFilterDemo {
 
 #### Production Code Example - Q124: Mobile Bandwidth Minification with Custom ValueFilter
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -2834,14 +2835,14 @@ public class PayloadMinificationDemo {
   - Implement a `ContextualSerializer`:
     - In `createContextual()`, inspect the security context (e.g. `SecurityContextHolder`).
     - If the current thread belongs to an authorized compliance auditor, return standard serializer (plaintext).
-    - If caller is standard user: return masking serializer that renders `j***e@example.com` or `***-**-1234`.
+    - If caller is standard user: return masking serializer that renders `j***e@example.com` or `***-**-1234`.**
   - Guarantees compliance without writing duplicate DTOs or manual string manipulations.
 - **Follow-Up Trap:** *"Why is masking on serialization better than masking in the database query?"*
   - *Winning Answer:* "Masking at serialization layer preserves true data in backend domain services for auditing and processing while ensuring unmasked data never leaves the network perimeter."
 
 #### Production Code Example - Q125: GDPR PII Masking with Custom Annotation
 
-```java
+```java`
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.BeanProperty;
 import com.fasterxml.jackson.databind.JsonSerializer;
@@ -2903,7 +2904,7 @@ public class GdprPiiMaskingDemo {
 - **What the Interviewer Evaluates:** Property inclusion policies, default primitive values, and bandwidth reduction.
 - **Standout Technical Answer:**
   - **`Include.NON_NULL`:** Excludes properties whose value is strictly Java `null`. Numeric primitives (`int = 0`, `double = 0.0`) are still serialized.
-  - **`Include.NON_DEFAULT`:** Excludes properties whose value equals the **default value** assigned by the zero-arg constructor (e.g. `0` for `int`, `false` for `boolean`, `null` for objects).
+  - **`Include.NON_DEFAULT`:**Excludes properties whose value equals the**default value** assigned by the zero-arg constructor (e.g. `0` for `int`, `false` for `boolean`, `null` for objects).
   - `NON_DEFAULT` produces smaller payloads, but can accidentally omit deliberate zero values!
 - **Follow-Up Trap:** *"Why is `Include.NON_NULL` safer for financial ledgers than `Include.NON_DEFAULT`?"*
   - *Winning Answer:* "Because in financial ledgers, `0.00` is a meaningful balance! `NON_DEFAULT` would omit `\"balance\": 0.00`, leading clients to believe the balance field was uninitialized or missing."
@@ -2916,7 +2917,7 @@ public class GdprPiiMaskingDemo {
   - Annotating `@JsonView(Views.Public.class)` on the controller method hardcodes the view for all callers.
   - To determine the view dynamically at runtime based on caller authentication:
     1. Return `MappingJacksonValue` from the controller:
-       ```java
+       ```java`
        MappingJacksonValue wrapper = new MappingJacksonValue(entity);
        if (auth.hasRole("ADMIN")) {
            wrapper.setSerializationView(Views.Admin.class);
@@ -2925,7 +2926,7 @@ public class GdprPiiMaskingDemo {
        }
        return wrapper;
        ```
-    2. Spring Boot applies the dynamic view seamlessly to that single response!
+    1. Spring Boot applies the dynamic view seamlessly to that single response!
 - **Follow-Up Trap:** *"Can you use `MappingJacksonValue` with WebFlux reactive endpoints?"*
   - *Winning Answer:* "No! `MappingJacksonValue` is an MVC-specific wrapper. In WebFlux, view resolution is configured via `Jackson2CodecSupport` or `ServerWebExchange` attributes."
 
@@ -2957,7 +2958,7 @@ public class GdprPiiMaskingDemo {
 
 #### Production Code Example - Q129: Sparse Fieldsets via SimpleBeanPropertyFilter
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ser.impl.SimpleBeanPropertyFilter;
@@ -3059,7 +3060,7 @@ public class SparseFieldsetDemo {
 - **Standout Technical Answer:**
   - In a custom `HtmlSanitizingSerializer`:
     1. Read string value.
-    2. Escape `<script>`, `<img>`, and HTML characters using OWASP Java HTML Sanitizer or `HtmlUtils.htmlEscape()`.
+    2. Escape `<script>`, <img>, and HTML characters using OWASP Java HTML Sanitizer or `HtmlUtils.htmlEscape()`.
     3. Write sanitized text: `gen.writeString(escaped)`.
   - Prevents user-submitted script injections from executing when rendered in web frontends.
 - **Follow-Up Trap:** *"Why is escaping HTML during serialization considered defense-in-depth rather than the primary defense?"*
@@ -3067,7 +3068,7 @@ public class SparseFieldsetDemo {
 
 #### Production Code Example - Q135: Anti-XSS Sanitization Serializer
 
-```java
+```java`
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializerProvider;
@@ -3143,7 +3144,7 @@ public class AntiXssSerializerDemo {
 - **What the Interviewer Evaluates:** Record component view annotations, canonical constructor view mapping.
 - **Standout Technical Answer:**
   - Annotate record components directly:
-    ```java
+    ```java`
     public record User(
         @JsonView(Views.Public.class) String name,
         @JsonView(Views.Internal.class) String internalId
@@ -3159,7 +3160,7 @@ public class AntiXssSerializerDemo {
 - **What the Interviewer Evaluates:** Custom `valueFilter`, suppressing primitive zero defaults, payload optimization.
 - **Standout Technical Answer:**
   - Create custom filter class:
-    ```java
+    ```java`
     public class ZeroIntFilter {
         @Override
         public boolean equals(Object obj) {
@@ -3179,7 +3180,7 @@ public class AntiXssSerializerDemo {
 - **Standout Technical Answer:**
   - Create a custom Logback `JsonLayout` or custom Jackson `ValueSerializer`:
     - Regex pattern matching `"cvv": "\d{3,4}"` or `@Sensitive` annotation.
-    - Replaces value with `"***"` before bytes are written to log files.
+    - Replaces value with `"***"` before bytes are written to log files.**
     - Ensures unmasked CVVs are never written to disk or shipped to Datadog/Splunk.
 - **Follow-Up Trap:** *"Why does PCI-DSS explicitly forbid storing CVVs even when encrypted?"*
   - *Winning Answer:* "PCI-DSS Requirement 3.2 strictly prohibits storing Sensitive Authentication Data (SAD / CVV) post-authorization under ANY circumstances, even if strongly encrypted!"
@@ -3204,7 +3205,7 @@ public class AntiXssSerializerDemo {
 
 #### Production Code Example - Q141: Cyclic Graph Resolution via JsonIdentityInfo
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.annotation.ObjectIdGenerators;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -3266,7 +3267,7 @@ public class CyclicGraphResolutionDemo {
 
 #### Production Code Example - Q142: Bidirectional Parent-Child References
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -3315,7 +3316,7 @@ public class ParentChildReferenceDemo {
   - In JPA/Hibernate, `@ManyToOne(fetch = FetchType.LAZY)` loads a ByteBuddy proxy.
   - When Jackson serializes the object outside the `@Transactional` boundary, its getter triggers proxy initialization.
   - Since the database `Session` is closed, Hibernate throws `LazyInitializationException: could not initialize proxy - no Session`.
-  - **The Fix:** Register **`Hibernate6Module`**:
+  - **The Fix:**Register**`Hibernate6Module`**:
     - Jackson inspects whether proxies are initialized before touching them.
     - Uninitialized lazy proxies are serialized as `null` or omitted without querying the database!
 - **Follow-Up Trap:** *"Does registering `Hibernate6Module` eliminate the need for DTOs?"*
@@ -3323,7 +3324,7 @@ public class ParentChildReferenceDemo {
 
 #### Production Code Example - Q143: Safe Hibernate 6 Module Configuration
 
-```java
+```java`
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.hibernate6.Hibernate6Module;
@@ -3369,7 +3370,7 @@ public class HibernateJacksonConfig {
 
 #### Production Code Example - Q145: Decoupled Entity to Record DTO Projection
 
-```java
+```java`
 public class DtoProjectionArchitecture {
 
     // 1. Internal Mutable Database Entity
@@ -3396,7 +3397,7 @@ public class DtoProjectionArchitecture {
 - **What the Interviewer Evaluates:** `Hibernate.isInitialized()`, custom collection serializers.
 - **Standout Technical Answer:**
   - In a custom serializer for JPA collections:
-    ```java
+    ```java`
     if (!Hibernate.isInitialized(collection)) {
         gen.writeNull(); // Or omit property
         return;
@@ -3434,7 +3435,7 @@ public class DtoProjectionArchitecture {
 
 #### Production Code Example - Q148: Hierarchical Organization Tree Serialization
 
-```java
+```java`
 import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.annotation.JsonIdentityReference;
 import com.fasterxml.jackson.annotation.ObjectIdGenerators;
@@ -3483,8 +3484,8 @@ public class OrganizationTreeSerializationDemo {
 - **Standout Technical Answer:**
   - Spring Data `Page<T>` contains `content`, `totalElements`, `totalPages`, `size`, `number`.
   - Without configuration, Jackson serializes `PageImpl` with extra framework getters, or fails to deserialize back into `Page<T>`.
-  - **The Solution:** Register **`SpringDataWebConfiguration`** or custom mixin:
-    ```java
+  - **The Solution:**Register**`SpringDataWebConfiguration`** or custom mixin:
+    ```java`
     @JsonDeserialize(as = PageImpl.class)
     public interface PageMixin {}
     ```
@@ -3559,7 +3560,7 @@ public class OrganizationTreeSerializationDemo {
 - **What the Interviewer Evaluates:** Automated regression testing, CI/CD quality gates, and serialization safety.
 - **Standout Technical Answer:**
   - Create a test utilizing a circular mock fixture:
-    ```java
+    ```java`
     @Test
     void shouldNotThrowStackOverflowOnCyclicGraph() {
         Author a = new Author(1L);
@@ -3632,7 +3633,7 @@ public class OrganizationTreeSerializationDemo {
   - When caching entities in Redis using Jackson (`GenericJackson2JsonRedisSerializer`):
   - If `@JsonIdentityInfo` is used, Redis stores ID references: `{"id": 1, "author": 10}`.
   - If Service B reads that cache entry independently without the referenced `author` object present in the same payload, Jackson fails to reconstruct the author!
-  - **Rule:** Cached objects in Redis must be **self-contained, fully-hydrated DTOs** without circular references.
+  - **Rule:**Cached objects in Redis must be**self-contained, fully-hydrated DTOs** without circular references.
 - **Follow-Up Trap:** *"What serialization format is recommended for distributed caching over Redis?"*
   - *Winning Answer:* "Protobuf or flattened Java Records with scalar identifiers (`authorId: 10`) rather than nested object references."
 ---
@@ -3655,7 +3656,7 @@ public class OrganizationTreeSerializationDemo {
 
 #### Production Code Example - Q161: Spring Boot 3 Jackson Customizer
 
-```java
+```java`
 package com.production.jackson.config;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -3701,7 +3702,7 @@ public class JacksonConfiguration {
 
 #### Production Code Example - Q162: WebFlux Non-Blocking NDJSON Streaming Controller
 
-```java
+```java`
 package com.production.jackson.reactive;
 
 import org.springframework.http.MediaType;
@@ -3761,7 +3762,7 @@ public class StockPriceFeedController {
 
 #### Production Code Example - Q164: Multi-Format Content Negotiation Configuration
 
-```java
+```java`
 package com.production.jackson.config;
 
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
@@ -3822,7 +3823,7 @@ public class ContentNegotiationConfig implements WebMvcConfigurer {
 
 #### Production Code Example - Q166: Enterprise ProblemDetail Exception Handler
 
-```java
+```java`
 package com.production.jackson.exceptions;
 
 import io.micrometer.tracing.Tracer;
@@ -3848,12 +3849,12 @@ public class GlobalEnterpriseExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
         problem.setTitle("Invalid Request Parameters");
         problem.setType(URI.create("https://api.enterprise.com/errors/invalid-argument"));
-        
+
         String traceId = tracer.currentSpan() != null ? tracer.currentSpan().context().traceId() : "N/A";
         problem.setProperty("trace_id", traceId);
         problem.setProperty("timestamp", Instant.now());
         problem.setProperty("error_code", "BIZ_ERR_40001");
-        
+
         return problem;
     }
 }
@@ -3873,7 +3874,7 @@ public class GlobalEnterpriseExceptionHandler {
 
 #### Production Code Example - Q167: GraalVM AOT RuntimeHints for Jackson
 
-```java
+```java`
 package com.production.jackson.aot;
 
 import com.production.jackson.model.CustomerOrderRecord;
@@ -3916,7 +3917,7 @@ public class JacksonModelRuntimeHints implements RuntimeHintsRegistrar {
 
 #### Production Code Example - Q168: Spring Boot `@JsonComponent` Implementation
 
-```java
+```java`
 package com.production.jackson.components;
 
 import com.fasterxml.jackson.core.JsonGenerator;
@@ -3975,7 +3976,7 @@ public class CurrencyJsonComponent {
 
 #### Production Code Example - Q170: Hardened Spring Kafka Jackson Consumer Configuration
 
-```java
+```java`
 package com.production.jackson.kafka;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -3999,13 +4000,13 @@ public class HardenedKafkaConsumerConfig {
         Map<String, Object> props = new HashMap<>();
         props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:9092");
         props.put(ConsumerConfig.GROUP_ID_CONFIG, "order-fulfillment-group");
-        
+
         // Wrap with ErrorHandlingDeserializer to prevent poison-pill crash loops
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
         props.put(ErrorHandlingDeserializer.KEY_DESERIALIZER_CLASS, StringDeserializer.class);
         props.put(ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS, JsonDeserializer.class);
-        
+
         // Security: Trust only internal events and use symbolic type mapping
         props.put(JsonDeserializer.TRUSTED_PACKAGES, "com.production.jackson.events");
         props.put(JsonDeserializer.TYPE_MAPPINGS, "order_created:com.production.jackson.events.OrderCreatedEvent");
@@ -4045,7 +4046,7 @@ public class HardenedKafkaConsumerConfig {
 
 #### Production Code Example - Q172: RestPageImpl for Spring Data Deserialization
 
-```java
+```java`
 package com.production.jackson.pagination;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
@@ -4129,7 +4130,7 @@ public class RestPage<T> extends PageImpl<T> {
 
 #### Production Code Example - Q175: Unified JSR-310 Date Time Formatter Configuration
 
-```java
+```java`
 package com.production.jackson.config;
 
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -4167,7 +4168,7 @@ public class DateTimeFormattingConfig {
   - Actuator `/actuator/env` and `/actuator/configprops` serialize environment configurations using Jackson.
   - Spring Boot 3 provides `SanitizingFunction` beans to scrub values before Jackson touches them.
   - Configure regex patterns for keys containing `password`, `secret`, `key`, `token`, `credential`.
-  - Replace matching values with `******` during serialization.
+  - Replace matching values with `******` during serialization.**
 - **Follow-Up Trap:** *"Can you customize Actuator's internal `ObjectMapper` independently of the application's business `ObjectMapper`?"*
   - *Winning Answer:* "Yes, define a `@ManagementContextConfiguration` bean to configure an isolated `ObjectMapper` specifically for the management port."
 
@@ -4187,7 +4188,7 @@ public class DateTimeFormattingConfig {
 
 #### Production Code Example - Q177: Multipart Binary & JSON Endpoint
 
-```java
+```java`
 package com.production.jackson.controller;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -4238,7 +4239,7 @@ public class DocumentUploadController {
 
 #### Production Code Example - Q178: Audit Payload Interceptor using RequestBodyAdvice
 
-```java
+```java`
 package com.production.jackson.audit;
 
 import org.springframework.core.MethodParameter;
@@ -4294,7 +4295,7 @@ public class JacksonPayloadAuditAdvice extends RequestBodyAdviceAdapter {
 
 #### Production Code Example - Q180: Spring Batch SequenceWriter for Memory-Constant JSON Export
 
-```java
+```java`
 package com.production.jackson.batch;
 
 import com.fasterxml.jackson.core.JsonGenerator;
@@ -4374,7 +4375,7 @@ public class StreamingJsonItemWriter<T> implements ItemStreamWriter<T> {
 
 #### Production Code Example - Q181: Strict Non-Backtracking DateTimeFormatter
 
-```java
+```java`
 package com.production.jackson.forensics;
 
 import com.fasterxml.jackson.core.JsonParser;
@@ -4432,7 +4433,7 @@ public class HighThroughputInstantDeserializer extends JsonDeserializer<Instant>
 
 #### Production Code Example - Q183: Financial Grade BigDecimal Jackson Configuration
 
-```java
+```java`
 package com.production.jackson.forensics;
 
 import com.fasterxml.jackson.core.json.JsonReadFeature;
@@ -4526,7 +4527,7 @@ public class FinancialAuditHardenedMapper {
 
 #### Production Code Example - Q189: Hardened Jackson View Configuration
 
-```java
+```java`
 package com.production.jackson.forensics;
 
 import com.fasterxml.jackson.databind.MapperFeature;
@@ -4613,7 +4614,7 @@ public class HardenedViewConfiguration {
 
 #### Production Code Example - Q195: Anti-XSS HTML Character Escaping
 
-```java
+```java`
 package com.production.jackson.security;
 
 import com.fasterxml.jackson.core.SerializableString;
@@ -4704,7 +4705,7 @@ public class AntiXssCharacterEscapes extends CharacterEscapes {
   - **Root Cause:** Prior to Jackson 2.15, Jackson did not enforce default recursion depth limits during parsing. Deeply nested JSON structures forced the recursive descent parser to consume the entire thread stack frame ($1\text{MB}$ default), crashing the JVM thread.
   - **Permanent Fix:**
     Configure Jackson 2.15+ **`StreamReadConstraints`** to enforce strict nesting limits:
-    ```java
+    ```java`
     StreamReadConstraints constraints = StreamReadConstraints.builder()
         .maxNestingDepth(100) // Default is 1000; strict production limits: 100
         .maxStringLength(5_000_000)

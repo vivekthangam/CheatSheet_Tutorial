@@ -1,13 +1,14 @@
-[🏠 Back to Home](README.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐱 Apache Tomcat](apache_tomcat_master_guide.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md) | [🕸️ Istio Service Mesh](istio_service_mesh_master_guide.md)
+| [🏠 Back to Home](README.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐱 Apache Tomcat](apache_tomcat_master_guide.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md) | [🕸️ Istio Service Mesh](istio_service_mesh_master_guide.md) |
+| ---------------------------- | ---------------------------------------------- | ------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------ |
 
 # 🐘 Apache HTTP Server (httpd) & LAMP Stack Enterprise Master Guide
-
+## *(The Definitive Web Hosting & Systems Manual: Multi-Processing Modules (Prefork, Worker, Event), mod_rewrite Engine, VirtualHost Architecture, Unix Domain Socket FastCGI IPC with PHP-FPM & SRE War Room Incidents)*
 ### *(The Definitive Web Hosting & Systems Manual: Multi-Processing Modules (Prefork, Worker, Event), mod_rewrite Engine, VirtualHost Architecture, Unix Domain Socket FastCGI IPC with PHP-FPM & SRE War Room Incidents)*
 
 [![Apache HTTPD](https://img.shields.io/badge/Apache-HTTPD%202.4%2B-D22128.svg?style=for-the-badge&logo=apache&logoColor=white)]()
-[![Engine](https://img.shields.io/badge/Engine-mpm__event%20%7C%20FastCGI-blue.svg?style=for-the-badge)]()
+[![Engine](https://img.shields.io/badge/Engine-mpm__event%20%7C%20FastCGI-blue.svg?style=for-the-badge)]()__
 [![PHP-FPM](https://img.shields.io/badge/PHP--FPM-8.2%20%7C%208.3-777BB4.svg?style=for-the-badge&logo=php&logoColor=white)]()
-[![Security](https://img.shields.io/badge/Security-SSL%20%7C%20mod__rewrite-red.svg?style=for-the-badge)]()
+[![Security](https://img.shields.io/badge/Security-SSL%20%7C%20mod__rewrite-red.svg?style=for-the-badge)]()__
 
 ---
 
@@ -49,7 +50,7 @@
 
 ## 1.1 The Web's Founding Server: Strengths & Modern Misconceptions
 
-The Apache HTTP Server (commonly called **httpd**) is one of the foundational software pillars of the Internet. While early benchmarks often compared outdated Apache configurations unfavorably to NGINX, modern Apache 2.4+ running the **`event` Multi-Processing Module (MPM)** with **`PHP-FPM`** matches NGINX's raw asynchronous concurrency while retaining Apache's modular flexibility and rich ecosystem of modules (`mod_security`, `mod_rewrite`, `mod_proxy`).
+The Apache HTTP Server (commonly called **httpd**) is one of the foundational software pillars of the Internet. While early benchmarks often compared outdated Apache configurations unfavorably to NGINX, modern Apache 2.4+ running the **`event` Multi-Processing Module (MPM)**with**`PHP-FPM`** matches NGINX's raw asynchronous concurrency while retaining Apache's modular flexibility and rich ecosystem of modules (`mod_security`, `mod_rewrite`, `mod_proxy`).
 
 ---
 
@@ -95,7 +96,7 @@ Every request passing through Apache goes through a sequence of phase hooks:
 In `mpm_event`, worker threads handle active request processing. When a client finishes a request but keeps the TCP connection open via **HTTP Keep-Alive**, the connection is handed off to a lightweight **epoll listener thread**, freeing the worker thread to process other active clients immediately!
 
 ### Production `mpm_event` Configuration (`/etc/apache2/mods-available/mpm_event.conf`):
-```apache
+```apache`
 <IfModule mpm_event_module>
     StartServers             4
     MinSpareThreads         75
@@ -122,7 +123,7 @@ $$\text{Max Child Processes} = \frac{\text{MaxRequestWorkers}}{\text{ThreadsPerC
 
 ## 3.1 Directory Security, Symlinks & FilesMatch Hardening
 
-```apache
+```apache`
 <Directory />
     AllowOverride None
     Require all denied
@@ -150,7 +151,7 @@ $$\text{Max Child Processes} = \frac{\text{MaxRequestWorkers}}{\text{ThreadsPerC
 
 ## 3.2 The `.htaccess` Performance Catastrophe
 
-> [!CRITICAL]
+> [!NOTE]
 > **Why `AllowOverride All` Destroys Throughput**
 > If `AllowOverride All` is set, Apache executes a disk system call searching for `.htaccess` in **every directory along the path**.
 > If your document root is `/var/www/html/portal/public` and a client requests `/images/icons/user.png`:
@@ -169,7 +170,7 @@ $$\text{Max Child Processes} = \frac{\text{MaxRequestWorkers}}{\text{ThreadsPerC
 
 ## 3.3 Modern Name-Based VirtualHosts with TLS 1.3 & HTTP/2
 
-```apache
+```apache`
 # HTTP to HTTPS Global Redirect
 <VirtualHost *:80>
     ServerName portal.enterprise.com
@@ -206,7 +207,7 @@ $$\text{Max Child Processes} = \frac{\text{MaxRequestWorkers}}{\text{ThreadsPerC
 
 ## 4.1 `RewriteEngine` Mechanics & Syntax
 
-```apache
+```apache`
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteBase /
@@ -220,21 +221,21 @@ $$\text{Max Child Processes} = \frac{\text{MaxRequestWorkers}}{\text{ThreadsPerC
 
 ## 4.2 Flag Reference & Semantics
 
-| Flag | Meaning | Production Behavior |
-| :--- | :--- | :--- |
-| **`[L]`** | Last Rule | Stops evaluating further rewrite rules if this rule matches. |
-| **`[R=301]`**| Permanent Redirect | Emits an HTTP 301 redirect to the browser, updating browser address bar. |
-| **`[NC]`** | No Case | Case-insensitive regular expression comparison. |
-| **`[QSA]`** | Query String Append | Preserves incoming URL query parameters (`?page=2`) and appends them to target. |
-| **`[F]`** | Forbidden | Immediately halts request processing and returns HTTP 403 Forbidden. |
-| **`[E=VAR:VAL]`**| Environment Variable | Sets an Apache internal environment variable for use in logging or PHP. |
+| Flag              | Meaning              | Production Behavior                                                             |
+| :---------------- | :------------------- | :------------------------------------------------------------------------------ |
+| **`[L]`**         | Last Rule            | Stops evaluating further rewrite rules if this rule matches.                    |
+| **`[R=301]`**     | Permanent Redirect   | Emits an HTTP 301 redirect to the browser, updating browser address bar.        |
+| **`[NC]`**        | No Case              | Case-insensitive regular expression comparison.                                 |
+| **`[QSA]`**       | Query String Append  | Preserves incoming URL query parameters (`?page=2`) and appends them to target. |
+| **`[F]`**         | Forbidden            | Immediately halts request processing and returns HTTP 403 Forbidden.            |
+| **`[E=VAR:VAL]`** | Environment Variable | Sets an Apache internal environment variable for use in logging or PHP.         |
 
 ---
 
 ## 4.3 Production Front Controller Rewriting
 
 Used by modern web frameworks (Laravel, Symfony, WordPress):
-```apache
+```apache`
 <Directory /var/www/portal/public>
     Options -Indexes +FollowSymLinks
     AllowOverride None
@@ -261,13 +262,13 @@ In legacy systems, `mod_php` embedded the PHP interpreter directly inside every 
 2. Every request for static assets (images, CSS, JS) spawned a bloated PHP interpreter, even though PHP code was never executed!
 
 **Modern LAMP Solution**:
-Apache runs `mpm_event` as a lean, asynchronous static file server and reverse proxy, communicating with **PHP-FPM** over high-speed Linux **Unix Domain Sockets**.
+Apache runs `mpm_event` as a lean, asynchronous static file server and reverse proxy, communicating with **PHP-FPM**over high-speed Linux**Unix Domain Sockets**.
 
 ---
 
 ## 5.2 Configuring `mod_proxy_fcgi` with Event MPM
 
-```apache
+```apache`
 <VirtualHost *:443>
     DocumentRoot /var/www/app/public
 
@@ -289,7 +290,7 @@ Configured in `/etc/php/8.2/fpm/pool.d/www.conf`:
 2. Measure average memory footprint of your PHP application process under peak load (e.g., 50 MB):
    $$\text{pm.max\_children} = \frac{\text{Dedicated RAM (MB)}}{\text{Avg Process Size (MB)}} = \frac{4096}{50} \approx 80$$
 
-```ini
+```ini`
 [www]
 user = www-data
 group = www-data
@@ -318,7 +319,7 @@ request_slowlog_timeout = 5s
 
 # 6. Complete Production Blueprint: Enterprise High-Throughput LAMP Stack
 
-```apache
+```apache`
 # /etc/apache2/sites-available/enterprise-lamp.conf
 # ==============================================================================
 # Production High-Performance LAMP VirtualHost (Apache Event + PHP-FPM)
@@ -375,7 +376,7 @@ request_slowlog_timeout = 5s
 ---
 
 # 7. Production War Room Incidents & Post-Mortems (RCAs)
-
+## Incident 1: The Apache Prefork Fork-Bomb RAM Exhaustion Crash
 ### Incident 1: The Apache Prefork Fork-Bomb RAM Exhaustion Crash
 - **Symptom**: During a flash sale, the web server ran out of memory, swap thrashed, and the Linux kernel OOM killer murdered `mysqld` and `sshd`.
 - **Root Cause**: Administrator set `MaxRequestWorkers 2000` using `mpm_prefork` + `mod_php`. Under traffic, Apache spawned 1,800 child processes. With each process consuming 65 MB of RAM, memory demand hit 117 GB on a 32 GB server!
@@ -398,8 +399,8 @@ request_slowlog_timeout = 5s
 ---
 
 # 8. Senior Apache & LAMP Systems Engineer Interview Bank (30 Questions)
-
-#### Q1: What are the fundamental differences between `mpm_prefork`, `mpm_worker`, and `mpm_event`?
+## Q1: What are the fundamental differences between `mpm_prefork`, `mpm_worker`, and `mpm_event`?
+### Q1: What are the fundamental differences between `mpm_prefork`, `mpm_worker`, and `mpm_event`?
 > **Answer**: `prefork` is multi-process (1 process per connection, no threads, safe for non-threadsafe libs but heavy RAM). `worker` is multi-process and multi-threaded (lower RAM, but threads stay blocked on idle keepalive connections). `event` is multi-threaded with an asynchronous epoll listener loop that offloads idle keepalive connections, allowing worker threads to handle active requests only.
 
 #### Q2: Why is `AllowOverride None` strongly recommended in production?
@@ -411,7 +412,9 @@ request_slowlog_timeout = 5s
 #### Q4: How do you mathematically determine `pm.max_children` for PHP-FPM?
 > **Answer**: Divide the physical RAM dedicated strictly to PHP by the average RSS memory footprint of a single PHP worker process during peak load (e.g., $4096\text{ MB} / 50\text{ MB} \approx 80\text{ workers}$).
 
-#### Q5: What does `SetHandler "proxy:unix:/path.sock|fcgi://localhost/"` accomplish?
+| ------------------------------------------------------ | -------------------------------- |
+| ---                                                    | ---                              |
+| #### Q5: What does `SetHandler "proxy:unix:/path.sock` | fcgi://localhost/"` accomplish?` |
 > **Answer**: It intercepts matching requests (like `.php` files) and delegates their execution to an external FastCGI server (PHP-FPM) across a Linux Unix Domain Socket using inter-process communication (IPC), avoiding TCP loopback overhead.
 
 #### Q6: How does HTTP/2 Server Push differ from standard HTTP/1.1 pipelining in Apache HTTPD?
@@ -428,7 +431,8 @@ request_slowlog_timeout = 5s
 
 #### Q10: How do you harden Apache against Slowloris Denial of Service attacks?
 > **Answer**: Enable `mod_reqtimeout` and configure strict header and body read limits:
-> ```apache
+>
+```apache`
 > RequestReadTimeout header=20-40,MinRate=500 body=20,MinRate=500
 > ```
 > This forces Apache to terminate slow-drip HTTP client sockets that fail to transmit at least 500 bytes per second, preventing attackers from tying up connection slots indefinitely.
@@ -437,17 +441,21 @@ request_slowlog_timeout = 5s
 
 ## ⚖️ Apache HTTPD & LAMP Production Hardening Cheat Sheet
 
-| Parameter / Module | Recommended Value | Security & Performance Impact |
-| :--- | :--- | :--- |
-| **`MPM`** | `mpm_event` | Asynchronous epoll offloads idle keepalive connections |
-| **`AllowOverride`** | `None` | Eliminates expensive disk `stat()` calls for `.htaccess` |
-| **`Options`** | `-Indexes +FollowSymLinks` | Blocks directory browsing; speeds up path resolution |
-| **`ServerTokens`** | `Prod` | Suppresses Apache version and OS information in HTTP response headers |
-| **`ServerSignature`** | `Off` | Removes footer line containing server hostname on error pages |
-| **`TraceEnable`** | `Off` | Disables HTTP TRACE requests (mitigates Cross-Site Tracing / XST) |
-| **`FileETag`** | `None` or `MTime Size` | Prevents inode number leakage across multi-server clusters |
-| **`Protocols`** | `h2 http/1.1` | Enables binary multiplexed HTTP/2 transport |
+| Parameter / Module    | Recommended Value          | Security & Performance Impact                                         |
+| :-------------------- | :------------------------- | :-------------------------------------------------------------------- |
+| **`MPM`**             | `mpm_event`                | Asynchronous epoll offloads idle keepalive connections                |
+| **`AllowOverride`**   | `None`                     | Eliminates expensive disk `stat()` calls for `.htaccess`              |
+| **`Options`**         | `-Indexes +FollowSymLinks` | Blocks directory browsing; speeds up path resolution                  |
+| **`ServerTokens`**    | `Prod`                     | Suppresses Apache version and OS information in HTTP response headers |
+| **`ServerSignature`** | `Off`                      | Removes footer line containing server hostname on error pages         |
+| **`TraceEnable`**     | `Off`                      | Disables HTTP TRACE requests (mitigates Cross-Site Tracing / XST)     |
+| **`FileETag`**        | `None` or `MTime Size`     | Prevents inode number leakage across multi-server clusters            |
+| **`Protocols`**       | `h2 http/1.1`              | Enables binary multiplexed HTTP/2 transport                           |
 
+| --- | --- | --- | --- |
+| --- | --- | --- | --- |
+| --- | --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐱 Tomcat Master Guide](apache_tomcat_master_guide.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md)
+| [🏠 Back to Home](README.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐱 Tomcat Master Guide](apache_tomcat_master_guide.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md) |
+| --- | --- | --- | --- |
 

@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [⚡ Distributed Systems Scenarios](microservices_distributed_systems_scenarios_master_guide.md)
+| [🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [⚡ Distributed Systems Scenarios](microservices_distributed_systems_scenarios_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 
 # 📡 API Protocols & Real-Time Communication: 200+ Production Interview Scenarios Master Guide
 
@@ -6,7 +7,7 @@
 [![HTTP2](https://img.shields.io/badge/Transport-HTTP%2F2%20%26%20HTTP%2F3-green.svg?style=for-the-badge)](https://httpwg.org/specs/)
 [![Level](https://img.shields.io/badge/Tier-1%20Panels-Staff%20%2F%20Principal-red.svg?style=for-the-badge)](https://github.com/)
 
-An exhaustive, battle-tested compilation of **real-world production interview scenarios** covering modern API protocols and real-time streaming architectures: **REST API Idempotency Keys, RFC 7807 Problem Details, GraphQL DataLoader N+1 batching & Apollo Federation, gRPC Protocol Buffers & HTTP/2 multiplexing, WebSocket horizontal scaling with Redis Pub/Sub backplanes, Server-Sent Events (SSE) for LLM token streaming, and Webhook HMAC-SHA256 signature verification**.
+An exhaustive, battle-tested compilation of **real-world production interview scenarios**covering modern API protocols and real-time streaming architectures:**REST API Idempotency Keys, RFC 7807 Problem Details, GraphQL DataLoader N+1 batching & Apollo Federation, gRPC Protocol Buffers & HTTP/2 multiplexing, WebSocket horizontal scaling with Redis Pub/Sub backplanes, Server-Sent Events (SSE) for LLM token streaming, and Webhook HMAC-SHA256 signature verification**.
 
 Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**:
 1. **Exact Question Asked by Tier-1 Product Panels (with detailed scenario context)**
@@ -31,13 +32,13 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: RESTful Design, Idempotency & RFC 7807 Standards
-
+## Q1: How do you design an enterprise-grade Idempotency Key mechanism in REST APIs to prevent duplicate financial charges during network retries?
 ### Q1: How do you design an enterprise-grade Idempotency Key mechanism in REST APIs to prevent duplicate financial charges during network retries?
 - **Scenario Context:** A user clicks "Pay $500" on a mobile banking app. The mobile client sends a `POST /api/v1/payments`. The server processes the charge successfully in Stripe, but right before emitting the HTTP 200 response, the user enters an elevator and the cellular connection drops. The mobile app automatically retries the request 3 times, resulting in 4 separate $500 charges on the customer's credit card.
 - **What the Interviewer Evaluates:** Safe vs Idempotent HTTP methods, the IETF draft Idempotency-Key specification, atomic state transitions in distributed caches (Redis), and dealing with concurrent in-flight retries.
 - **Standout Technical Answer:**
   - **The HTTP Method Contract:**
-    - `GET`, `HEAD`, `OPTIONS`: Both **Safe** (read-only) and **Idempotent**.
+    - `GET`, `HEAD`, `OPTIONS`: Both **Safe**(read-only) and**Idempotent**.
     - `PUT`, `DELETE`: **Idempotent** by definition ($f(f(x)) = f(x)$).
     - `POST`, `PATCH`: **Non-Idempotent** by default. Retrying a `POST` creates a new resource unless protected.
   - **The Production Idempotency-Key State Machine:**
@@ -47,7 +48,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
        - The server attempts to store the key in Redis atomically:
          - **Case A (Key does not exist):** Lock acquired! Proceed to execute the payment.
          - **Case B (Key exists with status `IN_FLIGHT`):** Another thread/request is already processing this exact charge. Return `HTTP 409 Conflict` or poll until finished.
-         - **Case C (Key exists with status `RESOLVED`):** The request was already processed! Immediately return the **cached HTTP status code and response payload** without touching the payment processor or database!
+         - **Case C (Key exists with status `RESOLVED`):**The request was already processed! Immediately return the**cached HTTP status code and response payload** without touching the payment processor or database!
     3. **Payload Fingerprint Verification:**
        - Store a SHA-256 hash of the request body alongside the key. If an attacker or buggy client sends the same idempotency key with a *different* dollar amount ($10,000 instead of $500), immediately reject with `HTTP 422 Unprocessable Entity`!
 - **Follow-Up Trap:** *"What happens if the server crashes while the key is in `IN_FLIGHT` status?"*
@@ -61,7 +62,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Replay cached response for retries; process and cache for first-time requests.
 
 - **Sample Code:**
-```typescript
+```typescript`
 // middleware/idempotency.ts
 import { Request, Response, NextFunction } from 'express';
 import Redis from 'ioredis';
@@ -124,7 +125,7 @@ export async function idempotencyMiddleware(req: Request, res: Response, next: N
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Client sends POST /payments with Idempotency-Key: pay-99812 ($500.00):
 First Attempt:
 Redis claim acquired (status: IN_FLIGHT).
@@ -141,10 +142,10 @@ Stripe payment gateway charges made across entire cluster: EXACTLY 1.
 ---
 
 # Category 2: GraphQL Architecture, DataLoader & Apollo Federation
-
+## Q2: How does the GraphQL N+1 Problem exhaust backend databases, and how does DataLoader solve it via Event Loop microtask batching?
 ### Q2: How does the GraphQL N+1 Problem exhaust backend databases, and how does DataLoader solve it via Event Loop microtask batching?
 - **Scenario Context:** A client queries a GraphQL endpoint for the top 50 authors and their books:
-  ```graphql
+  ```graphql`
   query { authors(limit: 50) { id name books { id title } } }
   ```
   The server executes 1 query to fetch the 50 authors, then executes **50 individual queries** to fetch the books for each author (`SELECT * FROM books WHERE author_id = ?`). Under 500 concurrent requests, the database connection pool is destroyed by 25,500 parallel queries.
@@ -161,10 +162,10 @@ Stripe payment gateway charges made across entire cluster: EXACTLY 1.
       2. It registers a callback on the **Microtask Queue** via `process.nextTick()` / `Promise.resolve()`.
       3. When the current synchronous execution pass completes, the microtask fires:
          DataLoader executes **ONE single batch query**:
-         ```sql
+         ```sql`
          SELECT * FROM books WHERE author_id IN (1, 2, 3, ..., 50);
          ```
-      4. It maps the returned rows back to their respective requesting promises and resolves them.
+      1. It maps the returned rows back to their respective requesting promises and resolves them.
     - **Total database queries reduced from 51 down to EXACTLY 2!**
 - **Follow-Up Trap:** *"Why must DataLoader instances be created PER-REQUEST rather than as a global singleton?"*
   - *Winning Answer:* "DataLoader caches loaded objects in memory (`this._promiseCache`). If DataLoader were a global singleton across all HTTP requests: (1) it would cause a massive memory leak, (2) User A would receive cached private data loaded by User B (critical security breach), and (3) mutations by one user would never reflect for other users!"
@@ -177,14 +178,14 @@ Stripe payment gateway charges made across entire cluster: EXACTLY 1.
   3. Verify coalescing of 50 individual resolver calls into 1 SQL statement.
 
 - **Sample Code:**
-```typescript
+```typescript`
 // graphql/context.ts
 import DataLoader from 'dataloader';
 
 // Simulated DB batch fetcher
 async function batchFetchBooksByAuthorIds(authorIds: readonly number[]): Promise<Book[][]> {
     console.log(`\n[DATALOADER-BATCH-QUERY] Executing single SQL query for Author IDs: [${authorIds.join(', ')}]`);
-    
+
     // In real DB: SELECT * FROM books WHERE author_id IN (...)
     const allBooks = [
         { id: 1, authorId: 101, title: 'Designing Data-Intensive Applications' },
@@ -215,7 +216,7 @@ export const resolvers = {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 GraphQL Engine executes query for 50 authors:
 Resolvers run concurrently:
 bookLoader.load(101)
@@ -231,7 +232,7 @@ Without DataLoader: 51 queries. Latency reduced by 96%.
 ---
 
 # Category 3: gRPC, Protocol Buffers & HTTP/2 Multiplexing
-
+## Q3: Why is gRPC over HTTP/2 significantly faster than REST over JSON, and how does HTTP/2 frame multiplexing eliminate Head-of-Line (HoL) blocking?
 ### Q3: Why is gRPC over HTTP/2 significantly faster than REST over JSON, and how does HTTP/2 frame multiplexing eliminate Head-of-Line (HoL) blocking?
 - **Scenario Context:** An enterprise trading platform communicates between 40 microservices. The services previously used REST with JSON over HTTP/1.1. Under peak trading volume (200,000 internal RPCs/sec), network bandwidth reaches saturation (10Gbps link saturated) and CPU usage spikes due to JSON parsing. Switching to gRPC reduces network throughput by 72% and cuts P99 latency from 18ms to 1.2ms.
 - **What the Interviewer Evaluates:** Protocol Buffers binary wire encoding (Varints, Tag-Length-Value encoding), HTTP/1.1 persistent connections vs HTTP/2 binary framing (HEADERS, DATA frames), and stream multiplexing.
@@ -243,9 +244,9 @@ Without DataLoader: 51 queries. Latency reduced by 96%.
       - Field names are stripped; replaced by small integer tags (e.g. Field #1 takes 1 byte).
       - Numbers use **Variable-length ZigZag Varints**: an integer with value `3` takes 1 single byte instead of 4 bytes!
   - **2. HTTP/2 Multiplexing vs HTTP/1.1 Head-of-Line (HoL) Blocking:**
-    - **HTTP/1.1:** An application can only send **1 request per TCP connection at a time**. If Request 1 is slow, Requests 2 and 3 must wait in line (**Application-Layer HoL Blocking**). Browsers open 6 TCP connections to work around this, increasing TCP handshake and memory overhead.
+    - **HTTP/1.1:**An application can only send**1 request per TCP connection at a time**. If Request 1 is slow, Requests 2 and 3 must wait in line (**Application-Layer HoL Blocking**). Browsers open 6 TCP connections to work around this, increasing TCP handshake and memory overhead.
     - **HTTP/2 Binary Framing Layer:**
-      - Breaks communication into independent, bi-directional **Streams** interleaved over a **single shared TCP connection**.
+      - Breaks communication into independent, bi-directional **Streams**interleaved over a**single shared TCP connection**.
       - Multiple requests and responses interleave concurrently as independent **DATA frames**:
         `[Stream 1: Frame A] [Stream 3: Frame A] [Stream 1: Frame B] [Stream 5: Frame A]`
       - A slow response on Stream 1 **never blocks** traffic on Streams 3 or 5!
@@ -260,7 +261,7 @@ Without DataLoader: 51 queries. Latency reduced by 96%.
   3. Validate binary wire transmission and continuous stream flow.
 
 - **Sample Code:**
-```protobuf
+```protobuf`
 // trade.proto
 syntax = "proto3";
 package trading;
@@ -283,7 +284,7 @@ service OrderMatchingService {
 }
 ```
 
-```typescript
+```typescript`
 // grpc-server.ts (Node.js gRPC Server)
 import * as grpc from '@grpc/grpc-js';
 
@@ -306,7 +307,7 @@ function streamOrders(call: grpc.ServerDuplexStream<any, any>) {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Sending 10,000 orders over single TCP connection:
 REST/JSON over HTTP/1.1:
 Wire Payload Size: 1.42 MB. P99 Latency: 16.4 ms. (6 TCP connections saturated).
@@ -320,9 +321,9 @@ P99 Latency: 1.1 ms. Zero application Head-of-Line blocking.
 ---
 
 # Category 4: WebSockets at Enterprise Scale & Redis Backplanes
-
+## Q4: How do you scale WebSockets horizontally across 50 Kubernetes pods, and why is an in-memory Pub/Sub backplane mandatory?
 ### Q4: How do you scale WebSockets horizontally across 50 Kubernetes pods, and why is an in-memory Pub/Sub backplane mandatory?
-- **Scenario Context:** A live crypto exchange provides real-time order books over WebSockets. When the system scaled from 1 pod to 20 Kubernetes pods behind an AWS ALB, users connected to Pod A could not see order updates placed by users connected to Pod B. When a single pod crashed, 10,000 WebSocket connections disconnected simultaneously, overwhelming the ingress gateway in a **Reconnection Storm**.
+- **Scenario Context:**A live crypto exchange provides real-time order books over WebSockets. When the system scaled from 1 pod to 20 Kubernetes pods behind an AWS ALB, users connected to Pod A could not see order updates placed by users connected to Pod B. When a single pod crashed, 10,000 WebSocket connections disconnected simultaneously, overwhelming the ingress gateway in a**Reconnection Storm**.
 - **What the Interviewer Evaluates:** Stateful vs stateless protocols, WebSocket upgrade handshake (`Connection: Upgrade`, `Upgrade: websocket`), horizontal broadcast scaling using Redis Pub/Sub, and exponential reconnection backoff with jitter.
 - **Standout Technical Answer:**
   - **The WebSocket Horizontal Scaling Dilemma:**
@@ -339,7 +340,7 @@ P99 Latency: 1.1 ms. Zero application Head-of-Line blocking.
     4. Redis fans out the message to all 20 subscriber pods in $<1\text{ms}$.
     5. Each pod receives the event from Redis and writes it to its own locally connected client WebSocket sockets!
 - **Follow-Up Trap:** *"What happens when 50,000 clients disconnect and reconnect simultaneously, and how do you prevent an Ingress DoS?"*
-  - *Winning Answer:** "A simultaneous reconnect creates a **Thundering Herd / Reconnection Storm**. Clients MUST implement **Exponential Backoff with Full Jitter**:
+  - *Winning Answer:**"A simultaneous reconnect creates a**Thundering Herd / Reconnection Storm**. Clients MUST implement **Exponential Backoff with Full Jitter**:**
     $$\text{Sleep Time} = \text{random}(0, \ \min(\text{MaxBackoff}, \ \text{Base} \times 2^{\text{attempt}}))$$
     This spreads reconnect attempts evenly across a 30-second window, allowing ingress gateways and Redis to absorb the re-connection traffic smoothly."
 
@@ -351,7 +352,7 @@ P99 Latency: 1.1 ms. Zero application Head-of-Line blocking.
   3. Validate delivery to clients connected to completely different physical server nodes.
 
 - **Sample Code:**
-```typescript
+```typescript`
 // server/websocket-cluster.ts
 import { WebSocketServer, WebSocket } from 'ws';
 import Redis from 'ioredis';
@@ -395,7 +396,7 @@ redisSub.on('message', (channel, message) => {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 User 1 connects to Pod A (Port 8080).
 User 2 connects to Pod B (Port 8081).
 User 1 sends WebSocket message: { "trade": "BUY 1.5 BTC @ $68,500" }
@@ -408,7 +409,7 @@ Both users see updated order book instantly across different physical pods!
 ---
 
 # Category 5: Server-Sent Events (SSE) & LLM Token Streaming
-
+## Q5: When should you choose Server-Sent Events (SSE) over WebSockets, and how does SSE stream LLM tokens with automatic browser reconnection?
 ### Q5: When should you choose Server-Sent Events (SSE) over WebSockets, and how does SSE stream LLM tokens with automatic browser reconnection?
 - **Scenario Context:** An enterprise builds a ChatGPT-style conversational assistant. An engineer implements bidirectional WebSockets to stream AI responses token-by-token. In production, mobile users complain that responses frequently drop when switching networks, enterprise firewalls block the WebSocket handshake, and load balancers fail to distribute traffic evenly.
 - **What the Interviewer Evaluates:** Unidirectional vs bidirectional data flows, HTTP/2 streaming vs WebSocket protocol upgrades, `text/event-stream` format, browser native `EventSource` reconnection, and proxy/firewall traversal.
@@ -420,7 +421,7 @@ Both users see updated order book instantly across different physical pods!
     - SSE runs over **standard, vanilla HTTP/1.1 or HTTP/2**!
     - Content-Type: `text/event-stream`.
     - Connection remains open; server emits chunks formatted as:
-      ```text
+      ```text`
       event: token
       data: {"text": " distributed"}
 
@@ -442,7 +443,7 @@ Both users see updated order book instantly across different physical pods!
   3. Emit final `[DONE]` event and close stream cleanly.
 
 - **Sample Code:**
-```typescript
+```typescript`
 // server/sse-llm-stream.ts
 import { Request, Response } from 'express';
 
@@ -481,7 +482,7 @@ export function streamLlmTokens(req: Request, res: Response) {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Client initiates GET /api/stream?prompt=explain-raft:
 HTTP/2 200 OK
 Content-Type: text/event-stream
@@ -508,7 +509,7 @@ Client UI updates in real-time. Zero WebSocket handshake overhead, 100% firewall
 ---
 
 # Category 6: Webhooks Ingestion, HMAC-SHA256 & Replay Defense
-
+## Q6: How do you architect a secure Webhook ingestion engine that validates HMAC-SHA256 signatures, prevents Replay Attacks, and buffers spikes?
 ### Q6: How do you architect a secure Webhook ingestion engine that validates HMAC-SHA256 signatures, prevents Replay Attacks, and buffers spikes?
 - **Scenario Context:** A fintech platform receives payment webhooks from Stripe and Shopify. An attacker captures a valid signed webhook payload from network logs and replays it 100 times to the endpoint: `POST /webhooks/stripe`. The server repeatedly credits $1,000 to the attacker's wallet. Under high flash sale volume, 15,000 webhooks/sec crash the internal processing database.
 - **What the Interviewer Evaluates:** Cryptographic HMAC signature verification, raw request buffer preservation, timestamp tolerance windows, constant-time comparison (`crypto.timingSafeEqual`), and message queue decoupling.
@@ -541,7 +542,7 @@ Client UI updates in real-time. Zero WebSocket handshake overhead, 100% firewall
   3. Execute constant-time HMAC-SHA256 verification and enqueue to Kafka.
 
 - **Sample Code:**
-```typescript
+```typescript`
 // server/webhook-ingest.ts
 import { Request, Response } from 'express';
 import crypto from 'crypto';
@@ -594,7 +595,7 @@ export function handleSecureWebhook(req: Request, res: Response) {
 ```
 
 - **Sample Input & Output:**
-```text
+```text`
 Attacker replays captured webhook from yesterday:
 Timestamp: 1725900000 (24 hours old).
 Server calculation: Math.abs(now - timestamp) = 86,400s > 300s.
@@ -614,7 +615,7 @@ HTTP 200 emitted to Stripe in 1.4ms. Zero database load.
 ### Incident A: The Webhook Sync Processing Connection Starvation
 - **Root Cause Forensics:** An enterprise e-commerce platform received inventory webhooks from suppliers. The webhook controller executed a synchronous sequence: parsed JSON $\to$ queried PostgreSQL $\to$ updated stock $\to$ dispatched email alerts. During a holiday inventory restock, 8 suppliers pushed 30,000 webhooks concurrently. All Tomcat threads and PostgreSQL connections were exhausted in 6 seconds. The webhook endpoint returned 504 Gateway Timeouts, causing suppliers to retry aggressively and amplifying the traffic spike by $4\times$.
 - **Immediate Mitigation:** Scaled ingress webhooks and returned static 200 while logging payloads to disk.
-- **Permanent Architectural Fix:** Refactored the webhook handler to do **zero synchronous database work**: validate HMAC in memory, enqueue payload to RabbitMQ/Kafka, and return `HTTP 200` in $<3\text{ms}$. Background consumers processed the queue with rate limiting.
+- **Permanent Architectural Fix:**Refactored the webhook handler to do**zero synchronous database work**: validate HMAC in memory, enqueue payload to RabbitMQ/Kafka, and return `HTTP 200` in $<3\text{ms}$. Background consumers processed the queue with rate limiting.
 
 ### Incident B: The GraphQL Nested Query Denial-of-Service (DoS)
 - **Root Cause Forensics:** A public-facing GraphQL endpoint allowed unrestricted querying. A malicious user submitted a circular recursive query:
@@ -626,22 +627,24 @@ HTTP 200 emitted to Stripe in 1.4ms. Zero database load.
 ### Incident C: The Reconnection Storm Ingress Collapse
 - **Root Cause Forensics:** A crypto exchange updated their Kubernetes deployment of the WebSocket gateway. 80,000 active traders were disconnected simultaneously. The frontend code contained an aggressive reconnect loop: `onclose = () => connect()`. 80,000 clients re-connected within 150ms, flooding the Envoy ingress with 80,000 simultaneous TLS handshakes and Redis authentication requests. Ingress CPUs locked at 100%, and the cluster crashed.
 - **Immediate Mitigation:** Rate-limited TLS handshakes at Cloudflare CDN edge.
-- **Permanent Architectural Fix:** Enforced **Exponential Backoff with Full Jitter** in client WebSocket SDKs, smoothing reconnection distribution across a 45-second window.
+- **Permanent Architectural Fix:**Enforced**Exponential Backoff with Full Jitter** in client WebSocket SDKs, smoothing reconnection distribution across a 45-second window.
 
 ---
 
 ## ⚖️ Production API & Real-Time Protocols Diagnostic Matrix
 
-| Engineering Symptom | Root Cause Mechanics | Production Remedy / Invariant |
-| :--- | :--- | :--- |
-| **Duplicate charges on mobile retry** | Non-idempotent `POST` executed multiple times | Enforce `Idempotency-Key` with atomic Redis `SET NX` |
-| **GraphQL query triggers 500 DB queries** | Field resolvers executing independently per parent | Use `DataLoader` with event loop microtask batching |
-| **High bandwidth & CPU on internal RPCs** | Verbose ASCII JSON text serialization | Migrate to `gRPC` over Protobuf binary encoding |
-| **WebSockets not broadcasting across pods** | Sockets exist only in local RAM of specific pod | Connect pods to shared `Redis Pub/Sub` backplane |
-| **SSE streams blocking other HTTP requests** | Browser 6-connection limit per domain on HTTP/1.1 | Upgrade transport to `HTTP/2` multiplexing |
-| **Replayed webhook crediting account twice** | Missing timestamp verification window | Enforce 5-minute timestamp tolerance on HMAC header |
-| **HMAC signature verification failing** | Body-parser re-ordered keys or altered whitespace | Verify HMAC against the original **raw byte buffer** |
+| Engineering Symptom                          | Root Cause Mechanics                               | Production Remedy / Invariant                        |
+| :------------------------------------------- | :------------------------------------------------- | :--------------------------------------------------- |
+| **Duplicate charges on mobile retry**        | Non-idempotent `POST` executed multiple times      | Enforce `Idempotency-Key` with atomic Redis `SET NX` |
+| **GraphQL query triggers 500 DB queries**    | Field resolvers executing independently per parent | Use `DataLoader` with event loop microtask batching  |
+| **High bandwidth & CPU on internal RPCs**    | Verbose ASCII JSON text serialization              | Migrate to `gRPC` over Protobuf binary encoding      |
+| **WebSockets not broadcasting across pods**  | Sockets exist only in local RAM of specific pod    | Connect pods to shared `Redis Pub/Sub` backplane     |
+| **SSE streams blocking other HTTP requests** | Browser 6-connection limit per domain on HTTP/1.1  | Upgrade transport to `HTTP/2` multiplexing           |
+| **Replayed webhook crediting account twice** | Missing timestamp verification window              | Enforce 5-minute timestamp tolerance on HMAC header  |
+| **HMAC signature verification failing**      | Body-parser re-ordered keys or altered whitespace  | Verify HMAC against the original**raw byte buffer**  |
 
 ---
 
-[🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [⚡ Distributed Systems Scenarios](microservices_distributed_systems_scenarios_master_guide.md)
+| ---------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| --- | --- | --- | --- | --- |
+| [🏠 Back to Home](README.md) | [🌐 Frontend Terms Encyclopedia](frontend_polyglot_technical_terms_master_guide.md) | [⚛️ React Scenarios](react_scenarios_master_guide.md) | [🟢 Node.js Scenarios](nodejs_scenarios_master_guide.md) | [⚡ Distributed Systems Scenarios](microservices_distributed_systems_scenarios_master_guide.md) |

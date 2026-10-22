@@ -1,6 +1,7 @@
-﻿[Back to Home](../README.md) | [Interview Prep Guide](interview_prep.md) | [Tech Glossary](glossary.md)
+| [Back to Home](../README.md) | [Interview Prep Guide](interview_prep.md) | [Tech Glossary](glossary.md) |
+| --- | --- | --- |
 
-# 🕵️‍♂️ Java Profiling Mastery: The Architect's Diagnostic Hub
+# 🕵️♂️ Java Profiling Mastery: The Architect's Diagnostic Hub
 
 Master the art of performance diagnosis. From "Hot Method" hunting and memory leak autopsies to low-overhead production profiling and remote SSH tunneling.
 
@@ -20,13 +21,13 @@ Master the art of performance diagnosis. From "Hot Method" hunting and memory le
 
 Before diving in, you need the right instrument for the job. Not all profilers are created equal.
 
-| Tool | Type | Overhead | Best For... |
-| :--- | :--- | :--- | :--- |
-| **VisualVM** | All-in-one GUI | Moderate | Local dev, quick heap dumps, JMX monitoring. |
-| **Java Flight Recorder (JFR)** | JVM Built-in | **Low (< 1%)** | Production environments, "Black Box" incident analysis. |
-| **Async-profiler** | Sampling | Low | Linux/macOS production, highly accurate CPU/Wall-clock profiling. |
-| **YourKit / JProfiler** | Commercial | High | Deep memory analysis, leak hunting, and easy object-graph visualization. |
-| **JDK Mission Control (JMC)** | Analysis UI | N/A | Reviewing JFR files to analyze JVM internal events. |
+| Tool                           | Type           | Overhead       | Best For...                                                              |
+| :----------------------------- | :------------- | :------------- | :----------------------------------------------------------------------- |
+| **VisualVM**                   | All-in-one GUI | Moderate       | Local dev, quick heap dumps, JMX monitoring.                             |
+| **Java Flight Recorder (JFR)**| JVM Built-in   |**Low (< 1%)** | Production environments, "Black Box" incident analysis.                  |
+| **Async-profiler**             | Sampling       | Low            | Linux/macOS production, highly accurate CPU/Wall-clock profiling.        |
+| **YourKit / JProfiler**        | Commercial     | High           | Deep memory analysis, leak hunting, and easy object-graph visualization. |
+| **JDK Mission Control (JMC)**  | Analysis UI    | N/A            | Reviewing JFR files to analyze JVM internal events.                      |
 
 ---
 
@@ -46,7 +47,7 @@ Launch your application and connect your profiler.
 > `-Dcom.sun.management.jmxremote.port=9010 -Dcom.sun.management.jmxremote.authenticate=false -Dcom.sun.management.jmxremote.ssl=false`
 
 ### 3. The Sampling Rule
-Always prefer **Sampling** over **Instrumentation**.
+Always prefer **Sampling**over**Instrumentation**.
 *   **Instrumentation** modifies your code to add "timers" (High overhead, skews results).
 *   **Sampling** takes periodic snapshots of the stack (Accurate, minimal impact).
 
@@ -59,7 +60,7 @@ Use this "Broken" Java program to practice diagnosing the three classic performa
 ### 1. The Broken Code
 Save as `ProfilingDemo.java`.
 
-```java
+```java`
 import java.util.*;
 
 public class ProfilingDemo {
@@ -67,7 +68,7 @@ public class ProfilingDemo {
 
     public static void main(String[] args) throws InterruptedException {
         System.out.println("Attach your profiler now!");
-        
+
         // Scenario 1: CPU Hog (O(n^2) loop)
         new Thread(() -> { while (true) computePrimes(); }, "CPU-Hog-Thread").start();
 
@@ -100,7 +101,7 @@ public class ProfilingDemo {
 ### 2. The Optimized Fix
 Apply these fixes and watch the profiler graphs "calm down."
 
-```java
+```java`
 // FIX 1: CPU (Sieve of Eratosthenes)
 private static void computePrimesOptimized(int n) {
     boolean[] prime = new boolean[n + 1];
@@ -132,7 +133,7 @@ if (lock.tryLock()) {
 When looking at a Flame Graph (IntelliJ/Async-profiler):
 *   **Width:** How much CPU time a method (and its children) consumed.
 *   **Vertical Stack:** The hierarchy of calls.
-*   **Plateaus:** Look for wide bars at the **top** of the stack—these are "Hot Spot" methods that are doing heavy work themselves, not just calling other slow methods.
+*   **Plateaus:**Look for wide bars at the**top** of the stack—these are "Hot Spot" methods that are doing heavy work themselves, not just calling other slow methods.
 
 ---
 
@@ -142,20 +143,20 @@ Profiling a remote server (e.g., K8s or Prod Linux) requires secure patterns.
 
 ### 1. Secure SSH Tunneling
 Don't open JMX ports to the internet. Create an encrypted "pipe."
-```bash
+```bash`
 ssh -L 9010:localhost:9010 -L 9011:localhost:9011 user@production-server-ip
 ```
 In VisualVM, connect to `localhost:9010`.
 
 ### 2. Kubernetes Port-Forwarding
 If your app is in a Pod:
-```bash
+```bash`
 kubectl port-forward <pod-name> 9010:9010
 ```
 
 ### 3. async-profiler (Command Line)
 The pro's choice for Linux servers:
-```bash
+```bash`
 ./profiler.sh -d 30 -f /tmp/flamegraph.html <PID>
 ```
 Download the `.html` and open it locally for an interactive diagnostic map.
@@ -164,13 +165,13 @@ Download the `.html` and open it locally for an interactive diagnostic map.
 
 ## Case Studies: Real-World Failure Scenarios
 
-| Scenario | Symptom | Culprit | The Fix |
-| :--- | :--- | :--- | :--- |
-| **The "Micro-Leak"** | Staircase Heap | Cache that never expires (Static Map). | Use `LRU Cache` or `Caffeine`. |
-| **"Death by 1000 Cuts"** | High CPU, Low Load | Expensive `.format()` or logging in loops. | Use SLF4J `{}` placeholders. |
-| **I/O Bottleneck** | CPU 2%, Slow API | N+1 Database queries in a loop. | Use SQL `JOIN` or `IN` clauses. |
-| **Lock Gridlock** | Sea of Red Threads | Too many threads on 1 `synchronized` block. | Use `LongAdder` or `ThreadLocal`. |
+| Scenario                 | Symptom            | Culprit                                     | The Fix                           |
+| :----------------------- | :----------------- | :------------------------------------------ | :-------------------------------- |
+| **The "Micro-Leak"**     | Staircase Heap     | Cache that never expires (Static Map).      | Use `LRU Cache` or `Caffeine`.    |
+| **"Death by 1000 Cuts"** | High CPU, Low Load | Expensive `.format()` or logging in loops.  | Use SLF4J `{}` placeholders.      |
+| **I/O Bottleneck**       | CPU 2%, Slow API   | N+1 Database queries in a loop.             | Use SQL `JOIN` or `IN` clauses.   |
+| **Lock Gridlock**        | Sea of Red Threads | Too many threads on 1 `synchronized` block. | Use `LongAdder` or `ThreadLocal`. |
 
 ---
 
-[⬆️ Back to Top](#🕵️‍♂️-java-profiling-mastery-the-architects-diagnostic-hub)
+[⬆️ Back to Top](#🕵️♂️-java-profiling-mastery-the-architects-diagnostic-hub)

@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🎭 Spring AOP Guide](spring_aop_master_guide.md) | [☕ Core Java Internals](java_interview_master_guide.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🎭 Spring AOP Guide](spring_aop_master_guide.md) | [☕ Core Java Internals](java_interview_master_guide.md) |
+| ---------------------------- | ----------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------- |
 
 # 🏛️ Spring Data JPA & Hibernate 6 Enterprise Architecture Master Guide
 
@@ -44,7 +45,7 @@ Before mastering Spring Data JPA and Hibernate 6, developers must understand the
   Over-allocating connections (e.g., 200 connections on an 8-core CPU) causes catastrophic CPU context-switch thrashing and memory exhaustion.
 
 ### 4. Primary Key Allocation: `IDENTITY` vs. `SEQUENCE`
-- **`GenerationType.IDENTITY`**: Delegates primary key generation to the database (`AUTO_INCREMENT` / `SERIAL`). The driver **must execute the SQL `INSERT` immediately** when `entityManager.persist()` is called to retrieve the auto-generated ID (`SELECT LAST_INSERT_ID()`). **Consequence:** `IDENTITY` completely disables Hibernate JDBC batch inserts!
+- **`GenerationType.IDENTITY`**: Delegates primary key generation to the database (`AUTO_INCREMENT` / `SERIAL`). The driver **must execute the SQL `INSERT` immediately**when `entityManager.persist()` is called to retrieve the auto-generated ID (`SELECT LAST_INSERT_ID()`).**Consequence:** `IDENTITY` completely disables Hibernate JDBC batch inserts!
 - **`GenerationType.SEQUENCE`**: Uses a pre-allocated database sequence object. Hibernate reserves blocks of IDs in RAM using the **pooled optimizer** (`allocationSize=50`), decoupling entity instantiation from SQL execution and enabling high-throughput bulk inserts.
 
 ### 5. Byte Buddy Proxying & Getter Discipline
@@ -60,7 +61,7 @@ Before mastering Spring Data JPA and Hibernate 6, developers must understand the
 ### What Is an ORM (Object-Relational Mapping)?
 - In Java, you think in **Objects and References** (`customer.getOrders().add(new Order())`).
 - In SQL databases, you think in **Tables, Primary Keys, and Foreign Keys** (`SELECT * FROM orders WHERE customer_id = 42`).
-- **JPA & Hibernate** act as a **Bilingual Translator** between your Java object model and SQL relational tables.
+- **JPA & Hibernate**act as a**Bilingual Translator** between your Java object model and SQL relational tables.
 
 ---
 
@@ -76,31 +77,31 @@ Imagine you are an accountant inspecting a client's paper invoice:
 
 ### Persistence Context & Transaction Boundary Execution Pipeline
 
-| Pipeline Step | Architectural Event | Mechanism & In-Memory State | Database / SQL Action |
-| :--- | :--- | :--- | :--- |
-| **1. Ingestion / Read** | `findById(1L)` | Loads entity into Persistence Context; captures baseline snapshot in L1 session cache | Executes `SELECT ... FROM orders WHERE id = ?` |
-| **2. In-Memory Mutation** | `order.setStatus("APPROVED")` | Mutates in-memory managed Java object; no `repository.save()` required | Zero SQL generated; mutation held entirely in heap |
-| **3. Transaction Commit** | Method exit (`@Transactional`) | Hibernate dirty checker compares live entity state against baseline snapshot | Identifies state difference (`status: "PENDING"` -> `"APPROVED"`) |
-| **4. Session Flush** | `ActionQueue` execution | Generates and orders DML operations; flushes to JDBC connection | Executes `UPDATE orders SET status = ? WHERE id = ?` |
+| Pipeline Step             | Architectural Event            | Mechanism & In-Memory State                                                           | Database / SQL Action                                             |
+| :------------------------ | :----------------------------- | :------------------------------------------------------------------------------------ | :---------------------------------------------------------------- |
+| **1. Ingestion / Read**   | `findById(1L)`                 | Loads entity into Persistence Context; captures baseline snapshot in L1 session cache | Executes `SELECT ... FROM orders WHERE id = ?`                    |
+| **2. In-Memory Mutation** | `order.setStatus("APPROVED")`  | Mutates in-memory managed Java object; no `repository.save()` required                | Zero SQL generated; mutation held entirely in heap                |
+| **3. Transaction Commit** | Method exit (`@Transactional`) | Hibernate dirty checker compares live entity state against baseline snapshot          | Identifies state difference (`status: "PENDING"` -> `"APPROVED"`) |
+| **4. Session Flush**      | `ActionQueue` execution        | Generates and orders DML operations; flushes to JDBC connection                       | Executes `UPDATE orders SET status = ? WHERE id = ?`              |
 
 ---
 
 ## 2. The 5 Core Building Blocks
 
-| Term | What It Means | Real-World Analogy |
-| :--- | :--- | :--- |
-| **`@Entity`** | A Java class mapped directly to a database table row. | A blueprint for an employee's paper profile. |
-| **`PersistenceContext`** | The in-memory L1 cache holding all managed entity instances within a transaction. | The accountant's physical desk while working on open files. |
-| **Entity States** | Transient, Managed, Detached, Removed. | Unemployed, Hired & Working, Resigned, Terminated. |
-| **Dirty Checking** | Automatic detection of changed entity fields at transaction commit time. | Spotting differences between before-and-after photographs. |
-| **`JpaRepository`** | An interface providing CRUD and pagination methods with zero boilerplate SQL. | A magic vending machine: you ask for `findById()`, it hands you the record. |
+| Term                     | What It Means                                                                     | Real-World Analogy                                                          |
+| :----------------------- | :-------------------------------------------------------------------------------- | :-------------------------------------------------------------------------- |
+| **`@Entity`**            | A Java class mapped directly to a database table row.                             | A blueprint for an employee's paper profile.                                |
+| **`PersistenceContext`** | The in-memory L1 cache holding all managed entity instances within a transaction. | The accountant's physical desk while working on open files.                 |
+| **Entity States**        | Transient, Managed, Detached, Removed.                                            | Unemployed, Hired & Working, Resigned, Terminated.                          |
+| **Dirty Checking**       | Automatic detection of changed entity fields at transaction commit time.          | Spotting differences between before-and-after photographs.                  |
+| **`JpaRepository`**      | An interface providing CRUD and pagination methods with zero boilerplate SQL.     | A magic vending machine: you ask for `findById()`, it hands you the record. |
 
 ---
 
 ## 3. Beginner Code Walkthrough: Clean Entity & Dirty Checking
 
 ### Step 1: Declare the Entity (`UserAccount.java`)
-```java
+```java`
 package com.example.jpa.entity;
 
 import jakarta.persistence.*;
@@ -129,7 +130,7 @@ public class UserAccount {
 ```
 
 ### Step 2: Service Layer Demonstrating Dirty Checking (`UserService.java`)
-```java
+```java`
 package com.example.jpa.service;
 
 import com.example.jpa.entity.UserAccount;
@@ -178,7 +179,7 @@ public class UserService {
 ## 5. Top 5 Beginner Mistakes in Production
 
 1. **Redundant `repository.save()` in `@Transactional` Methods:** Calling `repo.save(entity)` when the entity was already fetched from the database in the same transaction. It is 100% redundant, misleads other developers, and wastes CPU cycles.
-2. **Leaving `@ManyToOne` as Default `FetchType.EAGER`:** Many developers do not know that `@ManyToOne` defaults to `EAGER`. Loading a single entity can trigger dozens of hidden SQL joins across unrelated tables! **Fix:** Always write `@ManyToOne(fetch = FetchType.LAZY)`.
+2. **Leaving `@ManyToOne` as Default `FetchType.EAGER`:**Many developers do not know that `@ManyToOne` defaults to `EAGER`. Loading a single entity can trigger dozens of hidden SQL joins across unrelated tables!**Fix:** Always write `@ManyToOne(fetch = FetchType.LAZY)`.
 3. **Using `FetchType.EAGER` to "Fix" `LazyInitializationException`:** Turning lazy into eager turns your entire database into a web of eager loads. Fetching 1 user can load half the entire database into memory!
 4. **Using In-Memory Pagination with Joins (`HHH000104: firstResult/maxResults specified with collection fetch; applying in memory!`):** Using `Pageable` with a `JOIN FETCH` on a collection causes Hibernate to pull all 5,000,000 rows into JVM RAM and paginate in memory, causing immediate `OutOfMemoryError`!
 5. **Modifying an Entity Without a Transaction:** Reading an entity outside a `@Transactional` block, altering its fields, and expecting it to auto-save. Without an active transaction, Dirty Checking never runs!
@@ -193,7 +194,7 @@ public class UserService {
 
 ### Q2: What are the 4 lifecycle states of a JPA Entity?
 - **ELI5 Answer:** *"1. New baby (not registered anywhere), 2. Citizen with a passport (managed by government), 3. Citizen who moved to Mars (disconnected/detached), 4. Deceased (removed from the registry)."*
-- **Technical Answer:** *"The states are: (1) **Transient/New** (instantiated in Java, has no DB identifier, not in context), (2) **Managed** (has DB identifier, tracked by `EntityManager` in L1 cache), (3) **Detached** (has DB identifier but context is closed or cleared), and (4) **Removed** (scheduled for SQL `DELETE` upon flush)."*
+- **Technical Answer:** *"The states are: (1) **Transient/New**(instantiated in Java, has no DB identifier, not in context), (2)**Managed**(has DB identifier, tracked by `EntityManager` in L1 cache), (3)**Detached**(has DB identifier but context is closed or cleared), and (4)**Removed** (scheduled for SQL `DELETE` upon flush)."*
 
 ### Q3: What is the N+1 query problem and how do you solve it?
 - **ELI5 Answer:** *"Going to the store to buy 1 carton of eggs, then driving back to the store 12 separate times to buy each egg one-by-one."*
@@ -232,18 +233,18 @@ public class UserService {
 
 ## Master Persistence Decision Matrix
 
-| Strategy / Feature | Query Overhead | Heap / Memory Footprint | Concurrency Profile | Best Used For | Anti-Pattern For |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **`SEQUENCE` (pooled-lo)** | 1 query per 50 inserts | Negligible (in-memory counter) | High throughput, zero lock contention | High-volume batch writes, production tables | Legacy MySQL tables without sequences |
-| **`IDENTITY`** | 1 query per 1 insert | Low | Thread blocks waiting for DB auto-inc lock | Legacy databases or single-row inserts | Bulk inserts (disables JDBC batching!) |
-| **`JOIN FETCH`** | 1 query (Cartesian product risk) | High if multiple to-many bags fetched | Read-committed isolation | Fetching mandatory child records for write modifications | Fetching 2+ `@OneToMany` collections simultaneously |
-| **`@EntityGraph`** | 1 query (SQL outer joins) | Dynamic, depends on attributePaths | Flexible read queries | Dynamic query paths without custom JPQL joins | High-cardinality nested relationships |
-| **`default_batch_fetch_size`**| $1 + \lceil N / \text{batch} \rceil$ | Optimal (bounded IN clauses) | Minimal overhead | Global defense against accidental N+1 lazy queries | Complex aggregate reports requiring exact aggregations |
-| **Java Record DTO Projection**| 1 minimal query | Ultra-low (zero L1 cache tracking) | Read-only | High-throughput REST API read endpoints | Read-modify-write transactional business workflows |
-| **`Page<T>` (Offset Paging)** | 2 queries (Data + `COUNT(*)`) | Moderate | Degrades severely at high offsets ($O(N)$) | Small desktop pagination with total page numbers | Deep pagination on 1M+ row tables |
-| **Keyset Paging (`Window<T>`)**| 1 indexed query (`WHERE id > ?`) | Minimal ($O(1)$ constant time) | Optimal index seek | Infinite scrolling, streaming data, multi-million row APIs | Arbitrary jumping to page 47 |
-| **Optimistic Lock (`@Version`)** | 0 lock queries, checked at commit | 1 column overhead | Optimistic, fails fast on collision | High-read, low-write collision entities (e.g. User Profile)| High-contention hot rows (flash sales, seat bookings) |
-| **Pessimistic Lock (`FOR UPDATE`)**| 1 row lock query | Blocks concurrent threads | Serialized execution | Financial balance transfers, inventory decrements | Read-heavy workflows (causes connection starvation) |
+| Strategy / Feature                  | Query Overhead                       | Heap / Memory Footprint               | Concurrency Profile                        | Best Used For                                               | Anti-Pattern For                                       |
+| :---------------------------------- | :----------------------------------- | :------------------------------------ | :----------------------------------------- | :---------------------------------------------------------- | :----------------------------------------------------- |
+| **`SEQUENCE` (pooled-lo)**          | 1 query per 50 inserts               | Negligible (in-memory counter)        | High throughput, zero lock contention      | High-volume batch writes, production tables                 | Legacy MySQL tables without sequences                  |
+| **`IDENTITY`**                      | 1 query per 1 insert                 | Low                                   | Thread blocks waiting for DB auto-inc lock | Legacy databases or single-row inserts                      | Bulk inserts (disables JDBC batching!)                 |
+| **`JOIN FETCH`**                    | 1 query (Cartesian product risk)     | High if multiple to-many bags fetched | Read-committed isolation                   | Fetching mandatory child records for write modifications    | Fetching 2+ `@OneToMany` collections simultaneously    |
+| **`@EntityGraph`**                  | 1 query (SQL outer joins)            | Dynamic, depends on attributePaths    | Flexible read queries                      | Dynamic query paths without custom JPQL joins               | High-cardinality nested relationships                  |
+| **`default_batch_fetch_size`**      | $1 + \lceil N / \text{batch} \rceil$ | Optimal (bounded IN clauses)          | Minimal overhead                           | Global defense against accidental N+1 lazy queries          | Complex aggregate reports requiring exact aggregations |
+| **Java Record DTO Projection**      | 1 minimal query                      | Ultra-low (zero L1 cache tracking)    | Read-only                                  | High-throughput REST API read endpoints                     | Read-modify-write transactional business workflows     |
+| **`Page<T>` (Offset Paging)**       | 2 queries (Data + `COUNT(*)`)        | Moderate                              | Degrades severely at high offsets ($O(N)$) | Small desktop pagination with total page numbers            | Deep pagination on 1M+ row tables                      |
+| **Keyset Paging (`Window<T>`)**     | 1 indexed query (`WHERE id > ?`)     | Minimal ($O(1)$ constant time)        | Optimal index seek                         | Infinite scrolling, streaming data, multi-million row APIs  | Arbitrary jumping to page 47                           |
+| **Optimistic Lock (`@Version`)**    | 0 lock queries, checked at commit    | 1 column overhead                     | Optimistic, fails fast on collision        | High-read, low-write collision entities (e.g. User Profile) | High-contention hot rows (flash sales, seat bookings)  |
+| **Pessimistic Lock (`FOR UPDATE`)** | 1 row lock query                     | Blocks concurrent threads             | Serialized execution                       | Financial balance transfers, inventory decrements           | Read-heavy workflows (causes connection starvation)    |
 
 ---
 
@@ -258,19 +259,19 @@ A JPA entity exists in one of four states within the `EntityManager` boundary:
 
 > [!NOTE]
 > **JPA Entity Lifecycle Execution Pipeline**:
-> `new Entity()` ➔ **TRANSIENT** `[No DB ID, Unmanaged]` ➔ `persist() / save()` ➔ **MANAGED** `[DB ID Assigned, PersistenceContext Tracked]` ⇄ `detach() / close()` / `merge()` ⇄ **DETACHED** `[DB ID Present, Unmanaged]` ➔ `remove()` ➔ **REMOVED** `[Scheduled for SQL DELETE]` ➔ `flush()` ➔ **DATABASE DELETION**
+> `new Entity()` ➔ **TRANSIENT**`[No DB ID, Unmanaged]` ➔ `persist() / save()` ➔**MANAGED**`[DB ID Assigned, PersistenceContext Tracked]` ⇄ `detach() / close()` / `merge()` ⇄**DETACHED**`[DB ID Present, Unmanaged]` ➔ `remove()` ➔**REMOVED**`[Scheduled for SQL DELETE]` ➔ `flush()` ➔**DATABASE DELETION**
 
-| Lifecycle State | Persistence Context Tracked | Primary Key Present | Snapshot / Dirty Checking | Database Synchronization (Flush) | Transition Methods & Triggers |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **TRANSIENT** | ❌ No | ❌ No (null) | ❌ Disabled | None | Initial state via `new Entity()`. Transitions to Managed via `persist()`, `save()`, or cascading. |
-| **MANAGED** | ✅ Yes (First-Level Cache) | ✅ Yes | ✅ Enabled (Hibernate baseline snapshot comparison) | Automatic SQL `INSERT` / `UPDATE` on transaction commit or manual `flush()` | Direct DB query (`find()`, JPQL/HQL), `persist()`, or `merge()`. Transitions to Detached via `detach()`, `clear()`, `close()`. Transitions to Removed via `remove()`. |
-| **DETACHED** | ❌ No | ✅ Yes | ❌ Disabled | None (mutations ignored unless re-attached) | Created when Session closes or via explicit `detach()`, `clear()`. Re-attached to Managed via `merge()` (creates a managed copy). |
-| **REMOVED** | ✅ Yes (Marked for deletion) | ✅ Yes | ❌ Disabled | Executes SQL `DELETE` during transaction commit or next `flush()` | Triggered by `remove()`. Entity becomes transient/garbage collected after flush. |
+| Lifecycle State | Persistence Context Tracked | Primary Key Present | Snapshot / Dirty Checking                          | Database Synchronization (Flush)                                            | Transition Methods & Triggers                                                                                                                                         |
+| :-------------- | :-------------------------- | :------------------ | :------------------------------------------------- | :-------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TRANSIENT**   | ❌ No                        | ❌ No (null)         | ❌ Disabled                                         | None                                                                        | Initial state via `new Entity()`. Transitions to Managed via `persist()`, `save()`, or cascading.                                                                     |
+| **MANAGED**     | ✅ Yes (First-Level Cache)   | ✅ Yes               | ✅ Enabled (Hibernate baseline snapshot comparison) | Automatic SQL `INSERT` / `UPDATE` on transaction commit or manual `flush()` | Direct DB query (`find()`, JPQL/HQL), `persist()`, or `merge()`. Transitions to Detached via `detach()`, `clear()`, `close()`. Transitions to Removed via `remove()`. |
+| **DETACHED**    | ❌ No                        | ✅ Yes               | ❌ Disabled                                         | None (mutations ignored unless re-attached)                                 | Created when Session closes or via explicit `detach()`, `clear()`. Re-attached to Managed via `merge()` (creates a managed copy).                                     |
+| **REMOVED**     | ✅ Yes (Marked for deletion) | ✅ Yes               | ❌ Disabled                                         | Executes SQL `DELETE` during transaction commit or next `flush()`           | Triggered by `remove()`. Entity becomes transient/garbage collected after flush.                                                                                      |
 
 ### High-Performance Identifier Generators: Pooled-lo Optimizer
 Never use `GenerationType.IDENTITY` in high-throughput enterprise systems because it forces immediate SQL `INSERT` execution to fetch the generated key, completely disabling Hibernate's JDBC batching engine. Instead, utilize `GenerationType.SEQUENCE` configured with the **`pooled-lo`** optimizer:
 
-```java
+```java`
 package com.example.jpa.entity;
 
 import jakarta.persistence.*;
@@ -313,7 +314,7 @@ public class Invoice {
 2. **Defend against `CascadeType.ALL` and `CascadeType.REMOVE`**: Never cascade removals across aggregate roots (e.g. deleting a `Customer` must not cascade-delete `Order` or `Invoice` records).
 3. **Synchronize Bidirectional Links**: Always provide helper methods (`addChild`, `removeChild`) to keep both sides of the relationship in sync in memory.
 
-```java
+```java`
 package com.example.jpa.entity;
 
 import jakarta.persistence.*;
@@ -351,7 +352,7 @@ public class Customer {
 }
 ```
 
-```java
+```java`
 @Entity
 @Table(name = "customer_orders")
 public class CustomerOrder {
@@ -380,7 +381,7 @@ $$\text{Queries} = 1\text{ (customers)} + 100\text{ (individual order queries)} 
 
 ### Strategy Comparison & Code Blueprints
 
-```java
+```java`
 package com.example.jpa.repository;
 
 import com.example.jpa.entity.Customer;
@@ -405,15 +406,15 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
 ### Strategy 3: Global Batch Fetching (`application.yml`)
 When dynamic query paths make `JOIN FETCH` unwieldy, configure batch fetching to coalesce lazy requests into batched `IN` queries:
-```yaml
+```yaml`
 spring:
   jpa:
     properties:
       hibernate:
         default_batch_fetch_size: 50
 ```
-*Resulting Query:* Instead of 100 queries, Hibernate executes:
-```sql
+* Resulting Query:* Instead of 100 queries, Hibernate executes:
+```sql`
 SELECT * FROM customer_orders WHERE customer_id IN (?, ?, ?, ... 50 IDs);
 ```
 Total queries drops from 101 to 3!
@@ -424,7 +425,7 @@ Total queries drops from 101 to 3!
 
 When reading data for REST APIs, loading managed JPA entities into the `PersistenceContext` causes massive CPU and memory bloat from snapshot creation and dirty check tracking. Projections bypass this entirely.
 
-```java
+```java`
 package com.example.jpa.dto;
 
 import java.math.BigDecimal;
@@ -438,7 +439,7 @@ public record CustomerSummaryDto(
 ) {}
 ```
 
-```java
+```java`
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
     // JPQL Constructor Expression mapping directly to Record
@@ -467,7 +468,7 @@ Using `PageRequest.of(10000, 20)` emits `LIMIT 20 OFFSET 200000`. The database e
 ### Keyset (Seek) Pagination Blueprint (Spring Data 3.1+ `ScrollPosition`)
 Keyset pagination executes `WHERE id > :lastSeenId ORDER BY id ASC LIMIT 20`, achieving consistent $O(1)$ sub-millisecond execution regardless of page depth.
 
-```java
+```java`
 package com.example.jpa.repository;
 
 import com.example.jpa.entity.CustomerOrder;
@@ -483,7 +484,7 @@ public interface OrderScrollRepository extends JpaRepository<CustomerOrder, Long
 }
 ```
 
-```java
+```java`
 @Service
 public class OrderStreamService {
 
@@ -526,7 +527,7 @@ Transaction B: SELECT ... FOR UPDATE (BLOCKS & WAITS) ────────�
 ```
 
 ### Optimistic Lock Blueprint
-```java
+```java`
 @Entity
 @Table(name = "wallets")
 public class Wallet {
@@ -541,7 +542,7 @@ public class Wallet {
 ```
 
 ### Pessimistic Lock Blueprint (High-Contention Rows)
-```java
+```java`
 public interface WalletRepository extends JpaRepository<Wallet, Long> {
 
     // Emits SQL: SELECT * FROM wallets WHERE id = ? FOR UPDATE
@@ -572,7 +573,7 @@ Applying `@Transactional(readOnly = true)` activates three crucial optimizations
 
 JPA `Specification<T>` wraps the Criteria API into reusable, type-safe functional predicate building blocks:
 
-```java
+```java`
 package com.example.jpa.spec;
 
 import com.example.jpa.entity.CustomerOrder;
@@ -600,7 +601,7 @@ public final class OrderSpecs {
 }
 ```
 
-```java
+```java`
 // Service execution with dynamic composition
 Specification<CustomerOrder> spec = Specification
     .where(OrderSpecs.hasStatus(filter.status()))
@@ -616,7 +617,7 @@ Page<CustomerOrder> orders = orderRepository.findAll(spec, pageable);
 
 ### 1. Native JSON Mapping via `@JdbcTypeCode`
 Hibernate 6 eliminates clumsy custom JSON `AttributeConverter` classes with native SQL JSON support:
-```java
+```java`
 @Entity
 @Table(name = "user_profiles")
 public class UserProfile {
@@ -633,7 +634,7 @@ public class UserProfile {
 
 ### 2. Soft Deletes with `@SQLRestriction`
 Hibernate 6 replaces the deprecated `@Where` annotation with `@SQLRestriction`:
-```java
+```java`
 @Entity
 @Table(name = "organizations")
 @SQLDelete(sql = "UPDATE organizations SET deleted = true WHERE id = ?")
@@ -648,7 +649,7 @@ public class Organization {
 
 ### 3. Native Discriminator Multi-Tenancy (`@TenantId`)
 Hibernate 6 provides first-class partition-based multi-tenancy:
-```java
+```java`
 @Entity
 @Table(name = "subscriptions")
 public class Subscription {
@@ -668,7 +669,7 @@ public class Subscription {
 Default JPA `saveAll()` with 10,000 entities can trigger an `OutOfMemoryError` and execute 10,000 sequential single-row SQL inserts if batching is not explicitly enabled.
 
 ### Configuration (`application.yml`)
-```yaml
+```yaml`
 spring:
   jpa:
     properties:
@@ -681,7 +682,7 @@ spring:
 ```
 
 ### Enterprise Bulk Insert Blueprint
-```java
+```java`
 @Service
 public class BulkIngestionService {
 
@@ -710,7 +711,7 @@ public class BulkIngestionService {
 # TRACK 3: DEEP TECHNICAL INTERNALS & PERSISTENCE ENGINE
 
 ## 3.1 The Hibernate `Session` / `EntityManager` Contract & ActionQueue
-When an entity is modified, Hibernate does **not** execute SQL immediately. Instead, it schedules an `EntityUpdateAction` in its internal **`ActionQueue`**.
+When an entity is modified, Hibernate does **not**execute SQL immediately. Instead, it schedules an `EntityUpdateAction` in its internal**`ActionQueue`**.
 
 The `ActionQueue` executes statements during flush in a strictly deterministic order to prevent foreign key constraint violations and deadlocks:
 1. `OrphanRemovalAction`
@@ -722,27 +723,27 @@ The `ActionQueue` executes statements during flush in a strictly deterministic o
 7. `CollectionRecreateAction`
 8. `EntityDeleteAction`
 
-| Execution Order | Action Type | Configuration Prerequisite | Underlying Mechanism / JDBC Dispatch |
-| :--- | :--- | :--- | :--- |
-| **1. Orchestration** | `OrphanRemovalAction` | Cascade delete on orphan relationships | Resolves dependent entity removals prior to parent mutations |
-| **2. Insertions** | `EntityInsertAction` | `hibernate.order_inserts=true` | Groups identical SQL insert statements to maximize batch size |
-| **3. Updates** | `EntityUpdateAction` | `hibernate.order_updates=true` | Orders updates by entity class and PK to prevent database deadlocks |
-| **4. Collections** | `QueuedOperationCollectionAction` / `CollectionRemoveAction` / `CollectionUpdateAction` / `CollectionRecreateAction` | Cascade settings on `@OneToMany` / `@ManyToMany` | Synchronizes join tables and collection snapshot diffs |
-| **5. Deletions** | `EntityDeleteAction` | Standard session flush | Executes deletions in reverse dependency order |
-| **6. Batch Execution** | `Batch Execution Group` | `hibernate.jdbc.batch_size=N` | Flushes grouped statements via `java.sql.PreparedStatement.executeBatch()` |
+| Execution Order        | Action Type                                                                                                          | Configuration Prerequisite                       | Underlying Mechanism / JDBC Dispatch                                       |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------- | :------------------------------------------------------------------------- |
+| **1. Orchestration**   | `OrphanRemovalAction`                                                                                                | Cascade delete on orphan relationships           | Resolves dependent entity removals prior to parent mutations               |
+| **2. Insertions**      | `EntityInsertAction`                                                                                                 | `hibernate.order_inserts=true`                   | Groups identical SQL insert statements to maximize batch size              |
+| **3. Updates**         | `EntityUpdateAction`                                                                                                 | `hibernate.order_updates=true`                   | Orders updates by entity class and PK to prevent database deadlocks        |
+| **4. Collections**     | `QueuedOperationCollectionAction` / `CollectionRemoveAction` / `CollectionUpdateAction` / `CollectionRecreateAction` | Cascade settings on `@OneToMany` / `@ManyToMany` | Synchronizes join tables and collection snapshot diffs                     |
+| **5. Deletions**       | `EntityDeleteAction`                                                                                                 | Standard session flush                           | Executes deletions in reverse dependency order                             |
+| **6. Batch Execution** | `Batch Execution Group`                                                                                              | `hibernate.jdbc.batch_size=N`                    | Flushes grouped statements via `java.sql.PreparedStatement.executeBatch()` |
 
 ---
 
 ## 3.2 Second-Level (L2) Cache Architecture
 While the First-Level (L1) Cache is scoped to a single `EntityManager` transaction, the Second-Level (L2) Cache is shared across all application threads and `EntityManagerFactory` instances.
 
-| Cache Tier | Scope & Lifecycle | Storage Implementation | Concurrency & Thread Isolation | Database Access Boundary |
-| :--- | :--- | :--- | :--- | :--- |
-| **First-Level (L1)** | Scoped to individual `EntityManager` / Hibernate `Session` | In-memory `PersistenceContext` Map (`<EntityKey, Object>`) | Thread-bound (strictly isolated per transactional thread) | Hits L2 cache before issuing SQL queries to database |
+| Cache Tier            | Scope & Lifecycle                                                       | Storage Implementation                                                      | Concurrency & Thread Isolation                                            | Database Access Boundary                                     |
+| :-------------------- | :---------------------------------------------------------------------- | :-------------------------------------------------------------------------- | :------------------------------------------------------------------------ | :----------------------------------------------------------- |
+| **First-Level (L1)**  | Scoped to individual `EntityManager` / Hibernate `Session`              | In-memory `PersistenceContext` Map (`<EntityKey, Object>`)                  | Thread-bound (strictly isolated per transactional thread)                 | Hits L2 cache before issuing SQL queries to database         |
 | **Second-Level (L2)** | Process/Cluster-wide scoped across all `EntityManagerFactory` instances | Shared in-memory or distributed cache (Caffeine, Redis, Hazelcast, Ehcache) | Shared across concurrent threads using soft-locks or read-only guarantees | Intercepts L1 cache misses; serves hits without database I/O |
-| **Database Tier** | Persistent disk-backed storage (PostgreSQL, MySQL, Oracle) | RDBMS Tables & B-Tree / WAL Indexes | ACID transactions, row-level locks, MVCC isolation | Terminal data source queried only on L1 + L2 cache misses |
+| **Database Tier**     | Persistent disk-backed storage (PostgreSQL, MySQL, Oracle)              | RDBMS Tables & B-Tree / WAL Indexes                                         | ACID transactions, row-level locks, MVCC isolation                        | Terminal data source queried only on L1 + L2 cache misses    |
 
-```java
+```java`
 @Entity
 @Table(name = "tax_rates")
 @Cacheable
@@ -754,7 +755,7 @@ public class TaxRate {
     private BigDecimal rate;
 }
 ```
-*Cache Concurrency Strategies:*
+* Cache Concurrency Strategies:*
 - `READ_ONLY`: Immutable reference data. Highest throughput, zero locking.
 - `NONSTRICT_READ_WRITE`: Occasional updates where slight staleness is acceptable.
 - `READ_WRITE`: Uses soft-locks to guarantee read-committed isolation.
@@ -769,7 +770,7 @@ When an entity association is marked `FetchType.LAZY`, Hibernate injects a Byte 
 - If false, it invokes `session.immediateLoad()` over the JDBC connection.
 - If the session is closed, it throws `LazyInitializationException`.
 
-```java
+```java`
 // Checking proxy initialization without triggering SQL load:
 boolean isInitialized = Persistence.getPersistenceUtil().isLoaded(customer, "orders");
 ```
@@ -784,11 +785,11 @@ Setting `maximum-pool-size: 100` on a multi-core application server is a common 
 
 ### The Golden Formula (PostgreSQL / MySQL):
 $$\text{Pool Size} = (\text{Core Count} \times 2) + \text{Effective Spindle Count}$$
-*Example:* An 8-core database server with SSD storage requires:
+* Example:* An 8-core database server with SSD storage requires:
 $$\text{Pool Size} = (8 \times 2) + 1 = 17 \text{ connections}$$
 
 ### Production `application.yml` HikariCP Configuration
-```yaml
+```yaml`
 spring:
   datasource:
     hikari:
@@ -806,7 +807,7 @@ spring:
 
 ## 4.2 Statement Caching & Query Logging Hygiene
 Enable client-side prepared statement caching to eliminate query compilation latency on the database server:
-```yaml
+```yaml`
 spring:
   datasource:
     hikari:
@@ -817,8 +818,8 @@ spring:
         useServerPrepStmts: true
 ```
 
-*Never* use `spring.jpa.show-sql: true` in production! It writes directly to `stdout`, causing severe thread blocking. Use logging categories instead:
-```yaml
+* Never* use `spring.jpa.show-sql: true` in production! It writes directly to `stdout`, causing severe thread blocking. Use logging categories instead:
+```yaml`
 logging:
   level:
     org.hibernate.SQL: DEBUG
@@ -854,7 +855,7 @@ PHASE 3 (Contract):
 - **Mean Time to Recovery (MTTR):** 42 minutes
 - **Symptoms:** Under moderate traffic, all incoming HTTP requests blocked with `SQLTransientConnectionException: Connection is not available, request timed out after 3000ms`. HikariCP active connections pegged at 100%. Database CPU utilization was $<5\%$.
 - **Trigger:** A downstream payment gateway experienced a 4-second latency spike.
-- **Root Cause:** Spring Boot enables `spring.jpa.open-in-view: true` by default. This binds a Hibernate `Session` and holds an open JDBC database connection for the **entire lifecycle of the HTTP request**, including controller serialization and external third-party REST calls! When the external payment gateway slowed down, HTTP worker threads held JDBC connections idle while waiting for network I/O, completely exhausting the connection pool.
+- **Root Cause:**Spring Boot enables `spring.jpa.open-in-view: true` by default. This binds a Hibernate `Session` and holds an open JDBC database connection for the**entire lifecycle of the HTTP request**, including controller serialization and external third-party REST calls! When the external payment gateway slowed down, HTTP worker threads held JDBC connections idle while waiting for network I/O, completely exhausting the connection pool.
 - **The Permanent Fix:**
   1. Set `spring.jpa.open-in-view: false` in `application.yml`.
   2. Confine all database interactions strictly within `@Transactional` service boundaries.
@@ -865,7 +866,7 @@ PHASE 3 (Contract):
 - **Severity:** P0 Crash (JVM heap crashed with `java.lang.OutOfMemoryError: Java heap space`)
 - **Symptoms:** Pods repeatedly crashed with OOM kills upon generating monthly billing reports.
 - **Root Cause:** A developer wrote the following query:
-  ```java
+  ```java`
   @Query("SELECT c FROM Customer c JOIN FETCH c.orders JOIN FETCH c.addresses")
   List<Customer> findAllBillingData();
   ```
@@ -881,21 +882,21 @@ PHASE 3 (Contract):
 - **Root Cause:** Inconsistent entity update order in concurrent transactions. Transaction A locked `Product #101` and attempted to lock `Product #102`. Concurrently, Transaction B locked `Product #102` and attempted to lock `Product #101`.
 - **The Permanent Fix:**
   1. Enforce strict deterministic sorting on primary keys before acquiring locks:
-  ```java
+  ```java`
   items.sort(Comparator.comparing(OrderItem::getProductId));
   for (OrderItem item : items) {
       productRepository.findByIdForUpdate(item.getProductId());
   }
   ```
-  2. Enable Hibernate statement ordering:
-  ```yaml
+  1. Enable Hibernate statement ordering:
+  ```yaml`
   spring.jpa.properties.hibernate.order_updates: true
   ```
 
 ---
 
 # TRACK 6: CRACK-THE-INTERVIEW QUESTION BANK (SENIOR & STAFF+ LEVEL)
-
+## 1. How does Hibernate detect dirty entities without explicit `save()` calls?
 ### 1. How does Hibernate detect dirty entities without explicit `save()` calls?
 Hibernate creates an array of property snapshots (`Object[]`) when an entity is loaded into the `PersistenceContext`. During flush, it iterates over all managed entities, comparing their current field values against the snapshot array via `Type.isDirty()`. If differences exist, it schedules an `EntityUpdateAction` in the `ActionQueue`.
 
@@ -933,21 +934,24 @@ There are three standard architectures:
 
 ## ⚖️ Spring Data JPA Master Cheat Sheet
 
-| Requirement / Pattern | High-Performance Enterprise Implementation |
-| :--- | :--- |
-| **Batch Inserts** | `GenerationType.SEQUENCE` + `hibernate.jdbc.batch_size: 50` + `order_inserts: true` |
-| **Prevent N+1 Queries** | `@EntityGraph(attributePaths = {"..."})` or `hibernate.default_batch_fetch_size: 50` |
-| **Read-Only API Endpoints**| Immutable Java `record` constructor projection (`SELECT new com.dto.Dto(...)`) |
-| **Deep Pagination** | Spring Data 3.1+ Keyset Windowing (`Window<T>` / `ScrollPosition.keyset()`) |
-| **Concurrency Safeguard** | `@Version private Long version;` with client retry mechanism |
-| **Financial Row Lock** | `@Lock(LockModeType.PESSIMISTIC_WRITE)` with 3-second query timeout |
-| **Soft Deletes (Hibernate 6)**| `@SQLDelete(sql = "...")` + `@SQLRestriction("deleted = false")` |
-| **Direct DML Execution** | `@Modifying(clearAutomatically = true, flushAutomatically = true)` |
-| **Native JSON Storage** | `@JdbcTypeCode(SqlTypes.JSON) private MyJsonPojo data;` |
-| **Connection Leak Detection**| `spring.datasource.hikari.leak-detection-threshold: 2000` |
-| **Disable OSIV Anti-Pattern** | `spring.jpa.open-in-view: false` (confine transactions to service layer) |
-| **Read Replica Routing** | `@Transactional(readOnly = true)` (sets connection read-only, skips snapshots) |
+| Requirement / Pattern          | High-Performance Enterprise Implementation                                           |
+| :----------------------------- | :----------------------------------------------------------------------------------- |
+| **Batch Inserts**              | `GenerationType.SEQUENCE` + `hibernate.jdbc.batch_size: 50` + `order_inserts: true`  |
+| **Prevent N+1 Queries**        | `@EntityGraph(attributePaths = {"..."})` or `hibernate.default_batch_fetch_size: 50` |
+| **Read-Only API Endpoints**    | Immutable Java `record` constructor projection (`SELECT new com.dto.Dto(...)`)       |
+| **Deep Pagination**            | Spring Data 3.1+ Keyset Windowing (`Window<T>` / `ScrollPosition.keyset()`)          |
+| **Concurrency Safeguard**      | `@Version private Long version;` with client retry mechanism                         |
+| **Financial Row Lock**         | `@Lock(LockModeType.PESSIMISTIC_WRITE)` with 3-second query timeout                  |
+| **Soft Deletes (Hibernate 6)** | `@SQLDelete(sql = "...")` + `@SQLRestriction("deleted = false")`                     |
+| **Direct DML Execution**       | `@Modifying(clearAutomatically = true, flushAutomatically = true)`                   |
+| **Native JSON Storage**        | `@JdbcTypeCode(SqlTypes.JSON) private MyJsonPojo data;`                              |
+| **Connection Leak Detection**  | `spring.datasource.hikari.leak-detection-threshold: 2000`                            |
+| **Disable OSIV Anti-Pattern**  | `spring.jpa.open-in-view: false` (confine transactions to service layer)             |
+| **Read Replica Routing**       | `@Transactional(readOnly = true)` (sets connection read-only, skips snapshots)       |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🎭 Spring AOP Guide](spring_aop_master_guide.md)
+| [🏠 Back to Home](README.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) | [🎭 Spring AOP Guide](spring_aop_master_guide.md) |
+| --- | --- | --- |
 

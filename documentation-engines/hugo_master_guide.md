@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) | [🐍 MkDocs Guide](mkdocs_material_master_guide.md)
+| [🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) | [🐍 MkDocs Guide](mkdocs_material_master_guide.md) |
+| ---------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
 
 # 🚀 Hugo (Hextra & Docsy): Extreme Speed Go-Powered Documentation Master Guide
 
@@ -24,22 +25,22 @@ An exhaustive guide to building ultra-fast documentation portals using **Hugo**�
 
 ## 📑 Generated Documentation Hub Index
 
-| Technology / Scope | Master Guide Link | Runtime Engine | Offline Search System | Best For |
-| :--- | :--- | :--- | :--- | :--- |
-| **Architectural Overview & Master Matrix** | **[doc_generation_master_guide.md](doc_generation_master_guide.md)** | Polyglot (SSG / Islands / SPAs) | Inverted Index vs Chunks vs Algolia | Architectural comparison, trade-offs, and decision flowchart |
-| **⚡ VitePress** | **[vitepress_master_guide.md](vitepress_master_guide.md)** | Vite + Vue 3 SPA | Built-in `MiniSearch` (Offline) | Modern developer portals, sleek aesthetics, sub-second HMR |
-| **🐍 Material for MkDocs** | **[mkdocs_material_master_guide.md](mkdocs_material_master_guide.md)** | Python 3 (Zero Node.js) | Built-in `Lunr.js` in Web Workers | Pure Markdown repositories with zero frontend complexity |
-| **🚀 Hugo & Hextra** | **[hugo_master_guide.md](hugo_master_guide.md)** | Go (Standalone Binary) | Built-in `FlexSearch` (Sub-ms) | Extreme build speed (thousands of pages in milliseconds) |
-| **🌟 Starlight (Astro)** | **[starlight_astro_master_guide.md](starlight_astro_master_guide.md)** | Astro (Component Islands) | Built-in `Pagefind` (Segmented Chunks)| Zero client-side JS by default, massive documentation sites |
-| **🦖 Docusaurus** | **[docusaurus_master_guide.md](docusaurus_master_guide.md)** | Webpack + React | Local Search Plugin / Algolia | Enterprise projects needing multi-versioning & interactive MDX |
-| **📄 Docsify** | **[docsify_master_guide.md](docsify_master_guide.md)** | Vanilla JS (Runtime SPA) | Built-in Search with LocalStorage | Instant live preview & GitHub Pages with zero compilation steps |
+| Technology / Scope                         | Master Guide Link                                                      | Runtime Engine                  | Offline Search System                  | Best For                                                        |
+| :----------------------------------------- | :--------------------------------------------------------------------- | :------------------------------ | :------------------------------------- | :-------------------------------------------------------------- |
+| **Architectural Overview & Master Matrix**|**[doc_generation_master_guide.md](doc_generation_master_guide.md)**   | Polyglot (SSG / Islands / SPAs) | Inverted Index vs Chunks vs Algolia    | Architectural comparison, trade-offs, and decision flowchart    |
+| **⚡ VitePress**|**[vitepress_master_guide.md](vitepress_master_guide.md)**             | Vite + Vue 3 SPA                | Built-in `MiniSearch` (Offline)        | Modern developer portals, sleek aesthetics, sub-second HMR      |
+| **🐍 Material for MkDocs**|**[mkdocs_material_master_guide.md](mkdocs_material_master_guide.md)** | Python 3 (Zero Node.js)         | Built-in `Lunr.js` in Web Workers      | Pure Markdown repositories with zero frontend complexity        |
+| **🚀 Hugo & Hextra**|**[hugo_master_guide.md](hugo_master_guide.md)**                       | Go (Standalone Binary)          | Built-in `FlexSearch` (Sub-ms)         | Extreme build speed (thousands of pages in milliseconds)        |
+| **🌟 Starlight (Astro)**|**[starlight_astro_master_guide.md](starlight_astro_master_guide.md)** | Astro (Component Islands)       | Built-in `Pagefind` (Segmented Chunks) | Zero client-side JS by default, massive documentation sites     |
+| **🦖 Docusaurus**|**[docusaurus_master_guide.md](docusaurus_master_guide.md)**           | Webpack + React                 | Local Search Plugin / Algolia          | Enterprise projects needing multi-versioning & interactive MDX  |
+| **📄 Docsify**|**[docsify_master_guide.md](docsify_master_guide.md)**                 | Vanilla JS (Runtime SPA)        | Built-in Search with LocalStorage      | Instant live preview & GitHub Pages with zero compilation steps |
 
 ---
 
 # 1. The Hugo Mental Model: Millisecond Compilation
 
 - **Single Precompiled Binary:** Hugo is a standalone executable written in Go. You don't need Node.js, Python, Ruby, or a runtime compiler.
-- **Extreme Speed:** Hugo compiles pages in parallel using Go's lightweight Goroutines and multi-core scheduling. A 2,000-page technical repository compiles in **under 300 milliseconds**!
+- **Extreme Speed:**Hugo compiles pages in parallel using Go's lightweight Goroutines and multi-core scheduling. A 2,000-page technical repository compiles in**under 300 milliseconds**!
 - **Zero Runtime Dependencies:** Produces pure, unadulterated static HTML and CSS that can be served directly from any edge CDN, S3 bucket, or NGINX container.
 
 ---
@@ -58,7 +59,7 @@ For modern engineering documentation, the **Hextra** theme provides a Nextra-ins
 
 Save this file as `hugo.yaml` in your project root:
 
-```yaml
+```yaml`
 baseURL: "https://vivekthangam.github.io/CheatSheet_Tutorial/"
 title: "CheatSheet Tutorial Hub"
 languageCode: "en-us"
@@ -121,7 +122,7 @@ menu:
 # 4. FlexSearch: Fast Client-Side Indexing
 
 - **Under the Hood:** Hextra builds a JSON index of your documentation during the Hugo compilation step.
-- **Sub-Millisecond Queries:** In the browser, **FlexSearch** indexes words with multi-threaded web workers and memory-compressed tries, resolving search queries in sub-millisecond time.
+- **Sub-Millisecond Queries:**In the browser,**FlexSearch** indexes words with multi-threaded web workers and memory-compressed tries, resolving search queries in sub-millisecond time.
 - **Offline / Air-Gapped:** Zero external API calls or third-party search accounts required.
 
 ---
@@ -130,7 +131,7 @@ menu:
 
 Create `.github/workflows/deploy-hugo.yml`:
 
-```yaml
+```yaml`
 name: Deploy Hugo Documentation to GitHub Pages
 
 on:
@@ -190,5 +191,8 @@ jobs:
 1. **The `draft: true` Trap:** If a markdown file contains `draft: true` in its frontmatter, Hugo excludes it from production builds. Ensure all finished guides have `draft: false` or omit the field.
 2. **Hugo Extended Version:** Always use the `extended` version of Hugo (`hugo extended`), which includes the Sass/SCSS transpiler required by themes like Hextra and Docsy.
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md)
+| [🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) |
+| --- | --- | --- |

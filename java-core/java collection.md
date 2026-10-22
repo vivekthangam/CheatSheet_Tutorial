@@ -7,7 +7,7 @@
 
 ---
 
-### Quick Navigation
+## Quick Navigation
 - [Master Guide: Java Collections & Memory Internals](java_collection.md)
 - [200+ Collections & Streams Scenarios](java_collection_stream.md)
 - [Java Concurrency & Thread Internals](java_thread.md)

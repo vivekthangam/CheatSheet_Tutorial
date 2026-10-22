@@ -6,16 +6,16 @@
 
 ## Guide Architecture Overview
 
-| Architecture Layer | Subsystem Focus & Core Primitives | Operational Mechanisms & Deep-Dive Topics |
-|---|---|---|
-| **Layer 1: Cache Abstraction & Proxy Internals** | Spring AOP, `CacheInterceptor`, `CacheAspectSupport` | `@Cacheable`, `sync=true` mutex lock striping, custom `KeyGenerator`, SpEL collision prevention. |
-| **Layer 2: In-Memory Caching (Caffeine)** | W-TinyLFU, `CaffeineCacheManager`, RingBuffers | Window TinyLFU admission, Count-Min Sketch frequency filter, MPSC queues, sub-microsecond lookups. |
-| **Layer 3: Distributed Caching (Redis & Redisson)** | Redis Cluster, Lettuce, Redisson, Hash Tags | 16,384 hash slots, multi-key hash tag routing (`{user:101}`), Redisson distributed lock watchdog, Lua atomic scripts. |
-| **Layer 4: Multi-Tier L1+L2 Hybrid Caching** | Caffeine (L1) + Redis (L2), Redis Pub/Sub | Two-tier read hierarchy, distributed cache invalidation broadcasts, clock-skew mitigation, near-cache coherency. |
-| **Layer 5: War-Room Production Incidents** | Outage triage, Disaster Recovery | Mitigating cache avalanche, hotkey saturation, big key network degradation, stampedes, and dirty reads. |
-| **Layer 6: Engineering Traps & Anti-Patterns** | Architecture governance, code smells | Self-invocation proxy bypasses, mutable reference pollution, JVM heap OOM, default Java serialization traps. |
-| **Layer 7: Real-World Industry Post-Mortems** | Large-scale production analysis | Case studies from Facebook Memcached lease tokens, Twitter Redis cluster failovers, and cache breakdown incidents. |
-| **Layer 8: Rapid-Fire Cheat Sheet & Decision Matrix** | Executive reference matrices | Eviction policy selection formulas, TTL jitter calculators, Redis command complexity charts, production sizing. |
+| Architecture Layer                                    | Subsystem Focus & Core Primitives                    | Operational Mechanisms & Deep-Dive Topics                                                                             |
+| ----------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Layer 1: Cache Abstraction & Proxy Internals**      | Spring AOP, `CacheInterceptor`, `CacheAspectSupport` | `@Cacheable`, `sync=true` mutex lock striping, custom `KeyGenerator`, SpEL collision prevention.                      |
+| **Layer 2: In-Memory Caching (Caffeine)**             | W-TinyLFU, `CaffeineCacheManager`, RingBuffers       | Window TinyLFU admission, Count-Min Sketch frequency filter, MPSC queues, sub-microsecond lookups.                    |
+| **Layer 3: Distributed Caching (Redis & Redisson)**   | Redis Cluster, Lettuce, Redisson, Hash Tags          | 16,384 hash slots, multi-key hash tag routing (`{user:101}`), Redisson distributed lock watchdog, Lua atomic scripts. |
+| **Layer 4: Multi-Tier L1+L2 Hybrid Caching**          | Caffeine (L1) + Redis (L2), Redis Pub/Sub            | Two-tier read hierarchy, distributed cache invalidation broadcasts, clock-skew mitigation, near-cache coherency.      |
+| **Layer 5: War-Room Production Incidents**            | Outage triage, Disaster Recovery                     | Mitigating cache avalanche, hotkey saturation, big key network degradation, stampedes, and dirty reads.               |
+| **Layer 6: Engineering Traps & Anti-Patterns**        | Architecture governance, code smells                 | Self-invocation proxy bypasses, mutable reference pollution, JVM heap OOM, default Java serialization traps.          |
+| **Layer 7: Real-World Industry Post-Mortems**         | Large-scale production analysis                      | Case studies from Facebook Memcached lease tokens, Twitter Redis cluster failovers, and cache breakdown incidents.    |
+| **Layer 8: Rapid-Fire Cheat Sheet & Decision Matrix** | Executive reference matrices                         | Eviction policy selection formulas, TTL jitter calculators, Redis command complexity charts, production sizing.       |
 
 ---
 
@@ -23,10 +23,10 @@
 
 ---
 
-### Scenario 1: How Spring Cache AOP Interception Bypasses Database Calls
+## Scenario 1: How Spring Cache AOP Interception Bypasses Database Calls
 **Interviewer Evaluation:** Assesses exact understanding of Spring AOP proxy interception (`CacheInterceptor`, `CacheAspectSupport`), method execution bypassing, and metadata evaluation.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 When `@EnableCaching` is present, Spring registers `CacheInterceptor` as an advisor to the proxy.
 1. When a client invokes `@Cacheable ProductDto getProduct(String sku)`, the request hits the proxy (CGLIB or JDK Dynamic).
 2. The proxy calls `CacheAspectSupport.execute(CacheOperationInvoker, Object, Method, Object[])`.
@@ -42,14 +42,14 @@ When `@EnableCaching` is present, Spring registers `CacheInterceptor` as an advi
 > • **Cache Miss**: Invokes target `@Service` method ──► Executes Database Query ──► Calls `cache.put(key, result)` ──► Returns payload to caller
 
 
-| Execution Branch | Condition & Verification | Target Method Execution | Cache State Mutation | Latency Profile |
-|---|---|---|---|---|
-| **Cache Hit** | Key found in `Cache` store and satisfies `unless` condition. | **Bypassed completely** (Zero DB queries issued). | None (`Hit` counter incremented). | **Sub-microsecond** (L1 Caffeine: $< 200\text{ns}$; L2 Redis: $< 1\text{ms}$). |
-| **Cache Miss** | Key missing from `Cache` or evicted due to TTL/size constraints. | **Target method invoked** (Executes full DB query / ORM hydration). | Stores return value via `cache.put(key, result)` unless `unless` condition matches. | **Database latency bound** (10ms – 100ms+ depending on query complexity). |
+| Execution Branch | Condition & Verification                                         | Target Method Execution                                            | Cache State Mutation                                                                | Latency Profile                                                                |
+| ---------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| **Cache Hit**| Key found in `Cache` store and satisfies `unless` condition.     |**Bypassed completely**(Zero DB queries issued).                   | None (`Hit` counter incremented).                                                   | **Sub-microsecond** (L1 Caffeine: $< 200\text{ns}$; L2 Redis: $< 1\text{ms}$). |
+| **Cache Miss**| Key missing from `Cache` or evicted due to TTL/size constraints. |**Target method invoked**(Executes full DB query / ORM hydration). | Stores return value via `cache.put(key, result)` unless `unless` condition matches. | **Database latency bound** (10ms – 100ms+ depending on query complexity).      |
 
 #### Follow-Up Trap Question & Winning Answer
 - **Trap:** "What happens if the target `@Cacheable` method throws a `RuntimeException` during database access?"
-- **Winning Answer:** By default, `CacheAspectSupport` allows the exception to bubble up without touching the cache; no `cache.put()` is attempted. However, if using `@CacheEvict(beforeInvocation = false)` and an exception occurs, the eviction is **aborted**, leaving stale data in the cache. To force eviction regardless of method success or failure, you must declare `@CacheEvict(allEntries = true, beforeInvocation = true)`.
+- **Winning Answer:**By default, `CacheAspectSupport` allows the exception to bubble up without touching the cache; no `cache.put()` is attempted. However, if using `@CacheEvict(beforeInvocation = false)` and an exception occurs, the eviction is**aborted**, leaving stale data in the cache. To force eviction regardless of method success or failure, you must declare `@CacheEvict(allEntries = true, beforeInvocation = true)`.
 
 ---
 
@@ -58,7 +58,7 @@ When `@EnableCaching` is present, Spring registers `CacheInterceptor` as an advi
 
 #### Technical Deep Dive
 If a service bean calls its own `@Cacheable` method internally:
-```java
+```java`
 @Service
 public class OrderService {
     public OrderDto processOrder(Long orderId) {
@@ -76,15 +76,15 @@ Because `this.getOrderFromDb(orderId)` is invoked on the raw target object insta
 
 #### The 3 Architectural Remedies:
 1. **Self-Injection**: Inject the proxy into itself via `@Lazy`:
-   ```java
+   ```java`
    @Autowired @Lazy private OrderService self;
    // self.getOrderFromDb(orderId) -> Invoked via proxy!
    ```
-2. **AopContext**: Set `@EnableAspectJAutoProxy(exposeProxy = true)` and call:
-   ```java
+1. **AopContext**: Set `@EnableAspectJAutoProxy(exposeProxy = true)` and call:
+   ```java`
    ((OrderService) AopContext.currentProxy()).getOrderFromDb(orderId);
    ```
-3. **Refactor into Separate Beans (Best Practice)**: Move cached queries into a dedicated `OrderQueryService`.
+1. **Refactor into Separate Beans (Best Practice)**: Move cached queries into a dedicated `OrderQueryService`.
 
 ---
 
@@ -95,7 +95,7 @@ Because `this.getOrderFromDb(orderId)` is invoked on the raw target object insta
 Under high concurrency (e.g. 5,000 req/sec), when a popular key expires:
 - **Without `sync = true`**: 5,000 threads simultaneously miss cache and query the database concurrently (**Cache Stampede**).
 - **With `sync = true`**: The underlying `Cache` provider synchronizes concurrent threads on the requested key:
-  ```java
+  ```java`
   @Cacheable(cacheNames = "catalog", key = "#id", sync = true)
   public CatalogDto getCatalog(String id) { ... }
   ```
@@ -114,18 +114,18 @@ Inside `CaffeineCache` or `RedisCache`, a mutex/lock is acquired for `#id`. Only
 Spring's default `SimpleKeyGenerator` hashes parameters. If two different methods in the same class (e.g. `getUserById(Long id)` and `deleteUser(Long id)`) both target the `"users"` cache with parameter `100L`, they generate the **identical key**!
 
 To guarantee isolation, construct namespaced SpEL keys:
-```java
+```java`
 @Cacheable(cacheNames = "users", key = "'user:' + #id")
 public UserDto getUserById(Long id) { ... }
 ```
 
 #### Available SpEL Evaluation Context Variables:
-| SpEL Variable | Description | Example |
-| :--- | :--- | :--- |
-| `#root.methodName` | Target method name | `key = "#root.methodName + ':' + #id"` |
-| `#root.target` | Target instance | `key = "#root.targetClass.name"` |
-| `#root.args[0]` | Method argument by index | `key = "#root.args[0]"` |
-| `#result` | Returned object (**Only in `unless` or `@CachePut`**) | `unless = "#result == null"` |
+| SpEL Variable      | Description                                           | Example                                |
+| :----------------- | :---------------------------------------------------- | :------------------------------------- |
+| `#root.methodName` | Target method name                                    | `key = "#root.methodName + ':' + #id"` |
+| `#root.target`     | Target instance                                       | `key = "#root.targetClass.name"`       |
+| `#root.args[0]`    | Method argument by index                              | `key = "#root.args[0]"`                |
+| `#result`          | Returned object (**Only in `unless` or `@CachePut`**) | `unless = "#result == null"`           |
 
 ---
 
@@ -133,7 +133,7 @@ public UserDto getUserById(Long id) { ... }
 **Interviewer Evaluation:** Assesses the two-phase lifecycle of caching evaluation.
 
 #### Technical Deep Dive
-```java
+```java`
 @Cacheable(
     cacheNames = "rates",
     key = "#currency",
@@ -143,7 +143,7 @@ public UserDto getUserById(Long id) { ... }
 public ExchangeRate getRate(String currency) { ... }
 ```
 - **`condition` (Pre-execution)**: Evaluated **before** the method executes. If it evaluates to `false`, the cache is not searched, and the result is not cached. `#result` cannot be used here because the method has not run yet.
-- **`unless` (Post-execution)**: Evaluated **after** the method returns. If it evaluates to `true`, the result is **vetoed** from being stored in the cache. Essential for preventing caching of `null`, empty collections, or error responses.
+- **`unless` (Post-execution)**: Evaluated **after**the method returns. If it evaluates to `true`, the result is**vetoed** from being stored in the cache. Essential for preventing caching of `null`, empty collections, or error responses.
 
 ---
 
@@ -151,7 +151,7 @@ public ExchangeRate getRate(String currency) { ... }
 **Interviewer Evaluation:** Evaluates dynamic cache dispatching at runtime without hardcoding cache names.
 
 #### Technical Deep Dive
-```java
+```java`
 @Component
 public class DynamicTenantCacheResolver extends SimpleCacheResolver {
 
@@ -169,7 +169,7 @@ public class DynamicTenantCacheResolver extends SimpleCacheResolver {
 }
 ```
 Usage on service:
-```java
+```java`
 @Cacheable(cacheResolver = "dynamicTenantCacheResolver", key = "#orderId")
 public OrderDto getOrder(Long orderId) { ... }
 ```
@@ -180,7 +180,7 @@ public OrderDto getOrder(Long orderId) { ... }
 **Interviewer Evaluation:** Tests handling manual invalidations, warm-ups, and metric gathering outside annotations.
 
 #### Technical Deep Dive
-```java
+```java`
 @Service
 public class CacheAdminService {
 
@@ -211,10 +211,10 @@ public class CacheAdminService {
 
 ---
 
-### Scenario 8: The Window TinyLFU (W-TinyLFU) Admission & Eviction Mechanics
+## Scenario 8: The Window TinyLFU (W-TinyLFU) Admission & Eviction Mechanics
 **Interviewer Evaluation:** Tests deep understanding of state-of-the-art in-memory cache design, frequency estimation, and scan resistance.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Standard LRU fails during burst scans (e.g. table scan flushing hot items). Standard LFU fails when historical items retain high counts indefinitely. Caffeine solves both with **W-TinyLFU**:
 1. **Window Cache (1% capacity)**: Organised as an LRU queue. All newly inserted entries enter here, ensuring recency bursts survive.
 2. **Admittance Filter (Count-Min Sketch)**: When an item is evicted from the Window Cache, it competes with the eviction candidate (victim) from the Main Cache. Caffeine uses a 4-bit Count-Min Sketch frequency table. If $\text{Freq}(\text{Candidate}) \ge \text{Freq}(\text{Victim})$, candidate is admitted to Main Cache; otherwise, it is discarded.
@@ -238,7 +238,7 @@ Traditional caches synchronize or lock on every read to update the LRU linked li
 **Interviewer Evaluation:** Evaluates memory bounds management and custom `Weigher` implementations.
 
 #### Technical Deep Dive
-```java
+```java`
 Caffeine.newBuilder()
     .maximumWeight(500 * 1024 * 1024) // 500 MB max memory allocated to cache
     .weigher((String key, byte[] payload) -> key.length() + payload.length)
@@ -256,7 +256,7 @@ Caffeine.newBuilder()
 1. `expireAfterWrite(Duration)`: Fixed TTL from entry creation or full replacement.
 2. `expireAfterAccess(Duration)`: Time-to-Idle (TTI); clock resets upon any read or write.
 3. **Variable `Expiry`**: Computes distinct expiration per entry dynamically:
-```java
+```java`
 Caffeine.newBuilder()
     .expireAfter(new Expiry<String, SessionToken>() {
         @Override
@@ -297,13 +297,13 @@ When caching 50GB to 200GB of objects in a single JVM, standard heap caching cau
 
 > [!NOTE]
 > **Ehcache 3 Multi-Tiered Memory Storage Hierarchy**:
-> `Application Access` ➔ **Tier 1: On-Heap L1 Cache** `[JVM Heap (2 GB, Direct Object References)]` ➔ `Eviction / Overflow Tiering` ➔ **Tier 2: Off-Heap L2 Cache** `[Direct ByteBuffers via Unsafe.allocateMemory (64 GB Direct OS RAM)]` ➔ `Zero GC Pressure`
+> `Application Access` ➔ **Tier 1: On-Heap L1 Cache**`[JVM Heap (2 GB, Direct Object References)]` ➔ `Eviction / Overflow Tiering` ➔**Tier 2: Off-Heap L2 Cache** `[Direct ByteBuffers via Unsafe.allocateMemory (64 GB Direct OS RAM)]` ➔ `Zero GC Pressure`
 
-| Memory Tier | Storage Medium & Allocation Mechanism | Capacity Profile | Access Latency | Serialization Overhead | Garbage Collection Impact |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **On-Heap Tier** | JVM Managed Heap (`byte[]`, object references) | Small ($1\text{ GB} - 4\text{ GB}$) | Ultra-fast ($\sim 100\text{ns}$) | Zero (Stores direct Java object references) | High (Subject to GC young-gen / old-gen scanning and compaction pauses). |
-| **Off-Heap Tier** | Native OS Virtual Memory (`Unsafe.allocateMemory` / Direct `ByteBuffer`) | Large ($10\text{ GB} - 256\text{ GB}$) | Sub-millisecond ($\sim 10\mu\text{s} - 50\mu\text{s}$) | Moderate (Requires byte serialization / deserialization on read/write) | **Zero GC Overhead**: Completely invisible to JVM garbage collectors (G1, ZGC, Shenandoah). |
-| **Disk Tier** | Local NVMe / Persistent Storage (`java.nio.channels.FileChannel`) | Massive ($100\text{ GB} - 2\text{ TB}$) | Low millisecond ($\sim 1\text{ms} - 5\text{ms}$) | High (Full disk serialization with write-ahead logging) | Zero GC Overhead; survives JVM crashes and process restarts. |
+| Memory Tier       | Storage Medium & Allocation Mechanism                                    | Capacity Profile                        | Access Latency                                         | Serialization Overhead                                                 | Garbage Collection Impact                                                                   |
+| :---------------- | :----------------------------------------------------------------------- | :-------------------------------------- | :----------------------------------------------------- | :--------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| **On-Heap Tier**  | JVM Managed Heap (`byte[]`, object references)                           | Small ($1\text{ GB} - 4\text{ GB}$)     | Ultra-fast ($\sim 100\text{ns}$)                       | Zero (Stores direct Java object references)                            | High (Subject to GC young-gen / old-gen scanning and compaction pauses).                    |
+| **Off-Heap Tier**| Native OS Virtual Memory (`Unsafe.allocateMemory` / Direct `ByteBuffer`) | Large ($10\text{ GB} - 256\text{ GB}$)  | Sub-millisecond ($\sim 10\mu\text{s} - 50\mu\text{s}$) | Moderate (Requires byte serialization / deserialization on read/write) |**Zero GC Overhead**: Completely invisible to JVM garbage collectors (G1, ZGC, Shenandoah). |
+| **Disk Tier**     | Local NVMe / Persistent Storage (`java.nio.channels.FileChannel`)        | Massive ($100\text{ GB} - 2\text{ TB}$) | Low millisecond ($\sim 1\text{ms} - 5\text{ms}$)       | High (Full disk serialization with write-ahead logging)                | Zero GC Overhead; survives JVM crashes and process restarts.                                |
 
 
 ---
@@ -312,7 +312,7 @@ When caching 50GB to 200GB of objects in a single JVM, standard heap caching cau
 **Interviewer Evaluation:** Tests observability, hit-ratio tracking, and alerting.
 
 #### Technical Deep Dive
-```java
+```java`
 Caffeine.newBuilder()
     .maximumSize(50_000)
     .recordStats() // Enables Micrometer instrumentation!
@@ -330,10 +330,10 @@ Metrics exposed in `/actuator/prometheus`:
 
 ---
 
-### Scenario 15: Redis Cluster Topology & The 16,384 Hash Slot Formula
+## Scenario 15: Redis Cluster Topology & The 16,384 Hash Slot Formula
 **Interviewer Evaluation:** Tests distributed partitioning, slot distribution, and sharding algorithms.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Redis Cluster partitions keys across **16,384 virtual hash slots**:
 $$\text{Slot} = \text{CRC16}(\text{Key}) \pmod{16384}$$
 - 3 Master Nodes:
@@ -350,7 +350,7 @@ $$\text{Slot} = \text{CRC16}(\text{Key}) \pmod{16384}$$
 
 #### Technical Deep Dive
 In Redis Cluster, commands operating on multiple keys (e.g. `MGET`, transactions, Lua scripts) require all keys to reside on the **exact same hash slot**.
-```bash
+```bash`
 # ❌ FAILS: CROSSSLOT Error!
 MGET user:100:name user:100:email
 
@@ -374,7 +374,7 @@ MGET {user:100}:name {user:100}:email
 **Interviewer Evaluation:** Evaluates distributed mutual exclusion, atomicity via Lua, and failure recovery.
 
 #### Technical Deep Dive
-```java
+```java`
 RLock lock = redissonClient.getLock("lock:inventory:sku-9921");
 try {
     // Acquire lock, wait up to 10s, lease for 30s
@@ -399,13 +399,13 @@ When `tryLock()` is called without an explicit lease time, Redisson starts the *
 **Interviewer Evaluation:** Tests memory pressure handling when `maxmemory` limit is breached.
 
 #### Technical Deep Dive
-| Policy | Behavior when `maxmemory` reached | Best Use Case |
-| :--- | :--- | :--- |
-| `noeviction` | Writes throw `OOM command not allowed`, reads work. | Redis used as persistence store. |
-| `allkeys-lru` | Evicts least recently used keys across all keys. | General caching tier. |
-| `volatile-lru` | Evicts LRU keys ONLY among keys with TTL set. | Shared Redis (cache + tokens). |
-| `allkeys-lfu` | Evicts least frequently used keys (Count-Min sketch). | Long-tail popularity workloads. |
-| `volatile-ttl` | Evicts keys with the shortest remaining TTL first. | Time-sensitive caches. |
+| Policy         | Behavior when `maxmemory` reached                     | Best Use Case                    |
+| :------------- | :---------------------------------------------------- | :------------------------------- |
+| `noeviction`   | Writes throw `OOM command not allowed`, reads work.   | Redis used as persistence store. |
+| `allkeys-lru`  | Evicts least recently used keys across all keys.      | General caching tier.            |
+| `volatile-lru` | Evicts LRU keys ONLY among keys with TTL set.         | Shared Redis (cache + tokens).   |
+| `allkeys-lfu`  | Evicts least frequently used keys (Count-Min sketch). | Long-tail popularity workloads.  |
+| `volatile-ttl` | Evicts keys with the shortest remaining TTL first.    | Time-sensitive caches.           |
 
 ---
 
@@ -413,7 +413,7 @@ When `tryLock()` is called without an explicit lease time, Redisson starts the *
 **Interviewer Evaluation:** Evaluates performance, security (RCE), and cross-platform compatibility.
 
 #### Technical Deep Dive
-```java
+```java`
 // Production-safe JSON RedisSerializer without dangerous default typing
 @Bean
 public RedisSerializer<Object> springCacheJsonSerializer() {
@@ -440,7 +440,7 @@ public RedisSerializer<Object> springCacheJsonSerializer() {
 1. **Pipelining**: Bundles 500 commands into a single TCP socket write:
    $$\text{Latency} = 1 \times \text{RTT} \quad (\text{instead of } 500 \times \text{RTT})$$
 2. **Lua Scripting (`EVAL`)**: Redis executes Lua scripts **atomically** in its single thread. No other command can interleave between lines:
-```lua
+```lua`
 -- Atomic Check-And-Set Rate Limiter
 local current = redis.call('INCR', KEYS[1])
 if current == 1 then
@@ -464,10 +464,10 @@ return current
 
 ---
 
-### Scenario 23: Architecture of an L1 (Caffeine) + L2 (Redis) Two-Tier Cache
+## Scenario 23: Architecture of an L1 (Caffeine) + L2 (Redis) Two-Tier Cache
 **Interviewer Evaluation:** Evaluates designing sub-microsecond local caching backed by a shared distributed store.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 > [!NOTE]
 > **Multi-Tier L1+L2 Read Hierarchy Pipeline**:
 > `[Application Request]` ──► `[L1 Caffeine (Local JVM RAM)]`
@@ -476,11 +476,11 @@ return current
 > • **Branch C (L1 Miss ➔ L2 Miss ➔ DB Hit)**: Executes `[Primary Database Query]` ──► Backfills L2 (`L2.put(k, v)`) ──► Backfills L1 (`L1.put(k, v)`) ──► Returns payload (~$25\text{ms}$)
 
 
-| Tier Resolution | Data Location | Wire Protocol / Transport | Typical Latency | Network Bandwidth Tax |
-|---|---|---|---|---|
-| **L1 Hit** | In-Process JVM Heap (Caffeine) | Zero (direct memory reference) | **$< 200\text{ns}$** | Zero network bandwidth. |
-| **L2 Hit (L1 Miss)** | Distributed Shared Cache (Redis Cluster) | TCP socket multiplexing (Lettuce NIO) | **$< 1\text{ms}$** | Single LAN packet round-trip; backfills local L1. |
-| **Database Hit (L1+L2 Miss)**| Primary RDBMS (PostgreSQL / MySQL) | TCP connection socket (HikariCP pool) | **$10\text{ms} - 50\text{ms}$** | Heavy; queries SQL engine, serializes rows, backfills both L2 and L1. |
+| Tier Resolution               | Data Location                            | Wire Protocol / Transport             | Typical Latency                 | Network Bandwidth Tax                                                 |
+| ----------------------------- | ---------------------------------------- | ------------------------------------- | ------------------------------- | --------------------------------------------------------------------- |
+| **L1 Hit**| In-Process JVM Heap (Caffeine)           | Zero (direct memory reference)        |**$< 200\text{ns}$**            | Zero network bandwidth.                                               |
+| **L2 Hit (L1 Miss)**| Distributed Shared Cache (Redis Cluster) | TCP socket multiplexing (Lettuce NIO) |**$< 1\text{ms}$**              | Single LAN packet round-trip; backfills local L1.                     |
+| **Database Hit (L1+L2 Miss)**| Primary RDBMS (PostgreSQL / MySQL)       | TCP connection socket (HikariCP pool) |**$10\text{ms} - 50\text{ms}$** | Heavy; queries SQL engine, serializes rows, backfills both L2 and L1. |
 - **Benefit**: Eliminates Redis network bandwidth and CPU load for hot keys; delivers nanosecond responses from local RAM.
 
 ---
@@ -513,7 +513,7 @@ When App Node 1 mutates an entity:
 
 #### Technical Deep Dive
 Enable in `redis.conf`: `notify-keyspace-events Ex`
-```java
+```java`
 @Configuration
 public class RedisExpirationListenerConfig {
 
@@ -539,11 +539,11 @@ Under concurrent read and write operations:
 2. Thread 1 evicts cache.
 3. Thread 2 reads DB (hits old replica due to replication lag) and writes stale value back into cache!
 - **Solution (Delayed Double Deletion)**:
-  ```java
+  ```java`
   public void updateEntity(Entity entity) {
       db.update(entity);
       cache.evict(entity.getId()); // First Eviction
-      
+
       // Schedule second eviction after DB replication lag window:
       taskScheduler.schedule(
           () -> cache.evict(entity.getId()),
@@ -561,12 +561,12 @@ Under concurrent read and write operations:
 > **Debezium CDC Cache Invalidation Pipeline**:
 > `[App Service]` ──(Mutates Data via SQL)──► `[PostgreSQL Master]` ──(Durable Commit to WAL)──► `[Debezium Connector]` ──(CDC Event JSON)──► `[Apache Kafka Invalidation Topic]` ──(Consumer Worker)──► `[Cache Invalidator Worker]` ──(`redis.del(key)`)──► `[Redis Cluster Cache Evicted]`
 
-| Invalidation Architecture Stage | Component / Primitive | Operational Invariant | Consistency & Failure Guarantee |
-|---|---|---|---|
-| **1. Database Mutation** | Spring `@Service` + RDBMS | Application issues standard SQL `UPDATE` / `DELETE` within transaction boundary. | Atomicity guaranteed by database transaction engine; no premature cache eviction in application code. |
-| **2. Log Tail Mining** | PostgreSQL WAL + Debezium | Debezium monitors database Write-Ahead Log (WAL) replication stream via PostgreSQL `pgoutput`. | Guarantees cache invalidation events are emitted **only after** the transaction is durably committed to disk. |
-| **3. Asynchronous Bus** | Apache Kafka Topic (`db.cdc.customer`) | Formats row-level change events into idempotent CDC envelopes with before/after state. | Decouples database write path from caching infrastructure; buffers invalidations during cache outages. |
-| **4. Eviction Execution** | Invalidator Consumer Worker | Reads Kafka partition and executes atomic `redis.del(key)` (and broadcasts L1 eviction via Redis Pub/Sub). | Idempotent key deletion prevents dual-write race conditions and stale overwrite anomalies. |
+| Invalidation Architecture Stage | Component / Primitive                  | Operational Invariant                                                                                      | Consistency & Failure Guarantee                                                                              |
+| ------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **1. Database Mutation**        | Spring `@Service` + RDBMS              | Application issues standard SQL `UPDATE` / `DELETE` within transaction boundary.                           | Atomicity guaranteed by database transaction engine; no premature cache eviction in application code.        |
+| **2. Log Tail Mining**          | PostgreSQL WAL + Debezium              | Debezium monitors database Write-Ahead Log (WAL) replication stream via PostgreSQL `pgoutput`.             | Guarantees cache invalidation events are emitted**only after** the transaction is durably committed to disk. |
+| **3. Asynchronous Bus**         | Apache Kafka Topic (`db.cdc.customer`) | Formats row-level change events into idempotent CDC envelopes with before/after state.                     | Decouples database write path from caching infrastructure; buffers invalidations during cache outages.       |
+| **4. Eviction Execution**       | Invalidator Consumer Worker            | Reads Kafka partition and executes atomic `redis.del(key)` (and broadcasts L1 eviction via Redis Pub/Sub). | Idempotent key deletion prevents dual-write race conditions and stale overwrite anomalies.                   |
 - Completely eliminates dual-write race conditions.
 - Cache is invalidated only **after** the transaction is durably committed to the database WAL.
 
@@ -585,10 +585,10 @@ Under concurrent read and write operations:
 
 ---
 
-### Scenario 30: War Room: The Synchronized Midnight Cache Avalanche
+## Scenario 30: War Room: The Synchronized Midnight Cache Avalanche
 **Interviewer Evaluation:** Diagnoses cascading microservice failure triggered by synchronous key expiration.
 
-#### Production Incident
+### Production Incident
 At 00:00:00 UTC, Redis memory usage dropped by 60%. Within 10 seconds, HikariCP connection pools on all 40 Spring Boot instances were exhausted. Database CPU surged to 100%.
 
 #### Root Cause
@@ -596,7 +596,7 @@ A bulk batch load configured all 5,000,000 catalog keys with a fixed 24-hour TTL
 
 #### Resolution
 Introduced dynamic TTL jitter to spread expirations across a Gaussian curve:
-```java
+```java`
 public Duration getJitteredTtl(Duration baseTtl) {
     long jitterNanos = ThreadLocalRandom.current().nextLong(
         0, baseTtl.toNanos() / 5 // Adds up to 20% random jitter
@@ -649,10 +649,10 @@ Because random UUIDs did not exist, the application returned 404 without writing
 
 #### Resolution
 1. **Null Object Caching**: Cached empty placeholders for non-existent keys with a 30-second TTL:
-   ```java
+   ```java`
    @Cacheable(cacheNames = "orders", key = "#id") // Caches NullValue
    ```
-2. **Bloom Filter Verification**: Initialized a Guava Bloom Filter with all 10,000,000 valid order UUIDs. If `bloomFilter.mightContain(uuid) == false`, rejected immediately with 404 at the gateway!
+1. **Bloom Filter Verification**: Initialized a Guava Bloom Filter with all 10,000,000 valid order UUIDs. If `bloomFilter.mightContain(uuid) == false`, rejected immediately with 404 at the gateway!
 
 ---
 
@@ -667,7 +667,7 @@ After balance transfers, customer accounts periodically displayed stale balances
 
 #### Resolution
 Enforced post-commit cache eviction:
-```java
+```java`
 @Bean
 public RedisCacheManager redisCacheManager(RedisConnectionFactory factory) {
     return RedisCacheManager.builder(factory)
@@ -689,7 +689,7 @@ During a network partition between availability zones, two masters claimed owner
 
 #### Resolution
 Configured Redis safety quorum parameters:
-```text
+```text`
 min-replicas-to-write 1
 min-replicas-max-lag 10
 ```
@@ -715,18 +715,18 @@ Removed `commons-pool2` connection pooling. Reverted to Lettuce's default **sing
 
 ---
 
-### Scenario 37: Mutating In-Memory Cached Objects Directly
+## Scenario 37: Mutating In-Memory Cached Objects Directly
 **Interviewer Evaluation:** Identifies shared reference corruption in JVM heap caches.
 
-#### Anti-Pattern
-```java
+### Anti-Pattern
+```java`
 UserDto user = userCacheService.getUser(101L);
 user.getRoles().add("ADMIN"); // ❌ Corrupts in-memory cache for all threads!
 ```
 
 #### Correct Architecture
 Return immutable records or defensive deep copies:
-```java
+```java`
 public record UserDto(Long id, String name, Set<String> roles) implements Serializable {
     public UserDto {
         roles = Set.copyOf(roles); // Unmodifiable defensive copy!
@@ -740,14 +740,14 @@ public record UserDto(Long id, String name, Set<String> roles) implements Serial
 **Interviewer Evaluation:** Detects memory leaks causing JVM `OutOfMemoryError: Java heap space`.
 
 #### Anti-Pattern
-```java
+```java`
 private final Map<String, Object> localCache = new ConcurrentHashMap<>();
 // Never cleans up old keys! Heap exhaustion in production!
 ```
 
 #### Correct Architecture
 Always use bounded caches with eviction policies:
-```java
+```java`
 Cache<String, Object> cache = Caffeine.newBuilder()
     .maximumSize(50_000)
     .expireAfterWrite(Duration.ofMinutes(10))
@@ -760,7 +760,7 @@ Cache<String, Object> cache = Caffeine.newBuilder()
 **Interviewer Evaluation:** Evaluates serialization errors when using JDK or binary serializers.
 
 #### Anti-Pattern
-```java
+```java`
 public class OrderDto { // ❌ Missing implements Serializable
     private Long id;
 }
@@ -774,7 +774,7 @@ public class OrderDto { // ❌ Missing implements Serializable
 
 #### Anti-Pattern
 Deploying an updated class without explicit `serialVersionUID`:
-```log
+```log`
 java.io.InvalidClassException: local class incompatible: stream classdesc serialVersionUID = -4819...
 ```
 Cache reads fail on 100% of requests after rolling deployment! Use Jackson JSON or Protobuf serializers instead.
@@ -785,13 +785,13 @@ Cache reads fail on 100% of requests after rolling deployment! Use Jackson JSON 
 **Interviewer Evaluation:** Prevents single-threaded event loop freezes.
 
 #### Anti-Pattern
-```java
+```java`
 redisTemplate.keys("user:*"); // ❌ Scans all millions of keys, locking Redis!
 ```
 
 #### Correct Architecture
 Use the non-blocking `SCAN` cursor:
-```java
+```java`
 ScanOptions options = ScanOptions.scanOptions().match("user:*").count(100).build();
 Cursor<byte[]> cursor = redisConnection.scan(options);
 ```
@@ -812,7 +812,7 @@ Encrypt sensitive fields with AES-256-GCM before caching.
 
 #### Anti-Pattern
 Default Redis connection and command timeouts are infinite or 60 seconds! If Redis pauses, all Tomcat threads block waiting for Redis responses.
-```yaml
+```yaml`
 spring:
   data:
     redis:
@@ -826,10 +826,10 @@ spring:
 
 ---
 
-### Scenario 44: Facebook Memcached Scale: Incast Congestion & Thundering Herds
+## Scenario 44: Facebook Memcached Scale: Incast Congestion & Thundering Herds
 **Interviewer Evaluation:** Assesses global scale caching lessons from Facebook's landmark Memcached paper.
 
-#### Lessons Learned
+### Lessons Learned
 1. **TCP Incast Congestion**: When hundreds of Memcached servers reply simultaneously to a web server, switch buffer overflows drop packets. Facebook tuned client sliding windows and rate limiters.
 2. **Leases (Gutter Pool)**: When a cache miss occurs, the cache returns a temporary token (lease) allowing only 1 thread to refresh the database, eliminating thundering herds globally.
 
@@ -878,16 +878,16 @@ spring:
 
 ---
 
-### Scenario 49: Architectural Decision Matrix: Choosing the Right Caching Strategy
+## Scenario 49: Architectural Decision Matrix: Choosing the Right Caching Strategy
 
-| Workload Requirement | Primary Cache Choice | Eviction & Policy | Latency SLA |
-| :--- | :--- | :--- | :--- |
-| **High Read, Low Mutation, Single Node** | Caffeine | W-TinyLFU, `maximumSize(100_000)` | $< 200\text{ ns}$ |
-| **Off-Heap Storage ($> 30\text{ GB}$ Heap)** | Ehcache 3 | Off-Heap Direct Memory | $< 3\text{ µs}$ |
-| **Distributed Microservices Mesh** | Redis Cluster | `allkeys-lru`, Jittered TTL | $< 1\text{ ms}$ |
+| Workload Requirement                         | Primary Cache Choice   | Eviction & Policy                 | Latency SLA       |
+| :------------------------------------------- | :--------------------- | :-------------------------------- | :---------------- |
+| **High Read, Low Mutation, Single Node**     | Caffeine               | W-TinyLFU, `maximumSize(100_000)` | $< 200\text{ ns}$ |
+| **Off-Heap Storage ($> 30\text{ GB}$ Heap)** | Ehcache 3              | Off-Heap Direct Memory            | $< 3\text{ µs}$   |
+| **Distributed Microservices Mesh**           | Redis Cluster          | `allkeys-lru`, Jittered TTL       | $< 1\text{ ms}$   |
 | **Hot Key Protection ($> 100\text{k}$ QPS)** | L1 Caffeine + L2 Redis | Pub/Sub Invalidation + 60s L1 TTL | $< 200\text{ ns}$ |
-| **Atomic Coordination / Locks** | Redisson | Distributed Lock with Watchdog | $< 2\text{ ms}$ |
-| **Full Database Offload** | Cache-Aside + CDC | Debezium WAL invalidation | Real-Time |
+| **Atomic Coordination / Locks**              | Redisson               | Distributed Lock with Watchdog    | $< 2\text{ ms}$   |
+| **Full Database Offload**                    | Cache-Aside + CDC      | Debezium WAL invalidation         | Real-Time         |
 
 ---
 

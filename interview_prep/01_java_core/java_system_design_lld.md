@@ -1,18 +1,19 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🏗️ HLD & Distributed Systems](java_system_design_hld.md) | [🏛️ Enterprise Design Patterns](java_design_patterns_enterprise.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🏗️ HLD & Distributed Systems](java_system_design_hld.md) | [🏛️ Enterprise Design Patterns](java_design_patterns_enterprise.md) |
+| --- | --- | --- | --- |
 
 # Java System Design: Low-Level Design (LLD) Architectural Catalog & Production Engines
 
-> **Document Identity:** [`interview_prep/01_java_core/java_system_design_lld.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_system_design_lld.md)  
-> **Topic Domain:** Core Java Engineering & Enterprise Low-Level System Design (LLD), Object-Oriented Modeling, Design Patterns & Concurrency Engines: Concurrent Multi-Floor Parking Lot, Multi-Algorithm Rate Limiter (Token Bucket, Sliding Window Log/Counter, Leaky Bucket), Splitwise Expense Sharing with Min-Cash-Flow Debt Simplification, Multi-Elevator LOOK/SCAN Controller, High-Throughput LRU/LFU In-Memory Cache with StampedLock, and Distributed 64-Bit Snowflake ID Generator (`J19`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS  
-> **Architecture Level:** Principal / Staff+ Software Architect, Systems Designer & High-Performance Core Engineer  
-> **Target Depth:** 55 Battle-Tested Senior Technical Scenarios, 10 Production LLD Outage Post-Mortems, Complexity Proofs, and 6 Complete Production Engines  
+> **Document Identity:** [`interview_prep/01_java_core/java_system_design_lld.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_system_design_lld.md)
+> **Topic Domain:** Core Java Engineering & Enterprise Low-Level System Design (LLD), Object-Oriented Modeling, Design Patterns & Concurrency Engines: Concurrent Multi-Floor Parking Lot, Multi-Algorithm Rate Limiter (Token Bucket, Sliding Window Log/Counter, Leaky Bucket), Splitwise Expense Sharing with Min-Cash-Flow Debt Simplification, Multi-Elevator LOOK/SCAN Controller, High-Throughput LRU/LFU In-Memory Cache with StampedLock, and Distributed 64-Bit Snowflake ID Generator (`J19`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS
+> **Architecture Level:** Principal / Staff+ Software Architect, Systems Designer & High-Performance Core Engineer
+> **Target Depth:** 55 Battle-Tested Senior Technical Scenarios, 10 Production LLD Outage Post-Mortems, Complexity Proofs, and 6 Complete Production Engines
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into multi-floor parking lot atomic slot allocation, token bucket CAS rate limiters, Splitwise bipartite min-cash-flow graph reduction, and 64-bit Snowflake timestamp bitmasking, here is the essential high-level context: what Low-Level Design represents, why clean domain modeling is critical, and where object-oriented concurrency engines anchor enterprise codebases.*
+* Before diving into multi-floor parking lot atomic slot allocation, token bucket CAS rate limiters, Splitwise bipartite min-cash-flow graph reduction, and 64-bit Snowflake timestamp bitmasking, here is the essential high-level context: what Low-Level Design represents, why clean domain modeling is critical, and where object-oriented concurrency engines anchor enterprise codebases.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: **Low-Level Design (LLD)** is the micro-architectural practice of transforming high-level business capabilities into clean, maintainable, extensible, and thread-safe object-oriented code. It focuses on class diagrams, interface boundaries, behavioral and structural design patterns (Strategy, Factory, Observer, State), encapsulation of mutable state, data structure selection ($O(1)$ hash maps, linked lists, priority queues), and concurrency primitives (AQS, CAS, atomic variables, StampedLock).
@@ -48,44 +49,44 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Design Approach | Complexity | Maintainability & Testability | Performance & Concurrency | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **Procedural / Scripting** | Low | ❌ Poor (Tightly coupled) | Low (Coarse synchronization) | Throwaway scripts, simple one-off batch migrations |
-| **Anemic Domain Model** | Low | Moderate | Moderate | Simple CRUD services, basic admin dashboards |
-| **Rich Domain Model (DDD)** | Moderate | 🟢 High (Encapsulated invariants) | High | Core enterprise business logic (banking, billing, logistics) |
-| **Lock-Free Concurrency Engines** | High | High (Requires strict verification) | 🟢 Ultra-High (Non-blocking CAS) | High-throughput rate limiters, caches, order books |
+| Design Approach                   | Complexity | Maintainability & Testability       | Performance & Concurrency        | Best Enterprise Fit                                          |
+| :-------------------------------- | :--------- | :---------------------------------- | :------------------------------- | :----------------------------------------------------------- |
+| **Procedural / Scripting**        | Low        | ❌ Poor (Tightly coupled)            | Low (Coarse synchronization)     | Throwaway scripts, simple one-off batch migrations           |
+| **Anemic Domain Model**           | Low        | Moderate                            | Moderate                         | Simple CRUD services, basic admin dashboards                 |
+| **Rich Domain Model (DDD)**       | Moderate   | 🟢 High (Encapsulated invariants)   | High                             | Core enterprise business logic (banking, billing, logistics) |
+| **Lock-Free Concurrency Engines** | High       | High (Requires strict verification) | 🟢 Ultra-High (Non-blocking CAS) | High-throughput rate limiters, caches, order books           |
 
 ---
 
 ## 2. Track 0: Master Jargon-Buster & Conceptual Rosetta Stone
 
-| Term / Concept | Architectural Domain | Enterprise Definition | Low-Level Under-the-Hood Reality |
-| :--- | :--- | :--- | :--- |
-| **Low-Level Design (LLD)** | Software Architecture | Detailed class, interface, method, and concurrency design that bridges high-level requirements into runnable code. | Translates business domain requirements into object models, choosing optimal data structures ($O(1)$ maps, priority queues), thread synchronization primitives, and memory layout. |
-| **Domain-Driven Design (DDD)** | Modeling Paradigm | Software design approach focusing on domain logic, bounded contexts, entities, and immutable value objects. | Separates identity-bearing mutable objects (`Entity`) from immutable data descriptors (`Value Object`), encapsulating state mutations inside domain aggregate roots. |
-| **Token Bucket Algorithm** | Rate Limiting | Rate limiting strategy where tokens accumulate in a bucket at a fixed rate; requests consume tokens. | Implemented using an atomic integer or timestamp delta: $\text{tokens} = \min(\text{capacity}, \text{current} + \Delta t \times \text{refillRate})$. Uses lock-free CAS to avoid thread blocking. |
-| **Sliding Window Log** | Rate Limiting | Rate limiting strategy that tracks exact millisecond timestamps of every request in a sliding time window. | Backed by a sorted set or ring buffer (`TreeSet` or `ConcurrentSkipListSet`). Discards timestamps $< (T - W)$ and counts remaining elements; $O(\log N)$ insertions, higher memory overhead. |
-| **Sliding Window Counter** | Rate Limiting | Hybrid rate limiter combining fixed window counters with a weighted fraction of the previous window. | Calculates threshold: $\text{count} = \text{currentWindowCount} + \text{previousWindowCount} \times (1 - \frac{\text{elapsedInCurrentWindow}}{\text{windowSize}})$. Memory footprint is constant $O(1)$. |
-| **Leaky Bucket Algorithm** | Traffic Shaping | Strategy that buffers requests in a FIFO queue and processes them at a strictly constant output rate. | Backed by a bounded `ArrayBlockingQueue`. Bursts are buffered until capacity is reached, smoothing spiky traffic into a uniform continuous egress stream. |
-| **Debt Simplification Algorithm** | Graph Theory / Finance | Algorithm that collapses multi-party circular financial obligations into the minimum possible settlement transactions. | Computes net balances for all parties (credit vs debit). Applies a greedy bipartite min-cash-flow algorithm or maximum flow network, reducing $O(N^2)$ debts to at most $N - 1$ payments. |
-| **SCAN / LOOK Elevator Scheduling** | Dispatching Algorithms | Scheduling policy where the elevator moves continuously in one direction servicing pending requests until reaching the furthest request, then reverses. | Similar to disk-arm scheduling. Maintains two sorted collections: ascending requests ahead of the car and descending requests behind the car. Prevents starvation and minimizes motor reversals. |
-| **LRU Cache Eviction** | Data Structures / Caching | Eviction policy that discards the least recently accessed item when memory capacity is exceeded. | Combines a `HashMap<K, Node<K, V>>` for $O(1)$ lookups with a doubly linked list for $O(1)$ node promotion to the head on access and $O(1)$ eviction from the tail. |
-| **LFU Cache Eviction** | Data Structures / Caching | Eviction policy that tracks access frequency and discards items with the lowest access count, breaking ties via LRU. | Combines a key map (`Map<K, Node>`) with a frequency map (`Map<Integer, DoublyLinkedList>`) and an atomic integer tracking `minFrequency`. Guarantees $O(1)$ time complexity for `get` and `put`. |
-| **Snowflake ID** | Distributed Identity | 64-bit unique identifier generator pioneered by Twitter that generates ordered integers without central coordination. | Encodes 1 sign bit (unused), 41 bits of timestamp (69-year span), 10 bits of node ID (5 datacenter + 5 worker), and 12 bits of sequence number (4,096 IDs per ms per worker). |
-| **NTP Clock Skew** | Distributed Systems | Temporal drift between machine system clocks caused by Network Time Protocol adjustments or hypervisor desynchronization. | If system clock rewinds ($\text{currentMillis} < \text{lastTimestamp}$), naive Snowflake generators generate duplicate IDs. Mitigation requires spin-waiting, sequence stealing, or panic. |
-| **StampedLock** | Concurrency / JVM | Advanced reader-writer lock introduced in Java 8 supporting optimistic read validation without acquiring mutual exclusion locks. | Returns an optimistic stamp (`tryOptimisticRead()`). Reader checks `validate(stamp)` after reading fields. If written concurrently, falls back to pessimistic read lock, avoiding cache coherence bus traffic. |
-| **Lock Striping** | Concurrency / Optimization | Splitting a global synchronization lock into an array of smaller independent locks mapped by key hash. | Reduces thread contention from $O(N)$ threads per lock to $O(N / M)$ where $M$ is the stripe count. Used internally by `ConcurrentHashMap` and Guava `Striped`. |
-| **False Sharing** | CPU Architecture | Hardware performance penalty where independent variables accessed by different CPU cores reside on the same 64-byte cache line. | Core A invalidates the L1/L2 cache line of Core B on every write even if modifying unrelated variables. Mitigated via Java's `@jdk.internal.vm.annotation.Contended` padding. |
-| **Compare-And-Swap (CAS)** | Atomic Hardware Primitive | Atomic hardware instruction (`LOCK CMPXCHG` on x86) that updates a memory location only if it matches an expected value. | Implements lock-free synchronization without OS thread context switches. Backs `AtomicInteger`, `AtomicReference`, and `VarHandle`. |
-| **Volatile Visibility** | JVM Memory Model | Guarantee that writes to a `volatile` variable are immediately visible to all threads and enforce memory ordering fences. | Emits hardware memory barrier instructions (`mfence` or `lock addl`) preventing compiler instruction reordering and flushing store buffers to shared cache. |
-| **Strategy Pattern** | Design Patterns (GoF) | Behavioral pattern that defines a family of algorithms, encapsulating each one, and making them interchangeable at runtime. | Replaces monolithic `switch` or `if-else` blocks with polymorphism. Example: Dynamic parking fee calculations (Hourly, Flat, Peak, Vehicle-specific). |
-| **State Pattern** | Design Patterns (GoF) | Behavioral pattern allowing an object to alter its behavior when its internal state changes, appearing to change its class. | Eliminates state checks (`if (state == MOVING_UP)`). Encapsulates transitions inside state classes (`MovingUpState`, `IdleState`, `DoorsOpenState`) conforming to a common interface. |
-| **Observer / Pub-Sub Pattern** | Design Patterns (GoF) | Mechanism where an aggregate root publishes domain events to subscribed listeners without coupling to consumers. | Backs audit logging, push notifications, and transaction journals. Decouples core business mutations from secondary side effects. |
-| **Clean Architecture** | Architectural Topology | Separation of concerns where core business entities reside at the center and have zero dependencies on frameworks, UI, or databases. | Inward-pointing dependency rule: Domain Entities $\to$ Use Cases / Application $\to$ Interface Adapters $\to$ Frameworks & Drivers. Driven by interfaces and dependency inversion. |
-| **Thread-Safe Singleton** | Concurrency Patterns | Creational pattern guaranteeing exactly one instance of a class across the entire JVM lifecycle. | Modern Java achieves thread-safe lazy singletons via enum singletons (`enum Registry { INSTANCE }`) or the Bill Pugh Initialization-on-Demand Holder idiom. |
-| **Defensive Copying** | Secure Coding | Constructing copies of mutable objects passed into or returned from an API to prevent callers from corrupting internal state. | Used in constructors and getters for `Date`, arrays, and collections (`List.copyOf()`). Ensures domain invariant integrity. |
-| **Bounded Context** | Domain Modeling | Explicit boundary within which a particular domain model applies and terms have unified semantic meaning. | Prevents model leakage. For example, `Vehicle` in Parking Lot context represents dimensions and license plate; in Toll context it represents billing account. |
-| **Backpressure** | Reactive Systems | Mechanism where a consumer signals its processing capacity to a producer to prevent buffer overflow and OOM crashes. | Used in Rate Limiters and Elevator queues when requests exceed throughput thresholds, rejecting or buffering incoming traffic gracefully. |
+| Term / Concept                      | Architectural Domain       | Enterprise Definition                                                                                                                                   | Low-Level Under-the-Hood Reality                                                                                                                                                                               |
+| :---------------------------------- | :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Low-Level Design (LLD)**          | Software Architecture      | Detailed class, interface, method, and concurrency design that bridges high-level requirements into runnable code.                                      | Translates business domain requirements into object models, choosing optimal data structures ($O(1)$ maps, priority queues), thread synchronization primitives, and memory layout.                             |
+| **Domain-Driven Design (DDD)**      | Modeling Paradigm          | Software design approach focusing on domain logic, bounded contexts, entities, and immutable value objects.                                             | Separates identity-bearing mutable objects (`Entity`) from immutable data descriptors (`Value Object`), encapsulating state mutations inside domain aggregate roots.                                           |
+| **Token Bucket Algorithm**          | Rate Limiting              | Rate limiting strategy where tokens accumulate in a bucket at a fixed rate; requests consume tokens.                                                    | Implemented using an atomic integer or timestamp delta: $\text{tokens} = \min(\text{capacity}, \text{current} + \Delta t \times \text{refillRate})$. Uses lock-free CAS to avoid thread blocking.              |
+| **Sliding Window Log**              | Rate Limiting              | Rate limiting strategy that tracks exact millisecond timestamps of every request in a sliding time window.                                              | Backed by a sorted set or ring buffer (`TreeSet` or `ConcurrentSkipListSet`). Discards timestamps $< (T - W)$ and counts remaining elements; $O(\log N)$ insertions, higher memory overhead.                   |
+| **Sliding Window Counter**          | Rate Limiting              | Hybrid rate limiter combining fixed window counters with a weighted fraction of the previous window.                                                    | Calculates threshold: $\text{count} = \text{currentWindowCount} + \text{previousWindowCount} \times (1 - \frac{\text{elapsedInCurrentWindow}}{\text{windowSize}})$. Memory footprint is constant $O(1)$.       |
+| **Leaky Bucket Algorithm**          | Traffic Shaping            | Strategy that buffers requests in a FIFO queue and processes them at a strictly constant output rate.                                                   | Backed by a bounded `ArrayBlockingQueue`. Bursts are buffered until capacity is reached, smoothing spiky traffic into a uniform continuous egress stream.                                                      |
+| **Debt Simplification Algorithm**   | Graph Theory / Finance     | Algorithm that collapses multi-party circular financial obligations into the minimum possible settlement transactions.                                  | Computes net balances for all parties (credit vs debit). Applies a greedy bipartite min-cash-flow algorithm or maximum flow network, reducing $O(N^2)$ debts to at most $N - 1$ payments.                      |
+| **SCAN / LOOK Elevator Scheduling** | Dispatching Algorithms     | Scheduling policy where the elevator moves continuously in one direction servicing pending requests until reaching the furthest request, then reverses. | Similar to disk-arm scheduling. Maintains two sorted collections: ascending requests ahead of the car and descending requests behind the car. Prevents starvation and minimizes motor reversals.               |
+| **LRU Cache Eviction**              | Data Structures / Caching  | Eviction policy that discards the least recently accessed item when memory capacity is exceeded.                                                        | Combines a `HashMap<K, Node<K, V>>` for $O(1)$ lookups with a doubly linked list for $O(1)$ node promotion to the head on access and $O(1)$ eviction from the tail.                                            |
+| **LFU Cache Eviction**              | Data Structures / Caching  | Eviction policy that tracks access frequency and discards items with the lowest access count, breaking ties via LRU.                                    | Combines a key map (`Map<K, Node>`) with a frequency map (`Map<Integer, DoublyLinkedList>`) and an atomic integer tracking `minFrequency`. Guarantees $O(1)$ time complexity for `get` and `put`.              |
+| **Snowflake ID**                    | Distributed Identity       | 64-bit unique identifier generator pioneered by Twitter that generates ordered integers without central coordination.                                   | Encodes 1 sign bit (unused), 41 bits of timestamp (69-year span), 10 bits of node ID (5 datacenter + 5 worker), and 12 bits of sequence number (4,096 IDs per ms per worker).                                  |
+| **NTP Clock Skew**                  | Distributed Systems        | Temporal drift between machine system clocks caused by Network Time Protocol adjustments or hypervisor desynchronization.                               | If system clock rewinds ($\text{currentMillis} < \text{lastTimestamp}$), naive Snowflake generators generate duplicate IDs. Mitigation requires spin-waiting, sequence stealing, or panic.                     |
+| **StampedLock**                     | Concurrency / JVM          | Advanced reader-writer lock introduced in Java 8 supporting optimistic read validation without acquiring mutual exclusion locks.                        | Returns an optimistic stamp (`tryOptimisticRead()`). Reader checks `validate(stamp)` after reading fields. If written concurrently, falls back to pessimistic read lock, avoiding cache coherence bus traffic. |
+| **Lock Striping**                   | Concurrency / Optimization | Splitting a global synchronization lock into an array of smaller independent locks mapped by key hash.                                                  | Reduces thread contention from $O(N)$ threads per lock to $O(N / M)$ where $M$ is the stripe count. Used internally by `ConcurrentHashMap` and Guava `Striped`.                                                |
+| **False Sharing**                   | CPU Architecture           | Hardware performance penalty where independent variables accessed by different CPU cores reside on the same 64-byte cache line.                         | Core A invalidates the L1/L2 cache line of Core B on every write even if modifying unrelated variables. Mitigated via Java's `@jdk.internal.vm.annotation.Contended` padding.                                  |
+| **Compare-And-Swap (CAS)**          | Atomic Hardware Primitive  | Atomic hardware instruction (`LOCK CMPXCHG` on x86) that updates a memory location only if it matches an expected value.                                | Implements lock-free synchronization without OS thread context switches. Backs `AtomicInteger`, `AtomicReference`, and `VarHandle`.                                                                            |
+| **Volatile Visibility**             | JVM Memory Model           | Guarantee that writes to a `volatile` variable are immediately visible to all threads and enforce memory ordering fences.                               | Emits hardware memory barrier instructions (`mfence` or `lock addl`) preventing compiler instruction reordering and flushing store buffers to shared cache.                                                    |
+| **Strategy Pattern**                | Design Patterns (GoF)      | Behavioral pattern that defines a family of algorithms, encapsulating each one, and making them interchangeable at runtime.                             | Replaces monolithic `switch` or `if-else` blocks with polymorphism. Example: Dynamic parking fee calculations (Hourly, Flat, Peak, Vehicle-specific).                                                          |
+| **State Pattern**                   | Design Patterns (GoF)      | Behavioral pattern allowing an object to alter its behavior when its internal state changes, appearing to change its class.                             | Eliminates state checks (`if (state == MOVING_UP)`). Encapsulates transitions inside state classes (`MovingUpState`, `IdleState`, `DoorsOpenState`) conforming to a common interface.                          |
+| **Observer / Pub-Sub Pattern**      | Design Patterns (GoF)      | Mechanism where an aggregate root publishes domain events to subscribed listeners without coupling to consumers.                                        | Backs audit logging, push notifications, and transaction journals. Decouples core business mutations from secondary side effects.                                                                              |
+| **Clean Architecture**              | Architectural Topology     | Separation of concerns where core business entities reside at the center and have zero dependencies on frameworks, UI, or databases.                    | Inward-pointing dependency rule: Domain Entities $\to$ Use Cases / Application $\to$ Interface Adapters $\to$ Frameworks & Drivers. Driven by interfaces and dependency inversion.                             |
+| **Thread-Safe Singleton**           | Concurrency Patterns       | Creational pattern guaranteeing exactly one instance of a class across the entire JVM lifecycle.                                                        | Modern Java achieves thread-safe lazy singletons via enum singletons (`enum Registry { INSTANCE }`) or the Bill Pugh Initialization-on-Demand Holder idiom.                                                    |
+| **Defensive Copying**               | Secure Coding              | Constructing copies of mutable objects passed into or returned from an API to prevent callers from corrupting internal state.                           | Used in constructors and getters for `Date`, arrays, and collections (`List.copyOf()`). Ensures domain invariant integrity.                                                                                    |
+| **Bounded Context**                 | Domain Modeling            | Explicit boundary within which a particular domain model applies and terms have unified semantic meaning.                                               | Prevents model leakage. For example, `Vehicle` in Parking Lot context represents dimensions and license plate; in Toll context it represents billing account.                                                  |
+| **Backpressure**                    | Reactive Systems           | Mechanism where a consumer signals its processing capacity to a producer to prevent buffer overflow and OOM crashes.                                    | Used in Rate Limiters and Elevator queues when requests exceed throughput thresholds, rejecting or buffering incoming traffic gracefully.                                                                      |
 
 ---
 
@@ -134,14 +135,14 @@ Every high-scoring LLD solution rests on five structural pillars:
 
 ### 2.1 Multi-Floor Parking Lot Spot Allocation Engine
 
-```mermaid
+```mermaid`
 flowchart TD
     A1["Vehicle Arrives at Entry Gate<br/>(LicensePlate, VehicleSize)"] --> A2["EntryPanel queries ParkingLotController"]
     A2 --> A3{"Check Available Spot for VehicleSize?<br/>(Atomic Search across Floors)"}
-    
+
     A3 -- "No Spot Available" --> A4["Reject Entry: Display LOT_FULL"]
     A3 -- "Spot Found" --> A5["Acquire Spot Lock (ReentrantLock)"]
-    
+
     A5 --> A6["Mark Spot Occupied & Assign Vehicle"]
     A6 --> A7["Generate ParkingTicket<br/>(UUID, EntryTimestamp, SpotId)"]
     A7 --> A8["Store Ticket in ActiveRegistry"]
@@ -151,7 +152,7 @@ flowchart TD
     B1 --> B2["Lookup Ticket in ActiveRegistry"]
     B2 --> B3["FeeCalculationStrategy.calculateFee(Duration, VehicleSize)"]
     B3 --> B4["Process Payment via PaymentService"]
-    
+
     B4 --> B5{"Payment Approved?"}
     B5 -- No --> B6["Hold Barrier: Prompt Payment Retry"]
     B5 -- Yes --> B7["Acquire Spot Lock & Free Spot"]
@@ -172,7 +173,7 @@ flowchart TD
 
 ### 2.2 Rate Limiting Algorithms Architectural Matrix
 
-```mermaid
+```mermaid`
 flowchart LR
     subgraph TB ["Token Bucket Engine"]
         direction TB
@@ -199,7 +200,7 @@ flowchart LR
 
 ### 2.3 Splitwise Min-Cash-Flow Debt Simplification Graph
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph Raw ["1. Initial Raw Expense Debts (O(N²) Complex Transactions)"]
         U1["Alice"] -- "$40" --> U2["Bob"]
@@ -235,7 +236,7 @@ flowchart TD
 
 ### 2.4 Multi-Elevator SCAN / LOOK Scheduling State Machine
 
-```mermaid
+```mermaid`
 stateDiagram-v2
     [*] --> IDLE
 
@@ -261,7 +262,7 @@ stateDiagram-v2
 
 ### 2.5 Multi-Tier LRU / LFU Eviction Cache Structure
 
-```mermaid
+```mermaid`
 flowchart LR
     subgraph Lookup ["O(1) Hash Table Lookup"]
         KeyMap["ConcurrentHashMap&lt;Key, Node&gt;<br/>Key 1 ──► Node A<br/>Key 2 ──► Node B<br/>Key 3 ──► Node C"]
@@ -306,7 +307,7 @@ In multi-core SMP architectures, each CPU core has its own private L1 and L2 cac
 - **Volatile Fences:**
   - A write to a `volatile` field emits a `StoreLoad` barrier on x86, preventing subsequent reads from floating above the write and flushing the CPU store buffer to the coherent L3 cache.
 - **`StampedLock` Optimistic Read Internals:**
-  ```java
+  ```java`
   long stamp = lock.tryOptimisticRead();
   int currentCapacity = this.capacity;
   // Read fields without locking...
@@ -337,10 +338,10 @@ The Twitter Snowflake ID generator packs four distinct components into a primiti
 2. **Timestamp (41 bits):** Milliseconds since a custom epoch (e.g., Jan 1, 2024). $2^{41} \text{ ms} \approx 69.73 \text{ years}$.
 3. **Datacenter ID (5 bits):** Supports up to $2^5 = 32$ datacenters.
 4. **Worker ID (5 bits):** Supports up to $2^5 = 32$ instances per datacenter (total $1,024$ nodes).
-5. **Sequence Number (12 bits):** Generates $2^{12} = 4,096$ IDs per millisecond per node. Peak throughput: **4,096,000 IDs/sec per instance**.
+5. **Sequence Number (12 bits):**Generates $2^{12} = 4,096$ IDs per millisecond per node. Peak throughput:**4,096,000 IDs/sec per instance**.
 
 **Bit-Twiddling Assembly Expression:**
-```java
+```java`
 long id = ((currentTimestamp - CUSTOM_EPOCH) << 22)
         | (datacenterId << 17)
         | (workerId << 12)
@@ -354,7 +355,7 @@ long id = ((currentTimestamp - CUSTOM_EPOCH) << 22)
 ### Engine 1: Multi-Floor Concurrent Parking Lot Management System
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.lld.parkinglot;
 
 import java.math.BigDecimal;
@@ -538,7 +539,7 @@ public class ParkingLotManager {
 ### Engine 2: High-Throughput In-Memory & Distributed Rate Limiter
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.lld.ratelimiter;
 
 import java.time.Instant;
@@ -661,7 +662,7 @@ public class SlidingWindowCounterRateLimiter implements RateLimiter {
 ### Engine 3: Splitwise Group Expense Sharing & Min-Cash-Flow Simplification
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.lld.splitwise;
 
 import java.math.BigDecimal;
@@ -714,7 +715,7 @@ public class Expense {
 public record SettlementTransaction(User debtor, User creditor, BigDecimal amount) {}
 
 public class DebtSimplificationEngine {
-    
+
     public List<SettlementTransaction> simplifyDebts(Collection<Expense> expenses) {
         // Step 1: Calculate net balance for each user
         Map<User, BigDecimal> netBalances = new HashMap<>();
@@ -780,7 +781,7 @@ public class DebtSimplificationEngine {
 ### Engine 4: Multi-Elevator Dispatching Controller (SCAN / LOOK Algorithm)
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.lld.elevator;
 
 import java.util.*;
@@ -936,7 +937,7 @@ public class ElevatorDispatcher {
 ### Engine 5: Multi-Tier In-Memory Eviction Cache (LRU / LFU with StampedLock)
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.lld.cache;
 
 import java.time.Instant;
@@ -1058,7 +1059,7 @@ public class HighPerformanceLruCache<K, V> {
 ### Engine 6: Distributed Snowflake ID Generator with Clock Drift Protection
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.lld.snowflake;
 
 public class SnowflakeIdGenerator {
@@ -1152,7 +1153,7 @@ public class SnowflakeIdGenerator {
 ### Engine 7: In-Memory Key-Value Store with Write-Ahead Logging (WAL) & ACID Transactions
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.lld.kvstore;
 
 import java.io.*;
@@ -1392,7 +1393,7 @@ public class TransactionalKeyValueStore {
 ### Engine 8: Distributed Circuit Breaker & Bulkhead Fault Tolerance Engine
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.lld.resilience;
 
 import java.time.Duration;
@@ -1425,7 +1426,7 @@ public class EnterpriseCircuitBreaker {
     private final CircuitBreakerConfig config;
     private final AtomicReference<State> state = new AtomicReference<>(State::CLOSED);
     private final AtomicReference<Instant> lastStateChangeTimestamp = new AtomicReference<>(Instant.now());
-    
+
     // Circular sliding window ring buffer (0 = Success, 1 = Failure)
     private final byte[] ringBuffer;
     private final AtomicInteger bufferIndex = new AtomicInteger(0);
@@ -1570,59 +1571,59 @@ public class EnterpriseCircuitBreaker {
 10. **Partial Floor Closure for Maintenance:** Dynamically removing spots from available pool without invalidating already parked vehicles.
 
 #### Rate Limiter Scenarios (11–20)
-11. **Sub-Millisecond Burst Handling:** Token bucket accepts 100 requests in 1ms if capacity allows, then drops subsequent calls until refill.
-12. **Clock Skew Between Distributed Nodes:** In distributed rate limiters, nodes use Redis server time (`TIME` command) rather than local OS clocks.
-13. **High-Cardinals Client Key Memory Leak:** Millions of one-off IP addresses creating dangling `Bucket` entries. Remediation: TTL eviction via Guava/Caffeine cache.
-14. **Precision Loss in Double Calculations:** Float tokens accumulate fractional inaccuracies. Remediation: Nanosecond-based fixed-point integer math.
-15. **DDoS Protection Fast-Path:** Dropping requests before allocating request wrappers when IP is heavily blacklisted.
-16. **Sliding Window Boundary Double-Counting:** Fixed window allowing $2\times$ rate limit at minute boundaries; sliding window counter eliminates the boundary spike.
-17. **Tiered Client Quotas:** Enterprise clients granted 10,000 req/min while anonymous clients receive 60 req/min via dynamic `PolicyResolver`.
-18. **Graceful Degradation Under Redis Outage:** If distributed cache fails, fall back to local in-memory token bucket to protect service.
-19. **Cold-Start Burst Warming:** Warming up newly spawned rate limiter instances to avoid rejecting legitimate traffic immediately.
-20. **Negative Elapsed Time Defense:** Guarding against backward time jumps during clock synchronization.
+1. **Sub-Millisecond Burst Handling:** Token bucket accepts 100 requests in 1ms if capacity allows, then drops subsequent calls until refill.
+2. **Clock Skew Between Distributed Nodes:** In distributed rate limiters, nodes use Redis server time (`TIME` command) rather than local OS clocks.
+3. **High-Cardinals Client Key Memory Leak:** Millions of one-off IP addresses creating dangling `Bucket` entries. Remediation: TTL eviction via Guava/Caffeine cache.
+4. **Precision Loss in Double Calculations:** Float tokens accumulate fractional inaccuracies. Remediation: Nanosecond-based fixed-point integer math.
+5. **DDoS Protection Fast-Path:** Dropping requests before allocating request wrappers when IP is heavily blacklisted.
+6. **Sliding Window Boundary Double-Counting:** Fixed window allowing $2\times$ rate limit at minute boundaries; sliding window counter eliminates the boundary spike.
+7. **Tiered Client Quotas:** Enterprise clients granted 10,000 req/min while anonymous clients receive 60 req/min via dynamic `PolicyResolver`.
+8. **Graceful Degradation Under Redis Outage:** If distributed cache fails, fall back to local in-memory token bucket to protect service.
+9. **Cold-Start Burst Warming:** Warming up newly spawned rate limiter instances to avoid rejecting legitimate traffic immediately.
+10. **Negative Elapsed Time Defense:** Guarding against backward time jumps during clock synchronization.
 
 #### Splitwise Scenarios (21–30)
-21. **Cent Rounding Inequity:** Splitting \$100.00 among 3 users equally (\$33.33 + \$33.33 + \$33.33 = \$99.99). Payer absorbs the \$0.01 remainder to balance the ledger.
-22. **Zero-Sum Group Validation:** Engine verifies that sum of all net balances in any expense cluster strictly equals `BigDecimal.ZERO`.
-23. **Self-Payment Loop Elimination:** User pays for an expense where they are the sole consumer. Transaction journal registers zero debt change.
-24. **Multi-Currency Expense Conversion:** Currency conversion applied at expense creation time using fixed exchange rate snapshots.
-25. **Circular Debt Triangle Collapse:** Alice owes Bob \$10, Bob owes Charlie \$10, Charlie owes Alice \$10. Min-cash-flow reduces debts to \$0.
-26. **Partial Settlement Tracking:** Debtor pays \$20 toward a \$50 balance, updating the outstanding ledger balance to \$30.
-27. **Guest / Non-Registered User Splitting:** Permitting unregistered email accounts in split lists, generating claim tokens.
-28. **Percentage Split Total Verification:** Validating that percentage splits sum to strictly $100.00\%$ before persisting.
-29. **Disputed Expense Reversal:** Reversing an expense safely updates all participating net balances without debt simplification corruption.
-30. **Group Deletion Pre-Condition Check:** Preventing group deletion until all inter-member balances reach exactly \$0.00.
+1. **Cent Rounding Inequity:** Splitting \$100.00 among 3 users equally (\$33.33 + \$33.33 + \$33.33 = \$99.99). Payer absorbs the \$0.01 remainder to balance the ledger.
+2. **Zero-Sum Group Validation:** Engine verifies that sum of all net balances in any expense cluster strictly equals `BigDecimal.ZERO`.
+3. **Self-Payment Loop Elimination:** User pays for an expense where they are the sole consumer. Transaction journal registers zero debt change.
+4. **Multi-Currency Expense Conversion:** Currency conversion applied at expense creation time using fixed exchange rate snapshots.
+5. **Circular Debt Triangle Collapse:** Alice owes Bob \$10, Bob owes Charlie \$10, Charlie owes Alice \$10. Min-cash-flow reduces debts to \$0.
+6. **Partial Settlement Tracking:** Debtor pays \$20 toward a \$50 balance, updating the outstanding ledger balance to \$30.
+7. **Guest / Non-Registered User Splitting:** Permitting unregistered email accounts in split lists, generating claim tokens.
+8. **Percentage Split Total Verification:** Validating that percentage splits sum to strictly $100.00\%$ before persisting.
+9. **Disputed Expense Reversal:** Reversing an expense safely updates all participating net balances without debt simplification corruption.
+10. **Group Deletion Pre-Condition Check:** Preventing group deletion until all inter-member balances reach exactly \$0.00.
 
 #### Elevator Dispatcher Scenarios (31–40)
-31. **Opposite Direction Request Prioritization:** Passenger requests UP from Floor 3 while car is at Floor 5 moving DOWN. Car services all DOWN calls first before reversing.
-32. **Capacity Overload Override:** Weight sensor triggers overload alarm; car skips hallway pickup calls until passengers alight.
-33. **Simultaneous Call Consolidation:** Multiple passengers press UP button on Floor 4 concurrently. Queue dedupes requests via `TreeSet`.
-34. **Fire Alarm / Emergency Descent:** Fire sensor overrides all task queues, immediately dispatching all cars to Ground Floor and opening doors.
-35. **Idle Elevator Energy Centering:** Idle cars redistribute themselves across the building (e.g. Car 1 at Ground, Car 2 at Floor 10).
-36. **Door Obstruction Sensor Loop:** Infrared sensor detects obstruction during door close, immediately reversing door motors.
-37. **Hallway Cancel Request:** Passenger cancels hall call before car arrives; dispatcher clears destination from queue.
-38. **VIP Elevator Express Mode:** Priority keycard locks elevator into non-stop express mode directly to penthouse.
-39. **Power Outage Battery Descent:** Power loss switches car to emergency battery power, moving to nearest floor to discharge passengers.
-40. **Multi-Car Traffic Load Balancing:** High-traffic morning rush hour parks all cars at lobby floor awaiting ingress.
+1. **Opposite Direction Request Prioritization:** Passenger requests UP from Floor 3 while car is at Floor 5 moving DOWN. Car services all DOWN calls first before reversing.
+2. **Capacity Overload Override:** Weight sensor triggers overload alarm; car skips hallway pickup calls until passengers alight.
+3. **Simultaneous Call Consolidation:** Multiple passengers press UP button on Floor 4 concurrently. Queue dedupes requests via `TreeSet`.
+4. **Fire Alarm / Emergency Descent:** Fire sensor overrides all task queues, immediately dispatching all cars to Ground Floor and opening doors.
+5. **Idle Elevator Energy Centering:** Idle cars redistribute themselves across the building (e.g. Car 1 at Ground, Car 2 at Floor 10).
+6. **Door Obstruction Sensor Loop:** Infrared sensor detects obstruction during door close, immediately reversing door motors.
+7. **Hallway Cancel Request:** Passenger cancels hall call before car arrives; dispatcher clears destination from queue.
+8. **VIP Elevator Express Mode:** Priority keycard locks elevator into non-stop express mode directly to penthouse.
+9. **Power Outage Battery Descent:** Power loss switches car to emergency battery power, moving to nearest floor to discharge passengers.
+10. **Multi-Car Traffic Load Balancing:** High-traffic morning rush hour parks all cars at lobby floor awaiting ingress.
 
 #### Cache Engine Scenarios (41–48)
-41. **Cache Stampede (Thundering Herd):** Multiple threads request an expired key simultaneously. Mutex locking ensures only one thread queries the database while others await the cached result.
-42. **Passive vs Active TTL Eviction:** Passive eviction removes expired keys during `get()`; background thread actively sweeps expired entries periodically.
-43. **Hash Collision in Fast-Path Map:** Handling high collision load in concurrent maps using balanced red-black trees.
-44. **Read-Heavy StampedLock Validation:** High reader concurrency utilizes optimistic read locks with zero mutual exclusion overhead.
-45. **Eviction of Dirty Modified State:** Ensuring modified cached entries are written back to disk before node detachment.
-46. **Null Value Caching (Penetration Defense):** Caching sentinel null values to prevent attackers from querying nonexistent IDs directly against the database.
-47. **Negative TTL Handling:** Setting TTL to 0 or negative immediately marks entry as expired.
-48. **Concurrent Removal and Expiration Race:** Thread A evicts node while Thread B simultaneously attempts TTL expiration; guarded by node detachment lock.
+1. **Cache Stampede (Thundering Herd):** Multiple threads request an expired key simultaneously. Mutex locking ensures only one thread queries the database while others await the cached result.
+2. **Passive vs Active TTL Eviction:** Passive eviction removes expired keys during `get()`; background thread actively sweeps expired entries periodically.
+3. **Hash Collision in Fast-Path Map:** Handling high collision load in concurrent maps using balanced red-black trees.
+4. **Read-Heavy StampedLock Validation:** High reader concurrency utilizes optimistic read locks with zero mutual exclusion overhead.
+5. **Eviction of Dirty Modified State:** Ensuring modified cached entries are written back to disk before node detachment.
+6. **Null Value Caching (Penetration Defense):** Caching sentinel null values to prevent attackers from querying nonexistent IDs directly against the database.
+7. **Negative TTL Handling:** Setting TTL to 0 or negative immediately marks entry as expired.
+8. **Concurrent Removal and Expiration Race:** Thread A evicts node while Thread B simultaneously attempts TTL expiration; guarded by node detachment lock.
 
 #### Snowflake ID Generator Scenarios (49–55)
-49. **4,096 IDs Exceeded in Single Millisecond:** Sequence number wraps to 0; generator busy-waits until next millisecond to guarantee uniqueness.
-50. **Backward Clock Drift Under 5ms:** Spin-wait for $2 \times \text{drift}$ duration to allow physical time to catch up.
-51. **Major Backward Clock Drift Over 5ms:** Generator throws fatal `IllegalStateException` preventing duplicate ID generation.
-52. **Datacenter ID Misconfiguration:** Initializing with datacenter ID 32 throws `IllegalArgumentException` on startup.
-53. **Epoch Expiration After 69 Years:** Validating epoch lifespan and transition strategies for long-running storage.
-54. **Multi-Threaded Sequence Contention:** `synchronized nextId()` prevents race conditions across concurrent callers on the same node.
-55. **Database BIGINT Compatibility:** 63-bit integer guarantees positive numbers compatible with PostgreSQL `BIGINT` and MySQL `BIGINT UNSIGNED`.
+1. **4,096 IDs Exceeded in Single Millisecond:** Sequence number wraps to 0; generator busy-waits until next millisecond to guarantee uniqueness.
+2. **Backward Clock Drift Under 5ms:** Spin-wait for $2 \times \text{drift}$ duration to allow physical time to catch up.
+3. **Major Backward Clock Drift Over 5ms:** Generator throws fatal `IllegalStateException` preventing duplicate ID generation.
+4. **Datacenter ID Misconfiguration:** Initializing with datacenter ID 32 throws `IllegalArgumentException` on startup.
+5. **Epoch Expiration After 69 Years:** Validating epoch lifespan and transition strategies for long-running storage.
+6. **Multi-Threaded Sequence Contention:** `synchronized nextId()` prevents race conditions across concurrent callers on the same node.
+7. **Database BIGINT Compatibility:** 63-bit integer guarantees positive numbers compatible with PostgreSQL `BIGINT` and MySQL `BIGINT UNSIGNED`.
 
 ---
 
@@ -1633,7 +1634,7 @@ public class EnterpriseCircuitBreaker {
 - **Symptom:** Two luxury SUVs attempted to park in the exact same spot on Floor 2, resulting in a physical accident and entrance barrier deadlock.
 - **Root Cause Analysis:** Spot assignment checked `if (spot.isAvailable())` and assigned the vehicle without an atomic synchronization barrier. Under high arrival throughput, two threads evaluated `isAvailable() == true` simultaneously.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Race condition! Check-then-act without lock
   if (spot.isAvailable()) {
       Thread.sleep(10); // Small processing delay
@@ -1642,7 +1643,7 @@ public class EnterpriseCircuitBreaker {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Atomic spot allocation via ReentrantLock
   public boolean tryAssign(Vehicle vehicle) {
       if (!spotType.canFit(vehicle.size())) return false;
@@ -1668,7 +1669,7 @@ public class EnterpriseCircuitBreaker {
 - **Symptom:** Downstream payment microservices crashed under a $2\times$ traffic surge that should have been rejected by the API rate limiter.
 - **Root Cause Analysis:** A naive Fixed Window rate limiter reset its counter at the start of each minute. An attacker sent 1,000 requests at 11:59:59 and another 1,000 requests at 12:00:01, pushing 2,000 requests across a 2-second window.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Fixed window allows 2x burst across minute boundaries
   long currentMinute = System.currentTimeMillis() / 60000;
   if (counter.get() < 1000) {
@@ -1677,7 +1678,7 @@ public class EnterpriseCircuitBreaker {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Weighted sliding window counter smooths boundary spikes
   double weight = 1.0 - (timeIntoCurrentWindow / windowSizeMillis);
   double estimatedCount = currentWindowCount.get() + (previousWindowCount.get() * weight);
@@ -1694,7 +1695,7 @@ public class EnterpriseCircuitBreaker {
 - **Symptom:** End-of-month debt settlement engine hung at 100% CPU on Kubernetes workers.
 - **Root Cause Analysis:** Floating-point rounding errors (`float` / `double`) created minute fractional imbalances (e.g. \$0.0000001), causing the while loop in debt simplification to never reach exact zero.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Double precision drift prevents zero termination
   double balance = credit - debt;
   while (balance != 0.0) { // Never reaches exactly 0.0 due to IEEE 754 precision!
@@ -1702,7 +1703,7 @@ public class EnterpriseCircuitBreaker {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Strict BigDecimal with fixed rounding scale
   BigDecimal settledAmount = creditAmt.min(debtAmt).setScale(2, RoundingMode.HALF_UP);
   ```
@@ -1724,7 +1725,7 @@ public class EnterpriseCircuitBreaker {
 - **Symptom:** Production JVM crashed with `java.lang.OutOfMemoryError: Java heap space` despite LRU cache having a declared maximum capacity of 50,000 entries.
 - **Root Cause Analysis:** During eviction, the node was removed from the doubly linked list, but `lookupMap.remove(lru.key)` was omitted due to an exception in an unhandled edge case, retaining millions of dead objects in the map.
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Atomic compound detachment and map eviction in finally block
   Node<K, V> lru = tail.prev;
   detach(lru);
@@ -1738,7 +1739,7 @@ public class EnterpriseCircuitBreaker {
 - **Symptom:** Distributed order database threw duplicate key errors on UUID generation.
 - **Root Cause Analysis:** System administrator ran an NTP sync command that rewound server physical time by 250 milliseconds. The generator issued identical timestamps and sequence numbers.
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Explicit clock backward drift check and refusal
   if (currentTimestamp < lastTimestamp) {
       throw new IllegalStateException("Clock moved backwards! Refusing to generate IDs.");
@@ -1845,27 +1846,27 @@ public class EnterpriseCircuitBreaker {
 
 ### 7.1 LLD Design Patterns Trade-Off Matrix
 
-| Design Pattern | Category | Primary Use Case in LLD | Structural Trade-Off | When to Avoid |
-| :--- | :--- | :--- | :--- | :--- |
-| **Strategy** | Behavioral | Dynamic fee algorithms, rate limiting policies | Increases number of classes | When there are only 1–2 static algorithms |
-| **State** | Behavioral | Elevator motion, vending machine phases | Replaces complex switch/case trees | When states rarely change and transitions are trivial |
-| **Observer** | Behavioral | Ticket audit logs, floor display boards | Decouples event publishers from listeners | When synchronous immediate execution is required |
-| **Factory / Abstract Factory** | Creational | Instantiating vehicle-specific spots or tickets | Centralizes complex object instantiation | When objects have simple constructors |
-| **Decorator** | Structural | Adding surge pricing or electric charging fees | Composable behavior wrapping | When overused, creating deep debugging stack traces |
-| **Singleton** | Creational | System clock, centralized configuration registry | Guarantees single JVM instance | When hiding global state and impeding unit testing |
+| Design Pattern                 | Category   | Primary Use Case in LLD                          | Structural Trade-Off                      | When to Avoid                                         |
+| :----------------------------- | :--------- | :----------------------------------------------- | :---------------------------------------- | :---------------------------------------------------- |
+| **Strategy**                   | Behavioral | Dynamic fee algorithms, rate limiting policies   | Increases number of classes               | When there are only 1–2 static algorithms             |
+| **State**                      | Behavioral | Elevator motion, vending machine phases          | Replaces complex switch/case trees        | When states rarely change and transitions are trivial |
+| **Observer**                   | Behavioral | Ticket audit logs, floor display boards          | Decouples event publishers from listeners | When synchronous immediate execution is required      |
+| **Factory / Abstract Factory** | Creational | Instantiating vehicle-specific spots or tickets  | Centralizes complex object instantiation  | When objects have simple constructors                 |
+| **Decorator**                  | Structural | Adding surge pricing or electric charging fees   | Composable behavior wrapping              | When overused, creating deep debugging stack traces   |
+| **Singleton**                  | Creational | System clock, centralized configuration registry | Guarantees single JVM instance            | When hiding global state and impeding unit testing    |
 
 ---
 
 ### 7.2 Concurrency Primitives Selection Matrix
 
-| Concurrency Primitive | Read Performance | Write Performance | Memory Overhead | Best Use Case |
-| :--- | :--- | :--- | :--- | :--- |
-| **`synchronized`** | Moderate | Moderate | Lowest (JVM Object Header) | Low-to-moderate contention, simple critical sections |
-| **`ReentrantLock`** | High | High | Small object allocation | Need `tryLock()`, timeouts, or fair queuing |
-| **`StampedLock`** | Extremely High (Optimistic) | Moderate | Small object allocation | Read-heavy in-memory caches and lookup tables |
-| **`AtomicLong` / CAS** | High | High (Low Contention) | Minimal (primitive wrapper) | Counters, token bucket tokens, monotonic IDs |
-| **`LongAdder`** | Extremely High | Extremely High | Higher (cell array padding) | High-concurrency metric counters, request volume metrics |
-| **`ConcurrentHashMap`** | Lock-Free Reads | Striped Bin Locks | Moderate (treeified nodes) | Thread-safe registries, active tickets, user sessions |
+| Concurrency Primitive   | Read Performance            | Write Performance     | Memory Overhead             | Best Use Case                                            |
+| :---------------------- | :-------------------------- | :-------------------- | :-------------------------- | :------------------------------------------------------- |
+| **`synchronized`**      | Moderate                    | Moderate              | Lowest (JVM Object Header)  | Low-to-moderate contention, simple critical sections     |
+| **`ReentrantLock`**     | High                        | High                  | Small object allocation     | Need `tryLock()`, timeouts, or fair queuing              |
+| **`StampedLock`**       | Extremely High (Optimistic) | Moderate              | Small object allocation     | Read-heavy in-memory caches and lookup tables            |
+| **`AtomicLong` / CAS**  | High                        | High (Low Contention) | Minimal (primitive wrapper) | Counters, token bucket tokens, monotonic IDs             |
+| **`LongAdder`**         | Extremely High              | Extremely High        | Higher (cell array padding) | High-concurrency metric counters, request volume metrics |
+| **`ConcurrentHashMap`** | Lock-Free Reads             | Striped Bin Locks     | Moderate (treeified nodes)  | Thread-safe registries, active tickets, user sessions    |
 
 ---
 
@@ -1914,13 +1915,13 @@ In Tier-1 enterprise and FAANG engineering interviews, Low-Level Design (LLD) is
 └─ Minutes 35–45: Edge Cases, Stress Testing, Extensibility & Production Observability
 ```
 
-| Evaluation Dimension | Weight | Novice Candidate Pitfall | Staff / Principal Demonstration |
-| :--- | :--- | :--- | :--- |
-| **1. Requirements & Invariants** | 20% | Immediately starts coding classes without clarifying boundaries or constraints. | Pinpoints business rules (e.g., "Can oversized vehicles take 2 compact spots?", "What is peak QPS?"). Declares domain invariants upfront. |
-| **2. Domain Modeling & SOLID** | 25% | Uses anemic POJOs with getters/setters and monolithic God services. | Uses Rich Domain Models, Java 17+ `record`s, sealed interfaces, and composition over deep inheritance. |
-| **3. Design Patterns Appropriateness** | 15% | Forces unnecessary patterns (e.g., Abstract Factory for 2 simple classes). | Applies patterns naturally to solve concrete problems (Strategy for pricing, State for elevator transitions, Observer for audit logs). |
-| **4. Concurrency & Performance** | 25% | Slaps `synchronized` on all public methods or ignores race conditions entirely. | Uses fine-grained locks, `StampedLock`, lock-free CAS, lock striping, and thread-safe collections (`ConcurrentHashMap`). |
-| **5. Edge Cases & Resilience** | 15% | Considers only the "happy path"; ignores memory leaks, clock drift, or exceptions. | Preemptively defends against boundary leaks, floating-point drift (`BigDecimal`), starvation, and resource leaks. |
+| Evaluation Dimension                   | Weight | Novice Candidate Pitfall                                                           | Staff / Principal Demonstration                                                                                                           |
+| :------------------------------------- | :----- | :--------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Requirements & Invariants**       | 20%    | Immediately starts coding classes without clarifying boundaries or constraints.    | Pinpoints business rules (e.g., "Can oversized vehicles take 2 compact spots?", "What is peak QPS?"). Declares domain invariants upfront. |
+| **2. Domain Modeling & SOLID**         | 25%    | Uses anemic POJOs with getters/setters and monolithic God services.                | Uses Rich Domain Models, Java 17+ `record`s, sealed interfaces, and composition over deep inheritance.                                    |
+| **3. Design Patterns Appropriateness** | 15%    | Forces unnecessary patterns (e.g., Abstract Factory for 2 simple classes).         | Applies patterns naturally to solve concrete problems (Strategy for pricing, State for elevator transitions, Observer for audit logs).    |
+| **4. Concurrency & Performance**       | 25%    | Slaps `synchronized` on all public methods or ignores race conditions entirely.    | Uses fine-grained locks, `StampedLock`, lock-free CAS, lock striping, and thread-safe collections (`ConcurrentHashMap`).                  |
+| **5. Edge Cases & Resilience**         | 15%    | Considers only the "happy path"; ignores memory leaks, clock drift, or exceptions. | Preemptively defends against boundary leaks, floating-point drift (`BigDecimal`), starvation, and resource leaks.                         |
 
 ---
 
@@ -1933,7 +1934,7 @@ In Tier-1 enterprise and FAANG engineering interviews, Low-Level Design (LLD) is
   3. Under high key cardinality, partition client locks using Guava `Striped<Lock>` or map keys into an array of striped atomic accumulators, ensuring client $A$'s traffic never blocks client $B$.
 
 #### Q2: In an elevator controller, why is Shortest Seek Time First (SSTF) dangerous, and how does SCAN/LOOK solve it?
-- **Candidate Answer:** SSTF greedily picks the floor closest to the elevator's current position. If new requests continuously arrive near floors 10–12 while a passenger waits at floor 1, the car stays near the top indefinitely, causing **passenger starvation**. The **SCAN / LOOK algorithm** guarantees bounded wait times by moving continuously in the current vector (e.g., UP) until the highest pending floor is serviced before reversing direction to service DOWN calls.
+- **Candidate Answer:**SSTF greedily picks the floor closest to the elevator's current position. If new requests continuously arrive near floors 10–12 while a passenger waits at floor 1, the car stays near the top indefinitely, causing**passenger starvation**. The **SCAN / LOOK algorithm** guarantees bounded wait times by moving continuously in the current vector (e.g., UP) until the highest pending floor is serviced before reversing direction to service DOWN calls.
 
 #### Q3: In Splitwise debt simplification, why can a greedy min-cash-flow algorithm produce non-optimal results, and what is its computational complexity?
 - **Candidate Answer:** A greedy min-cash-flow algorithm matches the largest net creditor with the largest net debtor iteratively. While it guarantees that debts settle in at most $N - 1$ transactions with $O(N \log N)$ complexity, it is not guaranteed to produce the absolute global minimum transaction count across disjoint sub-graphs (which is an NP-hard subset-sum partition problem). However, for practical financial applications, the greedy approach is industry standard because $N - 1$ is optimal for connected components and executes in sub-millisecond time without combinatorial explosion.
@@ -1952,7 +1953,7 @@ In Tier-1 enterprise and FAANG engineering interviews, Low-Level Design (LLD) is
 
 #### Q6: How do you handle NTP backward clock rewinds in distributed Snowflake generators without throwing fatal exceptions under minor drift?
 - **Candidate Answer:**
-  ```java
+  ```java`
   long timeDiff = lastTimestamp - currentTimestamp;
   if (timeDiff <= 5) {
       // Minor drift (<= 5ms): Spin-wait for 2x drift time
@@ -1975,8 +1976,8 @@ In Tier-1 enterprise and FAANG engineering interviews, Low-Level Design (LLD) is
   2. When capacity is exceeded, inactive IP buckets are automatically evicted.
 
 #### Q9: How do you design an audit log in an LLD system without blocking the critical transaction path?
-- **Candidate Answer:** Implement the **Observer / Event-Driven Pattern** with a bounded ring buffer or `Disruptor`:
-  ```java
+- **Candidate Answer:**Implement the**Observer / Event-Driven Pattern** with a bounded ring buffer or `Disruptor`:
+  ```java`
   public interface DomainEventListener {
       void onEvent(DomainEvent event);
   }
@@ -1998,8 +1999,8 @@ In Tier-1 enterprise and FAANG engineering interviews, Low-Level Design (LLD) is
   3. On startup / recovery: Read the WAL sequentially from offset 0, verify checksums, replay operations into memory, and periodically truncate the log via snapshot checkpoints.
 
 #### Q12: How do you implement a token bucket rate limiter without background refill timer threads?
-- **Candidate Answer:** Use **Lazy Refill on Demand**. Instead of a background daemon thread ticking every millisecond:
-  ```java
+- **Candidate Answer:**Use**Lazy Refill on Demand**. Instead of a background daemon thread ticking every millisecond:
+  ```java`
   long now = System.currentTimeMillis();
   long elapsed = now - lastRefillTimestamp;
   if (elapsed > 0) {
@@ -2011,7 +2012,7 @@ In Tier-1 enterprise and FAANG engineering interviews, Low-Level Design (LLD) is
   This achieves exact token calculations with zero idle CPU overhead.
 
 #### Q13: In an elevator controller, how do you cleanly model internal car button presses versus hallway calls?
-- **Candidate Answer:** Use the **Command Pattern**:
+- **Candidate Answer:**Use the**Command Pattern**:
   - `HallwayCallCommand(int floor, Direction direction)`: Dispatched to the Central Dispatcher to select the most suitable car.
   - `InternalDestinationCommand(int carId, int targetFloor)`: Dispatched directly to the specific car's local internal priority queue.
   - Encapsulating requests as first-class command objects allows easy serialization, cancellation, and logging.
@@ -2030,7 +2031,7 @@ In Tier-1 enterprise and FAANG engineering interviews, Low-Level Design (LLD) is
 
 The following production test harness verifies the thread safety and invariant integrity of our LLD catalog under extreme multi-threaded saturation:
 
-```java
+```java`
 package com.enterprise.lld.test;
 
 import com.enterprise.lld.parkinglot.*;
@@ -2238,5 +2239,4 @@ public class EnterpriseLldConcurrencyTestSuite {
     }
 }
 ```
-
 

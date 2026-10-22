@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [☁️ Cloud Native & Kubernetes](kubernetes_master_guide.md) | [🌐 Microservices & Infrastructure](microservices_gateway_infrastructure_master_guide.md) | [🐚 Bash, Batch & PowerShell](bash_batch_powershell_master_guide.md)
+| [🏠 Back to Home](README.md) | [☁️ Cloud Native & Kubernetes](kubernetes_master_guide.md) | [🌐 Microservices & Infrastructure](microservices_gateway_infrastructure_master_guide.md) | [🐚 Bash, Batch & PowerShell](bash_batch_powershell_master_guide.md) |
+| ---------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 
 # 🌐 Web Servers, Reverse Proxies & Service Mesh Master Guide: Istio, Envoy, NGINX, Apache HTTP Server, Apache Tomcat & LAMP Stack
-
+## *(The Definitive Enterprise Systems Manual: L4/L7 Traffic Pipelines, Event-Driven epoll, C++ Thread-per-Core xDS Engines, Catalina Servlet Containers, MPM Concurrency, Zero-Trust mTLS & SRE War Room Incidents)*
 ### *(The Definitive Enterprise Systems Manual: L4/L7 Traffic Pipelines, Event-Driven epoll, C++ Thread-per-Core xDS Engines, Catalina Servlet Containers, MPM Concurrency, Zero-Trust mTLS & SRE War Room Incidents)*
 
 [![NGINX](https://img.shields.io/badge/NGINX-1.25%2B%20Asynchronous-009639.svg?style=for-the-badge&logo=nginx&logoColor=white)]()
@@ -98,15 +99,15 @@ Every modern enterprise distributed system routes traffic through a sequence of 
 
 ## 1.2 Comprehensive Architectural Taxonomy Matrix
 
-| Architectural Dimension | NGINX | Apache HTTPD | Apache Tomcat | Envoy Proxy | Istio Service Mesh | LAMP Stack |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Primary Classification** | Reverse Proxy & Web Server | Modular Web Server | Java Servlet / JSP Container | L4/L7 Cloud Proxy | Service Mesh Platform | Full Web Application Stack |
-| **Concurrency Engine** | Single-threaded `epoll` / `kqueue` | Multi-Processing (Prefork/Worker/Event) | Multi-threaded Worker Pool (Coyote NIO) | Multi-threaded `thread-per-core` EventLoop | Distributed Envoy Sidecars / Ambient ztunnel | Mixed: Apache Event/Prefork + PHP-FPM pool |
-| **Configuration Model** | Static text files (Reload required) | Static text files + `.htaccess` overrides | Static XML (`server.xml`, `web.xml`) | Dynamic gRPC APIs (xDS) or YAML | Declarative Kubernetes CRDs (`VirtualService`) | Apache configs + `php.ini` + `my.cnf` |
-| **Memory Footprint** | Extremely Low (~2-10 MB per worker) | Medium to High (~5-50 MB per process) | High (JVM Heap: 512 MB - 32 GB) | Low (~20-50 MB base) | Medium (~50 MB per pod sidecar + istiod) | High (~30-80 MB per PHP worker process) |
-| **Dynamic Service Discovery**| Static upstreams (DNS resolver in Plus) | Static upstreams | Static or Eureka/Consul bridges | Native xDS (EDS, CDS, LDS, RDS) | Native Kubernetes Service Discovery via Pilot | Static DB/Socket definitions |
-| **mTLS & Cryptography** | Client/Server TLS Termination | Client/Server TLS (`mod_ssl`) | Java KeyStore (JKS/PKCS12) SSL | Native TLS & SDS (Secret Discovery) | Automated Zero-Trust mTLS with SPIFFE/SPIRE | TLS at Apache layer; plaintext over local socket |
-| **Best Suited For** | High-throughput edge reverse proxy & caching | Legacy dynamic hosting, `.htaccess` workflows | Running Spring Boot WARs, Jakarta EE servlets | Service-to-service L7 proxy & API gateways | Enterprise microservices security & traffic shifting | Monolithic web applications (WordPress, Laravel) |
+| Architectural Dimension       | NGINX                                        | Apache HTTPD                                  | Apache Tomcat                                 | Envoy Proxy                                | Istio Service Mesh                                   | LAMP Stack                                       |
+| :---------------------------- | :------------------------------------------- | :-------------------------------------------- | :-------------------------------------------- | :----------------------------------------- | :--------------------------------------------------- | :----------------------------------------------- |
+| **Primary Classification**    | Reverse Proxy & Web Server                   | Modular Web Server                            | Java Servlet / JSP Container                  | L4/L7 Cloud Proxy                          | Service Mesh Platform                                | Full Web Application Stack                       |
+| **Concurrency Engine**        | Single-threaded `epoll` / `kqueue`           | Multi-Processing (Prefork/Worker/Event)       | Multi-threaded Worker Pool (Coyote NIO)       | Multi-threaded `thread-per-core` EventLoop | Distributed Envoy Sidecars / Ambient ztunnel         | Mixed: Apache Event/Prefork + PHP-FPM pool       |
+| **Configuration Model**       | Static text files (Reload required)          | Static text files + `.htaccess` overrides     | Static XML (`server.xml`, `web.xml`)          | Dynamic gRPC APIs (xDS) or YAML            | Declarative Kubernetes CRDs (`VirtualService`)       | Apache configs + `php.ini` + `my.cnf`            |
+| **Memory Footprint**          | Extremely Low (~2-10 MB per worker)          | Medium to High (~5-50 MB per process)         | High (JVM Heap: 512 MB - 32 GB)               | Low (~20-50 MB base)                       | Medium (~50 MB per pod sidecar + istiod)             | High (~30-80 MB per PHP worker process)          |
+| **Dynamic Service Discovery** | Static upstreams (DNS resolver in Plus)      | Static upstreams                              | Static or Eureka/Consul bridges               | Native xDS (EDS, CDS, LDS, RDS)            | Native Kubernetes Service Discovery via Pilot        | Static DB/Socket definitions                     |
+| **mTLS & Cryptography**       | Client/Server TLS Termination                | Client/Server TLS (`mod_ssl`)                 | Java KeyStore (JKS/PKCS12) SSL                | Native TLS & SDS (Secret Discovery)        | Automated Zero-Trust mTLS with SPIFFE/SPIRE          | TLS at Apache layer; plaintext over local socket |
+| **Best Suited For**           | High-throughput edge reverse proxy & caching | Legacy dynamic hosting, `.htaccess` workflows | Running Spring Boot WARs, Jakarta EE servlets | Service-to-service L7 proxy & API gateways | Enterprise microservices security & traffic shifting | Monolithic web applications (WordPress, Laravel) |
 
 ---
 
@@ -196,7 +197,7 @@ NGINX is the world's most widely deployed high-performance reverse proxy, load b
 - **`worker_connections 10240;`**: Number of simultaneous connections a single worker process can open.
 - **Maximum Theoretical Concurrent Clients**:
   $$\text{Max Clients} = \frac{\text{worker\_processes} \times \text{worker\_connections}}{\text{Connections Per Client}}$$
-  *(Note: For a reverse proxy, each client requires **2 connections**: 1 client-to-NGINX and 1 NGINX-to-upstream!)*
+  * (Note: For a reverse proxy, each client requires **2 connections**: 1 client-to-NGINX and 1 NGINX-to-upstream!)*
 
 ---
 
@@ -206,21 +207,21 @@ Understanding how NGINX chooses a `location` block is one of the most critical s
 
 ### Match Priority Order (Highest to Lowest):
 1. **`=` (Exact Match)**: Matches literal URI exactly. Search stops immediately if matched.
-   ```nginx
+   ```nginx`
    location = /login { ... }
    ```
-2. **`^~` (Preferential Prefix Match)**: If this prefix matches, regular expression checking is skipped entirely.
-   ```nginx
+1. **`^~` (Preferential Prefix Match)**: If this prefix matches, regular expression checking is skipped entirely.
+   ```nginx`
    location ^~ /static/ { ... }
    ```
-3. **`~` or `~*` (Regular Expression Matches)**: Evaluated in the exact order they appear in the file.
+1. **`~` or `~*` (Regular Expression Matches)**: Evaluated in the exact order they appear in the file.
    - `~`: Case-sensitive regex.
    - `~*`: Case-insensitive regex.
-   ```nginx
+   ```nginx`
    location ~* \.(jpg|jpeg|png|gif|ico|css|js)$ { ... }
    ```
-4. **Generic Prefix Match (Longest Matching Prefix Wins)**:
-   ```nginx
+1. **Generic Prefix Match (Longest Matching Prefix Wins)**:
+   ```nginx`
    location /api/v1/ { ... }
    location /api/    { ... } # /api/v1/users will match the more specific block above
    ```
@@ -231,7 +232,7 @@ Understanding how NGINX chooses a `location` block is one of the most critical s
 
 To achieve zero-copy high-throughput file transfers, NGINX bypasses user-space memory completely:
 
-```nginx
+```nginx`
 http {
     # Bypasses reading file into user-space memory; transfers bytes directly from kernel page cache to socket
     sendfile on;
@@ -256,7 +257,7 @@ http {
 
 By default, NGINX closes TCP connections to upstream servers after every request. In high-throughput architectures, this causes TCP handshake exhaustion (`TIME_WAIT` socket storms).
 
-```nginx
+```nginx`
 upstream backend_cluster {
     # Load balancing algorithm: least_conn, ip_hash, or round-robin (default)
     least_conn;
@@ -292,7 +293,7 @@ server {
 
 ## 2.5 TLS 1.3 Termination, HTTP/2, HTTP/3 (QUIC) & OCSP Stapling
 
-```nginx
+```nginx`
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
@@ -330,7 +331,7 @@ server {
 
 NGINX implements the **Leaky Bucket algorithm** using shared memory zones:
 
-```nginx
+```nginx`
 http {
     # Defines a 10MB memory zone named 'api_limit' tracking client IPs at 10 requests per second
     limit_req_zone $binary_remote_addr zone=api_limit:10m rate=10r/s;
@@ -361,7 +362,7 @@ http {
 
 Micro-caching dynamic API responses for just **1 to 5 seconds** eliminates 95%+ of database load spikes during flash sales:
 
-```nginx
+```nginx`
 http {
     # Allocate 100MB shared memory for keys, stored on disk at /var/cache/nginx
     proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=api_cache:100m max_size=10g inactive=60m use_temp_path=off;
@@ -415,7 +416,7 @@ Apache's concurrency behavior is governed by its **MPM (Multi-Processing Module)
 ```
 
 ### Configuring `mpm_event` in `apache2.conf` / `httpd.conf`:
-```apache
+```apache`
 <IfModule mpm_event_module>
     StartServers             3
     MinSpareThreads         75
@@ -436,7 +437,7 @@ Apache's concurrency behavior is governed by its **MPM (Multi-Processing Module)
 > When `AllowOverride All` is enabled, Apache checks every parent directory for a `.htaccess` file on **every single file request**! If a static asset is located at `/var/www/html/app/public/images/logo.png`, Apache performs **6 disk lookups** per request. Always set `AllowOverride None` in production and place rewrite rules inside `<Directory>` blocks.
 
 ### Production VirtualHost Configuration:
-```apache
+```apache`
 <VirtualHost *:80>
     ServerName enterprise.example.com
     # Redirect all plaintext HTTP to HTTPS
@@ -478,7 +479,7 @@ Apache's concurrency behavior is governed by its **MPM (Multi-Processing Module)
 
 The `mod_rewrite` engine is a rule-based rewriting engine that manipulates requested URLs on the fly:
 
-```apache
+```apache`
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
@@ -527,7 +528,7 @@ In modern LAMP deployments, Apache never uses `mod_php` (which forces the ineffi
 ```
 
 ### Apache VirtualHost Connection to PHP-FPM:
-```apache
+```apache`
 <VirtualHost *:443>
     DocumentRoot /var/www/html/public
 
@@ -549,7 +550,7 @@ Configured in `/etc/php/8.2/fpm/pool.d/www.conf`:
 2. Measure average memory consumed by a single PHP process under peak workload (e.g. 50 MB):
    $$\text{max\_children} = \frac{\text{Total Available RAM (MB)}}{\text{Average Process Size (MB)}} = \frac{4096}{50} \approx 80$$
 
-```ini
+```ini`
 [www]
 user = www-data
 group = www-data
@@ -610,12 +611,12 @@ Every request entering Tomcat travels through a nested chain of **Valves** (inte
 
 Tomcat's network interface is handled by **Coyote Connectors**:
 
-| Connector Type | Implementation Class | Concurrency Model | Production Suitability |
-| :--- | :--- | :--- | :--- |
-| **BIO (Blocking I/O)** | `Http11Protocol` | 1 Thread per Connection | Deprecated & Removed in Tomcat 9+ |
-| **NIO (Non-Blocking)** | `Http11NioProtocol` | Java NIO Selectors (`epoll`) | **Standard Default for Tomcat 9/10/11** |
-| **NIO2 (Async I/O)** | `Http11Nio2Protocol`| Asynchronous Completion Handlers | High performance on Windows/Linux |
-| **APR (Apache Portable)**| `Http11AprProtocol` | Native C / OpenSSL via JNI | Extreme throughput; requires C libraries |
+| Connector Type            | Implementation Class | Concurrency Model                | Production Suitability                   |
+| :------------------------ | :------------------- | :------------------------------- | :--------------------------------------- |
+| **BIO (Blocking I/O)**    | `Http11Protocol`     | 1 Thread per Connection          | Deprecated & Removed in Tomcat 9+        |
+| **NIO (Non-Blocking)**| `Http11NioProtocol`  | Java NIO Selectors (`epoll`)     |**Standard Default for Tomcat 9/10/11**  |
+| **NIO2 (Async I/O)**      | `Http11Nio2Protocol` | Asynchronous Completion Handlers | High performance on Windows/Linux        |
+| **APR (Apache Portable)** | `Http11AprProtocol`  | Native C / OpenSSL via JNI       | Extreme throughput; requires C libraries |
 
 ---
 
@@ -623,7 +624,7 @@ Tomcat's network interface is handled by **Coyote Connectors**:
 
 Configuring the Coyote NIO Connector in `conf/server.xml`:
 
-```xml
+```xml`
 <Connector port="8080" 
            protocol="org.apache.coyote.http11.Http11NioProtocol"
            maxThreads="300"
@@ -650,7 +651,7 @@ Configuring the Coyote NIO Connector in `conf/server.xml`:
 
 Configured inside `conf/context.xml` to provide database connections to Jakarta/Spring applications:
 
-```xml
+```xml`
 <Context>
     <Resource name="jdbc/ProductionDB"
               auth="Container"
@@ -660,14 +661,14 @@ Configured inside `conf/context.xml` to provide database connections to Jakarta/
               url="jdbc:postgresql://postgres-master.internal:5432/orders_db"
               username="app_user"
               password="secure_password_vault"
-              
+
               <!-- Pool Size Tuning -->
               initialSize="10"
               maxTotal="100"
               maxIdle="30"
               minIdle="10"
               maxWaitMillis="5000"
-              
+
               <!-- Connection Health & Leak Prevention -->
               testOnBorrow="true"
               validationQuery="SELECT 1"
@@ -684,7 +685,7 @@ Configured inside `conf/context.xml` to provide database connections to Jakarta/
 
 Set in `bin/setenv.sh`:
 
-```bash
+```bash`
 #!/bin/sh
 # ==============================================================================
 # Tomcat Enterprise JVM Flags for High-Throughput Microservices
@@ -793,7 +794,7 @@ Envoy can configure itself entirely at runtime via gRPC streaming APIs (**xDS**)
 
 Envoy enforces circuit breaking natively without requiring code changes in your application:
 
-```yaml
+```yaml`
 clusters:
 - name: payment_service
   connect_timeout: 0.25s
@@ -882,7 +883,7 @@ Istio decomposes traffic routing into four declarative Kubernetes Custom Resourc
 
 ## 6.3 Canary Traffic Shifting, Fault Injection & Distributed Retries
 
-```yaml
+```yaml`
 apiVersion: networking.istio.io/v1alpha3
 kind: VirtualService
 metadata:
@@ -917,7 +918,7 @@ spec:
         host: order-service
         subset: v2
       weight: 10
-    
+
     # 3. Resilient Retries
     retries:
       attempts: 3
@@ -932,7 +933,7 @@ spec:
 Istio automates mutual TLS without requiring code modifications. Each pod receives a **SPIFFE Identity** (`spiffe://cluster.local/ns/production/sa/order-service-sa`).
 
 ### 1. Enforce Cluster-Wide STRICT mTLS:
-```yaml
+```yaml`
 apiVersion: security.istio.io/v1beta1
 kind: PeerAuthentication
 metadata:
@@ -944,7 +945,7 @@ spec:
 ```
 
 ### 2. Fine-Grained Role-Based Access Control (AuthorizationPolicy):
-```yaml
+```yaml`
 apiVersion: security.istio.io/v1beta1
 kind: AuthorizationPolicy
 metadata:
@@ -972,7 +973,7 @@ spec:
 
 ## Blueprint 1: Hardened Enterprise NGINX Reverse Proxy with SSL & Micro-Caching
 
-```nginx
+```nginx`
 # ==============================================================================
 # Production NGINX High-Concurrency Edge Reverse Proxy
 # ==============================================================================
@@ -1056,7 +1057,7 @@ http {
 
 ## Blueprint 2: High-Performance Production LAMP Stack (Apache Event + PHP-FPM Socket)
 
-```apache
+```apache`
 # /etc/apache2/sites-available/production-lamp.conf
 <VirtualHost *:443>
     ServerName portal.enterprise.internal
@@ -1095,7 +1096,7 @@ http {
 
 ## Blueprint 3: Production Tomcat 10 `server.xml` with Coyote NIO & JNDI Pool
 
-```xml
+```xml`
 <?xml version="1.0" encoding="UTF-8"?>
 <Server port="8005" shutdown="SHUTDOWN">
   <Listener className="org.apache.catalina.core.ThreadLocalLeakPreventionListener"/>
@@ -1130,7 +1131,7 @@ http {
 
     <Engine name="Catalina" defaultHost="localhost">
       <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="false">
-        
+
         <!-- Trust NGINX X-Forwarded-For Headers -->
         <Valve className="org.apache.catalina.valves.RemoteIpValve"
                remoteIpHeader="x-forwarded-for"
@@ -1150,7 +1151,7 @@ http {
 
 ## Blueprint 4: Standalone Envoy Configuration with Circuit Breakers & Outlier Detection
 
-```yaml
+```yaml`
 # /etc/envoy/envoy.yaml
 static_resources:
   listeners:
@@ -1210,7 +1211,7 @@ static_resources:
 
 ## Blueprint 5: Complete Istio Canary Deployment with mTLS & AuthorizationPolicy
 
-```yaml
+```yaml`
 # 1. Edge Gateway
 apiVersion: networking.istio.io/v1alpha3
 kind: Gateway
@@ -1277,7 +1278,7 @@ spec:
 ---
 
 # 8. Production War Room Incidents & Post-Mortems (RCAs)
-
+## Incident 1: The NGINX Dynamic Upstream DNS Cache 502 Outage
 ### Incident 1: The NGINX Dynamic Upstream DNS Cache 502 Outage
 
 ```
@@ -1405,8 +1406,8 @@ spec:
 ---
 
 # 9. Senior Infrastructure, SRE & Platform Engineer Interview Bank (40 Questions)
-
-#### Q1: What is the fundamental difference in concurrency architecture between NGINX and Apache HTTPD?
+## Q1: What is the fundamental difference in concurrency architecture between NGINX and Apache HTTPD?
+### Q1: What is the fundamental difference in concurrency architecture between NGINX and Apache HTTPD?
 > **Answer**: NGINX uses an asynchronous, single-threaded, event-driven architecture based on Linux `epoll` or BSD `kqueue`. A single worker process multiplexes tens of thousands of connections within one thread with minimal memory overhead. Apache HTTPD historically uses a multi-processing or hybrid multi-threaded model (MPM Prefork, Worker, or Event). Even in `mpm_event`, Apache allocates worker threads to active requests, giving it a significantly higher memory footprint per active connection compared to NGINX.
 
 #### Q2: What is the C10K problem, and how did NGINX solve it?
@@ -1415,7 +1416,7 @@ spec:
 #### Q3: In NGINX, what is the exact difference between `proxy_pass http://backend` and `proxy_pass http://backend/` (with a trailing slash)?
 > **Answer**:
 > - If `proxy_pass` has **no URI** (e.g. `proxy_pass http://backend;`), NGINX passes the full original client request URI unchanged to the backend.
-> - If `proxy_pass` has a **URI or trailing slash** (e.g. `proxy_pass http://backend/;`), NGINX **replaces** the portion of the URI that matched the `location` directive with the URI specified in `proxy_pass`.
+> - If `proxy_pass` has a **URI or trailing slash**(e.g. `proxy_pass http://backend/;`), NGINX**replaces** the portion of the URI that matched the `location` directive with the URI specified in `proxy_pass`.
 > *(Example: With `location /api/`, a request to `/api/users` becomes `/users` if `proxy_pass http://backend/;` has a slash, but remains `/api/users` if it does not).*
 
 #### Q4: What is the difference between Apache's `mpm_prefork`, `mpm_worker`, and `mpm_event`?
@@ -1526,14 +1527,15 @@ spec:
 
 #### Q32: In Istio, how do you inject Envoy sidecars into Kubernetes pods automatically?
 > **Answer**: By labeling the Kubernetes namespace with `istio-injection=enabled`:
-> ```bash
+>
+```bash`
 > kubectl label namespace production istio-injection=enabled
 > ```
 > Istio's Mutating Admission Webhook intercepts pod creation requests, automatically injecting the `istio-init` container (configures `iptables` rules to route port 80/443 traffic to Envoy) and the `istio-proxy` container into the pod spec.
 
-#### Q33: What is the difference between NGINX's `$remote_addr` and `$http_x_forwarded_for`?
+#### Q33: What is the difference between NGINX's `$remote\_addr` and `$http_x_forwarded_for`?
 > **Answer**:
-> - `$remote_addr`: The immediate physical IP address of the TCP socket connected to NGINX (if the client connects through Cloudflare, `$remote_addr` is Cloudflare's IP).
+> - `$remote\_addr`: The immediate physical IP address of the TCP socket connected to NGINX (if the client connects through Cloudflare, `$remote_addr` is Cloudflare's IP).
 > - `$http_x_forwarded_for`: An HTTP header containing a comma-separated list of IP addresses representing the chain of proxies the request passed through, where the first IP is typically the original client.
 
 #### Q34: What is the purpose of `worker_rlimit_nofile` in NGINX?

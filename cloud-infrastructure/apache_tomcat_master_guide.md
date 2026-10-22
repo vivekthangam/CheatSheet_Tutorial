@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐘 Apache & LAMP](apache_httpd_lamp_master_guide.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md) | [🕸️ Istio Service Mesh](istio_service_mesh_master_guide.md)
+| [🏠 Back to Home](README.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐘 Apache & LAMP](apache_httpd_lamp_master_guide.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md) | [🕸️ Istio Service Mesh](istio_service_mesh_master_guide.md) |
+| ---------------------------- | ---------------------------------------------- | ----------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------ |
 
 # 🐱 Apache Tomcat Enterprise Application Container Master Guide
-
+## *(The Definitive Java Systems Manual: Catalina Servlet Engine, Valve Pipelines, Coyote NIO/NIO2 Connectors, Thread Pool Sizing, JNDI Connection Pool Hardening, JVM Memory Forensics & SRE War Room Incidents)*
 ### *(The Definitive Java Systems Manual: Catalina Servlet Engine, Valve Pipelines, Coyote NIO/NIO2 Connectors, Thread Pool Sizing, JNDI Connection Pool Hardening, JVM Memory Forensics & SRE War Room Incidents)*
 
 [![Apache Tomcat](https://img.shields.io/badge/Tomcat-10.1%20%7C%2011.0-F8DC75.svg?style=for-the-badge&logo=apachetomcat&logoColor=black)]()
@@ -118,7 +119,7 @@ The default connector in modern Tomcat (Tomcat 9, 10, 11) is **`org.apache.coyot
 
 ## 2.2 Thread Pool Sizing: `maxThreads`, `minSpareThreads`, `acceptCount`, `maxConnections`
 
-```xml
+```xml`
 <Connector port="8080" 
            protocol="org.apache.coyote.http11.Http11NioProtocol"
            maxThreads="300"
@@ -161,7 +162,7 @@ The default connector in modern Tomcat (Tomcat 9, 10, 11) is **`org.apache.coyot
 
 Configured inside `conf/context.xml`:
 
-```xml
+```xml`
 <Context>
     <Resource name="jdbc/ProductionDB"
               auth="Container"
@@ -171,19 +172,19 @@ Configured inside `conf/context.xml`:
               url="jdbc:postgresql://postgres-master.internal:5432/orders"
               username="app_user"
               password="vault_secure_password"
-              
+
               <!-- Pool Size Tuning -->
               initialSize="10"
               maxTotal="150"
               maxIdle="40"
               minIdle="10"
               maxWaitMillis="5000"
-              
+
               <!-- Health Checking & Validation -->
               testOnBorrow="true"
               validationQuery="SELECT 1"
               validationInterval="30000"
-              
+
               <!-- Connection Leak Recovery -->
               removeAbandoned="true"
               removeAbandonedTimeout="60"
@@ -199,7 +200,7 @@ Configured inside `conf/context.xml`:
 
 Created at `/opt/tomcat/bin/setenv.sh`:
 
-```bash
+```bash`
 #!/bin/sh
 # ==============================================================================
 # Enterprise Tomcat 10 Production JVM Environment Tuning
@@ -231,7 +232,7 @@ export CATALINA_OPTS="${CATALINA_OPTS} -Dfile.encoding=UTF-8"
 
 # 5. Complete Production Blueprint: Hardened `server.xml`
 
-```xml
+```xml`
 <?xml version="1.0" encoding="UTF-8"?>
 <Server port="8005" shutdown="SHUTDOWN">
   <Listener className="org.apache.catalina.core.ThreadLocalLeakPreventionListener"/>
@@ -268,7 +269,7 @@ export CATALINA_OPTS="${CATALINA_OPTS} -Dfile.encoding=UTF-8"
 
     <Engine name="Catalina" defaultHost="localhost">
       <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="false">
-        
+
         <!-- Trust Upstream Proxy Headers -->
         <Valve className="org.apache.catalina.valves.RemoteIpValve"
                remoteIpHeader="x-forwarded-for"
@@ -287,7 +288,7 @@ export CATALINA_OPTS="${CATALINA_OPTS} -Dfile.encoding=UTF-8"
 ---
 
 # 6. Production War Room Incidents & Post-Mortems (RCAs)
-
+## Incident 1: The Cascading Thread Starvation Lockup via Unbounded HTTP Client
 ### Incident 1: The Cascading Thread Starvation Lockup via Unbounded HTTP Client
 - **Symptom**: All Tomcat instances froze simultaneously. Kubernetes liveness probes failed on port 8080, causing rapid pod restart loops.
 - **Root Cause**: An external payment API slowed from 100ms to 60s. The application used an `HttpClient` without socket timeouts (`timeout = infinity`). All 400 worker threads became blocked waiting for TCP reads. Once `acceptCount="300"` filled, Tomcat stopped accepting connections, failing the K8s `/healthz` probe.
@@ -312,8 +313,8 @@ export CATALINA_OPTS="${CATALINA_OPTS} -Dfile.encoding=UTF-8"
 ---
 
 # 7. Senior Tomcat & Java SRE Engineer Interview Bank (30 Questions)
-
-#### Q1: What is the exact sequence of events when a client establishes a connection to Tomcat's Coyote NIO Connector?
+## Q1: What is the exact sequence of events when a client establishes a connection to Tomcat's Coyote NIO Connector?
+### Q1: What is the exact sequence of events when a client establishes a connection to Tomcat's Coyote NIO Connector?
 > **Answer**:
 > 1. The client sends a TCP SYN packet; the OS kernel places it in the listen backlog queue (`acceptCount`).
 > 2. Tomcat's `Acceptor` thread accepts the socket and registers it with a `Poller` thread.
@@ -363,17 +364,20 @@ export CATALINA_OPTS="${CATALINA_OPTS} -Dfile.encoding=UTF-8"
 
 ## ⚖️ Apache Tomcat Production Hardening Cheat Sheet
 
-| Parameter | Recommended Setting | Production Impact |
-| :--- | :--- | :--- |
-| **`protocol`** | `org.apache.coyote.http11.Http11NioProtocol` | Non-blocking I/O multiplexing via epoll |
-| **`maxThreads`** | 200 – 400 (per container) | Limits worker thread concurrency to prevent CPU context-switch thrashing |
-| **`minSpareThreads`** | 20 – 50 | Pre-warmed thread pool for sudden traffic bursts |
-| **`acceptCount`** | 100 – 300 | OS TCP listen backlog queue length |
-| **`maxConnections`** | 10,000 | Maximum simultaneous TCP sockets managed by Poller |
-| **`connectionTimeout`** | 20,000 (20s) | Sockets idle for $>20\text{s}$ are closed to free file descriptors |
-| **`enableLookups`** | `false` | Disables expensive reverse DNS lookups on client IP addresses |
-| **`server`** | Custom string or blank | Hides Apache Tomcat version header to prevent automated CVE scanning |
+| Parameter               | Recommended Setting                          | Production Impact                                                        |
+| :---------------------- | :------------------------------------------- | :----------------------------------------------------------------------- |
+| **`protocol`**          | `org.apache.coyote.http11.Http11NioProtocol` | Non-blocking I/O multiplexing via epoll                                  |
+| **`maxThreads`**        | 200 – 400 (per container)                    | Limits worker thread concurrency to prevent CPU context-switch thrashing |
+| **`minSpareThreads`**   | 20 – 50                                      | Pre-warmed thread pool for sudden traffic bursts                         |
+| **`acceptCount`**       | 100 – 300                                    | OS TCP listen backlog queue length                                       |
+| **`maxConnections`**    | 10,000                                       | Maximum simultaneous TCP sockets managed by Poller                       |
+| **`connectionTimeout`** | 20,000 (20s)                                 | Sockets idle for $>20\text{s}$ are closed to free file descriptors       |
+| **`enableLookups`**     | `false`                                      | Disables expensive reverse DNS lookups on client IP addresses            |
+| **`server`**            | Custom string or blank                       | Hides Apache Tomcat version header to prevent automated CVE scanning     |
 
+| --- | --- | --- | --- |
+| --- | --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐘 Apache & LAMP](apache_httpd_lamp_master_guide.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md)
+| [🏠 Back to Home](README.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐘 Apache & LAMP](apache_httpd_lamp_master_guide.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md) |
+| --- | --- | --- | --- |
 

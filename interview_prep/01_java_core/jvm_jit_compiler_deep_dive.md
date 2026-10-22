@@ -1,12 +1,13 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [📦 JVM GC & Profiling](jvm_gc_profiling.md) | [⚡ JMH Performance](java_jmh_performance_engineering.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [📦 JVM GC & Profiling](jvm_gc_profiling.md) | [⚡ JMH Performance](java_jmh_performance_engineering.md) |
+| --- | --- | --- | --- |
 
 # HotSpot JIT Compilation & Machine Code Architecture: Tiered Compilation, Escape Analysis & Assembly Masterclass
 
-> **Document Identity:** [`interview_prep/01_java_core/jvm_jit_compiler_deep_dive.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/jvm_jit_compiler_deep_dive.md)  
-> **Topic Domain:** Tiered Compilation Pipeline (Tiers 0–4: Template Interpreter, C1 Client, C2 Server / Graal), Sea-of-Nodes Intermediate Representation (IR), Method Inlining & Class Hierarchy Analysis (CHA), Escape Analysis & Scalar Replacement, SuperWord SIMD Auto-Vectorization, On-Stack Replacement (OSR), Deoptimization & Uncommon Traps, Safepoints & Thread-Local Handshakes, Native CodeCache Sizing, and Assembly Disassembly via `hsdis` (`J13`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS (x86_64 / ARM64)  
-> **Architecture Level:** Principal / Staff+ Performance Engineer & JVM Execution Runtime Specialist  
-> **Target Depth:** 50 Senior Technical Scenarios, 10 SEV-1 JIT Deoptimization/CodeCache Storms, x86-64 Machine Assembly Dumps, and JIT Diagnostic Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/jvm_jit_compiler_deep_dive.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/jvm_jit_compiler_deep_dive.md)
+> **Topic Domain:** Tiered Compilation Pipeline (Tiers 0–4: Template Interpreter, C1 Client, C2 Server / Graal), Sea-of-Nodes Intermediate Representation (IR), Method Inlining & Class Hierarchy Analysis (CHA), Escape Analysis & Scalar Replacement, SuperWord SIMD Auto-Vectorization, On-Stack Replacement (OSR), Deoptimization & Uncommon Traps, Safepoints & Thread-Local Handshakes, Native CodeCache Sizing, and Assembly Disassembly via `hsdis` (`J13`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS (x86_64 / ARM64)
+> **Architecture Level:** Principal / Staff+ Performance Engineer & JVM Execution Runtime Specialist
+> **Target Depth:** 50 Senior Technical Scenarios, 10 SEV-1 JIT Deoptimization/CodeCache Storms, x86-64 Machine Assembly Dumps, and JIT Diagnostic Runbooks
 
 ---
 
@@ -29,10 +30,10 @@
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into Sea-of-Nodes SSA intermediate representations, C2 JIT escape analysis scalar replacements, hsdis machine assembly vector registers, and on-stack replacement safepoints, here is the essential high-level context: what the JIT compiler represents, why Java can match or exceed C++ speed, and where JIT compilation anchors high-throughput architectures.*
+* Before diving into Sea-of-Nodes SSA intermediate representations, C2 JIT escape analysis scalar replacements, hsdis machine assembly vector registers, and on-stack replacement safepoints, here is the essential high-level context: what the JIT compiler represents, why Java can match or exceed C++ speed, and where JIT compilation anchors high-throughput architectures.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: The **Just-In-Time (JIT) Compiler** is HotSpot's adaptive, profile-guided execution engine that dynamically compiles frequently executed Java bytecode into native machine code (x86-64 / ARM64 assembly) at runtime. Operating through **Tiered Compilation**, execution begins instantaneously in the **Interpreter (Tier 0)**. As methods and loops become hot, HotSpot promotes them through the **C1 Client Compiler (Tiers 1–3)** for fast profiling, and finally into the **C2 Server Compiler (Tier 4)**, which applies aggressive optimizations (method inlining, escape analysis, loop unrolling, SIMD vectorization) and stores the resulting machine code in the native **CodeCache**.
+* **Plain-English Definition**: The **Just-In-Time (JIT) Compiler**is HotSpot's adaptive, profile-guided execution engine that dynamically compiles frequently executed Java bytecode into native machine code (x86-64 / ARM64 assembly) at runtime. Operating through**Tiered Compilation**, execution begins instantaneously in the **Interpreter (Tier 0)**. As methods and loops become hot, HotSpot promotes them through the **C1 Client Compiler (Tiers 1–3)**for fast profiling, and finally into the**C2 Server Compiler (Tier 4)**, which applies aggressive optimizations (method inlining, escape analysis, loop unrolling, SIMD vectorization) and stores the resulting machine code in the native **CodeCache**.
 * **Everyday Analogy**: Imagine a Formula 1 racing team engineering a race car on the fly:
   - **Tier 0 Interpreter (The Stock Street Car Driving onto the Track)**: You turn the key and immediately pull out of the pit lane onto the racetrack. No waiting, instant startup (**Zero Compilation Latency**). However, top speed is only 60 mph (**Slow Bytecode Interpretation**).
   - **Tiers 1–3 C1 Compiler (The Real-Time Telemetry Computer)**: Sensors attached to every wheel and suspension arm record telemetry (**Invocation & Branch Profiling Counters**). The computer tunes fuel injection and downforce while driving (**Quick C1 Native Code Generation**), boosting speed to 140 mph.
@@ -49,7 +50,7 @@
 * **The Turning Point**: Java 7 introduced Tiered Compilation (`-XX:+TieredCompilation`), uniting the fast startup of C1 with the peak throughput of C2, while Escape Analysis and Vector API optimizations closed the performance gap with C/C++.
 
 ### 1.3 How Does It Solve Real-World Enterprise Problems?
-* **Problem 1 (Eliminating Heap Allocation Garbage) ➔ Solution 1**: C2’s **Escape Analysis** detects if an object instance never escapes the declaring method stack frame. Through **Scalar Replacement**, HotSpot dismantles the object into primitive local variables stored directly in CPU registers—completely bypassing the heap and generating **zero garbage collection pressure**.
+* **Problem 1 (Eliminating Heap Allocation Garbage) ➔ Solution 1**: C2’s **Escape Analysis**detects if an object instance never escapes the declaring method stack frame. Through**Scalar Replacement**, HotSpot dismantles the object into primitive local variables stored directly in CPU registers—completely bypassing the heap and generating **zero garbage collection pressure**.
 * **Problem 2 (Ultra-High Throughput Vectorization) ➔ Solution 2**: HotSpot's **SuperWord SIMD** auto-vectorizes tight array and calculation loops, compiling them into single CPU instructions (`VMOVUPS`, `VPADDD` on AVX-512) that process 8 to 16 numeric operations per CPU clock cycle.
 * **Problem 3 (Zero-Cost Method Inlining) ➔ Solution 3**: C2 inlines small methods directly into caller call-sites, eliminating the `call` and `ret` CPU instruction overhead, register saving, and method frame allocation.
 * **Quantifiable Enterprise Metrics**:
@@ -64,20 +65,20 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Compilation Tier | Startup Latency | Peak Throughput | Profile Optimizations | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **Tier 0 (Interpreter)** | 0ms (Instant) | Very Low (~2% of C2) | Collects invocation counters | Bootstrapping, cold code executed once |
-| **Tier 1–3 (C1 Client)** | <10ms | Medium (~30–50% of C2) | Collects branch & type profiles | Client desktop apps, short-lived CLI tools |
-| **Tier 4 (C2 Server)** | ~500ms–5s (Warmup required) | 🟢 Maximum (100% peak) | Aggressive (Inlining, Escape Analysis, SIMD) | Long-running microservices, high-throughput backend APIs |
-| **GraalVM Native Image (AOT)** | 🟢 Sub-millisecond startup | ~80–90% of C2 (No runtime profiling) | Closed-world static analysis | Serverless AWS Lambda, Kubernetes instant autoscaling pods |
+| Compilation Tier               | Startup Latency             | Peak Throughput                      | Profile Optimizations                        | Best Enterprise Fit                                        |
+| :----------------------------- | :-------------------------- | :----------------------------------- | :------------------------------------------- | :--------------------------------------------------------- |
+| **Tier 0 (Interpreter)**       | 0ms (Instant)               | Very Low (~2% of C2)                 | Collects invocation counters                 | Bootstrapping, cold code executed once                     |
+| **Tier 1–3 (C1 Client)**       | <10ms                       | Medium (~30–50% of C2)               | Collects branch & type profiles              | Client desktop apps, short-lived CLI tools                 |
+| **Tier 4 (C2 Server)**         | ~500ms–5s (Warmup required) | 🟢 Maximum (100% peak)               | Aggressive (Inlining, Escape Analysis, SIMD) | Long-running microservices, high-throughput backend APIs   |
+| **GraalVM Native Image (AOT)** | 🟢 Sub-millisecond startup  | ~80–90% of C2 (No runtime profiling) | Closed-world static analysis                 | Serverless AWS Lambda, Kubernetes instant autoscaling pods |
 
 ---
 
 ## 2. Executive Architectural Overview
 
-The Java Virtual Machine does not merely execute Java bytecode line by line. Modern enterprise HotSpot JVMs are adaptive, self-tuning, profile-guided execution engines that bridge the high-level object-oriented abstractions of Java to bare-metal CPU silicon. 
+The Java Virtual Machine does not merely execute Java bytecode line by line. Modern enterprise HotSpot JVMs are adaptive, self-tuning, profile-guided execution engines that bridge the high-level object-oriented abstractions of Java to bare-metal CPU silicon.
 
-Through **Tiered Compilation**, HotSpot balances instantaneous application bootstrap with peak steady-state throughput. It continuously profiles running code, speculates on future branch directions and class hierarchies, inlines hot call graphs, eliminates heap allocations via **Escape Analysis** and **Scalar Replacement**, vectorizes data processing with **SuperWord SIMD**, and produces optimized assembly code directly inside the **CodeCache**. When assumptions fail, HotSpot safely rolls back machine execution to the interpreter through **Deoptimization** and **Uncommon Traps**.
+Through **Tiered Compilation**, HotSpot balances instantaneous application bootstrap with peak steady-state throughput. It continuously profiles running code, speculates on future branch directions and class hierarchies, inlines hot call graphs, eliminates heap allocations via **Escape Analysis**and**Scalar Replacement**, vectorizes data processing with **SuperWord SIMD**, and produces optimized assembly code directly inside the **CodeCache**. When assumptions fail, HotSpot safely rolls back machine execution to the interpreter through **Deoptimization**and**Uncommon Traps**.
 
 Understanding the low-level mechanics of the Just-In-Time (JIT) compiler, its assembly disassembly output via `hsdis`, and its optimization heuristics is essential for low-latency engineering, high-throughput systems design, and staff-level performance diagnostics.
 
@@ -253,7 +254,7 @@ If the C2 compilation queue is saturated under heavy system load, the JVM dynami
 
 What happens when a method contains a massive, long-running loop that executes millions of times without returning?
 
-```java
+```java`
 public void computeLargeDataset() {
     // Method is only called ONCE!
     // Regular invocation counter = 1 (Never hits Tier 4 threshold!)
@@ -322,7 +323,7 @@ C2 generates ultra-fast machine code by making **speculative assumptions** based
 A **Safepoint** is a cooperative pause where all application threads suspend execution so the JVM can perform stop-the-world operations (GC phase switches, lock revoking, deoptimization frame rewriting).
 - **Pre-Java 10**: HotSpot protected a global memory page (`SafepointPollingPage`) with permissions `PROT_NONE`. When a safepoint was initiated, threads reading this page triggered a `SIGSEGV` signal, caught by HotSpot signal handlers to pause the thread.
 - **Java 10+ (Thread-Local Handshakes - JEP 312)**: Replaced global page faults with per-thread safepoint polls. C2 emits an explicit poll instruction at method returns and loop backedges:
-  ```assembly
+  ```assembly`
   test %eax, 0x160(%r15)   ; Test thread-local polling word against register %r15 (current Thread*)
   ```
 
@@ -401,7 +402,7 @@ Escape Analysis (introduced in C2 via JSR-292 / JEP 202) statically analyzes the
 
 ### The Scalar Replacement Transformation Proof
 Consider this code:
-```java
+```java`
 public long calculateDistance(int x1, int y1, int x2, int y2) {
     Point p1 = new Point(x1, y1); // Candidate for Escape Analysis
     Point p2 = new Point(x2, y2);
@@ -413,7 +414,7 @@ public long calculateDistance(int x1, int y1, int x2, int y2) {
 If Escape Analysis proves `p1` and `p2` do not escape:
 1. HotSpot C2 dissolves `Point p1` into `int p1_x` and `int p1_y`.
 2. HotSpot C2 dissolves `Point p2` into `int p2_x` and `int p2_y`.
-3. The generated machine code allocates **0 bytes** on the heap, sets up **0 object headers**, and executes the subtraction directly inside CPU registers `%edi` and `%esi`.
+3. The generated machine code allocates **0 bytes**on the heap, sets up**0 object headers**, and executes the subtraction directly inside CPU registers `%edi` and `%esi`.
 
 ---
 
@@ -455,7 +456,7 @@ C2 implements the **SuperWord** algorithm (`src/hotspot/share/opto/superword.cpp
 
 ## 1.8 HotSpot Sea-of-Nodes Ideal Graph Transformations & Reduction Passes
 
-The C2 Server Compiler represents methods internally as an **Ideal Graph** based on the "Sea-of-Nodes" Static Single Assignment (SSA) intermediate representation pioneered by Dr. Cliff Click. 
+The C2 Server Compiler represents methods internally as an **Ideal Graph** based on the "Sea-of-Nodes" Static Single Assignment (SSA) intermediate representation pioneered by Dr. Cliff Click.
 
 ```
 +-------------------------------------------------------------------------------+
@@ -508,14 +509,14 @@ The C2 Server Compiler represents methods internally as an **Ideal Graph** based
 3. **PhaseMacroExpand**:
    - High-level abstract nodes (e.g., `AllocateNode`, `LockNode`, `UnlockNode`) are expanded into concrete runtime sequences.
    - `AllocateNode` is expanded into an inline Thread-Local Allocation Buffer (TLAB) bump-pointer increment:
-     ```assembly
+     ```assembly`
      mov    0x10(%r15),%rax       ; Read thread-local TLAB top pointer
      lea    0x20(%rax),%rcx       ; Calculate new top pointer (+32 bytes)
      cmp    0x18(%r15),%rcx       ; Compare against TLAB end pointer
      ja     tlab_full_fallback    ; If out of TLAB, branch to C++ slow allocation
      mov    %rcx,0x10(%r15)       ; Update TLAB top pointer (Allocation Complete!)
      ```
-4. **Register Allocation: Chaitin-Briggs Graph Coloring**:
+1. **Register Allocation: Chaitin-Briggs Graph Coloring**:
    - While C1 uses a fast Linear Scan register allocator, C2 builds an **Interference Graph** where nodes represent variable live ranges and edges connect variables that are live simultaneously.
    - C2 colors the graph using a $K$-color algorithm (where $K$ is the number of available CPU hardware registers: 16 on x86-64, 32 on ARM64).
    - If the graph cannot be $K$-colored, C2 spills the least critical live ranges onto thread stack memory slots.
@@ -563,7 +564,7 @@ HotSpot includes a comprehensive diagnostic logging pipeline enabled via `-XX:+U
 
 ### Decoding HotSpot XML Compilation Events
 Inside `jit.log`:
-```xml
+```xml`
 <!-- Compilation Task Initiated -->
 <task compile_id='421' compile_kind='osr' method='com/enterprise/TradeEngine matchOrders ()V' 
       bytes='184' count='10000' backedge_count='142000' level='4'>
@@ -572,7 +573,7 @@ Inside `jit.log`:
   <phase name='inlining'>
     <!-- Successful Inlining: Trivial Method -->
     <call method='com/enterprise/Order getPrice ()J' inline='inline (hot)' count='142000'/>
-    
+
     <!-- Failed Inlining: Bytecode Size Exceeded -->
     <call method='com/enterprise/AuditLogger logTransaction (Lcom/enterprise/Order;)V' 
           inline='too big' count='142000' bytes='382'/>
@@ -611,7 +612,7 @@ Inside `jit.log`:
 
 A production-grade harness that demonstrates HotSpot C2 Escape Analysis, proving how scalar replacement eliminates heap allocations and showing the exact JIT compilation threshold triggers.
 
-```java
+```java`
 package com.enterprise.jit.engine.escape;
 
 import java.util.Objects;
@@ -732,7 +733,7 @@ public final class EscapeAnalysisScalarReplacementEngine {
 
 Demonstrates how HotSpot transitions call sites through Monomorphic, Bimorphic, and Megamorphic states, measuring the exact throughput collapse when inline caching fails and triggering uncommon traps.
 
-```java
+```java`
 package com.enterprise.jit.engine.inlining;
 
 import java.util.List;
@@ -844,7 +845,7 @@ public final class PolymorphicInliningDeoptHarness {
 
 A compute engine demonstrating HotSpot On-Stack Replacement (OSR) compilation, where a long-running interpreted loop is compiled and replaced on the execution stack without method exit.
 
-```java
+```java`
 package com.enterprise.jit.engine.osr;
 
 import java.util.concurrent.atomic.AtomicLong;
@@ -900,7 +901,7 @@ public final class OnStackReplacementLoopEngine {
 
 Contrasts scalar Java loops with automatic HotSpot C2 SuperWord SIMD vectorization and modern explicit Java 22+ Panama Vector API (`jdk.incubator.vector`).
 
-```java
+```java`
 package com.enterprise.jit.engine.simd;
 
 import java.util.Objects;
@@ -970,7 +971,7 @@ public final class SimdVectorizedComputeEngine {
 
 Examines how HotSpot's MethodDataObjects (MDO) capture branch frequency profiles, how test warmup data can poison production profiles (Profile Pollution), and demonstrates branch-free bit-twiddling refactorings.
 
-```java
+```java`
 package com.enterprise.jit.engine.branch;
 
 import java.util.concurrent.ThreadLocalRandom;
@@ -1031,7 +1032,7 @@ public final class BranchPredictionProfilePollutionEngine {
 
 Demonstrates HotSpot C2 lock elision on non-escaping objects and lock coarsening across repetitive critical sections.
 
-```java
+```java`
 package com.enterprise.jit.engine.lock;
 
 import java.util.Objects;
@@ -1089,7 +1090,7 @@ public final class LockElisionCoarseningEngine {
 
 Explores the Graal JIT compiler, SubstrateVM ahead-of-time (AOT) static compilation constraints, and runtime reflection metadata configuration.
 
-```java
+```java`
 package com.enterprise.jit.engine.graal;
 
 import java.lang.reflect.Method;
@@ -1154,7 +1155,7 @@ public final class GraalAotCompilerOptimizationEngine {
 
 A diagnostic tooling engine that verifies JIT machine code compilation, configures HotSpot diagnostic flags, and inspects native disassembly output.
 
-```java
+```java`
 package com.enterprise.jit.engine.disasm;
 
 import java.lang.management.ManagementFactory;
@@ -1213,7 +1214,7 @@ public final class HsdisAssemblyInspectorHarness {
 
 When `-XX:CompileCommand=print,*HsdisAssemblyInspectorHarness.computeCriticalPath` is passed to HotSpot with `hsdis-amd64.dll`, C2 outputs the following native assembly:
 
-```assembly
+```assembly`
 [Verified Entry Point]
   # Method Prologue & Receiver Type Checking
   0x00007f8b91a0c440:   mov    0x8(%rsi),%r10d       ; Load compressed class pointer (Klass*) from receiver
@@ -1264,7 +1265,7 @@ When `-XX:CompileCommand=print,*HsdisAssemblyInspectorHarness.computeCriticalPat
 ### Critical HotSpot Machine Code Patterns
 1. **Implicit Null Checks**: HotSpot does NOT emit explicit `cmp $0x0, %rdx` branches in hot code! Instead, it performs the memory read directly (`mov 0xc(%rdx), %r8d`). If `%rdx` is null, the CPU hardware generates a `SIGSEGV` page fault. HotSpot's signal handler catches this, inspects the faulting program counter, identifies it as an implicit null check, and jumps to the deoptimization stub. This saves a branch instruction on every method invocation!
 2. **Card-Table Marking (GC Write Barrier)**: Whenever an object reference field is updated (`obj.field = newRef`), C2 emits a post-write barrier marking the card table:
-   ```assembly
+   ```assembly`
    shr    $0x9,%rax             ; Divide object address by 512 (card size = 512 bytes)
    movb   $0x0,(%r11,%rax)      ; Write dirty byte (0x0) into Card Table pointed by %r11
    ```
@@ -1275,7 +1276,7 @@ When `-XX:CompileCommand=print,*HsdisAssemblyInspectorHarness.computeCriticalPat
 # Track 3: 55 Edge Cases, Pitfalls & Hidden Traps
 
 ---
-
+## Scenario 1: Method Exceeds 35-Byte Bytecode Limit Missing Inline Budget
 ### Scenario 1: Method Exceeds 35-Byte Bytecode Limit Missing Inline Budget
 - **Symptom**: A small utility method displays an unexpected 10x latency regression in production compared to synthetic benchmarks.
 - **Root Cause**: The method had 34 bytes of bytecode. A developer added a debug logging statement or a single `Objects.requireNonNull(arg, "msg")`, pushing the bytecode size to 38 bytes. Because it exceeded `-XX:MaxInlineSize=35`, HotSpot stopped inlining it at non-frequent call sites.
@@ -1292,7 +1293,7 @@ When `-XX:CompileCommand=print,*HsdisAssemblyInspectorHarness.computeCriticalPat
 
 ### Scenario 3: Uncounted Loop Delaying JVM Safepoints
 - **Symptom**: JVM experiences 30-second Stop-The-World (STW) pauses during GC, even though heap garbage collection only takes 5ms.
-- **Root Cause**: HotSpot C2 automatically unrolls and optimizes **counted loops** (loops with `int` indices like `for (int i = 0; i < n; i++)`), placing safepoint polls only at the loop end. If the loop uses `long` indices (`for (long i = 0; i < n; i++)`), C2 treats it as an **uncounted loop** and omits backedges safepoint polls. The GC must wait for the entire loop to finish before all threads reach a safepoint!
+- **Root Cause**: HotSpot C2 automatically unrolls and optimizes **counted loops**(loops with `int` indices like `for (int i = 0; i < n; i++)`), placing safepoint polls only at the loop end. If the loop uses `long` indices (`for (long i = 0; i < n; i++)`), C2 treats it as an**uncounted loop** and omits backedges safepoint polls. The GC must wait for the entire loop to finish before all threads reach a safepoint!
 - **Production Mitigation**: Use `int` indices for countable loops, or enable `-XX:+UseCountedLoopSafepoints`.
 
 ---
@@ -1350,7 +1351,7 @@ When `-XX:CompileCommand=print,*HsdisAssemblyInspectorHarness.computeCriticalPat
 - **Symptom**: A developer benchmarks a heavy cryptographic hashing or mathematical loop, observing throughput of 500,000,000 ops/second (sub-nanosecond execution).
 - **Root Cause**: The method computed values into a local variable that was never subsequently read, printed, or returned. HotSpot C2 builds the Sea-of-Nodes graph, traverses nodes backwards from the return statement, identifies the entire loop graph as having zero live consumers (dead code), and completely removes the loop from generated machine code.
 - **Production Mitigation**: Always use JMH (Java Microbenchmark Harness) and feed results into `Blackhole.consume(result)` or return the computed value:
-```java
+```java`
 @Benchmark
 public void benchmarkHash(Blackhole bh) {
     long hash = computeComplexHash(inputData);
@@ -1363,7 +1364,7 @@ public void benchmarkHash(Blackhole bh) {
 ### Scenario 12: Loop Invariant Hoisting Causing Infinite Loop on Non-Volatile Flag
 - **Symptom**: An asynchronous worker thread running `while (!stopped)` never terminates, even after another thread sets `stopped = true`.
 - **Root Cause**: Because `stopped` is a plain (non-volatile) boolean, C2's Loop Invariant Code Motion (LICM) assumes that no other thread can legally modify the variable without synchronization (data-race-free guarantee under JMM). C2 hoists the read outside the loop:
-```assembly
+```assembly`
 # C2 Assembly Hoisting:
 cmpb $0x0, stopped(%rsi)
 jne  exit_loop
@@ -1379,7 +1380,7 @@ jmp  loop_head
 - **Symptom**: Code with explicit `if (holder.field != null)` crashes with `NullPointerException` inside the `if` block.
 - **Root Cause**: If `holder.field` is a non-volatile reference, C2 assumes single-threaded program order. It checks null once, loads the field, and eliminates subsequent redundant null checks. If a concurrent thread sets `holder.field = null` between the check and dereference, the second read reads null and crashes.
 - **Production Mitigation**: Always copy mutable fields to a local stack variable before performing checks:
-```java
+```java`
 final FieldType localRef = holder.field; // Local snapshot
 if (localRef != null) {
     localRef.doSomething(); // Immune to concurrent nullification
@@ -1398,7 +1399,7 @@ if (localRef != null) {
 ### Scenario 15: Lock Coarsening Over Blocking I/O Causing Latency Amplification
 - **Symptom**: Thread holding an internal monitor lock stalls for 200 milliseconds, blocking all other worker threads.
 - **Root Cause**: C2 observed two consecutive synchronized blocks on the same monitor with a small method call between them:
-```java
+```java`
 synchronized (lock) { count++; }
 sendAuditNonBlockingSocket(); // Thought to be quick
 synchronized (lock) { total++; }
@@ -1412,7 +1413,7 @@ C2's Ideal Graph optimization pass coarsened the locks into a single block enclo
 - **Symptom**: A parsing loop processes unsorted input arrays 3x slower than sorted input arrays.
 - **Root Cause**: Modern CPU pipelines are 15-20 stages deep. When branch outcomes alternate unpredictably (50% true / 50% false), the hardware branch predictor mispredicts, forcing the CPU to flush the entire speculative execution pipeline on every second instruction.
 - **Production Mitigation**: Use branch-free bitwise arithmetic or sort data before filtering:
-```java
+```java`
 // Branch-Free Conditional Accumulation:
 // Computes accumulator += (val > 128) ? val : 0 without conditional jumps
 int mask = (128 - val) >> 31; // -1 if val > 128, 0 otherwise
@@ -1451,50 +1452,50 @@ accumulator += (val & mask);
 
 ### Scenarios 21 through 55: Rapid Diagnostic Reference Matrix
 
-| ID | Issue / Pitfall | Root Cause Mechanism | Production Mitigation |
-| :---: | :--- | :--- | :--- |
-| **21** | String Concatenation Escape | `+` operator allocates `StringBuilder`, escaping via `toString()` | Use pre-sized buffers or manual byte encoding |
-| **22** | Autoboxing Invalidation of EA | Passing primitive to generic collection forces `Integer.valueOf` heap alloc | Use primitive collections (Eclipse Collections, FastUtil) |
-| **23** | Exception Stack Trace Elision | HotSpot elides stack traces after thousands of identical exceptions | Check `-XX:-OmitStackTraceInFastThrow` when debugging |
-| **24** | Virtual Method Call via Interface (itable) | Interface dispatch is 2x slower than class vtable dispatch | Prefer class inheritance for ultra-hot inner loops |
-| **25** | Unaligned SIMD Memory Access | Array offset not aligned to 32/64 bytes degrades vector performance | Align data structures to 64-byte boundaries |
-| **26** | Safepoint Bias Revocation Pause | Biased locking revocation forces global STW safepoint pause | Biased locking deprecated/disabled in Java 15+ |
-| **27** | VarHandle MethodHandle Inlining Failure | VarHandle not declared `static final` fails JIT constant folding | Always declare `VarHandle` as `private static final` |
-| **28** | Dynamic Proxy Invocation Overhead | JDK dynamic proxies route through `InvocationHandler.invoke()` array | Use bytecode generation (ByteBuddy) or direct calls |
-| **29** | Graal Native Image Reflection Omission | Unregistered reflective access throws runtime exception in AOT | Register classes in `reflect-config.json` |
-| **30** | Cold Start Latency Spike | JIT compilation consumes 100% CPU during container boot | Enable AppCDS or CRaC (Coordinated Restore at Checkpoint) |
-| **31** | JIT Deopt on Array Store Exception | Assigning wrong subtype to `Object[]` triggers runtime check deopt | Use concrete typed arrays (`String[]`) instead of `Object[]` |
-| **32** | Instruction Cache Invalidation Storm | Excessive code generation invalidates CPU L1 instruction cache | Reduce dynamic bytecode synthesis at runtime |
-| **33** | Lambda Allocation Escape | Capturing lambda creates closure object on heap; escapes method | Use non-capturing lambdas or static methods |
-| **34** | Static Initializer Inlining Block | C2 cannot inline methods on classes whose `<clinit>` is pending | Ensure all referenced classes are fully initialized |
-| **35** | CompileThreshold Misconfiguration | Setting threshold too low triggers premature sub-optimal C2 compiles | Retain default tiered compilation threshold formulas |
-| **36** | Tiered Compilation Queue Overflow | Spike in traffic fills compilation queue; falls back to interpreter | Monitor compilation queue depth via JMX |
-| **37** | Native Method Boundary JIT Stop | JNI calls cannot be inlined; requires C-to-Java transition stub | Use Java Panama Foreign Function & Memory (FFM) |
-| **38** | Microbenchmark Warmup Deficiency | JMH benchmark ran before C2 compilation stabilized at Tier 4 | Use `@Warmup(iterations = 5, time = 1)` in JMH |
-| **39** | Constant Folding of System.currentTimeMillis | Time call is an intrinsic; never constant-folded | Normal behavior; do not attempt manual caching |
-| **40** | FMA (Fused Multiply-Add) Precision Divergence | Vectorized FMA produces slightly different float rounding than scalar | Use `Math.fma()` explicitly if strict parity required |
-| **41** | Tail Call Optimization Absence | HotSpot does NOT support tail call optimization (TCO) | Convert recursive algorithms to explicit iterative loops |
-| **42** | Megamorphic Stream Pipeline | Stream lambdas with multiple types prevent inline optimization | Use simple for-loops in microsecond critical paths |
-| **43** | False Sharing in Compiled Structs | Fields placed adjacent in memory thrash CPU cache lines | Apply `@jdk.internal.vm.annotation.Contended` |
-| **44** | OSR Frame Stack Leak | Repeated OSR recompilations under edge loops fragment memory | Refactor loop into separate method to allow normal JIT |
-| **45** | Class Loader Leak Disabling CHA | Unloaded class loaders invalidate Class Hierarchy Analysis | Fix classloader leaks to stabilize CHA optimizations |
-| **46** | JIT Stripping Unused Volatile Writes | C2 never strips volatile writes; memory barrier preserved | Correct JMM behavior; do not use volatile for locals |
-| **47** | Non-Inlined Constructor Escapes | Constructor exceeding inline budget publishes un-inlined reference | Keep constructors minimal; assign fields directly |
-| **48** | Polling Page SIGSEGV Signal Overhead | High volume of safepoint polls on older JVMs generates OS signals | Upgrade to Java 17/21+ with Thread-Local Handshakes |
-| **49** | Graal Polyglot Boundary Overhead | Context switching between Java and JavaScript in Graal | Use Truffle AST inlining across language boundaries |
-| **50** | Metaspace Exhaustion via JIT Stubs | Thousands of synthetic accessors consume native Metaspace | Disable reflection inflation if Metaspace is constrained |
-| **51** | SuperWord Misalignment on Odd Lengths | Array length not divisible by vector width leaves scalar tail | Process main array in vector chunks, tail in scalar |
-| **52** | Inlining Recursion Limit | Recursive methods inlined only up to `MaxInlineLevel` | Flatten recursion into stack data structures |
-| **53** | Thread Priority Ignored by JIT | JIT does not compile high-priority threads faster | Manage thread allocations via dedicated pools |
-| **54** | JVM Crashes with Corrupt hsdis Binary | Incompatible `hsdis-amd64.dll` causes native segfault | Build hsdis matching exact OpenJDK version and OS |
-| **55** | HotSpot Segmented CodeCache Fragmentation | Non-nmethods, profiled, and non-profiled segments exhaust unevenly | Tune `-XX:NonNMethodCodeHeapSize` and `-XX:ProfiledCodeHeapSize` |
+| ID     | Issue / Pitfall                               | Root Cause Mechanism                                                        | Production Mitigation                                            |
+| :----: | :-------------------------------------------- | :-------------------------------------------------------------------------- | :--------------------------------------------------------------- |
+| **21** | String Concatenation Escape                   | `+` operator allocates `StringBuilder`, escaping via `toString()`           | Use pre-sized buffers or manual byte encoding                    |
+| **22** | Autoboxing Invalidation of EA                 | Passing primitive to generic collection forces `Integer.valueOf` heap alloc | Use primitive collections (Eclipse Collections, FastUtil)        |
+| **23** | Exception Stack Trace Elision                 | HotSpot elides stack traces after thousands of identical exceptions         | Check `-XX:-OmitStackTraceInFastThrow` when debugging            |
+| **24** | Virtual Method Call via Interface (itable)    | Interface dispatch is 2x slower than class vtable dispatch                  | Prefer class inheritance for ultra-hot inner loops               |
+| **25** | Unaligned SIMD Memory Access                  | Array offset not aligned to 32/64 bytes degrades vector performance         | Align data structures to 64-byte boundaries                      |
+| **26** | Safepoint Bias Revocation Pause               | Biased locking revocation forces global STW safepoint pause                 | Biased locking deprecated/disabled in Java 15+                   |
+| **27** | VarHandle MethodHandle Inlining Failure       | VarHandle not declared `static final` fails JIT constant folding            | Always declare `VarHandle` as `private static final`             |
+| **28** | Dynamic Proxy Invocation Overhead             | JDK dynamic proxies route through `InvocationHandler.invoke()` array        | Use bytecode generation (ByteBuddy) or direct calls              |
+| **29** | Graal Native Image Reflection Omission        | Unregistered reflective access throws runtime exception in AOT              | Register classes in `reflect-config.json`                        |
+| **30** | Cold Start Latency Spike                      | JIT compilation consumes 100% CPU during container boot                     | Enable AppCDS or CRaC (Coordinated Restore at Checkpoint)        |
+| **31** | JIT Deopt on Array Store Exception            | Assigning wrong subtype to `Object[]` triggers runtime check deopt          | Use concrete typed arrays (`String[]`) instead of `Object[]`     |
+| **32** | Instruction Cache Invalidation Storm          | Excessive code generation invalidates CPU L1 instruction cache              | Reduce dynamic bytecode synthesis at runtime                     |
+| **33** | Lambda Allocation Escape                      | Capturing lambda creates closure object on heap; escapes method             | Use non-capturing lambdas or static methods                      |
+| **34** | Static Initializer Inlining Block             | C2 cannot inline methods on classes whose `<clinit>` is pending             | Ensure all referenced classes are fully initialized              |
+| **35** | CompileThreshold Misconfiguration             | Setting threshold too low triggers premature sub-optimal C2 compiles        | Retain default tiered compilation threshold formulas             |
+| **36** | Tiered Compilation Queue Overflow             | Spike in traffic fills compilation queue; falls back to interpreter         | Monitor compilation queue depth via JMX                          |
+| **37** | Native Method Boundary JIT Stop               | JNI calls cannot be inlined; requires C-to-Java transition stub             | Use Java Panama Foreign Function & Memory (FFM)                  |
+| **38** | Microbenchmark Warmup Deficiency              | JMH benchmark ran before C2 compilation stabilized at Tier 4                | Use `@Warmup(iterations = 5, time = 1)` in JMH                   |
+| **39** | Constant Folding of System.currentTimeMillis  | Time call is an intrinsic; never constant-folded                            | Normal behavior; do not attempt manual caching                   |
+| **40** | FMA (Fused Multiply-Add) Precision Divergence | Vectorized FMA produces slightly different float rounding than scalar       | Use `Math.fma()` explicitly if strict parity required            |
+| **41** | Tail Call Optimization Absence                | HotSpot does NOT support tail call optimization (TCO)                       | Convert recursive algorithms to explicit iterative loops         |
+| **42** | Megamorphic Stream Pipeline                   | Stream lambdas with multiple types prevent inline optimization              | Use simple for-loops in microsecond critical paths               |
+| **43** | False Sharing in Compiled Structs             | Fields placed adjacent in memory thrash CPU cache lines                     | Apply `@jdk.internal.vm.annotation.Contended`                    |
+| **44** | OSR Frame Stack Leak                          | Repeated OSR recompilations under edge loops fragment memory                | Refactor loop into separate method to allow normal JIT           |
+| **45** | Class Loader Leak Disabling CHA               | Unloaded class loaders invalidate Class Hierarchy Analysis                  | Fix classloader leaks to stabilize CHA optimizations             |
+| **46** | JIT Stripping Unused Volatile Writes          | C2 never strips volatile writes; memory barrier preserved                   | Correct JMM behavior; do not use volatile for locals             |
+| **47** | Non-Inlined Constructor Escapes               | Constructor exceeding inline budget publishes un-inlined reference          | Keep constructors minimal; assign fields directly                |
+| **48** | Polling Page SIGSEGV Signal Overhead          | High volume of safepoint polls on older JVMs generates OS signals           | Upgrade to Java 17/21+ with Thread-Local Handshakes              |
+| **49** | Graal Polyglot Boundary Overhead              | Context switching between Java and JavaScript in Graal                      | Use Truffle AST inlining across language boundaries              |
+| **50** | Metaspace Exhaustion via JIT Stubs            | Thousands of synthetic accessors consume native Metaspace                   | Disable reflection inflation if Metaspace is constrained         |
+| **51** | SuperWord Misalignment on Odd Lengths         | Array length not divisible by vector width leaves scalar tail               | Process main array in vector chunks, tail in scalar              |
+| **52** | Inlining Recursion Limit                      | Recursive methods inlined only up to `MaxInlineLevel`                       | Flatten recursion into stack data structures                     |
+| **53** | Thread Priority Ignored by JIT                | JIT does not compile high-priority threads faster                           | Manage thread allocations via dedicated pools                    |
+| **54** | JVM Crashes with Corrupt hsdis Binary         | Incompatible `hsdis-amd64.dll` causes native segfault                       | Build hsdis matching exact OpenJDK version and OS                |
+| **55** | HotSpot Segmented CodeCache Fragmentation     | Non-nmethods, profiled, and non-profiled segments exhaust unevenly          | Tune `-XX:NonNMethodCodeHeapSize` and `-XX:ProfiledCodeHeapSize` |
 
 ---
 
 # Track 4: War-Room Post-Mortems & Production Outages
 
 ---
-
+## Incident 1: CodeCache Starvation Freezing Production Order Gateway
 ### Incident 1: CodeCache Starvation Freezing Production Order Gateway
 - **Severity**: P0 (90% Drop in Transaction Processing Throughput)
 - **Architecture**: 60 Kubernetes pods running Spring Boot with dynamic Groovy script execution.
@@ -1598,10 +1599,10 @@ accumulator += (val & mask);
 # Track 5: Anti-Patterns & Code Smells
 
 ---
-
+## Anti-Pattern 1: Giant Monolithic Methods Defeating Inlining Budgets
 ### Anti-Pattern 1: Giant Monolithic Methods Defeating Inlining Budgets
 - **Flawed Code**:
-```java
+```java`
 public class OrderProcessor {
     // ANTI-PATTERN: 450 bytes of bytecode! Exceeds FreqInlineSize (325 bytes).
     // HotSpot C2 will NEVER inline this method into calling loops.
@@ -1618,7 +1619,7 @@ public class OrderProcessor {
 ```
 - **Architectural Failure**: Giant methods cannot be inlined. This blocks Escape Analysis, loop unrolling, and constant propagation across callers.
 - **Refactored Production Solution**:
-```java
+```java`
 public class OrderProcessor {
     // Refactored into discrete, cohesive methods under 35 bytes of bytecode
     public void processOrder(Order order) {
@@ -1643,7 +1644,7 @@ public class OrderProcessor {
 
 ### Anti-Pattern 2: Accidental Object Escape in Hot Loops
 - **Flawed Code**:
-```java
+```java`
 public double calculateTotalDistance(List<Point> points) {
     double total = 0.0;
     for (int i = 0; i < points.size() - 1; i++) {
@@ -1656,7 +1657,7 @@ public double calculateTotalDistance(List<Point> points) {
 ```
 - **Architectural Failure**: Passing short-lived objects to third-party or un-inlined methods causes `ArgEscape` or `GlobalEscape`, forcing millions of heap allocations.
 - **Refactored Production Solution**:
-```java
+```java`
 public double calculateTotalDistance(List<Point> points) {
     double total = 0.0;
     int size = points.size();
@@ -1676,7 +1677,7 @@ public double calculateTotalDistance(List<Point> points) {
 
 ### Anti-Pattern 3: Uncounted Loops in Long-Running Processing
 - **Flawed Code**:
-```java
+```java`
 // ANTI-PATTERN: Uses 'long' index. C2 treats this as uncounted loop.
 // Safepoint polling checks are omitted at backedges, delaying GC STW pauses!
 for (long i = 0; i < batchSize; i++) {
@@ -1685,7 +1686,7 @@ for (long i = 0; i < batchSize; i++) {
 ```
 - **Architectural Failure**: Safepoint polls are omitted from loop backedges, causing the JVM to stall on Stop-The-World GC pauses until the entire loop terminates.
 - **Refactored Production Solution**:
-```java
+```java`
 // Use standard 'int' loops. C2 inserts loop backedges safepoints or unrolls safely.
 int outerBatches = (int) (batchSize / 10_000);
 int remainder = (int) (batchSize % 10_000);
@@ -1701,7 +1702,7 @@ for (int b = 0; b < outerBatches; b++) {
 
 ### Anti-Pattern 4: Writing Non-Vectorizable Loops with Data Dependencies
 - **Flawed Code**:
-```java
+```java`
 // ANTI-PATTERN: Read-after-write dependency prevents C2 SuperWord SIMD vectorization!
 for (int i = 1; i < length; i++) {
     results[i] = data[i] + results[i - 1];
@@ -1709,7 +1710,7 @@ for (int i = 1; i < length; i++) {
 ```
 - **Architectural Failure**: Loop iterations cannot execute concurrently on AVX2/AVX-512 registers; CPU executes scalar instructions at 1/8th potential throughput.
 - **Refactored Production Solution**:
-```java
+```java`
 // Decouple independent calculations into parallel vector operations
 for (int i = 0; i < length; i++) {
     temp[i] = data[i] * multiplier; // Fully vectorizable by C2!
@@ -1721,7 +1722,7 @@ for (int i = 0; i < length; i++) {
 
 ### Anti-Pattern 5: Dead Code Elimination in Microbenchmarks
 - **Flawed Code**:
-```java
+```java`
 // ANTI-PATTERN: Computation result is never read!
 // C2 proves this code has no side-effects and COMPLETELY DELETES IT!
 public void benchmarkCompute() {
@@ -1734,7 +1735,7 @@ public void benchmarkCompute() {
 ```
 - **Architectural Failure**: C2's Dead Code Elimination (DCE) removes the entire loop, reporting false sub-nanosecond speeds.
 - **Refactored Production Solution**:
-```java
+```java`
 @Benchmark
 public void benchmarkCompute(Blackhole bh) {
     long result = 0;
@@ -1749,7 +1750,7 @@ public void benchmarkCompute(Blackhole bh) {
 
 ### Anti-Pattern 6: Modifying Final Fields via Reflection
 - **Flawed Code**:
-```java
+```java`
 // ANTI-PATTERN: C2 constant-folds final fields into machine code!
 Field field = Config.class.getDeclaredField("TIMEOUT_MS");
 field.setAccessible(true);
@@ -1757,7 +1758,7 @@ field.set(null, 5000L); // C2-compiled code still executes with old constant!
 ```
 - **Architectural Failure**: Machine code contains hardcoded constants; reflective modifications are ignored by JIT-compiled methods.
 - **Refactored Production Solution**:
-```java
+```java`
 public class Config {
     // Use volatile or AtomicReference for dynamically reconfigurable state
     private static volatile long timeoutMs = 1000L;
@@ -1770,14 +1771,14 @@ public class Config {
 
 ### Anti-Pattern 7: Ignoring CodeCache Sizing in Container Environments
 - **Flawed Code**:
-```dockerfile
+```dockerfile`
 # ANTI-PATTERN: Container limits RAM to 512MB; default JVM CodeCache is 240MB!
 # Leaves insufficient heap memory, or CodeCache fills up and JIT disables permanently!
 CMD ["java", "-jar", "app.jar"]
 ```
 - **Architectural Failure**: Either the JVM triggers native OOM or CodeCache fills up, disabling JIT compilation.
 - **Refactored Production Solution**:
-```dockerfile
+```dockerfile`
 CMD ["java", \
      "-XX:ReservedCodeCacheSize=128m", \
      "-XX:+UseCodeCacheFlushing", \
@@ -1789,7 +1790,7 @@ CMD ["java", \
 
 ### Anti-Pattern 8: Creating Megamorphic Call Sites Through Premature Abstraction
 - **Flawed Code**:
-```java
+```java`
 // ANTI-PATTERN: In hot loop, 6 different implementations are passed
 public void processItems(List<Item> items, Validator validator) {
     for (Item item : items) {
@@ -1799,7 +1800,7 @@ public void processItems(List<Item> items, Validator validator) {
 ```
 - **Architectural Failure**: Call site is megamorphic; inlining fails, causing indirect calls and branch mispredictions on every iteration.
 - **Refactored Production Solution**:
-```java
+```java`
 // Group items by concrete validator type before processing
 public void processBatch(List<Item> items, SpecificValidator validator) {
     for (Item item : items) {
@@ -1812,20 +1813,20 @@ public void processBatch(List<Item> items, SpecificValidator validator) {
 
 # Track 6: Architectural Trade-Off Matrix
 
-| Execution Subsystem | Startup Latency | Peak Throughput | Memory Footprint | Speculative Inlining? | SIMD Vectorization? | Deoptimization Support? | Primary Enterprise Use Case |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Template Interpreter (Tier 0)** | **Instantaneous** (0 ms) | Very Low (1x baseline) | Minimal (~100 KB) | No | No | N/A | Application startup; cold paths; exception handling; rare branches. |
-| **C1 Client (Tier 1-3)** | Ultra-Fast (~1-5 ms) | Moderate (10x-25x) | Low (~10-20 MB) | Basic trivial only | No | Yes (Generates profiling for C2) | Fast application bootstrap; serverless lambdas; short-lived batch jobs. |
-| **C2 Server (Tier 4)** | Slow (Warmup required) | **Maximum** (50x-100x) | Moderate (~100-300 MB) | **Aggressive** (Monomorphic & Bimorphic) | **Yes** (SuperWord AVX2/AVX-512) | **Yes** (Full Uncommon Traps) | Long-lived high-throughput enterprise backends; trading engines; web servers. |
-| **Graal JIT (JVMCI)** | Moderate | High to Maximum | High (~300-500 MB) | **Very Aggressive** (Partial Evaluation) | Yes | Yes | Polyglot execution; modern microservices; deep stream pipeline optimization. |
-| **GraalVM Native Image (AOT)** | **Instantaneous** (<10 ms) | High (Comparable to C1/C2) | **Ultra-Low** (~20-50 MB) | Static Only (Closed-World) | Limited static | **No** (Deoptimization absent at runtime) | Kubernetes container autoscaling; serverless functions; CLI tools; edge devices. |
+| Execution Subsystem               | Startup Latency           | Peak Throughput            | Memory Footprint         | Speculative Inlining?                    | SIMD Vectorization?             | Deoptimization Support?                   | Primary Enterprise Use Case                                                      |
+| :-------------------------------- | :------------------------ | :------------------------- | :----------------------- | :--------------------------------------- | :------------------------------ | :---------------------------------------- | :------------------------------------------------------------------------------- |
+| **Template Interpreter (Tier 0)**|**Instantaneous** (0 ms)  | Very Low (1x baseline)     | Minimal (~100 KB)        | No                                       | No                              | N/A                                       | Application startup; cold paths; exception handling; rare branches.              |
+| **C1 Client (Tier 1-3)**          | Ultra-Fast (~1-5 ms)      | Moderate (10x-25x)         | Low (~10-20 MB)          | Basic trivial only                       | No                              | Yes (Generates profiling for C2)          | Fast application bootstrap; serverless lambdas; short-lived batch jobs.          |
+| **C2 Server (Tier 4)**| Slow (Warmup required)    |**Maximum**(50x-100x)      | Moderate (~100-300 MB)   | **Aggressive**(Monomorphic & Bimorphic)  | **Yes**(SuperWord AVX2/AVX-512) | **Yes** (Full Uncommon Traps)             | Long-lived high-throughput enterprise backends; trading engines; web servers.    |
+| **Graal JIT (JVMCI)**| Moderate                  | High to Maximum            | High (~300-500 MB)       |**Very Aggressive** (Partial Evaluation) | Yes                             | Yes                                       | Polyglot execution; modern microservices; deep stream pipeline optimization.     |
+| **GraalVM Native Image (AOT)**|**Instantaneous**(<10 ms) | High (Comparable to C1/C2) | **Ultra-Low**(~20-50 MB) | Static Only (Closed-World)               | Limited static                  | **No** (Deoptimization absent at runtime) | Kubernetes container autoscaling; serverless functions; CLI tools; edge devices. |
 
 ---
 
 # Track 7: 25-Point Enterprise Production Readiness Checklist
 
 ---
-
+## Category A: Compilation Tuning & CodeCache Health
 ### Category A: Compilation Tuning & CodeCache Health
 - [ ] **JIT-01**: `-XX:ReservedCodeCacheSize` is explicitly configured to at least 256MB–512MB for enterprise microservices.
 - [ ] **JIT-02**: `-XX:+UseCodeCacheFlushing` is enabled to automatically purge zombie compiled methods under memory pressure.
@@ -1915,8 +1916,8 @@ When a long-running interpreted loop triggers an OSR compilation:
 **Answer**:
 - **`invokevirtual` (Class Inheritance Dispatch)**:
   Every loaded Java class has a **vtable** (Virtual Method Table) stored at a fixed offset inside its C++ `Klass` structure. Methods in subclasses occupy the exact same array index as in parent classes.
-  *Assembly*: Only **two memory dereferences**:
-  ```assembly
+  * Assembly*: Only **two memory dereferences**:
+  ```assembly`
   mov 0x8(%rsi), %rax       ; Load Klass* from object header in %rsi (Compressed OOP)
   mov 0x1a0(%rax), %r10     ; Load method pointer from fixed vtable index (e.g. slot 52)
   callq *%r10               ; Direct indirect call!
@@ -1924,7 +1925,7 @@ When a long-running interpreted loop triggers an OSR compilation:
 - **`invokeinterface` (Interface Method Dispatch)**:
   Because an arbitrary class can implement multiple independent interfaces in any arbitrary order, a single interface method cannot have a fixed, globally shared offset across all implementing classes.
   HotSpot uses an **itable** (Interface Method Table) consisting of an array of `itableOffsetEntry` (one per implemented interface) followed by method entries.
-  *Assembly*: Requires a **linear or hashed scan** through the receiver class's itables to find the matching interface ID before resolving the method pointer, incurring multiple cache misses unless devirtualized by inline caching.
+  * Assembly*: Requires a **linear or hashed scan** through the receiver class's itables to find the matching interface ID before resolving the method pointer, incurring multiple cache misses unless devirtualized by inline caching.
 
 ---
 
@@ -1933,14 +1934,14 @@ When a long-running interpreted loop triggers an OSR compilation:
 In bytecode, synchronization generates `monitorenter` and `monitorexit`. When compiled by C2:
 1. **Uncontended Thin Lock (Lightweight)**:
    - Emits an x86 atomic CAS instruction (`lock cmpxchg`):
-   ```assembly
+   ```assembly`
    lea    0x10(%rsp),%rax      ; Address of Lock Record on current thread stack
    mov    (%rsi),%rdx          ; Read object's Mark Word
    or     $0x1,%rdx            ; Set unlocked bit pattern
    lock cmpxchg %rax,(%rsi)    ; Atomic CAS: Swap Mark Word with stack Lock Record pointer
    jne    slow_path_inflate    ; If CAS fails, branch to adaptive spin & monitor inflation
    ```
-2. **Monitor Inflation (Heavyweight)**:
+1. **Monitor Inflation (Heavyweight)**:
    - If CAS fails repeatedly, C2 emits a call to `InterpreterRuntime::monitorenter` or the C2 runtime stub `SharedRuntime::complete_monitor_locking_C`.
    - Native C++ allocates an `ObjectMonitor` struct, marks the lowest Mark Word bits as `10`, and calls OS kernel `pthread_mutex_lock` or Linux `futex(FUTEX_WAIT)`.
 
@@ -2037,7 +2038,7 @@ Intrinsics execute with zero JNI native bridge overhead and zero bytecode interp
 
 The following comprehensive test harness includes both functional JUnit 5 assertions and a production-grade JMH microbenchmark suite configured to prevent dead code elimination and evaluate JIT compilation efficiency.
 
-```java
+```java`
 package com.enterprise.jit.benchmark;
 
 import com.enterprise.jit.engine.escape.EscapeAnalysisScalarReplacementEngine;
@@ -2127,7 +2128,7 @@ public class JitCompilerPerformanceBenchmark {
 }
 ```
 
-```java
+```java`
 package com.enterprise.jit.test;
 
 import com.enterprise.jit.engine.escape.EscapeAnalysisScalarReplacementEngine;

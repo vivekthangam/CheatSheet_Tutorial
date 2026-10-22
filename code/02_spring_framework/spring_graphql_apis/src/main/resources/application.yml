@@ -1,0 +1,23 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: omnichannel-catalog-engine
+  graphql:
+    graphiql:
+      enabled: true
+      path: /graphiql
+    websocket:
+      path: /graphql
+      keep-alive: 30s
+    schema:
+      inspection:
+        enabled: true
+      introspection:
+        enabled: true
+
+logging:
+  level:
+    com.cheatsheet.graphql: DEBUG
+    org.springframework.graphql: INFO

@@ -36,7 +36,7 @@
 
 ---
 
-### Scenario 1: Google Cloud Resource Hierarchy & Policy Inheritance
+## Scenario 1: Google Cloud Resource Hierarchy & Policy Inheritance
 **Question:** Explain the 4 levels of the GCP Resource Hierarchy (Organization $\to$ Folders $\to$ Projects $\to$ Resources) and how IAM permissions and Organization Policies inherit downward.
 - **Standout Technical Answer:**
   - **Organization Resource**: The root node representing the company (e.g., `example.com`), tied to a Google Workspace or Cloud Identity domain.
@@ -146,7 +146,7 @@
 ### Scenario 12: Project Quotas & Service Limits Management
 **Question:** A Terraform pipeline fails with `Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0`. How do you manage and automate quota increases?
 - **Standout Technical Answer:**
-  - GCP enforces both **Regional Quotas** (per region) and **Global Quotas** (`CPUS_ALL_REGIONS` limits total vCPUs across all regions in a project).
+  - GCP enforces both **Regional Quotas**(per region) and**Global Quotas** (`CPUS_ALL_REGIONS` limits total vCPUs across all regions in a project).
   - Quota increases are requested via the Quotas API or Cloud Console.
   - In enterprise landing zones, automate quota requests via the **Cloud Quotas API** using Infrastructure-as-Code.
 
@@ -156,7 +156,7 @@
 
 ---
 
-### Scenario 13: Global VPC vs Regional VPCs (Andromeda SDN)
+## Scenario 13: Global VPC vs Regional VPCs (Andromeda SDN)
 **Question:** Explain how Google's Global VPC differs from AWS/Azure regional VPCs, and how the Andromeda SDN routes transatlantic traffic without internet traversal.
 - **Standout Technical Answer:**
   - In AWS/Azure, a VPC is strictly regional; connecting two regions requires VPC peering, Transit Gateways, or VPN tunnels.
@@ -258,7 +258,7 @@ Google Cloud Global VPC Architecture:
 ### Scenario 21: Cloud Load Balancing: External HTTP(S) Load Balancer Architecture
 **Question:** Explain how the Global External HTTP(S) Load Balancer operates as a single Anycast IP address across hundreds of edge locations.
 - **Standout Technical Answer:**
-  - Not an appliance or VM fleet; it is a globally distributed software-defined proxy built on Google's **Maglev** and **Envoy** platforms.
+  - Not an appliance or VM fleet; it is a globally distributed software-defined proxy built on Google's **Maglev**and**Envoy** platforms.
   - Advertises a **single global Anycast IPv4/IPv6 address** from all Google edge Points of Presence (PoPs) worldwide.
   - TCP handshake completes at the nearest Google edge PoP; traffic travels across Google's private fiber backbone directly to backend instances in any region, slashing TLS handshake latencies.
 
@@ -314,7 +314,7 @@ Google Cloud Global VPC Architecture:
 
 ---
 
-### Scenario 27: Compute Engine Live Migration Internals
+## Scenario 27: Compute Engine Live Migration Internals
 **Question:** How does Google Cloud perform host OS kernel upgrades and hardware maintenance with ZERO downtime to running GCE VMs?
 - **Standout Technical Answer:**
   - GCE uses **Live Migration**:
@@ -380,7 +380,7 @@ Google Cloud Global VPC Architecture:
 **Question:** Why should production stateless web applications always run on Regional MIGs rather than Zonal MIGs?
 - **Standout Technical Answer:**
   - A **Zonal MIG** deploys all instances in a single zone; a zone failure destroys the entire application fleet.
-  - A **Regional MIG** distributes instances evenly across **3 Availability Zones**.
+  - A **Regional MIG**distributes instances evenly across**3 Availability Zones**.
   - Automatically rebalances instances if a zone degrades, health-checks instances using auto-healing policies, and performs rolling updates with zero downtime.
 
 ---
@@ -436,7 +436,7 @@ Google Cloud Global VPC Architecture:
 
 ---
 
-### Scenario 39: GKE Autopilot vs GKE Standard: The Architectural Paradigm Shift
+## Scenario 39: GKE Autopilot vs GKE Standard: The Architectural Paradigm Shift
 **Question:** Walk through the division of operational responsibility, pricing model, and security restrictions in GKE Autopilot.
 - **Standout Technical Answer:**
   - **GKE Standard**: You manage node pools, configure VM instance types, handle OS patching, and pay for the underlying Compute Engine VM capacity regardless of pod utilization.
@@ -585,7 +585,7 @@ Google Cloud Global VPC Architecture:
 
 ---
 
-### Scenario 53: Cloud Run: Knative Architecture & Scale-to-Zero Mechanics
+## Scenario 53: Cloud Run: Knative Architecture & Scale-to-Zero Mechanics
 **Question:** Explain how Cloud Run scales container instances from 0 to 1,000 and back to 0 based on incoming HTTP traffic.
 - **Standout Technical Answer:**
   - Built on open-source **Knative Serving**.
@@ -706,17 +706,17 @@ Google Cloud Global VPC Architecture:
 
 ---
 
-### Scenario 65: Cloud Spanner Architecture: TrueTime & External Consistency
+## Scenario 65: Cloud Spanner Architecture: TrueTime & External Consistency
 **Question:** Explain how Cloud Spanner breaks the CAP theorem bound to deliver both $ACID$ strict serializability AND multi-region horizontal scaling using TrueTime.
 - **Standout Technical Answer:**
   - **The Problem**: In distributed systems, physical clocks drift. NTP uncertainty makes it impossible to know which of two concurrent transactions occurred first globally without expensive synchronization locks.
-  - **TrueTime Hardware**: Google datacenters install synchronized **Atomic Clocks (Rubidium)** and **GPS receivers** with independent failure modes.
-  - **TrueTime API**: Returns time as an interval $[t_{\text{earliest}}, t_{\text{latest}}]$ with guaranteed bounded uncertainty $\epsilon \le 7\text{ ms}$:
+  - **TrueTime Hardware**: Google datacenters install synchronized **Atomic Clocks (Rubidium)**and**GPS receivers** with independent failure modes.
+  - **TrueTime API**: Returns time as an interval $[t\_{\text{earliest}}, t\_{\text{latest}}]$ with guaranteed bounded uncertainty $\epsilon \le 7\text{ ms}$:
     $$\text{now}() \implies [t - \epsilon, t + \epsilon]$$
   - **Commit Wait Protocol**:
-    - When a transaction commits, Spanner assigns timestamp $s = t_{\text{latest}}$.
+    - When a transaction commits, Spanner assigns timestamp $s = t\_{\text{latest}}$.
     - Spanner waits for $2\epsilon$ ($> 14\text{ ms}$) before releasing locks and making the write visible to readers.
-    - Guarantees **External Consistency (Strict Serializability)**: If transaction $T_2$ begins after $T_1$ commits, $T_2$'s timestamp is strictly greater than $T_1$'s globally!
+    - Guarantees **External Consistency (Strict Serializability)**: If transaction $T\_2$ begins after $T\_1$ commits, $T\_2$'s timestamp is strictly greater than $T\_1$'s globally!
 
 ```
 Spanner TrueTime Commit Wait:
@@ -806,7 +806,7 @@ Data visible to readers ---> Guaranteed true chronological order across globe!
   - Modernized PostgreSQL-compatible database engine.
   - Decouples compute from storage: writes only WAL redo records to an intelligent distributed storage fleet.
   - Features the **AlloyDB Columnar Engine**: Automatically caches frequently queried relational data in an in-memory vectorized columnar format.
-  - Delivers **4x faster transactional performance** than standard PostgreSQL and up to **100x faster analytical query performance**.
+  - Delivers **4x faster transactional performance**than standard PostgreSQL and up to**100x faster analytical query performance**.
 
 ---
 
@@ -842,7 +842,7 @@ Data visible to readers ---> Guaranteed true chronological order across globe!
 
 ---
 
-### Scenario 77: BigQuery Storage & Compute Decoupling: Dremel, Capacitor & Colossus
+## Scenario 77: BigQuery Storage & Compute Decoupling: Dremel, Capacitor & Colossus
 **Question:** Walk through the internal architectural components that allow BigQuery to scan a petabyte of data in seconds.
 - **Standout Technical Answer:**
   1. **Capacitor Storage Engine**: Columnar storage format on Colossus. Data is encoded using run-length encoding, dictionary compression, and vectorized schemas.
@@ -958,7 +958,7 @@ BigQuery Architectural Separation:
 
 ---
 
-### Scenario 87: BeyondCorp Zero Trust Architecture & Identity-Aware Proxy (IAP)
+## Scenario 87: BeyondCorp Zero Trust Architecture & Identity-Aware Proxy (IAP)
 **Question:** Explain how Google Identity-Aware Proxy (IAP) replaces corporate VPNs to secure internal web applications.
 - **Standout Technical Answer:**
   - Traditional VPNs grant broad network access once inside the perimeter.
@@ -1009,7 +1009,7 @@ BeyondCorp Identity-Aware Proxy:
 - **Standout Technical Answer:**
   - Cloud DLP provides built-in detectors (`infoTypes`) for global sensitive data patterns (PII, PCI, HIPAA).
   - Integrated into streaming Dataflow pipelines or Cloud Storage scans.
-  - Applies transformation rules: **Masking** (replacing with `*`), **Tokenization (Crypto-Hashing)**, or **Bucketing** (replacing ages with age ranges) before data lands in BigQuery.
+  - Applies transformation rules: **Masking**(replacing with `*`),**Tokenization (Crypto-Hashing)**, or **Bucketing** (replacing ages with age ranges) before data lands in BigQuery.
 
 ---
 
@@ -1039,7 +1039,8 @@ BeyondCorp Identity-Aware Proxy:
 - **Standout Technical Answer:**
   - Configure a Cloud Armor Security Policy attached to the external backend service.
   - Add a rule:
-    - Expression: `origin.region_code == 'CU' || origin.region_code == 'IR'`.
+| - Expression: `origin.region_code == 'CU'` |     | origin.region_code == 'IR'`.` |
+| --- | --- | --- |
     - Action: **Deny (HTTP 403 or 404)**.
   - Evaluated at Google's global Anycast edge PoPs before traffic ever reaches backend infrastructure.
 
@@ -1077,11 +1078,11 @@ BeyondCorp Identity-Aware Proxy:
 # Part 9: Observability, SRE Practices & Disaster Recovery: Cloud Operations Suite
 
 ---
-
+## Scenario 97: Cloud Monitoring (Stackdriver): Custom Metrics & MQL
 ### Scenario 97: Cloud Monitoring (Stackdriver): Custom Metrics & MQL
 **Question:** Write a Monitoring Query Language (MQL) query to detect when 99th percentile HTTP request latency exceeds 500ms for 5 minutes.
 - **Standout Technical Answer:**
-  ```mql
+  ```mql`
   fetch https_lb_rule
   | metric 'loadbalancing.googleapis.com/https/backend_latencies'
   | filter (resource.url_map_name == 'prod-api-lb')
@@ -1123,7 +1124,7 @@ BeyondCorp Identity-Aware Proxy:
 # Layer 6: Fatal Anti-Patterns & Certification Traps
 
 ---
-
+## Anti-Pattern 1: Sequential Auto-Increment Primary Keys in Cloud Spanner
 ### Anti-Pattern 1: Sequential Auto-Increment Primary Keys in Cloud Spanner
 - ❌ **The Anti-Pattern**: Creating tables with `id INT64 PRIMARY KEY` using sequential auto-incrementing numbers.
 - 💥 **Production Impact**: All write operations hit the single tablet holding the maximum key range, overloading one node while the cluster sits idle.
@@ -1141,7 +1142,7 @@ BeyondCorp Identity-Aware Proxy:
 # Layer 7: Globally Reported Production Incidents & Post-Mortems
 
 ---
-
+## Incident 1: Google Global BGP Routing & Fiber Network Disruption (June 2019)
 ### Incident 1: Google Global BGP Routing & Fiber Network Disruption (June 2019)
 - 🚨 **The Incident**: On June 2, 2019, Google Cloud experienced a massive 4-hour network congestion incident affecting GSuite, YouTube, Shopify, and GKE clusters across the US Eastern region.
 - 🔍 **Root Cause**: An automated network maintenance procedure intended to take a few servers offline in a single datacenter was misconfigured to apply globally. The maintenance software removed large swathes of Google's internal network routing configuration from BGP routers.
@@ -1153,15 +1154,15 @@ BeyondCorp Identity-Aware Proxy:
 # Layer 8: Rapid-Fire Formula & Sizing Matrix
 
 ---
-
+## Critical GCP Limits, Sizing & Formulas
 ### Critical GCP Limits, Sizing & Formulas
 
-| Service / Parameter | Rule / Formula | Architectural Best Practice |
-| :--- | :--- | :--- |
-| **Spanner TrueTime** | $\epsilon \le 7\text{ ms}$; Commit wait $2\epsilon$ | External consistency without distributed locks |
-| **BigQuery Slots** | 1 Slot = 1 virtual CPU | Use Editions for cost predictability |
-| **Cloud Run Concurrency** | Max 250 concurrent requests/instance | Set concurrency to 80-100 to reduce cold starts |
-| **Cloud NAT Ephemeral Ports** | 64,512 ports per public IP | Enable Dynamic Port Allocation |
-| **GKE Dataplane V2** | eBPF replaces iptables | Mandatory for high-scale clusters ($O(1)$ routing) |
-| **VPC Peering** | Strictly Non-Transitive | Use Shared VPC or NCC for transit routing |
-| **Workload Identity** | OIDC token exchange | Ban downloadable JSON service account keys |
+| Service / Parameter           | Rule / Formula                                      | Architectural Best Practice                        |
+| :---------------------------- | :-------------------------------------------------- | :------------------------------------------------- |
+| **Spanner TrueTime**          | $\epsilon \le 7\text{ ms}$; Commit wait $2\epsilon$ | External consistency without distributed locks     |
+| **BigQuery Slots**            | 1 Slot = 1 virtual CPU                              | Use Editions for cost predictability               |
+| **Cloud Run Concurrency**     | Max 250 concurrent requests/instance                | Set concurrency to 80-100 to reduce cold starts    |
+| **Cloud NAT Ephemeral Ports** | 64,512 ports per public IP                          | Enable Dynamic Port Allocation                     |
+| **GKE Dataplane V2**          | eBPF replaces iptables                              | Mandatory for high-scale clusters ($O(1)$ routing) |
+| **VPC Peering**               | Strictly Non-Transitive                             | Use Shared VPC or NCC for transit routing          |
+| **Workload Identity**         | OIDC token exchange                                 | Ban downloadable JSON service account keys         |

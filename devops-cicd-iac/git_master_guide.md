@@ -33,7 +33,7 @@ Developer B ──> Edits 'server.js' ──> (Blind to Dev A's work) ──> Br
 
 ### The Solution: Git's Content-Addressable Cryptographic Multiverse
 Look at a modern video game with multiple timeline save slots (The Marvel Multiverse / Checkpoint System):
-1. **Snapshots, Not Diffs:** Every time you commit, Git doesn't save a list of text changes; it takes a complete **snapshot** of what your entire project looks like at that exact millisecond.
+1. **Snapshots, Not Diffs:**Every time you commit, Git doesn't save a list of text changes; it takes a complete**snapshot** of what your entire project looks like at that exact millisecond.
 2. **Immutable Cryptographic IDs (SHA):** Every snapshot receives an unforgeable, mathematical fingerprint (SHA hash). If a single comma changes, the fingerprint changes completely.
 3. **Branching (Parallel Universes):** You can branch off the main timeline into a parallel universe (`feature/login`). You can try crazy experiments, blow up the code, and the main timeline (`main`) remains 100% pristine and untouched.
 4. **Merging (Merging Timelines):** Once your parallel universe is tested and proven, you seamlessly merge the two timelines back together.
@@ -56,13 +56,13 @@ Look at a modern video game with multiple timeline save slots (The Marvel Multiv
 
 ## 2. The 5 Core Building Blocks
 
-| Building Block | What It Is in Software | Real-World Production Analogy |
-| :--- | :--- | :--- |
-| **Working Directory** | The actual physical files on your filesystem that you can see, open, and edit in your IDE (VS Code, IntelliJ). | **The Workbench**: The messy physical table where tools, cut wood, and half-assembled parts sit right now. |
-| **Staging Area (The Index)** | An invisible binary cache file (`.git/index`) that prepares the exact set of changes you intend to package into the next commit. | **The Shipping Box**: You pick which tools from your messy workbench go into the cardboard box before taping it shut. |
-| **Local Repository (`.git`)** | The hidden `.git/` folder containing the permanent, cryptographically signed, immutable database of all historical snapshots. | **The Vault / Time Capsule**: The locked fireproof safe storing every historical box ever taped shut. |
-| **Commit Object** | An immutable snapshot containing author metadata, timestamp, commit message, a pointer to the project root tree, and parent commit SHA(s). | **A Sealed Photographic Negative**: An unforgeable, timestamped photograph of your project with an exact fingerprint. |
-| **Remote Repository (`origin`)** | A version of your project hosted on the internet or network (GitHub, GitLab, Bitbucket) used to synchronize history across teams. | **The Central Library Archive**: The master public repository where everyone uploads and downloads copies of the time capsules. |
+| Building Block                   | What It Is in Software                                                                                                                     | Real-World Production Analogy                                                                                                   |
+| :------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| **Working Directory**| The actual physical files on your filesystem that you can see, open, and edit in your IDE (VS Code, IntelliJ).                             |**The Workbench**: The messy physical table where tools, cut wood, and half-assembled parts sit right now.                      |
+| **Staging Area (The Index)**| An invisible binary cache file (`.git/index`) that prepares the exact set of changes you intend to package into the next commit.           |**The Shipping Box**: You pick which tools from your messy workbench go into the cardboard box before taping it shut.           |
+| **Local Repository (`.git`)**| The hidden `.git/` folder containing the permanent, cryptographically signed, immutable database of all historical snapshots.              |**The Vault / Time Capsule**: The locked fireproof safe storing every historical box ever taped shut.                           |
+| **Commit Object**| An immutable snapshot containing author metadata, timestamp, commit message, a pointer to the project root tree, and parent commit SHA(s). |**A Sealed Photographic Negative**: An unforgeable, timestamped photograph of your project with an exact fingerprint.           |
+| **Remote Repository (`origin`)**| A version of your project hosted on the internet or network (GitHub, GitLab, Bitbucket) used to synchronize history across teams.          |**The Central Library Archive**: The master public repository where everyone uploads and downloads copies of the time capsules. |
 
 ---
 
@@ -101,7 +101,7 @@ Look at a modern video game with multiple timeline save slots (The Marvel Multiv
 
 Open your terminal and follow this exact sequence:
 
-```bash
+```bash`
 # 1. Initialize a brand-new Git repository
 mkdir payment-service && cd payment-service
 git init
@@ -188,7 +188,7 @@ const TIMEOUT_MS = 10000; // Feature branch set 10 seconds
 4. Stage the resolved file: `git add app.js`.
 5. Finalize the merge: `git commit -m "merge: resolve timeout conflict between main and stripe branch"`.
 6. *Emergency Escape Hatch:* If you panicked and want to abort completely:
-   ```bash
+   ```bash`
    git merge --abort
    # Restores working directory to the exact state before you typed 'git merge'
    ```
@@ -196,9 +196,9 @@ const TIMEOUT_MS = 10000; // Feature branch set 10 seconds
 ### 2. The Dreaded "Detached HEAD" State
 - **What It Means:** `HEAD` is Git's symbolic pointer to "where you currently are". Normally, `HEAD` points to a branch name (e.g., `HEAD -> main`).
 - When you run `git checkout <commit-sha>`, `HEAD` points **directly to a commit** rather than a branch.
-- **The Danger:** If you make commits in a detached HEAD state and switch branches (`git switch main`), those new commits become **orphaned** and will eventually be permanently deleted by Git's garbage collector!
+- **The Danger:**If you make commits in a detached HEAD state and switch branches (`git switch main`), those new commits become**orphaned** and will eventually be permanently deleted by Git's garbage collector!
 - **The Fix:** If you made commits in detached HEAD that you want to save, create a branch right now:
-  ```bash
+  ```bash`
   git switch -c rescue-my-commits
   # Turns the detached state into a real, permanent branch!
   ```
@@ -210,13 +210,13 @@ const TIMEOUT_MS = 10000; // Feature branch set 10 seconds
 ### Mistake 1: Blindly Running `git push --force` on Shared Branches
 - **The Disaster:** A developer runs `git push -f origin main`. This forcefully overwrites the remote commit history with their local history, wiping out 2 weeks of merged commits made by 15 other engineers.
 - **The Fix:** Never use `--force` on shared branches. Always use `--force-with-lease`:
-  ```bash
+  ```bash`
   git push --force-with-lease origin feature-branch
   ```
   `--force-with-lease` is a **conditional atomic check**: it only forces the push if nobody else has pushed commits to that remote branch since you last fetched!
 
 ### Mistake 2: Committing Plaintext Secrets and Passwords into Git History
-- **The Disaster:** Committing `AWS_SECRET_KEY="AKIA..."` in a file, then making a second commit that deletes the key. The secret is deleted from the working directory, **but remains permanently visible in the Git commit history forever!**
+- **The Disaster:**Committing `AWS_SECRET_KEY="AKIA..."` in a file, then making a second commit that deletes the key. The secret is deleted from the working directory,**but remains permanently visible in the Git commit history forever!**
 - **The Fix:** Git history is immutable. Deleting a secret in a later commit does not remove it from historical snapshots. Use `git-filter-repo` or BFG Repo-Cleaner to rewrite history, and immediately rotate the leaked key in AWS.
 
 ### Mistake 3: Committing Massive Binaries, JARs, or `node_modules`
@@ -225,15 +225,15 @@ const TIMEOUT_MS = 10000; // Feature branch set 10 seconds
 
 ### Mistake 4: Running `git reset --hard` Without Understanding Data Loss
 - **The Disaster:** Running `git reset --hard HEAD~1` to undo a commit, inadvertently destroying uncommitted local changes on the workbench.
-- **The Fix:** `git reset --hard` wipes both the commit **and** unstaged working directory changes. If you want to undo a commit while keeping your code intact in your editor, use soft reset:
-  ```bash
+- **The Fix:**`git reset --hard` wipes both the commit**and** unstaged working directory changes. If you want to undo a commit while keeping your code intact in your editor, use soft reset:
+  ```bash`
   git reset --soft HEAD~1
   ```
 
 ### Mistake 5: Accumulating Stale Branches for Years
 - **The Disaster:** A repository accumulates 4,000 stale remote branches over 3 years, slowing down `git fetch` and confusing developers about which branches are active.
 - **The Fix:** Prune stale remote tracking branches automatically during fetch:
-  ```bash
+  ```bash`
   git fetch --prune
   # Or configure globally: git config --global fetch.prune true
   ```
@@ -251,31 +251,31 @@ const TIMEOUT_MS = 10000; // Feature branch set 10 seconds
 ### Q2: What is the difference between `git merge` and `git rebase`?
 - **ELI5 Analogy:** Merging is taking two separate rivers and joining them together into a fork with a signpost. Rebasing is picking up an entire island and sliding it downstream to attach it to the end of the main river in a straight line.
 - **Senior Technical Answer:**
-  - **`git merge`:** Preserves complete historical context. Creates a non-destructive **Merge Commit** with two parent pointers linking the divergent histories. Non-linear, but preserves the true chronological order of events.
+  - **`git merge`:**Preserves complete historical context. Creates a non-destructive**Merge Commit** with two parent pointers linking the divergent histories. Non-linear, but preserves the true chronological order of events.
   - **`git rebase`:** Re-writes commit history. It finds the common ancestor, extracts your branch's commits as temporary patches, fast-forwards your branch to the tip of the target branch, and replays each commit sequentially. Creates a clean, perfectly linear commit history, but alters commit SHAs.
 
 ### Q3: What is the Staging Area (Index) and why doesn't Git commit directly from the Working Tree?
 - **ELI5 Analogy:** If you are packing a suitcase for a trip, you don't dump your entire bedroom wardrobe into the bag. You carefully select 3 shirts and 2 pants onto the bed, inspect them, and then pack the suitcase.
-- **Senior Technical Answer:** The Staging Area (`.git/index`) enables **atomic, decoupled commit craftsmanship**. A developer might modify 8 files across 3 unrelated bugfixes during a day of work. The staging area allows the developer to stage files selectively (`git add -p`), creating small, focused, cohesive commits that are easy to review, bisect, and revert, rather than giant kitchen-sink commits.
+- **Senior Technical Answer:**The Staging Area (`.git/index`) enables**atomic, decoupled commit craftsmanship**. A developer might modify 8 files across 3 unrelated bugfixes during a day of work. The staging area allows the developer to stage files selectively (`git add -p`), creating small, focused, cohesive commits that are easy to review, bisect, and revert, rather than giant kitchen-sink commits.
 
 ### Q4: What is the difference between `git reset`, `git revert`, and `git restore`?
 - **ELI5 Analogy:** `git reset` is turning back the clock like a time machine (erasing future events). `git revert` is publishing a public correction notice in today's newspaper undoing yesterday's headline. `git restore` is pulling a clean spare shirt from your closet to replace the one you just spilled coffee on.
 - **Senior Technical Answer:**
   - **`git reset`:** Moves branch reference pointers backward in time. Can modify Index (`--mixed`), Working Directory (`--hard`), or neither (`--soft`). Dangerous on shared public branches because it alters history.
-  - **`git revert`:** Creates a **brand-new commit** that applies the inverse diff of an existing commit. 100% safe on public shared branches because it preserves linear history without rewriting past commits.
+  - **`git revert`:**Creates a**brand-new commit** that applies the inverse diff of an existing commit. 100% safe on public shared branches because it preserves linear history without rewriting past commits.
   - **`git restore`:** Modern Git command (v2.23+) dedicated strictly to discarding uncommitted working directory changes or unstaging files, replacing overloaded legacy `git checkout` usage.
 
 ### Q5: What is a Fast-Forward merge?
 - **ELI5 Analogy:** Extending a telescope. You don't build a new joint; you simply slide the outer cylinder forward along the same line.
-- **Senior Technical Answer:** A fast-forward merge occurs when the target branch has received **zero new commits** since the feature branch was created. Because no divergent history exists, Git does not need to create a 3-way merge commit; it simply updates the target branch pointer (e.g., `main`) forward to point directly to the latest commit SHA of the feature branch.
+- **Senior Technical Answer:**A fast-forward merge occurs when the target branch has received**zero new commits** since the feature branch was created. Because no divergent history exists, Git does not need to create a 3-way merge commit; it simply updates the target branch pointer (e.g., `main`) forward to point directly to the latest commit SHA of the feature branch.
 
 ### Q6: What does `HEAD` represent in Git?
 - **ELI5 Analogy:** The "You Are Here" red pin on a shopping mall floor plan map.
-- **Senior Technical Answer:** `HEAD` is a symbolic reference pointer stored in `.git/HEAD` that points to the currently checked-out branch or commit. In standard operations, `HEAD` points to a branch ref (e.g., `ref: refs/heads/main`), which in turn points to a commit SHA. When `HEAD` points directly to a commit SHA rather than a branch, Git is in a **Detached HEAD** state.
+- **Senior Technical Answer:**`HEAD` is a symbolic reference pointer stored in `.git/HEAD` that points to the currently checked-out branch or commit. In standard operations, `HEAD` points to a branch ref (e.g., `ref: refs/heads/main`), which in turn points to a commit SHA. When `HEAD` points directly to a commit SHA rather than a branch, Git is in a**Detached HEAD** state.
 
 ### Q7: What is the purpose of `.gitignore` and why doesn't it ignore files already tracked?
 - **ELI5 Analogy:** A "No Soliciting" sign on your front door. It stops new salespeople from knocking, but if a salesperson is already standing inside your living room, the sign doesn't make them vanish.
-- **Senior Technical Answer:** `.gitignore` instructs Git to ignore **untracked files** matching specific glob patterns. If a file was already committed to Git *before* the pattern was added to `.gitignore`, Git continues tracking it. To force Git to ignore an already-tracked file, you must untrack it from the index: `git rm --cached <file>`.
+- **Senior Technical Answer:**`.gitignore` instructs Git to ignore**untracked files** matching specific glob patterns. If a file was already committed to Git *before* the pattern was added to `.gitignore`, Git continues tracking it. To force Git to ignore an already-tracked file, you must untrack it from the index: `git rm --cached <file>`.
 
 ### Q8: What does `git stash` do and where is stashed data stored?
 - **ELI5 Analogy:** A clipboard on your workbench. You clip your half-finished sketches onto the clipboard, put it on a shelf, clean your desk to fix an urgent chore, and then pull the sketches back onto your desk.
@@ -324,12 +324,12 @@ const TIMEOUT_MS = 10000; // Feature branch set 10 seconds
 - **Cons:** Single point of failure; offline work is impossible; branching and merging are slow and painful.
 
 ### Archetype 2: Distributed Content-Addressable DAG (DVCS - Git, Mercurial)
-- **Mechanics:** Every developer clones the **entire repository history** locally. The repository is a Directed Acyclic Graph (DAG) of immutable cryptographic objects.
+- **Mechanics:**Every developer clones the**entire repository history** locally. The repository is a Directed Acyclic Graph (DAG) of immutable cryptographic objects.
 - **Pros:** Blazing fast local operations; offline resilience; peer-to-peer merging; cryptographic tamper-proofing.
 - **Cons:** Performance degrades when repository size exceeds tens of gigabytes or contains large binary files.
 
 ### Archetype 3: Virtualized Distributed Monorepo (Scalar / Meta Sapling / Google Piper)
-- **Mechanics:** Solves Git's scaling limits for 100+ GB repositories (e.g., Windows OS source code). Intercepts OS filesystem syscalls (via Projected File System / ProjFS) to download file blobs from the cloud **on-demand only when an IDE reads them**.
+- **Mechanics:**Solves Git's scaling limits for 100+ GB repositories (e.g., Windows OS source code). Intercepts OS filesystem syscalls (via Projected File System / ProjFS) to download file blobs from the cloud**on-demand only when an IDE reads them**.
 
 ---
 
@@ -360,15 +360,15 @@ const TIMEOUT_MS = 10000; // Feature branch set 10 seconds
 
 ## 3. Master Comparison Matrix
 
-| Dimension | Git (Modern DVCS) | Perforce Helix Core | Apache SVN | Meta Sapling / VFS |
-| :--- | :--- | :--- | :--- | :--- |
-| **Architecture** | Distributed (Full Local Clone) | Centralized Server | Centralized Server | Virtualized Hybrid DVCS |
-| **Storage Engine** | Content-Addressable Chunks (Zlib) | Centralized Relational DB | Delta-encoded revs | Sparse Object Hydration |
-| **Commit Operation** | Local ($<5\text{ms}$, Offline) | Remote Network Call | Remote Network Call | Local + Background Prefetch |
-| **Branching Cost** | Free (Creates 41-byte text ref) | High (Server metadata) | Expensive (Directory copy) | Free (Lightweight pointer) |
-| **Binary Asset Handling** | Poor (Requires Git LFS) | ⭐⭐⭐⭐⭐ (Industry Standard) | Moderate | ⭐⭐⭐⭐ (Native Cloud Offload) |
-| **Sub-Tree Checkout** | Complex (Sparse Checkout) | Native (Workspace mapping) | Native (Checkout any path) | Native (Virtual filesystem) |
-| **Security / Path RBAC** | All-or-nothing repo access | Fine-grained path ACLs | Fine-grained path ACLs | Path ACLs supported |
+| Dimension                 | Git (Modern DVCS)                 | Perforce Helix Core        | Apache SVN                 | Meta Sapling / VFS          |
+| :------------------------ | :-------------------------------- | :------------------------- | :------------------------- | :-------------------------- |
+| **Architecture**          | Distributed (Full Local Clone)    | Centralized Server         | Centralized Server         | Virtualized Hybrid DVCS     |
+| **Storage Engine**        | Content-Addressable Chunks (Zlib) | Centralized Relational DB  | Delta-encoded revs         | Sparse Object Hydration     |
+| **Commit Operation**      | Local ($<5\text{ms}$, Offline)    | Remote Network Call        | Remote Network Call        | Local + Background Prefetch |
+| **Branching Cost**        | Free (Creates 41-byte text ref)   | High (Server metadata)     | Expensive (Directory copy) | Free (Lightweight pointer)  |
+| **Binary Asset Handling** | Poor (Requires Git LFS)           | ⭐⭐⭐⭐⭐ (Industry Standard)  | Moderate                   | ⭐⭐⭐⭐ (Native Cloud Offload) |
+| **Sub-Tree Checkout**     | Complex (Sparse Checkout)         | Native (Workspace mapping) | Native (Checkout any path) | Native (Virtual filesystem) |
+| **Security / Path RBAC**  | All-or-nothing repo access        | Fine-grained path ACLs     | Fine-grained path ACLs     | Path ACLs supported         |
 
 ---
 
@@ -443,7 +443,7 @@ const TIMEOUT_MS = 10000; // Feature branch set 10 seconds
 
 ### 1. The 4 Fundamental Object Types in `.git/objects/`
 Every object in Git is stored under `.git/objects/xx/yyyy...` where `xx` is the first 2 characters of the 40-character SHA-1 hash:
-1. **Blob (Binary Large Object):** Stores raw file content. A blob **does not store the filename, directory path, or timestamp**—only file bytes. If 10 identical files exist across different folders, Git stores only **one single blob**!
+1. **Blob (Binary Large Object):**Stores raw file content. A blob**does not store the filename, directory path, or timestamp**—only file bytes. If 10 identical files exist across different folders, Git stores only **one single blob**!
 2. **Tree:** Represents a directory. Contains an ordered list of entries mapping file modes (permissions like `100644`), object types (`blob` or `tree`), object SHAs, and filenames.
 3. **Commit:** Contains a pointer to a root `tree` SHA, zero or more `parent` commit SHAs, author/committer identities with UNIX timestamps, and the commit message string.
 4. **Annotated Tag:** A permanent reference object pointing to a specific commit with a tagger identity, timestamp, and optional GPG cryptographic signature.
@@ -455,7 +455,7 @@ $$\text{Header} = \text{type} + \text{" "} + \text{sizeInBytes} + \text{"\0"}$$
 $$\text{SHA-1} = \text{SHA1}(\text{Header} + \text{RawData})$$
 
 **Example in Bash:**
-```bash
+```bash`
 # Calculate the exact Git SHA of the string "hello world\n"
 echo "hello world" | git hash-object --stdin
 # Output: 3b18e512dba79e4c8300dd08aeb37f8e728b8dad
@@ -467,8 +467,8 @@ printf "blob 12\0hello world\n" | sha1sum
 
 ### 3. Packfiles and Delta Compression (`.pack` and `.idx`)
 - Storing every revision as an individual "loose" zlib-compressed object file wastes disk space and exhausts filesystem inodes.
-- **`git gc` (Garbage Collection):** Compresses loose objects into a **Packfile (`.pack`)** accompanied by an **Index file (`.idx`)**.
-- **Sliding-Window Delta Compression:** Git sorts objects by filename and file size, compares adjacent versions of the same file, and stores only the byte diff (e.g., "Version 2 is Version 1 minus lines 10-12 plus line 15"). This achieves up to a **$90\%$ reduction** in repository disk size.
+- **`git gc` (Garbage Collection):**Compresses loose objects into a**Packfile (`.pack`)**accompanied by an**Index file (`.idx`)**.
+- **Sliding-Window Delta Compression:**Git sorts objects by filename and file size, compares adjacent versions of the same file, and stores only the byte diff (e.g., "Version 2 is Version 1 minus lines 10-12 plus line 15"). This achieves up to a**$90\%$ reduction** in repository disk size.
 
 ---
 
@@ -510,10 +510,10 @@ Commit A (LCA)                               Commit D (Merge Commit)
 When merging two divergent branches, Git does not compare Branch 1 directly with Branch 2.
 1. Git traverses the DAG backwards to find the **Lowest Common Ancestor (LCA)** (Commit A) where the two branches last diverged.
 2. It calculates two independent diffs:
-   $$\Delta_1 = \text{Diff}(\text{Commit A} \rightarrow \text{Commit B})$$
-   $$\Delta_2 = \text{Diff}(\text{Commit A} \rightarrow \text{Commit C})$$
-3. If $\Delta_1$ modified line 10 and $\Delta_2$ modified line 45, Git applies both diffs cleanly without conflict.
-4. If both $\Delta_1$ and $\Delta_2$ modified line 10, Git pauses and emits a **Merge Conflict**.
+   $$\Delta\_1 = \text{Diff}(\text{Commit A} \rightarrow \text{Commit B})$$
+   $$\Delta\_2 = \text{Diff}(\text{Commit A} \rightarrow \text{Commit C})$$
+3. If $\Delta\_1$ modified line 10 and $\Delta\_2$ modified line 45, Git applies both diffs cleanly without conflict.
+4. If both $\Delta\_1$ and $\Delta\_2$ modified line 10, Git pauses and emits a **Merge Conflict**.
 
 ### 2. The ORT Merge Strategy (Git 2.33+)
 - Historically, Git used the `recursive` merge strategy.
@@ -534,7 +534,7 @@ GitFlow leads to "Merge Hell". Teams maintain long-lived `develop`, `release`, a
 ### The Architecture: Scaled Trunk-Based Development (TBD)
 - Every engineer creates short-lived branches off `main` that live for **less than 24 hours**.
 - Feature flags (LaunchDarkly / Unleash) hide unfinished work in production.
-- Linear Git history enforced via GitHub Branch Protection Rules requiring **Squash and Merge** or **Rebase and Merge**.
+- Linear Git history enforced via GitHub Branch Protection Rules requiring **Squash and Merge**or**Rebase and Merge**.
 
 ```
 [ main branch ] ───────────────────────────────────────────●──────────────────>
@@ -544,7 +544,7 @@ GitFlow leads to "Merge Hell". Teams maintain long-lived `develop`, `release`, a
 ```
 
 ### Branch Protection Configuration Rules
-```yaml
+```yaml`
 # GitHub / GitLab Policy Standard
 Enforce:
   - Require pull request reviews before merging (1 approval minimum)
@@ -567,7 +567,7 @@ A developer committed a production AWS secret access key (`AKIAIOSFODNN7EXAMPLE`
 ### The Solution: Complete History Rewrite via `git-filter-repo`
 We rewrite the entire DAG, stripping the sensitive strings or deleting the file from all historical trees and packfiles.
 
-```bash
+```bash`
 # 1. Install modern git-filter-repo (Replaces obsolete, dangerous git filter-branch)
 pip install git-filter-repo
 
@@ -607,9 +607,9 @@ You are 4 hours deep into a massive feature refactor with 40 uncommitted modifie
 Using `git stash` risks stash conflicts, breaks local running dev servers, and requires rebuilding local dependencies (`npm install` / `mvn clean`).
 
 ### The Solution: Git Worktrees
-A **Worktree** allows checking out multiple branches **simultaneously into separate physical directories on your disk**, all sharing the exact same local `.git` repository!
+A **Worktree**allows checking out multiple branches**simultaneously into separate physical directories on your disk**, all sharing the exact same local `.git` repository!
 
-```bash
+```bash`
 # 1. Inspect your current repository
 pwd
 # /Users/alice/projects/payment-service (On branch feature/checkout-v2)
@@ -647,7 +647,7 @@ Developers accidentally commit debug statements (`console.log`, `debugger`), bro
 ### The Solution: Automated Git Pre-Commit Hooks
 Run automated quality gates on staged files *before* the commit object is written to disk.
 
-```yaml
+```yaml`
 # .pre-commit-config.yaml (pre-commit framework)
 repos:
   # 1. Security: Block accidental credential commits
@@ -691,10 +691,10 @@ repos:
 An enterprise monorepo reaches 80 GB with 500,000 files. A full `git clone` takes 45 minutes, consumes 16 GB of developer RAM, and crashes IDE indexing.
 
 ### The Solution: Git Partial Clone + Sparse Checkout
-1. **Blobless Partial Clone (`--filter=blob:none`):** Clones all commits and directory trees, but **zero file blobs**. Downloads a file blob from the server *only when you open or edit that specific file*.
+1. **Blobless Partial Clone (`--filter=blob:none`):**Clones all commits and directory trees, but**zero file blobs**. Downloads a file blob from the server *only when you open or edit that specific file*.
 2. **Sparse-Checkout:** Tells Git to project only the specific microservice folder you care about into your working directory, hiding the other 499 microservices.
 
-```bash
+```bash`
 # 1. Perform a blobless partial clone (Downloads in 30 seconds instead of 45 minutes!)
 git clone --filter=blob:none --no-checkout https://github.com/enterprise/giant-monorepo.git
 cd giant-monorepo
@@ -726,10 +726,10 @@ git checkout main
 ### Root Cause Analysis (RCA) - Deep Systems Forensics
 1. In Git, branch references are simply lightweight text files in `.git/refs/heads/` storing a 40-character commit SHA.
 2. When the force-push arrived, GitHub updated `refs/heads/main` to point to the developer's stale local commit SHA.
-3. **The Lifesaver:** The commits were **NOT deleted from GitHub's disk!** In Git's content-addressable database, commit objects and their trees remain on disk as unreferenced objects until garbage collected.
+3. **The Lifesaver:**The commits were**NOT deleted from GitHub's disk!** In Git's content-addressable database, commit objects and their trees remain on disk as unreferenced objects until garbage collected.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash
+```bash`
 # 1. OPTION A: If another developer has an up-to-date local copy of 'main'
 # Simply push their local main back to remote:
 git checkout main
@@ -749,7 +749,7 @@ git push origin 7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a:refs/heads/main --force
 ### Permanent Architectural Fix
 Navigate to repository settings in GitHub/GitLab:
 1. Enable **Branch Protection Rules** on `main`.
-2. Check: **"Block force pushes"** and **"Block deletions"**.
+2. Check: **"Block force pushes"**and**"Block deletions"**.
 3. Require all changes to arrive strictly via Pull Requests.
 
 ---
@@ -759,7 +759,7 @@ Navigate to repository settings in GitHub/GitLab:
 ### Incident Telemetry & Alert
 - **Severity:** P2 Developer Blocker (Local Git commands fail with I/O error)
 - **Terminal Error Trace:**
-  ```text
+  ```text`
   error: object file .git/objects/8a/9b0c1d... is empty
   fatal: loose object 8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a (stored in .git/objects/8a/9b0c1d...) is corrupt
   ```
@@ -770,7 +770,7 @@ Navigate to repository settings in GitHub/GitLab:
 3. When Git encounters a 0-byte object file, its SHA-1 hash validation fails, and it aborts immediately to prevent silent repository corruption.
 
 ### Immediate Mitigation & Forensic Repair
-```bash
+```bash`
 # 1. Identify which file or commit the corrupt object corresponds to
 git fsck --full
 # Output lists: dangling commit, missing blob 8a9b0c1d...
@@ -796,7 +796,7 @@ git fsck --full
 ### Incident Telemetry & Alert
 - **Severity:** P2 Operational Degradation
 - **Incident Report:** `git clone` times out in CI/CD runners after 30 minutes; developers run out of laptop disk space.
-- **Forensics:** The working directory is only 200 MB, but the hidden `.git/` folder is **42 GB**.
+- **Forensics:**The working directory is only 200 MB, but the hidden `.git/` folder is**42 GB**.
 
 ### Root Cause Analysis (RCA) - Deep Systems Forensics
 1. A developer accidentally checked in a 1.5 GB database dump (`db_backup.sql`) 6 months ago.
@@ -804,7 +804,7 @@ git fsck --full
 3. Other developers repeatedly branched off those commits, replicating references to the massive blob throughout history.
 
 ### Immediate Mitigation & Permanent Fix
-```bash
+```bash`
 # 1. Identify the largest historical objects in the repository
 git rev-list --objects --all | \
   git cat-file --batch-check='%(objecttype) %(objectname) %(objectsize) %(rest)' | \
@@ -837,7 +837,7 @@ git gc --prune=now --aggressive
 3. Commits that were already resolved in past merge commits are replayed as raw patches, re-introducing already-fixed conflicts at every single historical step.
 
 ### Immediate Mitigation & Permanent Fix
-```bash
+```bash`
 # 1. Abort the broken rebase immediately!
 git rebase --abort
 
@@ -864,7 +864,7 @@ git rebase --rebase-merges main
 4. The **Reflog (`.git/logs/HEAD`)** records every single movement of the `HEAD` pointer for the last 90 days.
 
 ### Immediate Mitigation (The 30-Second Recovery)
-```bash
+```bash`
 # 1. Inspect the Reflog history
 git reflog
 # Output:
@@ -963,7 +963,7 @@ git switch rescue-billing-work
 - **What the Interviewer Evaluates:** History management, PR merging strategies, and commit atomicity.
 - **Standout Technical Answer:**
   - **Standard `git merge`:** Merges the branch preserving every individual micro-commit (`WIP`, `fix typo`, `tests pass`) and creates a merge commit with 2 parent pointers.
-  - **`git merge --squash`:** Takes the cumulative diff of all commits on the feature branch, stages the combined changes into the Index of the target branch, but **does not create a commit or merge commit**.
+  - **`git merge --squash`:**Takes the cumulative diff of all commits on the feature branch, stages the combined changes into the Index of the target branch, but**does not create a commit or merge commit**.
   - The developer commits a single, clean, cohesive commit. The feature branch history is flattened into one commit on `main`."
 - **Follow-Up Trap:** *"What happens if you continue working on a feature branch after it was squash-merged into `main`?"*
   - *Winning Answer:* "Subsequent merges will experience repetitive merge conflicts because the squashed commit on `main` has a different SHA and no parent link to the original feature branch commits."
@@ -987,8 +987,8 @@ git switch rescue-billing-work
 - **What the Interviewer Evaluates:** Git object types, release tagging, and cryptographic signatures.
 - **Standout Technical Answer:**
   - **Lightweight Tag:** Simply a pointer (a plain text file in `.git/refs/tags/v1.0`) containing a 40-character commit SHA. It contains no metadata, no author, and no timestamp.
-  - **Annotated Tag (`git tag -a v1.0 -m "Release v1.0"`):** Creates a real, immutable **Tag Object** in `.git/objects/`. It records the tagger name, email, date, tagging message, and supports GPG cryptographic signing (`git tag -s`).
-  *Production Standard:* Always use annotated, GPG-signed tags for production software releases."
+  - **Annotated Tag (`git tag -a v1.0 -m "Release v1.0"`):**Creates a real, immutable**Tag Object** in `.git/objects/`. It records the tagger name, email, date, tagging message, and supports GPG cryptographic signing (`git tag -s`).
+  * Production Standard:* Always use annotated, GPG-signed tags for production software releases."
 - **Follow-Up Trap:** *"How do you verify the GPG signature of an annotated tag?"*
   - *Winning Answer:* "Run `git tag -v <tag-name>`."
 
@@ -1002,7 +1002,7 @@ git switch rescue-billing-work
   2. You tell Git a known working commit: `git bisect good v1.0` (e.g., 500 commits ago).
   3. Git checks out the midpoint commit ($250$). You test the code.
   4. If it works, you run `git bisect good`; if broken, `git bisect bad`.
-  5. In $\log_2(500) \approx 9\text{ steps}$, Git isolates the exact offending commit SHA."
+  5. In $\log\_2(500) \approx 9\text{ steps}$, Git isolates the exact offending commit SHA."
 - **Follow-Up Trap:** *"Can `git bisect` be fully automated with a script?"*
   - *Winning Answer:* "Yes. Run `git bisect run ./test-script.sh`. Git runs the script at every step, using exit code `0` for good and `1` for bad, finding the bug automatically with zero human interaction."
 
@@ -1036,8 +1036,8 @@ git switch rescue-billing-work
 ### Q12: What is the difference between `git diff` and `git diff --staged`?
 - **What the Interviewer Evaluates:** Staging area inspection and diff scope.
 - **Standout Technical Answer:**
-  - `git diff`: Compares the **Working Directory** against the **Staging Area (Index)**. Shows changes you have made in your editor that have *not yet been staged* via `git add`.
-  - `git diff --staged` (or `git diff --cached`): Compares the **Staging Area (Index)** against the **most recent commit (`HEAD`)**. Shows changes that *are staged* and ready to go into the next commit."
+  - `git diff`: Compares the **Working Directory**against the**Staging Area (Index)**. Shows changes you have made in your editor that have *not yet been staged* via `git add`.
+  - `git diff --staged` (or `git diff --cached`): Compares the **Staging Area (Index)**against the**most recent commit (`HEAD`)**. Shows changes that *are staged* and ready to go into the next commit."
 - **Follow-Up Trap:** *"What does `git diff HEAD` show?"*
   - *Winning Answer:* "It shows all changes across both the Working Directory AND the Staging Area compared directly against `HEAD`."
 
@@ -1048,7 +1048,7 @@ git switch rescue-billing-work
 - **Standout Technical Answer:**
   - `git log`: Traverses the **Commit DAG** starting from the current branch tip backwards through parent commit pointers. Shows the project's permanent, shared commit history.
   - `git reflog` (Reference Log): A local, sequential journal stored in `.git/logs/` recording **every time a reference (like `HEAD` or a branch) moved on your local machine** (due to checkouts, commits, rebases, resets, pulls).
-  *Key Difference:* `git log` is shared when pushing/pulling; `git reflog` is strictly private and local to your machine."
+  * Key Difference:* `git log` is shared when pushing/pulling; `git reflog` is strictly private and local to your machine."
 - **Follow-Up Trap:** *"How long do reflog entries survive before being deleted?"*
   - *Winning Answer:* "By default, reachable entries expire after 90 days; unreachable entries (from deleted branches or resets) expire after 30 days, controlled by `gc.reflogExpire`."
 
@@ -1101,7 +1101,7 @@ git switch rescue-billing-work
 - **What the Interviewer Evaluates:** Graph algorithms, DAG traversal, and virtual common ancestor synthesis.
 - **Standout Technical Answer:**
   "A **Criss-Cross Merge** occurs when Branch 1 merges Branch 2, and simultaneously Branch 2 merges Branch 1, creating a cyclic diamond in the DAG.
-  **The Problem:** There is no single unique Lowest Common Ancestor (LCA); there are **two equally valid common ancestors** ($A$ and $B$).
+  **The Problem:**There is no single unique Lowest Common Ancestor (LCA); there are**two equally valid common ancestors** ($A$ and $B$).
   **The Git Resolution Algorithm (Recursive Merge):**
   1. Git identifies all common ancestors ($A$ and $B$).
   2. Git creates a **virtual common ancestor commit ($X$)** by recursively executing a 3-way merge between $A$ and $B$.
@@ -1120,7 +1120,7 @@ git switch rescue-billing-work
      - `want <SHA>`: Commits the client needs.
      - `have <SHA>`: Latest commits the client already possesses.
   3. **Common Base Identification:** The server traverses backwards from `want` until finding a commit listed in `have`.
-  4. **Thin Pack Generation:** The server packs only the missing objects between the common base and the tip into a **Thin Packfile**, streaming it over HTTP/2 using chunked transfer encoding."
+  4. **Thin Pack Generation:**The server packs only the missing objects between the common base and the tip into a**Thin Packfile**, streaming it over HTTP/2 using chunked transfer encoding."
 - **Follow-Up Trap:** *"What is a 'Thin Pack' and how does the client process it?"*
   - *Winning Answer:* "A thin pack contains delta objects that reference base objects that are NOT in the packfile itself (because the client already has them). Upon receipt, the client runs `git index-pack --fix-thin` to re-resolve the deltas into full packfile objects."
 
@@ -1129,10 +1129,10 @@ git switch rescue-billing-work
 ### Q19: How do Git Submodules differ from Git Subtrees?
 - **What the Interviewer Evaluates:** Multi-repo code reuse architectures, dependency locking, and developer friction.
 - **Standout Technical Answer:**
-  - **Git Submodules:** Stores an external repository as a **pointer to a specific commit SHA** inside a parent repo's `.gitmodules` file.
+  - **Git Submodules:**Stores an external repository as a**pointer to a specific commit SHA** inside a parent repo's `.gitmodules` file.
     - *Advantage:* Does not duplicate external repository history.
     - *Drawback:* High developer friction (`git submodule update --init --recursive`), detached HEAD traps, and CI build complexity.
-  - **Git Subtree:** Merges the external repository's code and history **directly into a subdirectory** of the parent repository.
+  - **Git Subtree:**Merges the external repository's code and history**directly into a subdirectory** of the parent repository.
     - *Advantage:* Developers don't need submodules knowledge; standard `git clone` contains all code out of the box.
     - *Drawback:* Bloats parent repository history and requires complex `git subtree push/pull` commands to backport fixes."
 - **Follow-Up Trap:** *"What happens if a developer forgets to run `git submodule update` after pulling code?"*
@@ -1145,7 +1145,7 @@ git switch rescue-billing-work
 - **Standout Technical Answer:**
   - `.gitignore`: Checked into Git and committed to the repository. Shared across **all developers and CI/CD pipelines** on the team (e.g., ignoring `node_modules/`, `target/`).
   - `.git/info/exclude`: Stored locally inside your private `.git/` folder. **Never committed or pushed to remote**.
-  *Production Use Case:* Used for developer-specific tooling that should not pollute the team's shared repository (e.g., local IDE scratchpads, custom bash test scripts, personal profiling outputs)."
+  * Production Use Case:* Used for developer-specific tooling that should not pollute the team's shared repository (e.g., local IDE scratchpads, custom bash test scripts, personal profiling outputs)."
 - **Follow-Up Trap:** *"What is the third place you can configure Git ignore rules globally across all repositories on your machine?"*
   - *Winning Answer:* "In your global user ignore file: `git config --global core.excludesfile ~/.gitignore_global` (ideal for `.DS_Store` or `.vscode/`)."
 
@@ -1155,7 +1155,7 @@ git switch rescue-billing-work
 - **What the Interviewer Evaluates:** Object reachability algorithms, reflog lifespans, and packfile generation.
 - **Standout Technical Answer:**
   "When `git gc --prune=<date>` executes:
-  1. **Reachability Traversal:** Git starts from all known **References** (`refs/heads/*`, `refs/tags/*`, `refs/remotes/*`, and the **Reflog** `logs/*`).
+  1. **Reachability Traversal:**Git starts from all known**References**(`refs/heads/*`, `refs/tags/*`, `refs/remotes/*`, and the**Reflog** `logs/*`).
   2. It walks the DAG downwards through all linked Trees and Blobs, marking all visited objects as **Reachable**.
   3. Any object in `.git/objects/` not reachable from any ref or reflog entry is marked as **Dangling / Unreachable**.
   4. If an unreachable object's filesystem modification time (`mtime`) is older than the prune window (default 2 weeks), Git deletes it from physical disk."
@@ -1170,16 +1170,16 @@ git switch rescue-billing-work
   "Standard Git commits store the entire binary content inside `.git/objects/`, causing repository clones to balloon exponentially.
   **Git LFS Architecture:**
   1. In Git, the large file is replaced by a tiny **130-byte Text Pointer File**:
-     ```text
+     ```text`
      version https://git-lfs.github.com/spec/v1
      oid sha256:4b5e6f7a8b9c...
      size 52428800
      ```
-  2. The actual 50 MB binary payload is uploaded to an external LFS storage server (AWS S3).
-  3. When cloning, Git downloads only the lightweight pointers.
-  4. The LFS smudge filter intercepts `git checkout`, downloads the binary from S3, and replaces the pointer file with physical file bytes in your working directory."
+  1. The actual 50 MB binary payload is uploaded to an external LFS storage server (AWS S3).
+  2. When cloning, Git downloads only the lightweight pointers.
+  3. The LFS smudge filter intercepts `git checkout`, downloads the binary from S3, and replaces the pointer file with physical file bytes in your working directory."
 - **Follow-Up Trap:** *"What are the 'smudge' and 'clean' filters in Git?"*
-  - *Winning Answer:* "The **Clean filter** runs on `git add` (converts raw binary into LFS pointer). The **Smudge filter** runs on `git checkout` (converts LFS pointer into physical binary)."
+  - *Winning Answer:* "The **Clean filter**runs on `git add` (converts raw binary into LFS pointer). The**Smudge filter** runs on `git checkout` (converts LFS pointer into physical binary)."
 
 ---
 
@@ -1201,7 +1201,7 @@ git switch rescue-billing-work
 - **Standout Technical Answer:**
   - Standard `git cherry-pick <sha>`: Applies the diff and **immediately creates a new commit** on the current branch using the original commit message.
   - `git cherry-pick -n <sha>` (`--no-commit`): Applies the diff directly to your **Staging Area and Working Directory without creating a commit**.
-  *Production Use Case:* Allows a developer to cherry-pick 3 separate commits, combine them together, make adjustments, and commit them as a single atomic snapshot."
+  * Production Use Case:* Allows a developer to cherry-pick 3 separate commits, combine them together, make adjustments, and commit them as a single atomic snapshot."
 - **Follow-Up Trap:** *"What happens if a cherry-pick encounters a conflict?"*
   - *Winning Answer:* "Git halts execution, leaves conflict markers in the working tree, and requires you to resolve the conflict and run `git cherry-pick --continue` (or abort with `--abort`)."
 
@@ -1232,7 +1232,7 @@ git switch rescue-billing-work
   Git pre-computes and compiles the entire commit DAG into a single binary file: `.git/objects/info/commit-graph`.
   - Stores commit generation numbers (topological levels), parent integer indexes, and root tree SHAs.
   - Replaces slow disk reads with linear array lookups in memory.
-  **Impact:** Accelerates `git log` and merge base calculations by up to **$98\%$**."
+  **Impact:**Accelerates `git log` and merge base calculations by up to**$98\%$**."
 - **Follow-Up Trap:** *"How do you manually generate or update the commit-graph?"*
   - *Winning Answer:* "Run `git commit-graph write --reachable --changed-paths`."
 
@@ -1249,7 +1249,7 @@ git switch rescue-billing-work
   If you revert the merge commit, and later attempt to re-merge the feature branch after fixing bugs:
   **Git will NOT re-apply the original feature commits!**
   Because those commit SHAs already exist in `main`'s history, Git considers them already merged!
-  **The Fix:** You must first **revert the revert commit** before merging the branch again."
+  **The Fix:**You must first**revert the revert commit** before merging the branch again."
 - **Follow-Up Trap:** *"What happens if you run `git revert <merge-commit>` without specifying `-m`?"*
   - *Winning Answer:* "Git halts with an error: `commit is a merge but no -m option was given`, refusing to guess which parent to preserve."
 
@@ -1335,10 +1335,10 @@ git switch rescue-billing-work
 ### Q34: What is the difference between Git Shallow Clone (`--depth=1`) and Partial Clone (`--filter=blob:none`)?
 - **What the Interviewer Evaluates:** CI/CD pipeline acceleration and repository history truncation.
 - **Standout Technical Answer:**
-  - **Shallow Clone (`--depth=1`):** Truncates history. Downloads **only the single latest commit snapshot**.
+  - **Shallow Clone (`--depth=1`):**Truncates history. Downloads**only the single latest commit snapshot**.
     - *Advantage:* Fast download for ephemeral CI runners that only build code.
     - *Fatal Flaw:* Cannot merge, rebase, or view history past commit 1. Pushing can fail if remote requires ancestral verification.
-  - **Partial Clone (`--filter=blob:none`):** Preserves **100% of full commit history and trees**, but downloads **zero file blobs**.
+  - **Partial Clone (`--filter=blob:none`):**Preserves**100% of full commit history and trees**, but downloads **zero file blobs**.
     - *Advantage:* Developers have full `git log`, full branching, and full rebasing capabilities! Blobs are downloaded on-demand only when checking out files."
 - **Follow-Up Trap:** *"Which is better for a developer's daily workstation: shallow clone or partial clone?"*
   - *Winning Answer:* "Partial clone. Shallow clones break standard developer workflows (merging, rebasing, blame), whereas partial clones allow full Git operations at a fraction of the download size."
@@ -1350,7 +1350,7 @@ git switch rescue-billing-work
 - **Standout Technical Answer:**
   "When a file is deleted from path A and added to path B:
   1. Git computes a **Similarity Index Score (0% to 100%)**:
-     $$\text{Similarity} = \frac{\text{Common Lines / Characters}}{\max(\text{Size}_A, \text{Size}_B)} \times 100$$
+     $$\text{Similarity} = \frac{\text{Common Lines / Characters}}{\max(\text{Size}\_A, \text{Size}\_B)} \times 100$$
   2. By default, the threshold is **$50\%$** (`-M50%`).
   3. If the similarity index $\ge 50\%$, Git reports the pair as a **Rename**: `renamed: old.js -> new.js (85% similar)`.
   4. If $<50\%$, Git reports it as two independent actions: a deletion and a creation."
@@ -1415,7 +1415,7 @@ git switch rescue-billing-work
 - **What the Interviewer Evaluates:** Storage internals, operating system file descriptor limits, and packfile indexing.
 - **Standout Technical Answer:**
   "As a repository accumulates hundreds of `.pack` files, searching for an object requires Git to open and query hundreds of `.idx` files.
-  **The Failure Mode:** High query latency and operating system **file descriptor exhaustion** (`Too many open files`).
+  **The Failure Mode:**High query latency and operating system**file descriptor exhaustion** (`Too many open files`).
   **The Multi-Pack Index (`MIDX`) Solution:**
   Git compiles a single unified index file (`.git/objects/pack/multi-pack-index`) that indexes objects across **all packfiles in the repository**:
   - Provides a single binary lookup table for all objects.
@@ -1430,10 +1430,10 @@ git switch rescue-billing-work
 - **What the Interviewer Evaluates:** Transport layer security, certificate pinning, and protocol hardening.
 - **Standout Technical Answer:**
   "1. **Enforce TLS 1.3:** Disable legacy TLS 1.0/1.1 on enterprise Git reverse proxies.
-  2. **Certificate Pinning:** In high-security client environments, pin the public key hash of the enterprise Git server via `http.sslCAPath` or `http.pinnedPubkey`.
-  3. **Strict Host Key Checking for SSH:**
+  1. **Certificate Pinning:** In high-security client environments, pin the public key hash of the enterprise Git server via `http.sslCAPath` or `http.pinnedPubkey`.
+  2. **Strict Host Key Checking for SSH:**
      `ssh -o StrictHostKeyChecking=yes -o VisualHostKey=yes`.
-  4. **Cryptographic Commit Signatures:** Even if an attacker compromises the transport layer (MITM) and alters packet bytes, Git will detect that the commit object's GPG signature is invalid, refusing to checkout the compromised code."
+  3. **Cryptographic Commit Signatures:** Even if an attacker compromises the transport layer (MITM) and alters packet bytes, Git will detect that the commit object's GPG signature is invalid, refusing to checkout the compromised code."
 - **Follow-Up Trap:** *"Why is setting `git config http.sslVerify false` considered a catastrophic security violation?"*
   - *Winning Answer:* "It completely disables TLS certificate validation, allowing any attacker on the local WiFi/network to execute a transparent MITM attack, intercept source code, and inject malicious backdoors into fetched commits."
 
@@ -1462,7 +1462,7 @@ git switch rescue-billing-work
   `git push origin main v2.0.0`
   By default, Git pushes references independently. If the branch succeeds but the tag fails (e.g., due to a permissions check or tag collision), the remote is left in an inconsistent, half-deployed state.
   **The Solution: Atomic Push:**
-  ```bash
+  ```bash`
   git push --atomic origin main v2.0.0
   ```
   **Under the Hood:**
@@ -1480,7 +1480,7 @@ git switch rescue-billing-work
   2. **Automated Audit Pipeline:** Run a nightly CI job executing:
      `git log --show-signature` verifying that $100\%$ of commits on `main` have valid signatures from authorized employee keys.
   3. **Signed Tag Auditing:** Production releases must be tagged with signed annotated tags.
-  4. **Append-Only Remote Server Rules:** Disable `--force` pushes at the server API level and mirror the Git repository continuously to an immutable AWS S3 bucket with **S3 Object Lock (WORM - Write Once, Read Many)** enabled for 7 years."
+  4. **Append-Only Remote Server Rules:**Disable `--force` pushes at the server API level and mirror the Git repository continuously to an immutable AWS S3 bucket with**S3 Object Lock (WORM - Write Once, Read Many)** enabled for 7 years."
 - **Follow-Up Trap:** *"Can a repository administrator with direct SSH access to the GitHub/GitLab server modify a historical commit undetected?"*
   - *Winning Answer:* "No. Because Git is a cryptographic hash chain, modifying a historical commit changes its SHA, which changes every subsequent child commit SHA down to the tip, breaking all existing developer clones and alerting the enterprise."
 
@@ -1506,7 +1506,7 @@ git switch rescue-billing-work
   "When importing an external library via Git Subtree:
   Using standard `git subtree add` imports the **entire commit history** of the external project, cluttering your repository with thousands of irrelevant commits.
   **The Solution: Squashed Subtree:**
-  ```bash
+  ```bash`
   git subtree add --prefix=vendor/awesome-lib https://github.com/external/lib.git main --squash
   ```
   **Under the Hood:**
@@ -1522,9 +1522,9 @@ git switch rescue-billing-work
   - `git pack-redundant`: A legacy tool that inspects all packfiles and identifies redundant packs that can be deleted because all their objects exist in other packs. (Now deprecated due to $O(n^2)$ computational complexity).
   - **Geometric Repacking (`git repack --geometric=<factor>`):**
     Introduced in Git 2.30+. Arranges packfiles in a geometric progression based on object count:
-    $$\text{Pack}_1 \le \text{Pack}_2 \times \text{Factor}$$
+    $$\text{Pack}\_1 \le \text{Pack}\_2 \times \text{Factor}$$
     When small packs violate the progression, Git repacks **only the small packs**, leaving giant multi-gigabyte historical packfiles completely untouched on disk.
-    **Impact:** Slashes garbage collection CPU and I/O time by over **$90\%$** in large repositories."
+    **Impact:**Slashes garbage collection CPU and I/O time by over**$90\%$** in large repositories."
 - **Follow-Up Trap:** *"What geometric factor is recommended for production CI servers?"*
   - *Winning Answer:* "A geometric factor of `2` or `4` (`--geometric=2`)."
 
@@ -1537,7 +1537,7 @@ git switch rescue-billing-work
   This fragments contributions in audit reports and `git shortlog`.
   **The `.mailmap` Solution:**
   Check in a `.mailmap` file at the repository root mapping all aliases to a single canonical identity:
-  ```text
+  ```text`
   # Canonical Name <Canonical Email>   Alias Email
   Alice Engineer <alice@corp.com>      <alice@personal.me>
   Alice Engineer <alice@corp.com>      <alice@users.noreply.github.com>
@@ -1573,7 +1573,7 @@ git switch rescue-billing-work
   2. The Bloom filters are stored directly inside `.git/objects/info/commit-graph`.
   3. When querying path history, Git checks the commit's Bloom filter:
      - If the filter returns **False**, the path was definitely NOT modified $\rightarrow$ Git skips tree diffing instantly!
-  **Performance Impact:** Accelerates path-filtered `git log` and `git blame` by **$10\times\text{ to }50\times$**."
+  **Performance Impact:**Accelerates path-filtered `git log` and `git blame` by**$10\times\text{ to }50\times$**."
 - **Follow-Up Trap:** *"Can a Bloom filter produce a false negative?"*
   - *Winning Answer:* "No. Bloom filters have zero false negatives. If it returns False, it is mathematically guaranteed that the path was not changed."
 

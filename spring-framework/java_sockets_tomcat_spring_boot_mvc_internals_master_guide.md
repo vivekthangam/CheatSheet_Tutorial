@@ -50,7 +50,7 @@ The new flagship guide has been seamlessly indexed across the repository:
 ## 1.1 What is an Operating System Socket?
 In Linux, **everything is a file**. When a program opens a network connection, the kernel allocates a **File Descriptor (fd)** pointing to an internal kernel structure:
 
-```c
+```c`
 // Linux Kernel Berkeley Socket Primitives
 int server_fd = socket(AF_INET, SOCK_STREAM, 0); // 1. Create TCP socket
 bind(server_fd, (struct sockaddr*)&addr, sizeof(addr)); // 2. Bind to IP:Port (0.0.0.0:8080)
@@ -71,13 +71,13 @@ close(client_fd);                                // 7. Close file descriptor
 
 In early Java (Java 1.0–1.3), network programming used **Blocking I/O (BIO)**:
 
-```java
+```java`
 // Traditional Java BIO Server
 ServerSocket serverSocket = new ServerSocket(8080);
 while (true) {
     // 1. accept() BLOCKS the thread until a client arrives
     Socket socket = serverSocket.accept();
-    
+
     // 2. MUST spawn a new OS thread per connection!
     new Thread(() -> {
         try (InputStream in = socket.getInputStream();
@@ -106,7 +106,7 @@ Java 1.4 introduced **New I/O (NIO)**, based on non-blocking channels and kernel
 * On macOS / BSD: Powered by **`kqueue`**.
 * On Windows: Powered by **`IOCP`**.
 
-```java
+```java`
 // Java NIO Reactor Pattern
 ServerSocketChannel serverChannel = ServerSocketChannel.open();
 serverChannel.configureBlocking(false); // NON-BLOCKING!
@@ -276,7 +276,7 @@ How do raw binary bytes on a socket become an annotated `@RequestBody MyDto requ
 ## 3.2 Layer 2: RequestFacade (The Servlet Standard Wrapper)
 * The Servlet specification defines standard `jakarta.servlet.http.HttpServletRequest` and `HttpServletResponse`.
 * Tomcat passes the Coyote request to `CoyoteAdapter.service()`. It wraps the internal objects into standard Servlet interfaces:
-  ```java
+  ```java`
   // Wraps internal Coyote Request to hide Tomcat internals from application code
   RequestFacade requestFacade = new RequestFacade(catalinaRequest); // implements HttpServletRequest
   ResponseFacade responseFacade = new ResponseFacade(catalinaResponse); // implements HttpServletResponse
@@ -288,7 +288,7 @@ How do raw binary bytes on a socket become an annotated `@RequestBody MyDto requ
 
 ## 3.3 Layer 3: The ApplicationFilterChain (Servlet Filters)
 * Tomcat invokes `StandardWrapperValve`, which builds an `ApplicationFilterChain`:
-  ```java
+  ```java`
   public class ApplicationFilterChain implements FilterChain {
       private Filter[] filters;
       private int pos = 0;
@@ -334,7 +334,7 @@ When the controller method specifies `@RequestBody OrderRequest body`:
 5. Invokes `@RestController` method via reflection.
 6. The return object is serialized back to JSON bytes and written to `HttpServletResponse.getOutputStream()`.
 
-```java
+```java`
 @PostMapping("/orders")
 public ResponseEntity<OrderResponse> create(@RequestBody @Valid OrderRequest req) {
     OrderResponse response = orderService.process(req);
@@ -358,14 +358,14 @@ public ResponseEntity<OrderResponse> create(@RequestBody @Valid OrderRequest req
 
 # Track 4: Architectural Comparison: Filter vs. Interceptor vs. Controller
 
-| Feature | Servlet Filter | Spring HandlerInterceptor | Spring @RestController |
-| :--- | :--- | :--- | :--- |
-| **Origin / Layer** | Java Servlet Spec (`jakarta.servlet`) | Spring MVC (`org.springframework.web.servlet`) | Spring MVC Application Layer |
-| **Execution Point** | Outside Spring MVC, before `DispatcherServlet` | Inside Spring MVC, around Controller execution | End of the pipeline |
-| **Aware of Spring Handler?** | ❌ No (only sees URLs and URI paths) | ✅ Yes (has access to `Object handler` / `HandlerMethod`) | ✅ N/A (is the handler itself) |
-| **Can Modify Request/Response Streams?** | ✅ **Yes!** Can replace with `HttpServletRequestWrapper` | ❌ **No.** Can only inspect headers/attributes | ❌ Cannot wrap; reads stream via `@RequestBody` |
-| **Can Catch Exceptions?** | ✅ Yes, wraps `chain.doFilter()` in `try/catch` | ❌ No, exceptions trigger `afterCompletion()` with `ex` | Handled via `@ExceptionHandler` / `@ControllerAdvice` |
-| **Primary Use Cases** | CORS, TLS redirect, Security filter chains, Request/Response payload caching, Gzip decompression | Auth token validation, MDC correlation tracking, Rate limiting, Method metrics | Core business logic execution and response crafting |
+| Feature                                  | Servlet Filter                                                                                   | Spring HandlerInterceptor                                                      | Spring @RestController                                |
+| :--------------------------------------- | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- | :---------------------------------------------------- |
+| **Origin / Layer**                       | Java Servlet Spec (`jakarta.servlet`)                                                            | Spring MVC (`org.springframework.web.servlet`)                                 | Spring MVC Application Layer                          |
+| **Execution Point**                      | Outside Spring MVC, before `DispatcherServlet`                                                   | Inside Spring MVC, around Controller execution                                 | End of the pipeline                                   |
+| **Aware of Spring Handler?**             | ❌ No (only sees URLs and URI paths)                                                              | ✅ Yes (has access to `Object handler` / `HandlerMethod`)                       | ✅ N/A (is the handler itself)                         |
+| **Can Modify Request/Response Streams?** | ✅**Yes!**Can replace with `HttpServletRequestWrapper`                                            | ❌**No.** Can only inspect headers/attributes                                   | ❌ Cannot wrap; reads stream via `@RequestBody`        |
+| **Can Catch Exceptions?**                | ✅ Yes, wraps `chain.doFilter()` in `try/catch`                                                   | ❌ No, exceptions trigger `afterCompletion()` with `ex`                         | Handled via `@ExceptionHandler` / `@ControllerAdvice` |
+| **Primary Use Cases**                    | CORS, TLS redirect, Security filter chains, Request/Response payload caching, Gzip decompression | Auth token validation, MDC correlation tracking, Rate limiting, Method metrics | Core business logic execution and response crafting   |
 
 ---
 
@@ -401,7 +401,7 @@ What happens when a client sends a WebSocket handshake (`Upgrade: websocket`) to
 
 ## 6.1 Production Multi-Read Request Caching Filter
 
-```java
+```java`
 package com.enterprise.realtime.infra.filter;
 
 import jakarta.servlet.*;
@@ -441,7 +441,7 @@ public class PayloadCachingFilter extends OncePerRequestFilter {
             filterChain.doFilter(wrappedRequest, wrappedResponse);
         } finally {
             long duration = System.currentTimeMillis() - startTime;
-            
+
             // Read cached bytes safely (Jackson already consumed the stream!)
             byte[] requestBody = wrappedRequest.getContentAsByteArray();
             byte[] responseBody = wrappedResponse.getContentAsByteArray();
@@ -462,7 +462,7 @@ public class PayloadCachingFilter extends OncePerRequestFilter {
 
 ## 6.2 Production HandlerInterceptor with ThreadLocal Cleanup
 
-```java
+```java`
 package com.enterprise.realtime.infra.interceptor;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -526,7 +526,7 @@ public class CorrelationAuditInterceptor implements HandlerInterceptor {
 
 ## 6.3 Registering the Interceptor in Spring MVC
 
-```java
+```java`
 package com.enterprise.realtime.infra.config;
 
 import com.enterprise.realtime.infra.interceptor.CorrelationAuditInterceptor;
@@ -554,7 +554,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
 ## 6.4 The `@RestController` Endpoint
 
-```java
+```java`
 package com.enterprise.realtime.controller;
 
 import org.springframework.http.ResponseEntity;
@@ -570,13 +570,13 @@ public class OrderController {
     @PostMapping
     public ResponseEntity<OrderResponse> executeOrder(@RequestBody OrderRequest request) {
         System.out.println("🎯 [CONTROLLER] Processing order for: " + request.symbol());
-        
+
         OrderResponse response = new OrderResponse(
             "ORD-" + System.currentTimeMillis(),
             "FILLED",
             System.currentTimeMillis()
         );
-        
+
         return ResponseEntity.ok(response);
     }
 }
@@ -599,7 +599,7 @@ public class OrderController {
 └──────┴──────────────────────────────────────────┴──────────────────────────────────────┘
 ```
 
-### 7.1 The Single-Read Stream Closed Trap
+## 7.1 The Single-Read Stream Closed Trap
 * **The Physics**: `ServletInputStream` reads directly from the socket wrapper buffer. It does not rewind. If a logging filter calls `request.getInputStream().readAllBytes()`, when `DispatcherServlet` invokes Jackson to populate `@RequestBody`, Jackson encounters EOF and throws `HttpMediaTypeNotSupportedException` or `HttpMessageNotReadableException: Required request body is missing`.
 * **Fix**: Always wrap the request with Spring's `ContentCachingRequestWrapper` or a custom `RepeatedReadRequestWrapper` inside a Filter before it reaches downstream handlers.
 
@@ -608,7 +608,7 @@ public class OrderController {
 * **Fix**:
   1. Offload long tasks using Spring `@Async` or WebFlux reactive streams.
   2. In Spring Boot 3.2+, enable **Virtual Threads**:
-     ```properties
+     ```properties`
      spring.threads.virtual.enabled=true
      ```
      Virtual threads unmount from the carrier OS thread on blocking socket I/O, allowing millions of concurrent requests on Tomcat.
@@ -627,18 +627,18 @@ public class OrderController {
 
 ## 8.1 Top 10 Beginner Mistakes
 
-| # | Mistake | Real Consequence | Proper Architectural Fix |
-|---|---|---|---|
-| 1 | **Reading `getInputStream()` in Interceptor** | Jackson fails with body missing exception. | Use `ContentCachingRequestWrapper` in a Filter. |
-| 2 | **Clearing `ThreadLocal` in `postHandle`** | Never runs on exceptions; leaks state. | Always clean up in `afterCompletion()`. |
-| 3 | **Spawning Raw Threads per Socket** | `OutOfMemoryError: unable to create native thread`.| Use Tomcat managed thread pools or Virtual Threads. |
-| 4 | **Doing Heavy DB Queries in a Filter** | Starves Tomcat worker thread pool. | Keep Filters lightweight; delegate to Services. |
-| 5 | **Mutating Request Headers in Interceptor** | `HttpServletRequest` headers are immutable. | Wrap request in a Filter with `HttpServletRequestWrapper`.|
-| 6 | **Assuming Interceptors Catch Filter Errors** | Interceptors are bypassed if a Filter throws. | Handle container errors via Spring Boot `ErrorController`.|
-| 7 | **Using `@Transactional` on Controller** | Holds DB connection open during socket I/O. | Place `@Transactional` strictly on Service layer. |
-| 8 | **Ignoring `server.tomcat.threads.max`** | Server collapses under moderate traffic spikes. | Size thread pool based on DB pool capacity ($T \approx \text{HikariCP} \times 2$).|
-| 9 | **Not Flusing `ServletOutputStream` on Error**| Partial corrupt JSON sent to client. | Call `response.reset()` before writing error payloads.|
-| 10| **Hardcoding Port 8080 in Container Sockets** | Fails to bind in multi-instance environments. | Configure `server.port=${PORT:8080}`. |
+| #   | Mistake                                        | Real Consequence                                    | Proper Architectural Fix                                                           |
+| --- | ---------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 1   | **Reading `getInputStream()` in Interceptor**  | Jackson fails with body missing exception.          | Use `ContentCachingRequestWrapper` in a Filter.                                    |
+| 2   | **Clearing `ThreadLocal` in `postHandle`**     | Never runs on exceptions; leaks state.              | Always clean up in `afterCompletion()`.                                            |
+| 3   | **Spawning Raw Threads per Socket**            | `OutOfMemoryError: unable to create native thread`. | Use Tomcat managed thread pools or Virtual Threads.                                |
+| 4   | **Doing Heavy DB Queries in a Filter**         | Starves Tomcat worker thread pool.                  | Keep Filters lightweight; delegate to Services.                                    |
+| 5   | **Mutating Request Headers in Interceptor**    | `HttpServletRequest` headers are immutable.         | Wrap request in a Filter with `HttpServletRequestWrapper`.                         |
+| 6   | **Assuming Interceptors Catch Filter Errors**  | Interceptors are bypassed if a Filter throws.       | Handle container errors via Spring Boot `ErrorController`.                         |
+| 7   | **Using `@Transactional` on Controller**       | Holds DB connection open during socket I/O.         | Place `@Transactional` strictly on Service layer.                                  |
+| 8   | **Ignoring `server.tomcat.threads.max`**       | Server collapses under moderate traffic spikes.     | Size thread pool based on DB pool capacity ($T \approx \text{HikariCP} \times 2$). |
+| 9   | **Not Flusing `ServletOutputStream` on Error** | Partial corrupt JSON sent to client.                | Call `response.reset()` before writing error payloads.                             |
+| 10  | **Hardcoding Port 8080 in Container Sockets**  | Fails to bind in multi-instance environments.       | Configure `server.port=${PORT:8080}`.                                              |
 
 ---
 
@@ -648,7 +648,7 @@ public class OrderController {
 * **Company**: Global E-Commerce Checkout API.
 * **Incident**: Following the deployment of an audit logging filter, 100% of checkout `POST` requests failed with HTTP 400 `HttpMessageNotReadableException`.
 * **Root Cause**: The developer implemented a new `AuditLoggingFilter`:
-  ```java
+  ```java`
   // INCORRECT CODE THAT BROKE PRODUCTION
   String body = new String(request.getInputStream().readAllBytes());
   logger.info("Checkout payload: {}", body);

@@ -35,7 +35,7 @@
 
 ---
 
-### Scenario 1: Why Tiller was Eliminated in Helm v3 & The RBAC Security Revolution
+## Scenario 1: Why Tiller was Eliminated in Helm v3 & The RBAC Security Revolution
 **Question:** Explain the security vulnerabilities of Tiller in Helm v2 that led to its complete removal in Helm v3, and how Helm v3 delegates authorization to Kubernetes RBAC.
 - **Standout Technical Answer:**
   - **The Helm v2 Flaw (Tiller)**:
@@ -77,12 +77,12 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 ### Scenario 3: Where and How Helm v3 Stores Release State (Release Secrets)
 **Question:** How does Helm v3 track release history without an in-cluster database, and how do you inspect raw release payloads?
 - **Standout Technical Answer:**
-  - Helm v3 stores release metadata directly inside **Kubernetes Secrets** in the **same namespace as the release**:
+  - Helm v3 stores release metadata directly inside **Kubernetes Secrets**in the**same namespace as the release**:
     - Secret naming format: `sh.helm.release.v1.<RELEASE_NAME>.v<REVISION_NUMBER>`.
     - Type: `helm.sh/release.v1`.
   - The secret payload is a gzipped, base64-encoded JSON document containing the release manifest, values, chart metadata, and timestamp.
   - Inspecting raw release payload:
-    ```bash
+    ```bash`
     kubectl get secret -n prod sh.helm.release.v1.my-app.v1 -o jsonpath='{.data.release}' | base64 -d | base64 -d | gunzip | jq .
     ```
 
@@ -195,7 +195,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 **Question:** How do you configure Helm in CI/CD pipelines to run in completely isolated container environments without touching the host user's home directory?
 - **Standout Technical Answer:**
   - Configure explicit Helm environment variables:
-    ```bash
+    ```bash`
     export HELM_CONFIG_HOME="/tmp/helm/config"
     export HELM_CACHE_HOME="/tmp/helm/cache"
     export HELM_DATA_HOME="/tmp/helm/data"
@@ -217,7 +217,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 
 ---
 
-### Scenario 16: Helm Directory Structure Anatomy
+## Scenario 16: Helm Directory Structure Anatomy
 **Question:** Detail the standard directory structure of an enterprise Helm chart.
 - **Standout Technical Answer:**
   ```
@@ -244,8 +244,9 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
   - **Whitespace Chomping (`-`)**:
     - `{{- ... }}`: Trims all whitespace (including newlines and spaces) to the **left** of the action block.
     - `{{ ... -}}`: Trims all whitespace to the **right** of the action block.
-  - **Pipelines (`|`)**: Passes the output of the left operand as the last argument to the right function:
-    `{{ .Values.app.name | upper | quote }}` $\to$ `"MY-APP"`.
+| - **Pipelines (``     | `)**: Passes the output of the left operand as the last argument to the right function:` | -                            |
+| --------------------- | ---------------------------------------------------------------------------------------- | ---------------------------- |
+| `{{ .Values.app.name` | upper                                                                                    | quote }}` $\to$ `"MY-APP"`.` |
 
 ---
 
@@ -269,7 +270,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
   - *Fix*: Access the top-level root context using the dollar sign **`$`** (which always points to the global root scope):
     `{{ $.Values.appName }}`.
 
-```yaml
+```yaml`
 # Correct Context Scoping:
 {{- range .Values.ports }}
 - name: {{ .name }}       # Dot represents current port item!
@@ -286,7 +287,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
   - `{{ template "mychart.labels" . }}`: Action keyword; **cannot be piped** into other functions.
   - `{{ include "mychart.labels" . }}`: A Helm function that returns the rendered template as a string.
   - Because it returns a string, it **can be piped into `indent` or `nindent`**:
-    ```yaml
+    ```yaml`
     metadata:
       labels:
         {{- include "mychart.labels" . | nindent 4 }}
@@ -300,7 +301,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 - **Standout Technical Answer:**
   - Helm incorporates the open-source **Sprig template library** containing 100+ utility functions.
   - In template:
-    ```yaml
+    ```yaml`
     password: {{ .Values.dbPassword | default (randAlphaNum 32 | b64enc) | quote }}
     ```
   - If `.Values.dbPassword` is null or empty, it generates a cryptographically random 32-character string and base64 encodes it.
@@ -312,7 +313,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 - **Standout Technical Answer:**
   - Place `nginx.conf` in the chart directory.
   - In `templates/configmap.yaml`:
-    ```yaml
+    ```yaml`
     apiVersion: v1
     kind: ConfigMap
     metadata:
@@ -327,7 +328,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 ### Scenario 23: Generating Secret Files from Binary Assets via `.Files.Glob`
 **Question:** How do you inject all SSL certificates (`*.crt`) in a directory into a Kubernetes TLS Secret?
 - **Standout Technical Answer:**
-  ```yaml
+  ```yaml`
   apiVersion: v1
   kind: Secret
   metadata:
@@ -346,7 +347,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 - **Standout Technical Answer:**
   - Place a **`values.schema.json`** file in the chart root directory following JSON Schema Draft-07.
   - Specify property constraints:
-    ```json
+    ```json`
     {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "properties": {
@@ -366,7 +367,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 **Question:** How do you conditionally deploy an Ingress manifest only if `.Values.ingress.enabled` is true?
 - **Standout Technical Answer:**
   - Wrap the entire `templates/ingress.yaml` file in an `if` condition:
-    ```yaml
+    ```yaml`
     {{- if .Values.ingress.enabled -}}
     apiVersion: networking.k8s.io/v1
     kind: Ingress
@@ -406,7 +407,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 **Question:** How do you force Helm to fail with a clear error message if a mandatory parameter `database.password` was omitted by the user?
 - **Standout Technical Answer:**
   - Use the **`required` function**:
-    ```yaml
+    ```yaml`
     password: {{ required "A valid .Values.database.password entry is required!" .Values.database.password | b64enc | quote }}
     ```
   - If omitted, Helm immediately halts execution and prints the specified error message.
@@ -416,7 +417,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 ### Scenario 29: Checking Live Kubernetes API Versions via `.Capabilities`
 **Question:** How do you write a single Helm chart that renders `networking.k8s.io/v1` Ingress on Kubernetes $\ge 1.19$ and `extensions/v1beta1` on older clusters?
 - **Standout Technical Answer:**
-  ```yaml
+  ```yaml`
   {{- if .Capabilities.APIVersions.Has "networking.k8s.io/v1" }}
   apiVersion: networking.k8s.io/v1
   {{- else }}
@@ -445,10 +446,10 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 
 ---
 
-### Scenario 31: Declaring Chart Dependencies in `Chart.yaml`
+## Scenario 31: Declaring Chart Dependencies in `Chart.yaml`
 **Question:** How do you declare Bitnami PostgreSQL as a subchart dependency in a modern Helm v3 `Chart.yaml`?
 - **Standout Technical Answer:**
-  ```yaml
+  ```yaml`
   apiVersion: v2
   name: my-ecommerce-app
   version: 1.0.0
@@ -468,7 +469,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 **Question:** How does a parent chart override the default `replicaCount` of a child subchart named `redis`?
 - **Standout Technical Answer:**
   - In the parent chart's `values.yaml`, create a top-level key matching the **exact name of the subchart**:
-    ```yaml
+    ```yaml`
     # Parent values.yaml
     redis:
       replicaCount: 5
@@ -483,7 +484,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 **Question:** How do you pass a shared Docker image pull secret or environment name (`env: production`) to all subcharts simultaneously?
 - **Standout Technical Answer:**
   - Use the reserved **`global`** dictionary in the parent `values.yaml`:
-    ```yaml
+    ```yaml`
     global:
       imagePullSecrets:
         - name: enterprise-registry-secret
@@ -507,14 +508,14 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 **Question:** Create a shared enterprise Library Chart defining a standardized Deployment manifest that enforces corporate security contexts.
 - **Standout Technical Answer:**
   - **In Library Chart (`common-lib/Chart.yaml`)**:
-    ```yaml
+    ```yaml`
     apiVersion: v2
     name: common-lib
     version: 1.0.0
     type: library
     ```
   - **In `common-lib/templates/_deployment.tpl`**:
-    ```yaml
+    ```yaml`
     {{- define "common-lib.deployment" -}}
     apiVersion: apps/v1
     kind: Deployment
@@ -532,7 +533,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
     {{- end -}}
     ```
   - **In Application Chart (`templates/deployment.yaml`)**:
-    ```yaml
+    ```yaml`
     {{- include "common-lib.deployment" . -}}
     ```
 
@@ -560,7 +561,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 **Question:** How do you deploy two independent instances of the Redis subchart (one for session cache, one for background queues) inside the same parent chart?
 - **Standout Technical Answer:**
   - Use the **`alias`** directive in `Chart.yaml`:
-    ```yaml
+    ```yaml`
     dependencies:
       - name: redis
         version: 17.x.x
@@ -613,7 +614,7 @@ Helm v3: [ Developer ] ---> [ Local Helm CLI ] ===(Direct kubeconfig RBAC)===> [
 
 ---
 
-### Scenario 43: Helm Hook Lifecycle & Phases
+## Scenario 43: Helm Hook Lifecycle & Phases
 **Question:** Walk through the execution sequence of Helm hooks during a `helm upgrade`.
 - **Standout Technical Answer:**
   1. User initiates `helm upgrade`.
@@ -635,7 +636,7 @@ Helm Upgrade Hook Execution Pipeline:
 **Question:** How do you prevent completed database migration hook jobs from accumulating in the cluster?
 - **Standout Technical Answer:**
   - Configure the **`helm.sh/hook-delete-policy`** annotation:
-    ```yaml
+    ```yaml`
     apiVersion: batch/v1
     kind: Job
     metadata:
@@ -697,7 +698,7 @@ Helm Upgrade Hook Execution Pipeline:
 **Question:** How do you implement automated end-to-end integration tests inside a Helm chart?
 - **Standout Technical Answer:**
   - Place test pod manifests in `templates/tests/test-connection.yaml`:
-    ```yaml
+    ```yaml`
     apiVersion: v1
     kind: Pod
     metadata:
@@ -768,7 +769,7 @@ Helm Upgrade Hook Execution Pipeline:
 **Question:** You uninstall a Helm release, but need to ensure the database PersistentVolumeClaim (PVC) is NEVER deleted. How?
 - **Standout Technical Answer:**
   - Add the annotation to the PVC template:
-    ```yaml
+    ```yaml`
     metadata:
       annotations:
         "helm.sh/resource-policy": keep
@@ -781,7 +782,7 @@ Helm Upgrade Hook Execution Pipeline:
 
 ---
 
-### Scenario 55: Helm v3 OCI (Open Container Initiative) Native Support
+## Scenario 55: Helm v3 OCI (Open Container Initiative) Native Support
 **Question:** Explain how Helm v3 packages and distributes charts as OCI artifacts directly to container registries alongside Docker images.
 - **Standout Technical Answer:**
   - Historically, Helm required running a dedicated HTTP web server hosting an `index.yaml` repository (ChartMuseum).
@@ -796,15 +797,15 @@ Helm Upgrade Hook Execution Pipeline:
 **Question:** Walk through the exact CLI commands to package and push a Helm chart to an Amazon ECR OCI registry.
 - **Standout Technical Answer:**
   1. Authenticate to ECR:
-     ```bash
+     ```bash`
      aws ecr get-login-password --region us-east-1 | helm registry login --username AWS --password-stdin 123456789.dkr.ecr.us-east-1.amazonaws.com
      ```
-  2. Package the chart:
-     ```bash
+  1. Package the chart:
+     ```bash`
      helm package ./my-chart # Generates my-chart-1.0.0.tgz
      ```
-  3. Push to ECR using the `oci://` protocol prefix:
-     ```bash
+  1. Push to ECR using the `oci://` protocol prefix:
+     ```bash`
      helm push my-chart-1.0.0.tgz oci://123456789.dkr.ecr.us-east-1.amazonaws.com/helm-charts
      ```
 
@@ -813,7 +814,7 @@ Helm Upgrade Hook Execution Pipeline:
 ### Scenario 57: Installing Charts Directly from an OCI Registry
 **Question:** How do you install a chart directly from an OCI registry without running `helm repo add`?
 - **Standout Technical Answer:**
-  ```bash
+  ```bash`
   helm install my-release oci://123456789.dkr.ecr.us-east-1.amazonaws.com/helm-charts/my-chart --version 1.0.0
   ```
   - With OCI, `helm repo add` and `helm repo update` are **not required**; Helm pulls the OCI manifest layers on demand.
@@ -853,7 +854,7 @@ Helm Upgrade Hook Execution Pipeline:
 ### Scenario 61: Helm Pull & Untar Mechanics
 **Question:** How do you inspect the templates of a public third-party chart without installing it?
 - **Standout Technical Answer:**
-  ```bash
+  ```bash`
   helm pull ingress-nginx/ingress-nginx --version 4.8.3 --untar --untardir /tmp/inspect-chart
   ```
   - Downloads and unpacks the raw chart directory to `/tmp/inspect-chart`, allowing full inspection of `templates/` and `values.yaml`.
@@ -872,7 +873,7 @@ Helm Upgrade Hook Execution Pipeline:
 ### Scenario 63: OCI Artifact Signatures with Cosign
 **Question:** How do you sign a Helm chart stored in an OCI registry using Sigstore / Cosign?
 - **Standout Technical Answer:**
-  ```bash
+  ```bash`
   # Sign the OCI chart artifact:
   cosign sign 123456789.dkr.ecr.us-east-1.amazonaws.com/helm-charts/my-chart:1.0.0
   # Verify signature before deployment:
@@ -895,7 +896,7 @@ Helm Upgrade Hook Execution Pipeline:
 - **Standout Technical Answer:**
   - Upload `my-chart-1.1.0.tgz` to the S3 bucket.
   - Run:
-    ```bash
+    ```bash`
     helm repo index /local/path --url https://my-bucket.s3.amazonaws.com/charts/ --merge existing-index.yaml
     ```
   - Upload the updated `index.yaml` back to S3.
@@ -914,17 +915,17 @@ Helm Upgrade Hook Execution Pipeline:
 
 ---
 
-### Scenario 67: Helm Chart Provenance & GPG Digital Signing
+## Scenario 67: Helm Chart Provenance & GPG Digital Signing
 **Question:** How does Helm Chart Provenance verify chart integrity and publisher authenticity using GPG keys?
 - **Standout Technical Answer:**
   - **Signing**:
-    ```bash
+    ```bash`
     helm package --sign --key "DevOps Signing Key" --keyring ~/.gnupg/secring.gpg ./my-chart
     ```
     - Generates two files: `my-chart-1.0.0.tgz` and a cryptographic provenance file `my-chart-1.0.0.tgz.prov`.
     - The `.prov` file contains SHA-256 digests of the chart files, `Chart.yaml`, and a GPG digital signature block.
   - **Verifying on Install**:
-    ```bash
+    ```bash`
     helm install my-app ./my-chart-1.0.0.tgz --verify --keyring ~/.gnupg/pubring.gpg
     ```
     - If the chart archive was altered by even 1 byte (tampering), verification fails and Helm **refuses to install**.
@@ -948,7 +949,7 @@ Helm Upgrade Hook Execution Pipeline:
 ### Scenario 69: RBAC Hardening: Restricting Helm in Multi-Tenant Clusters (CKS)
 **Question:** Write a Kubernetes Role and RoleBinding restricting a developer's Helm operations to the `staging` namespace only.
 - **Standout Technical Answer:**
-  ```yaml
+  ```yaml`
   apiVersion: rbac.authorization.k8s.io/v1
   kind: Role
   metadata:
@@ -999,7 +1000,7 @@ Helm Upgrade Hook Execution Pipeline:
 **Question:** How do you integrate automated static security analysis of Helm charts into a CI/CD pull request gate?
 - **Standout Technical Answer:**
   - In CI pipeline (GitHub Actions):
-    ```bash
+    ```bash`
     # 1. Lint chart syntax:
     helm lint ./my-chart
     # 2. Render templates:
@@ -1026,8 +1027,9 @@ Helm Upgrade Hook Execution Pipeline:
   - If a template renders user values without quoting:
     `name: {{ .Values.userInput }}`
   - If a user inputs: `"my-app\n  privileged: true"`, it breaks the indentation and injects malicious YAML fields!
-  - *Fix*: Always pipe user input through **`quote`** or **`squote`**:
-    `name: {{ .Values.userInput | quote }}`.
+  - *Fix*: Always pipe user input through **`quote`**or**`squote`**:
+| `name: {{ .Values.userInput` | quote }}`.` |
+| --- | --- |
 
 ---
 
@@ -1037,7 +1039,7 @@ Helm Upgrade Hook Execution Pipeline:
   - Kubernetes ConfigMaps and Secrets referenced in `env` or `envFrom` **do NOT trigger automatic Pod restarts when updated**!
   - *Fix: The SHA256 Annotation Checksum Pattern*:
     In `templates/deployment.yaml`:
-    ```yaml
+    ```yaml`
     metadata:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
@@ -1049,7 +1051,7 @@ Helm Upgrade Hook Execution Pipeline:
 ### Scenario 75: Enforcing Non-Root Execution via Helm Chart Helpers
 **Question:** Write a reusable helper template that injects a hardened `securityContext` into any container in your organization.
 - **Standout Technical Answer:**
-  ```yaml
+  ```yaml`
   {{- define "mychart.securityContext" -}}
   securityContext:
     allowPrivilegeEscalation: false
@@ -1068,7 +1070,7 @@ Helm Upgrade Hook Execution Pipeline:
 **Question:** How does Kyverno enforce that all Helm-deployed resources have a mandatory `cost-center` label?
 - **Standout Technical Answer:**
   - Deploy a Kyverno **ClusterPolicy**:
-    ```yaml
+    ```yaml`
     apiVersion: kyverno.io/v1
     kind: ClusterPolicy
     metadata:
@@ -1111,7 +1113,7 @@ Helm Upgrade Hook Execution Pipeline:
 # Part 7: GitOps Integration: ArgoCD, Flux v2, Helm-Controller & Kustomize vs Helm
 
 ---
-
+## Scenario 79: GitOps Paradigm: Helm CLI in CI/CD vs In-Cluster GitOps Operators
 ### Scenario 79: GitOps Paradigm: Helm CLI in CI/CD vs In-Cluster GitOps Operators
 **Question:** Why do modern cloud-native architectures replace `helm upgrade` in Jenkins/GitHub Actions with ArgoCD or Flux v2?
 - **Standout Technical Answer:**
@@ -1138,7 +1140,7 @@ GitOps Pull: [ Git Repo ] <====(Pulls declarative state)==== [ In-Cluster ArgoCD
 ### Scenario 80: ArgoCD Helm Application Definition
 **Question:** Write an ArgoCD `Application` CRD manifest deploying an application from a private Helm OCI repository.
 - **Standout Technical Answer:**
-  ```yaml
+  ```yaml`
   apiVersion: argoproj.io/v1alpha1
   kind: Application
   metadata:
@@ -1181,7 +1183,7 @@ GitOps Pull: [ Git Repo ] <====(Pulls declarative state)==== [ In-Cluster ArgoCD
 ### Scenario 82: Flux v2 `HelmRelease` Manifest with Automated Retries
 **Question:** Write a Flux v2 `HelmRelease` manifest configuring automated retries and remediation on failure.
 - **Standout Technical Answer:**
-  ```yaml
+  ```yaml`
   apiVersion: helm.toolkit.fluxcd.io/v2beta1
   kind: HelmRelease
   metadata:
@@ -1228,7 +1230,7 @@ GitOps Pull: [ Git Repo ] <====(Pulls declarative state)==== [ In-Cluster ArgoCD
 **Question:** How does ArgoCD override Helm values without modifying `values.yaml` in the Git repository?
 - **Standout Technical Answer:**
   - In the ArgoCD Application spec:
-    ```yaml
+    ```yaml`
     spec:
       source:
         helm:
@@ -1259,7 +1261,7 @@ GitOps Pull: [ Git Repo ] <====(Pulls declarative state)==== [ In-Cluster ArgoCD
 **Question:** How do you orchestrate deployment order across microservices using ArgoCD Sync Waves when deploying via Helm?
 - **Standout Technical Answer:**
   - Annotate templates with **`argocd.argoproj.io/sync-wave`**:
-    ```yaml
+    ```yaml`
     # In Database Secret template:
     metadata:
       annotations:
@@ -1319,7 +1321,7 @@ GitOps Pull: [ Git Repo ] <====(Pulls declarative state)==== [ In-Cluster ArgoCD
 # Part 8: Troubleshooting, Rollbacks, Helm SDK/CLI & CI/CD Pipelines
 
 ---
-
+## Scenario 91: The Helm Rollback Command Mechanics
 ### Scenario 91: The Helm Rollback Command Mechanics
 **Question:** When you run `helm rollback my-app 2`, does Helm recreate revision 2, or create a brand new revision?
 - **Standout Technical Answer:**
@@ -1337,12 +1339,12 @@ GitOps Pull: [ Git Repo ] <====(Pulls declarative state)==== [ In-Cluster ArgoCD
   - **Resolution**:
     1. *Option A*: Delete the out-of-band resource manually: `kubectl delete svc my-svc`.
     2. *Option B (Adopt the resource into Helm)*: Add Helm management metadata to the live service:
-       ```bash
+       ```bash`
        kubectl annotate svc my-svc meta.helm.sh/release-name=my-app
        kubectl annotate svc my-svc meta.helm.sh/release-namespace=default
        kubectl label svc my-svc app.kubernetes.io/managed-by=Helm
        ```
-    3. Re-run `helm upgrade --install`.
+    1. Re-run `helm upgrade --install`.
 
 ---
 
@@ -1378,7 +1380,7 @@ GitOps Pull: [ Git Repo ] <====(Pulls declarative state)==== [ In-Cluster ArgoCD
 ### Scenario 96: Helm Go SDK: Programmatic Orchestration
 **Question:** How do you write a Go microservice that programmatically installs Helm charts using the official Helm Go SDK (`helm.sh/helm/v3/pkg/...`)?
 - **Standout Technical Answer:**
-  ```go
+  ```go`
   actionConfig := new(action.Configuration)
   actionConfig.Init(kubeConfig, namespace, os.Getenv("HELM_DRIVER"), log.Printf)
 
@@ -1411,8 +1413,8 @@ GitOps Pull: [ Git Repo ] <====(Pulls declarative state)==== [ In-Cluster ArgoCD
     1. Create ephemeral namespace: `pr-1042`.
     2. Execute: `helm upgrade --install pr-1042 ./chart -n pr-1042 --set ingress.host="pr-1042.dev.corp.com"`.
   - On PR close:
-    1. `helm uninstall pr-1042 -n pr-1042`.
-    2. `kubectl delete namespace pr-1042`.
+    3. `helm uninstall pr-1042 -n pr-1042`.
+    4. `kubectl delete namespace pr-1042`.
 
 ---
 
@@ -1420,7 +1422,7 @@ GitOps Pull: [ Git Repo ] <====(Pulls declarative state)==== [ In-Cluster ArgoCD
 **Question:** How do you write a custom Helm plugin that adds a `helm audit` command to the Helm CLI?
 - **Standout Technical Answer:**
   - Create a directory containing a `plugin.yaml` manifest:
-    ```yaml
+    ```yaml`
     name: "audit"
     version: "1.0.0"
     usage: "Audits security posture of a chart"
@@ -1444,7 +1446,7 @@ GitOps Pull: [ Git Repo ] <====(Pulls declarative state)==== [ In-Cluster ArgoCD
 # Layer 6: Fatal Anti-Patterns & Certification Traps
 
 ---
-
+## Anti-Pattern 1: Templating CRD Manifests inside the `crds/` Directory
 ### Anti-Pattern 1: Templating CRD Manifests inside the `crds/` Directory
 - ❌ **The Anti-Pattern**: Placing files containing Go templates (`{{ .Values... }}`) inside the `crds/` folder.
 - 💥 **Production Impact**: Helm does NOT parse Go templates in `crds/`. Raw brackets are sent to Kubernetes, causing fatal API syntax errors.
@@ -1462,7 +1464,7 @@ GitOps Pull: [ Git Repo ] <====(Pulls declarative state)==== [ In-Cluster ArgoCD
 # Layer 7: Globally Reported Production Incidents & Post-Mortems
 
 ---
-
+## Incident 1: Kubernetes Cluster-Wide Outage via CRD Deletion during Helm Uninstall (2021)
 ### Incident 1: Kubernetes Cluster-Wide Outage via CRD Deletion during Helm Uninstall (2021)
 - 🚨 **The Incident**: A platform team uninstalled a legacy Prometheus monitoring Helm chart. Within 30 seconds, monitoring crashed, and ingress controllers across all production environments dropped 100% of user traffic.
 - 🔍 **Root Cause**: The chart included CRD manifests directly inside `templates/` without the `"helm.sh/resource-policy": keep` annotation. When `helm uninstall` executed, Kubernetes deleted the `CustomResourceDefinition` for Ingresses and Certificates, triggering Kubernetes garbage collection to **delete every live Ingress and Certificate resource across all 200 production namespaces**!
@@ -1474,15 +1476,15 @@ GitOps Pull: [ Git Repo ] <====(Pulls declarative state)==== [ In-Cluster ArgoCD
 # Layer 8: Rapid-Fire Formula & Sizing Matrix
 
 ---
-
+## Critical Helm Limits, Sizing & CLI Directives
 ### Critical Helm Limits, Sizing & CLI Directives
 
-| Directive / Feature | Syntax / Limit | Best Practice Rule |
-| :--- | :--- | :--- |
-| **Idempotent Deploy** | `helm upgrade --install` | Mandatory for CI/CD automation |
-| **History Max** | `--history-max 5` | Prevents etcd secret bloat |
-| **Atomic Rollback** | `--atomic --timeout 5m` | Auto-rolls back on pod startup failure |
-| **Dry Run** | `--dry-run=server` | Validates schemas against live cluster API |
-| **Secret Deletion** | `hook-delete-policy: hook-succeeded` | Prevents orphaned migration jobs |
-| **OCI Push** | `helm push my-chart.tgz oci://...` | Replaces legacy `index.yaml` repositories |
-| **Resource Retention** | `helm.sh/resource-policy: keep` | Mandatory on PVCs to prevent data loss |
+| Directive / Feature    | Syntax / Limit                       | Best Practice Rule                         |
+| :--------------------- | :----------------------------------- | :----------------------------------------- |
+| **Idempotent Deploy**  | `helm upgrade --install`             | Mandatory for CI/CD automation             |
+| **History Max**        | `--history-max 5`                    | Prevents etcd secret bloat                 |
+| **Atomic Rollback**    | `--atomic --timeout 5m`              | Auto-rolls back on pod startup failure     |
+| **Dry Run**            | `--dry-run=server`                   | Validates schemas against live cluster API |
+| **Secret Deletion**    | `hook-delete-policy: hook-succeeded` | Prevents orphaned migration jobs           |
+| **OCI Push**           | `helm push my-chart.tgz oci://...`   | Replaces legacy `index.yaml` repositories  |
+| **Resource Retention** | `helm.sh/resource-policy: keep`      | Mandatory on PVCs to prevent data loss     |

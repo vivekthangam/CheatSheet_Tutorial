@@ -1,4 +1,5 @@
-[🏠 Back to Home](../README.md) | [📦 Collections 200 Scenarios](java_collections_streams_200_scenarios_master_guide.md) | [🧵 Concurrency 200 Scenarios](java_threads_concurrency_200_scenarios_master_guide.md) | [🚀 CompletableFuture 200 Scenarios](completable_future_200_scenarios_master_guide.md)
+| [🏠 Back to Home](../README.md) | [📦 Collections 200 Scenarios](java_collections_streams_200_scenarios_master_guide.md) | [🧵 Concurrency 200 Scenarios](java_threads_concurrency_200_scenarios_master_guide.md) | [🚀 CompletableFuture 200 Scenarios](completable_future_200_scenarios_master_guide.md) |
+| --- | --- | --- | --- |
 
 # Java Design Patterns: 200 Real-World Interview Scenarios Master Guide
 
@@ -41,7 +42,7 @@ Every scenario strictly adheres to the **5-Part Tier-1 Product Engineering Forma
 
 ## 🏛️ Architectural Blueprint: From Hardware Cache Lines to Distributed Consensus
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph HardwareLayer["Hardware & JVM Execution Tier (Nanoseconds)"]
         CPU[L1/L2/L3 Cache Lines & MESI Protocol]
@@ -77,16 +78,16 @@ flowchart TD
 
 ## 📚 Track 0: Master Jargon-Buster & Rosetta Stone
 
-| Term / Acronym | Architectural Meaning | Production Failure if Ignored |
-| :--- | :--- | :--- |
-| **DCL (Double-Checked Locking)** | A pattern reducing synchronization overhead by checking a null flag before acquiring an intrinsic lock. | **NPE / Corrupt State**: Without `volatile`, CPU instruction reordering publishes half-initialized objects. |
-| **MESI Protocol** | CPU cache coherence protocol (Modified, Exclusive, Shared, Invalid) maintaining multi-core memory consistency. | **False Sharing**: Independent variables sharing a 64-byte cache line cause severe CPU bus contention. |
-| **Mechanical Sympathy** | Designing software to work in direct alignment with CPU cache lines, TLB, branch predictors, and branch target buffers. | **10x-100x Latency Degradation**: Unnecessary locks and cache-line invalidation stall CPU execution pipelines. |
-| **Active Object** | Concurrency pattern decoupling method execution from method invocation for asynchronous execution in separate threads. | **Thread Starvation**: In synchronous architectures, blocking calls cause upstream caller thread exhaustion. |
-| **Transactional Outbox** | Database pattern storing domain entities and integration events in the same ACID local database transaction. | **Dual-Write Vulnerability**: Inconsistent state where database commits but message broker publish fails. |
-| **Saga Orchestrator** | Central coordinator managing multi-service distributed transactions via explicit forward calls and compensating transactions. | **Permanent Inconsistency**: Lack of compensating rollbacks leads to financial drift across services. |
-| **CQRS** | Command Query Responsibility Segregation; separating mutation models from optimized read-only projection models. | **Lock Contention**: Query heavy workloads degrade high-throughput write performance on normalized databases. |
-| **Bulkhead Pattern** | Isolating system elements into resource pools (thread pools, semaphores) so failure of one does not bring down the entire system. | **Cascading System Collapse**: A single slow downstream dependency exhausts all common servlet threads. |
+| Term / Acronym                   | Architectural Meaning                                                                                                             | Production Failure if Ignored                                                                                  |
+| :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
+| **DCL (Double-Checked Locking)**| A pattern reducing synchronization overhead by checking a null flag before acquiring an intrinsic lock.                           |**NPE / Corrupt State**: Without `volatile`, CPU instruction reordering publishes half-initialized objects.    |
+| **MESI Protocol**| CPU cache coherence protocol (Modified, Exclusive, Shared, Invalid) maintaining multi-core memory consistency.                    |**False Sharing**: Independent variables sharing a 64-byte cache line cause severe CPU bus contention.         |
+| **Mechanical Sympathy**| Designing software to work in direct alignment with CPU cache lines, TLB, branch predictors, and branch target buffers.           |**10x-100x Latency Degradation**: Unnecessary locks and cache-line invalidation stall CPU execution pipelines. |
+| **Active Object**| Concurrency pattern decoupling method execution from method invocation for asynchronous execution in separate threads.            |**Thread Starvation**: In synchronous architectures, blocking calls cause upstream caller thread exhaustion.   |
+| **Transactional Outbox**| Database pattern storing domain entities and integration events in the same ACID local database transaction.                      |**Dual-Write Vulnerability**: Inconsistent state where database commits but message broker publish fails.      |
+| **Saga Orchestrator**| Central coordinator managing multi-service distributed transactions via explicit forward calls and compensating transactions.     |**Permanent Inconsistency**: Lack of compensating rollbacks leads to financial drift across services.          |
+| **CQRS**| Command Query Responsibility Segregation; separating mutation models from optimized read-only projection models.                  |**Lock Contention**: Query heavy workloads degrade high-throughput write performance on normalized databases.  |
+| **Bulkhead Pattern**| Isolating system elements into resource pools (thread pools, semaphores) so failure of one does not bring down the entire system. |**Cascading System Collapse**: A single slow downstream dependency exhausts all common servlet threads.        |
 
 ---
 
@@ -103,11 +104,11 @@ flowchart TD
   - Thread A allocates heap memory (1) and writes the memory address to `instance` (3). At this exact cycle, `instance != null`, but the constructor has **not** executed!
   - Thread B arrives at the outer check `if (instance == null)`. Since `instance != null`, Thread B skips the lock and returns the partially constructed object!
   - Thread B accesses an uninitialized field on the singleton, resulting in intermittent `NullPointerException` or corrupted business state under high concurrency.
-  Declaring `private static volatile Singleton instance;` introduces a **StoreStore memory barrier** before the write and a **StoreLoad/LoadLoad barrier** after, preventing `PUTSTATIC` from floating above `INVOKESPECIAL`.
+  Declaring `private static volatile Singleton instance;` introduces a **StoreStore memory barrier**before the write and a**StoreLoad/LoadLoad barrier** after, preventing `PUTSTATIC` from floating above `INVOKESPECIAL`.
 * **Follow-Up Trap**: *"Why is the Bill Pugh Initialization-on-Demand Holder idiom superior to Double-Checked Locking in modern Java?"*
 * **Winning Answer**: The Bill Pugh Holder idiom leverages the JVM class loading specification (JLS §12.4.2). The inner static class `Holder` is only initialized when its field `INSTANCE` is referenced. The JVM's internal class loading lock guarantees thread-safe, lock-free, zero-volatile-overhead lazy initialization with zero boilerplate.
 * **Production Sample Code**:
-```java
+```java`
 // Execution Steps: 1. Concurrently invoke getInstance(). 2. Verify complete initialization without race conditions.
 package com.vortex.patterns.creational;
 
@@ -150,7 +151,7 @@ public final class CryptoKeyRegistry {
 * **Follow-Up Trap**: *"What is the primary drawback of using Enum Singleton in enterprise Spring or cloud applications?"*
 * **Winning Answer**: Enums cannot extend an abstract base class (they already implicitly inherit `java.lang.Enum`), cannot be lazily initialized on demand (they are initialized when the enum class is touched), and cannot easily participate in Spring container lifecycle callbacks (`@PostConstruct`, `@PreDestroy`, mock injection).
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.creational;
 
 public enum HardwareKeyManager {
@@ -182,7 +183,7 @@ public enum HardwareKeyManager {
 * **Follow-Up Trap**: *"How do you prevent Abstract Factory from exploding with hundreds of methods when new cloud primitives are added?"*
 * **Winning Answer**: Implement the **Extensible Abstract Factory** using generic parameterization or the Prototype/Registry pattern, where `getService(Class<T> serviceType)` looks up registered provider implementations, or leverage Java Sealed Interfaces with switch pattern matching.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.creational;
 
 public interface CloudResourceFactory {
@@ -225,7 +226,7 @@ public final class AzureResourceFactory implements CloudResourceFactory {
 * **Follow-Up Trap**: *"Why must you validate invariants on the copied fields inside the target constructor rather than on the builder fields?"*
 * **Winning Answer**: **Time-Of-Check to Time-Of-Use (TOCTOU) race condition**. If a multi-threaded caller passes a mutable parameter (like a Date or mutable List) to the builder and modifies it between the builder's validation check and object assignment, the invariant is bypassed. The target class must copy the parameters first, then validate the immutable copy!
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.creational;
 
 import java.time.Instant;
@@ -288,7 +289,7 @@ public final class PaymentOrder {
 * **Follow-Up Trap**: *"How does deep-cloning circular object graphs prevent infinite recursion stack overflow?"*
 * **Winning Answer**: Maintain an `IdentityHashMap<Object, Object> visited` lookup map during recursive traversal. If an object is already present in `visited`, return the previously cloned instance instead of recursing.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.creational;
 
 import java.util.*;
@@ -333,7 +334,7 @@ public final class TradeTicketConfig implements Cloneable {
 * **Follow-Up Trap**: *"Why does modern HotSpot GC (ZGC/G1) make generic object pooling an anti-pattern for simple short-lived Java objects?"*
 * **Winning Answer**: In HotSpot, allocating small, short-lived objects via TLAB (Thread-Local Allocation Buffer) is nearly zero-cost (a simple bump-the-pointer assembly operation taking ~2-5ns). Pooling small objects introduces synchronization overhead, cache pollution, and holds objects in Tenured space, preventing generational GC from reclaiming them cleanly! Pools should be reserved strictly for heavy native resources (sockets, native memory, DB connections).
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.creational;
 
 import java.util.concurrent.*;
@@ -380,7 +381,7 @@ public final class RecyclableBufferPool {
 * **Follow-Up Trap**: *"Why is `ConcurrentHashMap.computeIfAbsent` vulnerable to deadlocks if the mapping function recursively accesses the same map?"*
 * **Winning Answer**: In `ConcurrentHashMap`, `computeIfAbsent` locks the specific bucket bin during computation. If the mapping function triggers initialization of another bean that calls `computeIfAbsent` on the same key or another key hashing to the same bin, a **recursive tree lock deadlock** freezes the thread.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.creational;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -421,7 +422,7 @@ public final class TenantSecurityContextManager {
 * **Follow-Up Trap**: *"Can Constructor Injection lead to circular dependency deadlocks, and how does Spring resolve it vs fail fast?"*
 * **Winning Answer**: Pure Constructor Injection fails fast at startup with `BeanCurrentlyInCreationException` when Circular Dependencies exist ($A \to B \to A$), which is desirable architectural feedback. Setter or Field injection resolves it via Spring's 3-level cache (`singletonFactories`) using uninitialized early object proxies, which masks architectural code smells.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.creational;
 
 public interface OrderEventPublisher {
@@ -457,7 +458,7 @@ public final class OrderProcessingService {
 * **Follow-Up Trap**: *"What is the main limitation of classes that only provide static factory methods and private constructors?"*
 * **Winning Answer**: Classes without public or protected constructors cannot be subclassed. However, this is widely considered an architectural advantage because it promotes **Composition over Inheritance**.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.creational;
 
 public sealed interface HttpResponse permits JsonResponse, TextResponse {
@@ -493,7 +494,7 @@ record TextResponse(int statusCode, byte[] body) implements HttpResponse {}
 * **Follow-Up Trap**: *"Why is a missing `default` clause in an exhaustive sealed switch considered safer than having a `default` clause?"*
 * **Winning Answer**: If you include `default: throw new IllegalArgumentException();`, adding a new subclass will silently compile and only blow up in production at runtime. Without `default`, the compiler forces every developer to explicitly handle the new variant at compile time.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.creational;
 
 public sealed interface PaymentMethod permits CreditCard, Crypto, BankTransfer {}
@@ -524,19 +525,19 @@ public class PaymentProcessor {
 ### ❓ Scenario 21: Decorator Pattern vs Dynamic Proxy vs Bytecode Weaving: When to choose which in enterprise architecture?
 * **Interviewer Evaluation**: Tests compile-time wrapping vs runtime invocation reflection vs bytecode generation (CGLIB, ByteBuddy, ASM) and their latency implications.
 * **Standout Technical Answer**:
-  | Dimension | Decorator Pattern | JDK Dynamic Proxy | Bytecode Weaving (ByteBuddy / AspectJ) |
-  | :--- | :--- | :--- | :--- |
-  | **Binding Time** | Compile-Time | Runtime (Reflection / ProxyGen) | Build-time or ClassLoad time |
-  | **Interface Requirement** | Requires shared interface or abstract class | Requires target to implement an `interface` | Works on concrete classes without interfaces |
-  | **Invocation Overhead** | Direct monomorphic call ($0$ ns overhead) | `InvocationHandler.invoke()` reflection ($10\text{--}25$ ns) | Direct inlined bytecode ($0\text{--}1$ ns overhead) |
-  | **Use Case** | Domain modeling (I/O Streams, UI components) | Spring `@Transactional`, RPC client stubs | APM profiling agents, low-latency micro-frameworks |
+| Dimension                 | Decorator Pattern                            | JDK Dynamic Proxy                                            | Bytecode Weaving (ByteBuddy / AspectJ)              |
+| :------------------------ | :------------------------------------------- | :----------------------------------------------------------- | :-------------------------------------------------- |
+| **Binding Time**          | Compile-Time                                 | Runtime (Reflection / ProxyGen)                              | Build-time or ClassLoad time                        |
+| **Interface Requirement** | Requires shared interface or abstract class  | Requires target to implement an `interface`                  | Works on concrete classes without interfaces        |
+| **Invocation Overhead**   | Direct monomorphic call ($0$ ns overhead)    | `InvocationHandler.invoke()` reflection ($10\text{--}25$ ns) | Direct inlined bytecode ($0\text{--}1$ ns overhead) |
+| **Use Case**              | Domain modeling (I/O Streams, UI components) | Spring `@Transactional`, RPC client stubs                    | APM profiling agents, low-latency micro-frameworks  |
   - Use **Decorator** when you need fine-grained, compile-time composed domain behaviors (e.g. `GZIPOutputStream(BufferedOutputStream(FileOutputStream))`).
   - Use **JDK Dynamic Proxy** for lightweight declarative cross-cutting concerns on existing interface contracts without external libraries.
   - Use **ByteBuddy** when intercepting arbitrary 3rd-party concrete classes, constructing high-throughput agents, or avoiding interface bloat.
 * **Follow-Up Trap**: *"Why does JDK Dynamic Proxy fail when an internal method calls another method on the same class (`this.otherMethod()`)?"*
 * **Winning Answer**: **Self-Invocation Proxy Bypass**. The proxy intercepts incoming external calls to the proxy object. Once execution enters the target object, any subsequent call using `this` invokes the method on the raw target instance, bypassing the proxy and all associated security/transaction interceptors.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.structural;
 
 import java.lang.reflect.*;
@@ -595,12 +596,12 @@ public class LoggingMetricsProxy implements InvocationHandler {
   The Adapter pattern translates an existing interface (Adaptee) into the target interface expected by the client.
   To preserve **Liskov Substitution Principle**:
   1. The Adapter must fulfill all behavioral contracts of the Target interface (e.g., throwing only documented exceptions, preserving return value guarantees).
-  2. Favor **Object Adapter (Composition)** over **Class Adapter (Multiple Inheritance)**. In Java, Class Adapter requires inheriting from concrete classes, coupling the adapter to internal subclass states. Object Adapter encapsulates the Adaptee as a private field.
+  2. Favor **Object Adapter (Composition)**over**Class Adapter (Multiple Inheritance)**. In Java, Class Adapter requires inheriting from concrete classes, coupling the adapter to internal subclass states. Object Adapter encapsulates the Adaptee as a private field.
   3. The Adapter handles error translation: translating proprietary legacy checked exceptions into standardized modern runtime domain exceptions.
 * **Follow-Up Trap**: *"How does the Two-Way Adapter pattern work in bi-directional sync architectures?"*
 * **Winning Answer**: A Two-Way Adapter implements both interfaces simultaneously (`implements SystemAInterface, SystemBInterface`) and contains references to both underlying systems, enabling seamless substitution in environments transitioning between legacy and modern systems.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.structural;
 
 public interface ModernPaymentGateway {
@@ -648,7 +649,7 @@ public final class LegacyBankPaymentAdapter implements ModernPaymentGateway {
   The Composite pattern treats individual leaf objects and compositions of objects uniformly via a shared interface (`Node.execute()`).
   **The StackOverflow Hazard**:
   Traditional composite implementations rely on recursion:
-  ```java
+  ```java`
   public void execute() {
       for (Node child : children) child.execute(); // Deep tree => Call stack exhaustion!
   }
@@ -659,7 +660,7 @@ public final class LegacyBankPaymentAdapter implements ModernPaymentGateway {
 * **Follow-Up Trap**: *"How do you detect and prevent cyclic references in a Composite tree structure?"*
 * **Winning Answer**: Maintain a `Set<Node> visited = Collections.newSetFromMap(new IdentityHashMap<>())` during traversal. If `visited.add(currentNode)` returns `false`, throw `CyclicGraphException` immediately.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.structural;
 
 import java.util.*;
@@ -721,7 +722,7 @@ public final class DirectoryComposite implements FileSystemNode {
 * **Follow-Up Trap**: *"How does Java's internal `Integer.valueOf()` or `String.intern()` utilize the Flyweight pattern?"*
 * **Winning Answer**: `IntegerCache` pre-allocates flyweights for values between `-128` and `127`. `String.intern()` stores unique string instances in the native JVM String Table (intern pool), ensuring identical string literals share a single heap reference.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.structural;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -758,9 +759,9 @@ public record MarketTick(CurrencyMetadata metadata, long priceScaled, long times
   - **Gateway (Fowler)**: An encapsulation pattern bridging communication across a **process or network boundary** to an external remote system (e.g., `StripePaymentGateway`, `KafkaEventGateway`). It encapsulates socket calls, serialization, timeouts, and retries.
   - **API Orchestrator / Backend-for-Frontend (BFF)**: An independent distributed microservice layer aggregating multiple independent remote microservices, fanning out concurrent network calls, and transforming schemas for specific client platforms (Mobile vs Web).
 * **Follow-Up Trap**: *"Why does making a Facade too broad turn it into the 'God Object' anti-pattern?"*
-* **Winning Answer**: When a Facade aggregates dozens of unrelated business operations, every consumer depends on changes to any sub-module, violating the **Single Responsibility Principle** and **Interface Segregation Principle**. Maintain domain-specific facades rather than one monolithic system facade.
+* **Winning Answer**: When a Facade aggregates dozens of unrelated business operations, every consumer depends on changes to any sub-module, violating the **Single Responsibility Principle**and**Interface Segregation Principle**. Maintain domain-specific facades rather than one monolithic system facade.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.structural;
 
 // Subsystem components
@@ -802,7 +803,7 @@ public final class OrderFulfillmentFacade {
 * **Follow-Up Trap**: *"What happens if two strategies claim support for the exact same payment type?"*
 * **Winning Answer**: Ambiguous routing bug. Guard against this at container initialization using `@Order` priority annotations or an `@EventListener(ContextRefreshedEvent.class)` invariant validation step that throws `IllegalStateException` on duplicate registration.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.behavioral;
 
 import java.util.*;
@@ -858,7 +859,7 @@ public final class FeeCalculationEngine {
 * **Follow-Up Trap**: *"Why should State objects be stateless singletons rather than re-instantiated on every transition?"*
 * **Winning Answer**: If State classes hold no instance fields, they are pure behavior. Re-using immutable singleton instances eliminates heap allocation and garbage collection overhead during rapid state machine cycling.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.behavioral;
 
 public interface OrderState {
@@ -923,12 +924,12 @@ public final class OrderContext {
   Chain of Responsibility decouples the sender of a request from its receivers by allowing multiple handler objects to process the request along a pipeline.
   In enterprise pipelines (Servlet `FilterChain`, Netty `ChannelPipeline`):
   1. Each handler encapsulates a single concern (Authentication, Rate-Limiting, Payload Validation, Audit Logging).
-  2. The handler decides whether to **process and forward** (`chain.doFilter(req, res)`), or **short-circuit** (e.g. Rate limiter immediately returns HTTP 429 without invoking downstream handlers or database).
+  2. The handler decides whether to **process and forward**(`chain.doFilter(req, res)`), or**short-circuit** (e.g. Rate limiter immediately returns HTTP 429 without invoking downstream handlers or database).
   3. Modern implementations pass the `FilterChain` explicitly to enable pre-processing before `chain.doFilter()` and post-processing after it returns (onion-skin architecture).
 * **Follow-Up Trap**: *"What happens if a developer forgets to invoke `chain.doFilter()` in a non-terminal filter?"*
 * **Winning Answer**: **Silent Request Dropping**. The request pipeline halts midway; the client hangs until connection timeout occurs, and no response is generated. Always enforce terminal fallbacks or static analysis checks.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.behavioral;
 
 import java.util.*;
@@ -986,7 +987,7 @@ public final class RateLimitingFilter implements SecurityFilter {
 * **Follow-Up Trap**: *"How do you modernise the Template Method pattern in Java 8+ to eliminate class inheritance?"*
 * **Winning Answer**: Replace abstract hook methods with **Higher-Order Functions and Lambdas** (`Consumer<T>`, `Function<T, R>`) passed directly into a standard concrete method, achieving algorithmic re-use without creating any subclass!
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.behavioral;
 
 import java.util.function.*;
@@ -1034,7 +1035,7 @@ public final class TransactionPipeline {
 * **Follow-Up Trap**: *"What is the fatal flaw of using `WeakReference` for event listeners if the listener is created as an anonymous lambda?"*
 * **Winning Answer**: **Premature Garbage Collection!** If a listener is created via an inline lambda (`subject.addListener(e -> doSomething(e))`) and stored weakly, the lambda has no strong references outside the subject. It will be collected during the very next GC cycle, silently vanishing before ever receiving events!
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.behavioral;
 
 import java.lang.ref.WeakReference;
@@ -1079,7 +1080,7 @@ public final class SafeEventBroadcaster {
 * **Follow-Up Trap**: *"How do you guarantee that a command's `undo()` operation succeeds if the underlying system state was concurrently modified by another user?"*
 * **Winning Answer**: Combine Command with **Optimistic Concurrency Control (Version checks)**. The command captures the pre-execution version number in its Memento. If the target's current version does not match during `undo()`, the rollback fails fast with a conflict exception rather than blindly corrupting state.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.behavioral;
 
 import java.util.*;
@@ -1143,7 +1144,7 @@ public final class CommandHistoryManager {
 * **Follow-Up Trap**: *"Why can the Mediator easily become a single point of failure and architectural bottleneck?"*
 * **Winning Answer**: If business domain rules are placed inside the Mediator rather than inside the Colleagues, the Mediator evolves into a monolithic "God Class" that knows too much and requires modification for every feature. The Mediator should strictly route messages, leaving domain validation to domain entities.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.behavioral;
 
 import java.util.*;
@@ -1189,20 +1190,20 @@ public final class InMemoryMediator implements DispatchMediator {
   - *Classic Visitor Mechanics*: Requires every element to implement `void accept(Visitor v) { v.visit(this); }`. Adding a new operation requires writing a new Visitor.
   - *The Pain*: Adding a new element type requires modifying the `Visitor` interface and updating every existing visitor class! It violates OCP when the data structure evolves.
   **Modern Java 21 Replacement**:
-  Combine **Sealed Types** with **Pattern Matching for Switch**:
+  Combine **Sealed Types**with**Pattern Matching for Switch**:
   1. Define the AST nodes as a `sealed interface Node permits A, B, C`.
   2. Write operations as pure static or instance functions evaluating an exhaustive `switch`:
-     ```java
+     ```java`
      return switch(node) {
          case Literal l -> ...;
          case AddOp a    -> ...;
      };
      ```
-  3. No `accept()` methods, no visitor interfaces, zero boilerplate, and 100% compiler-enforced exhaustiveness.
+  1. No `accept()` methods, no visitor interfaces, zero boilerplate, and 100% compiler-enforced exhaustiveness.
 * **Follow-Up Trap**: *"When is the classic Visitor pattern still preferred over Sealed Pattern Matching?"*
 * **Winning Answer**: When the class hierarchy is defined across independent external libraries or JARs that cannot be sealed together, or when you are building a legacy compiler framework where mutating nodes during traversal requires deep stateful accumulator visitors.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.behavioral;
 
 public sealed interface Expression permits NumberExpr, AddExpr, MultiplyExpr {}
@@ -1238,13 +1239,13 @@ public class ExpressionEvaluator {
   2. **False Sharing**: The queue's `head`, `tail`, and count pointers reside close together in memory, landing on the same 64-byte CPU cache line. When Producer updates `tail`, the core invalidates Consumer's L1 cache containing `head`!
   3. **GC Allocation Pressure**: Traditional linked queues allocate a `Node` object for every message inserted.
   **The LMAX Disruptor Breakthrough**:
-  1. **Lock-Free Pre-allocated RingBuffer**: Backed by a fixed-size `Object[]` allocated once at startup. Zero GC allocation during runtime.
-  2. **Single Writer / Lock-Free Sequences**: Tracks sequence positions using atomic CPU instructions (`CAS` / memory barriers) with zero kernel locks.
-  3. **Cache Line Padding**: Sequence pointers are padded with 56 bytes of unused `long` variables (`p1, p2, p3...`) to ensure every sequence pointer occupies its own exclusive 64-byte cache line, completely eliminating False Sharing.
+  4. **Lock-Free Pre-allocated RingBuffer**: Backed by a fixed-size `Object[]` allocated once at startup. Zero GC allocation during runtime.
+  5. **Single Writer / Lock-Free Sequences**: Tracks sequence positions using atomic CPU instructions (`CAS` / memory barriers) with zero kernel locks.
+  6. **Cache Line Padding**: Sequence pointers are padded with 56 bytes of unused `long` variables (`p1, p2, p3...`) to ensure every sequence pointer occupies its own exclusive 64-byte cache line, completely eliminating False Sharing.
 * **Follow-Up Trap**: *"What happens if the Disruptor RingBuffer fills up and a producer outpaces consumers?"*
 * **Winning Answer**: The Producer inspects the slowest consumer's sequence cursor. If `producerSequence - slowestConsumerSequence >= ringBufferSize`, the producer wraps around and must block, spin, or yield according to its configured `WaitStrategy` (`BusySpinWaitStrategy`, `YieldingWaitStrategy`, or `BlockingWaitStrategy`).
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.concurrency;
 
 import java.util.concurrent.atomic.AtomicLong;
@@ -1253,7 +1254,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class PaddedSequence {
     // 7 longs = 56 bytes padding before the value
     public long p1, p2, p3, p4, p5, p6, p7;
-    
+
     // Core cursor value: guaranteed exclusive 64-byte cache line
     private final AtomicLong value = new AtomicLong(0);
 
@@ -1287,7 +1288,7 @@ public final class PaddedSequence {
 * **Follow-Up Trap**: *"How does Java 21 Virtual Threads change the necessity of the Active Object pattern?"*
 * **Winning Answer**: With Virtual Threads, creating 100,000 threads is trivial and inexpensive. Instead of building complex activation queues and custom schedulers, developers can simply spawn a virtual thread per task (`Thread.ofVirtual().start(...)`). However, Active Object is still required when **strict serialized execution order** must be preserved on a single stateful resource.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.concurrency;
 
 import java.util.concurrent.*;
@@ -1342,7 +1343,7 @@ public final class ActiveLoggingEngine {
 * **Follow-Up Trap**: *"What catastrophic failure occurs if a developer executes a blocking database query directly inside a Netty EventLoop thread?"*
 * **Winning Answer**: **EventLoop Starvation**. The single EventLoop thread is blocked waiting for the database. Thousands of other socket connections assigned to that exact EventLoop cannot read, write, or respond to TCP health checks, leading to cascading client connection timeouts across the entire platform!
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.concurrency;
 
 import java.util.concurrent.*;
@@ -1357,7 +1358,7 @@ public final class NetworkProcessingGateway {
         ioEventLoop.execute(() -> {
             // 1. Fast, non-blocking parse in IO thread
             String payload = new String(rawBytes);
-            
+
             // 2. Offload heavy blocking processing to Synchronous worker tier
             blockingWorkers.execute(() -> {
                 executeBlockingDatabaseCall(payload);
@@ -1388,14 +1389,14 @@ public final class NetworkProcessingGateway {
   1. **Write Starvation**: A continuous flood of read locks prevents write locks from ever acquiring the lock.
   2. **Atomic Synchronization Overhead**: Every read lock acquisition mutates the internal synchronization state (CAS operation on `AQS`). Under 64 cores, this causes CPU cache line bouncing for readers!
   **StampedLock Optimistic Reading**:
-  1. Call `long stamp = lock.tryOptimisticRead()`. This does **not** acquire a lock and does **not** mutate memory state (zero CPU cache invalidation).
-  2. Read the shared fields into local variables.
-  3. Call `if (!lock.validate(stamp))`. This issues a memory barrier checking if a write lock was acquired during the read.
-  4. If `validate()` returns `true`, the read succeeded with zero locks! If `false`, fall back to a pessimistic read lock.
+  3. Call `long stamp = lock.tryOptimisticRead()`. This does **not**acquire a lock and does**not** mutate memory state (zero CPU cache invalidation).
+  4. Read the shared fields into local variables.
+  5. Call `if (!lock.validate(stamp))`. This issues a memory barrier checking if a write lock was acquired during the read.
+  6. If `validate()` returns `true`, the read succeeded with zero locks! If `false`, fall back to a pessimistic read lock.
 * **Follow-Up Trap**: *"Why should you never use `StampedLock` inside a thread that can be interrupted?"*
 * **Winning Answer**: `StampedLock` is **not re-entrant**, and calling `lock.readLock()` or `lock.writeLock()` on an interrupted thread can cause the thread to enter an infinite loop inside internal HotSpot park code, consuming 100% CPU! Always use `lock.readLockInterruptibly()` if thread interruption is possible.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.concurrency;
 
 import java.util.concurrent.locks.StampedLock;
@@ -1417,7 +1418,7 @@ public final class OptimisticCoordinateRegistry {
     public double distanceFromOrigin() {
         long stamp = sl.tryOptimisticRead(); // Zero-cost optimistic read!
         double curX = x, curY = y;
-        
+
         if (!sl.validate(stamp)) { // Check if writer intervened
             stamp = sl.readLock(); // Fallback to pessimistic read lock
             try {
@@ -1450,7 +1451,7 @@ public final class OptimisticCoordinateRegistry {
 * **Follow-Up Trap**: *"Why is standard `ForkJoinPool.commonPool()` dangerous for long-running blocking I/O calls?"*
 * **Winning Answer**: The `commonPool` has a fixed size equal to `Runtime.getRuntime().availableProcessors() - 1` and is shared JVM-wide by Parallel Streams and `CompletableFuture`. Blocking calls saturate all worker threads, starving all other parallel streams across the application. Use dedicated custom pools or Java 21 Virtual Threads for blocking I/O.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.concurrency;
 
 import java.util.concurrent.RecursiveTask;
@@ -1476,11 +1477,11 @@ public final class ParallelMatrixSumTask extends RecursiveTask<Long> {
         int mid = start + (end - start) / 2;
         ParallelMatrixSumTask leftTask = new ParallelMatrixSumTask(array, start, mid);
         ParallelMatrixSumTask rightTask = new ParallelMatrixSumTask(array, mid, end);
-        
+
         leftTask.fork(); // Pushes to owner's local deque head
         long rightResult = rightTask.compute(); // Computes right directly
         long leftResult = leftTask.join(); // Awaits or steals if needed
-        
+
         return leftResult + rightResult;
     }
 }
@@ -1505,7 +1506,7 @@ public final class ParallelMatrixSumTask extends RecursiveTask<Long> {
     3. Mathematically sound `equals()` and `hashCode()` based on all components.
     4. Readable `toString()`.
   - Invariant validation is placed in the **Compact Constructor** without duplicating field assignments (`this.id = id` is automatic):
-    ```java
+    ```java`
     public UserProfileDto {
         Objects.requireNonNull(id, "id cannot be null");
         email = email.trim().toLowerCase(); // Normalization
@@ -1514,7 +1515,7 @@ public final class ParallelMatrixSumTask extends RecursiveTask<Long> {
 * **Follow-Up Trap**: *"Can a Java Record extend another class, and why?"*
 * **Winning Answer**: No. All records implicitly inherit from `java.lang.Record`. Because Java does not support multiple class inheritance, a record cannot extend any other class. However, records can implement any number of interfaces.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.modern;
 
 import java.time.Instant;
@@ -1549,9 +1550,9 @@ public record AuditRecord(UUID eventId, String principal, String action, Instant
   - **Modern Model (Virtual Threads - Java 21+)**: Virtual threads are lightweight user-mode threads scheduled by the JVM over a small pool of ForkJoinPool carrier threads. A virtual thread stack occupies a few hundred bytes vs 1MB for an OS thread.
   - **Architectural Shift**: **Never pool virtual threads!** Pooling virtual threads is an anti-pattern. Instead, spawn a new virtual thread per task (`Executors.newVirtualThreadPerTaskExecutor()`). Limit downstream resource consumption using `Semaphore` rather than thread pool boundaries.
 * **Follow-Up Trap**: *"What is Carrier Pinning in Virtual Threads, and how does `synchronized` cause it?"*
-* **Winning Answer**: When a virtual thread executes inside a `synchronized` block/method or native call (JNI), the virtual thread is **pinned** to its underlying OS carrier thread. If it blocks on I/O while pinned, the carrier thread cannot unmount it to execute other virtual threads, causing carrier pool starvation! **The Fix**: Replace `synchronized` with `ReentrantLock`.
+* **Winning Answer**: When a virtual thread executes inside a `synchronized` block/method or native call (JNI), the virtual thread is **pinned**to its underlying OS carrier thread. If it blocks on I/O while pinned, the carrier thread cannot unmount it to execute other virtual threads, causing carrier pool starvation!**The Fix**: Replace `synchronized` with `ReentrantLock`.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.modern;
 
 import java.util.concurrent.*;
@@ -1599,7 +1600,7 @@ public final class ModernVirtualThreadService {
 * **Follow-Up Trap**: *"How does Scoped Values (`ScopedValue`) solve `ThreadLocal` memory leaks in Virtual Threads?"*
 * **Winning Answer**: `ThreadLocal` has unbounded lifetime and mutable state; in virtual thread architectures with millions of threads, inheriting thread-locals causes massive heap consumption. `ScopedValue` is immutable, strictly bound to the lexical execution scope, and automatically discarded upon scope exit, with zero memory leak risk.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.modern;
 
 import java.util.concurrent.StructuredTaskScope;
@@ -1650,9 +1651,9 @@ public final class UserDashboardAggregator {
      - **Poller / Publisher**: Periodic query with `SELECT ... FOR UPDATE SKIP LOCKED`.
      - **Change Data Capture (CDC)**: Tools like **Debezium** tail the database Write-Ahead Log (WAL / Binlog) and stream outbox records to Kafka with zero database polling load.
 * **Follow-Up Trap**: *"What happens if Debezium or the Outbox publisher crashes after publishing to Kafka but before committing the outbox offset?"*
-* **Winning Answer**: **Duplicate Event Delivery**. The event is re-published upon recovery. Downstream consumers **must** implement the **Idempotent Consumer Pattern** using an `idempotency_key` or message deduplication table.
+* **Winning Answer**: **Duplicate Event Delivery**. The event is re-published upon recovery. Downstream consumers **must**implement the**Idempotent Consumer Pattern** using an `idempotency_key` or message deduplication table.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.distributed;
 
 import java.sql.Connection;
@@ -1700,18 +1701,18 @@ public final class OrderOutboxRepository {
 ### ❓ Scenario 122: Saga Orchestration vs Saga Choreography: How do you choose in high-complexity workflows?
 * **Interviewer Evaluation**: Tests distributed transactions, compensating transactions, event-driven choreography coupling, and central state machine orchestrators.
 * **Standout Technical Answer**:
-  | Dimension | Saga Choreography (Event-Driven) | Saga Orchestration (Command-Driven) |
-  | :--- | :--- | :--- |
-  | **Coordination** | Decentralized; services react to pub/sub events | Central Orchestrator coordinates each step |
-  | **Coupling** | Loosely coupled at deployment; tightly coupled in event flow | Services coupled only to orchestrator commands |
-  | **Visibility** | Difficult to trace end-to-end state; debugging nightmare | Single orchestrator database tracks full saga state |
-  | **Cyclic Dependencies** | High risk of circular event storms | Impossible; strict linear DAG directed execution |
-  | **Best Used When** | Simple 2–4 step linear flows (e.g. User Signup) | Complex, multi-branch workflows with rollback compensations |
+| Dimension               | Saga Choreography (Event-Driven)                             | Saga Orchestration (Command-Driven)                         |
+| :---------------------- | :----------------------------------------------------------- | :---------------------------------------------------------- |
+| **Coordination**        | Decentralized; services react to pub/sub events              | Central Orchestrator coordinates each step                  |
+| **Coupling**            | Loosely coupled at deployment; tightly coupled in event flow | Services coupled only to orchestrator commands              |
+| **Visibility**          | Difficult to trace end-to-end state; debugging nightmare     | Single orchestrator database tracks full saga state         |
+| **Cyclic Dependencies** | High risk of circular event storms                           | Impossible; strict linear DAG directed execution            |
+| **Best Used When**      | Simple 2–4 step linear flows (e.g. User Signup)              | Complex, multi-branch workflows with rollback compensations |
   - In financial transactions (e.g., E-commerce Checkout with Inventory, Payment, Shipping, Fraud), use **Orchestration** (e.g. Temporal, Camunda, or a custom Spring state machine). If payment fails, the orchestrator explicitly dispatches compensating commands (`ReleaseInventoryCommand`, `CancelShippingCommand`).
 * **Follow-Up Trap**: *"What happens if a compensating transaction fails during a Saga rollback?"*
-* **Winning Answer**: Compensating transactions **cannot be rolled back** (there is no 3-level rollback). If compensation fails, the orchestrator must retry indefinitely with exponential backoff, send alerts to a **Dead Letter Queue (DLQ)**, and flag the transaction for manual human operator reconciliation via a support runbook.
+* **Winning Answer**: Compensating transactions **cannot be rolled back**(there is no 3-level rollback). If compensation fails, the orchestrator must retry indefinitely with exponential backoff, send alerts to a**Dead Letter Queue (DLQ)**, and flag the transaction for manual human operator reconciliation via a support runbook.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.distributed;
 
 public interface SagaStep<T> {
@@ -1782,7 +1783,7 @@ public final class OrderSagaOrchestrator {
   1. Return the new entity state directly in the mutation response payload so the client updates its local UI state immediately.
   2. Or return a `version` / `eventTimestamp` token; the frontend queries the read model passing `min_version=X`. If the read model hasn't caught up, it polls with exponential backoff or temporarily reads from the primary write store.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.distributed;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -1800,7 +1801,7 @@ public final class UserCqrsService {
     public void handle(CreateUserCommand cmd) {
         // 1. Validate business rules on write model
         if (!cmd.email().contains("@")) throw new IllegalArgumentException("Invalid email");
-        
+
         // 2. Asynchronously update read projection
         String domain = cmd.email().substring(cmd.email().indexOf('@') + 1);
         UserSummaryView view = new UserSummaryView(cmd.userId(), cmd.username(), domain);
@@ -1832,7 +1833,7 @@ public final class UserCqrsService {
 * **Follow-Up Trap**: *"What is the difference between counting-based and time-based sliding windows in Resilience4j?"*
 * **Winning Answer**: A counting-based window evaluates the last $N$ calls (e.g. last 100 requests), which is sensitive to bursty traffic. A time-based window evaluates calls over the last $T$ seconds (e.g. last 60 seconds), which is better suited for low-frequency services where 100 requests might take an hour to accumulate.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.resilience;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1895,17 +1896,17 @@ public final class SimpleCircuitBreaker {
 * **Interviewer Evaluation**: Tests thread context switching overhead, resource isolation, latency, and Resilience4j Bulkhead mechanics.
 * **Standout Technical Answer**:
   The Bulkhead pattern isolates system resources (like watertight bulkheads in a ship) so that a failure in one subsystem does not sink the entire application.
-  | Metric | Semaphore Bulkhead | ThreadPool Bulkhead |
-  | :--- | :--- | :--- |
-  | **Execution Thread** | Caller's current thread | Separate dedicated worker thread |
-  | **Context Switching** | $0$ overhead (pure atomic counter) | High OS thread context switch ($1\text{--}3\,\mu\text{s}$) |
-  | **ThreadLocal Propagation** | Preserved automatically | Lost unless explicitly copied |
-  | **Timeout Control** | Cannot preemptively interrupt blocking thread | Can interrupt worker thread via `Future.cancel(true)` |
-  | **Best Fit** | High-throughput non-blocking reactive calls | Legacy blocking third-party library calls requiring hard timeout interruption |
+| Metric                      | Semaphore Bulkhead                            | ThreadPool Bulkhead                                                           |
+| :-------------------------- | :-------------------------------------------- | :---------------------------------------------------------------------------- |
+| **Execution Thread**        | Caller's current thread                       | Separate dedicated worker thread                                              |
+| **Context Switching**       | $0$ overhead (pure atomic counter)            | High OS thread context switch ($1\text{--}3\,\mu\text{s}$)                    |
+| **ThreadLocal Propagation** | Preserved automatically                       | Lost unless explicitly copied                                                 |
+| **Timeout Control**         | Cannot preemptively interrupt blocking thread | Can interrupt worker thread via `Future.cancel(true)`                         |
+| **Best Fit**                | High-throughput non-blocking reactive calls   | Legacy blocking third-party library calls requiring hard timeout interruption |
 * **Follow-Up Trap**: *"What happens when a Semaphore Bulkhead rejects a request?"*
 * **Winning Answer**: It throws `BulkheadFullException` immediately without waiting, allowing the caller to return HTTP 429 Too Many Requests or route to a secondary fallback cache.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.resilience;
 
 import java.util.concurrent.Semaphore;
@@ -1952,7 +1953,7 @@ public final class SemaphoreBulkheadIsolation {
 * **Follow-Up Trap**: *"Why did frameworks like Hibernate and Spring historically promote the Anemic Domain Model?"*
 * **Winning Answer**: Early JavaBeans and JPA specifications required zero-argument default constructors and public getters/setters for reflection-based proxying and database mapping. Modern JPA supports private no-arg constructors and direct field-level reflection, removing the technical justification for anemic models.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.antipatterns;
 
 import java.util.*;
@@ -1994,7 +1995,7 @@ public final class BankAccountEntity {
 * **Follow-Up Trap**: *"What is the architectural heuristic for deciding when to transition from an in-memory queue to a distributed message broker?"*
 * **Winning Answer**: When you require **independent consumer group scaling**, **message persistence beyond process crash lifecycles**, **event replayability across time**, or **multi-service boundary decoupling**. For intra-process thread coordination, keep it in memory.
 * **Production Sample Code**:
-```java
+```java`
 package com.vortex.patterns.antipatterns;
 
 import java.util.concurrent.ArrayBlockingQueue;
@@ -2024,17 +2025,17 @@ public final class PragmaticAsyncEmailQueue {
 ### ❓ Scenario 181: War-Room Forensics: The $1.2M Double-Checked Locking Outage under Black Friday Traffic
 * **Incident Summary**: At 00:01 on Black Friday, a premier e-commerce platform experienced a cascading crash in its payment authorization service. 15% of checkout transactions failed with cryptic `NullPointerException` inside `PaymentCryptoProvider.encryptCard()`, resulting in $1.2M in abandoned carts.
 * **Root Cause Analysis (RCA)**:
-  ```java
+  ```java`
   // ❌ FATAL PRODUCTION BUG: Missing volatile keyword!
   public class PaymentCryptoProvider {
       private static PaymentCryptoProvider instance; // CPU reorders 1-3-2!
       private final Cipher aesCipher;
-      
+
       private PaymentCryptoProvider() {
           this.aesCipher = Cipher.getInstance("AES/GCM/NoPadding");
           this.aesCipher.init(Cipher.ENCRYPT_MODE, loadKey());
       }
-      
+
       public static PaymentCryptoProvider getInstance() {
           if (instance == null) {
               synchronized (PaymentCryptoProvider.class) {
@@ -2049,7 +2050,7 @@ public final class PragmaticAsyncEmailQueue {
   ```
   Under 80,000 concurrent requests, Thread A hit the uninitialized singleton. HotSpot C2 compiler reordered bytecode instructions: allocating memory, writing the pointer to `instance`, and *then* initializing `aesCipher`. Thread B read `instance != null`, skipped synchronization, called `encryptCard()`, and dereferenced `aesCipher` which was still `null`!
 * **Remediation**:
-  ```java
+  ```java`
   // ✅ PRODUCTION REFACTORED: Initialization-on-Demand Holder Idiom
   public final class PaymentCryptoProvider {
       private final Cipher aesCipher;
@@ -2078,7 +2079,7 @@ public final class PragmaticAsyncEmailQueue {
 ### ❓ Scenario 182: War-Room Forensics: Unsubscribed Observer Causes 48GB Tenured Heap OOM
 * **Incident Summary**: A high-frequency algorithmic trading analytics dashboard crashed with `java.lang.OutOfMemoryError: Java heap space` every 48 hours. Heap dump inspection with Eclipse Memory Analyzer (MAT) revealed that 92% of the 48GB heap was retained by `MarketDataBroadcaster.listeners` holding 1,400,000 dead `OrderBookViewPanel` instances.
 * **Root Cause Analysis (RCA)**:
-  ```java
+  ```java`
   // ❌ FATAL PRODUCTION BUG: Strong Reference Lapsed Listener Leak!
   public class MarketDataBroadcaster {
       private final List<MarketDataListener> listeners = new CopyOnWriteArrayList<>();
@@ -2091,7 +2092,7 @@ public final class PragmaticAsyncEmailQueue {
   ```
   Every time a trader opened and closed an asset chart window, a new `OrderBookViewPanel` registered as a listener. When the window was closed, the panel was removed from the UI hierarchy, but remained strongly reachable from the singleton broadcaster's list, leaking 35MB of chart history data per closed tab!
 * **Remediation**:
-  ```java
+  ```java`
   // ✅ PRODUCTION REFACTORED: AutoCloseable Token + Weak Listener Cleaning
   public final class MarketDataBroadcaster {
       private final Set<MarketDataListener> listeners = 
@@ -2134,19 +2135,19 @@ public final class PragmaticAsyncEmailQueue {
 
 ### Enterprise Pattern Selection Diagnostic Matrix
 
-| Architectural Challenge | Recommended Primary Pattern | Modern Java Alternative | Anti-Pattern Trap to Avoid |
-| :--- | :--- | :--- | :--- |
-| **Object Instantiation Overhead** | Object Pool (Native resources only) | Rely on TLAB / Generational GC | Pooling simple Java objects |
-| **Thread-Safe Lazy Singleton** | Bill Pugh Holder Idiom | Enum Singleton | Non-volatile Double-Checked Locking |
-| **Complex Object Creation** | Fluent Builder Pattern | Java Record Compact Constructor | Telescoping constructors with mutable setters |
-| **Cross-Cutting Concerns** | JDK Dynamic Proxy / Decorator | ByteBuddy / AspectJ | Hardcoded duplicated audit logic |
-| **Family Object Consistency** | Abstract Factory | Sealed Interface + Pattern Matching | Monolithic switch-case factory |
-| **Deep Tree Traversal** | Composite (Iterative Stack) | Trampoline / Continuation | Recursive traversal causing StackOverflow |
-| **Intra-Process Concurrency** | Active Object / Half-Sync/Half-Async | Virtual Threads per-task | Blocking Netty IO EventLoops |
-| **Dual-Write Consistency** | Transactional Outbox Pattern | Outbox + CDC (Debezium) | Dual-writes to DB and Kafka |
-| **Distributed Multi-Step Tx** | Saga Orchestrator | Temporal / Camunda Workflow | Distributed 2-Phase Commit (XA) |
-| **Cascading Downstream Outage**| 3-State Circuit Breaker | Resilience4j Sliding Window | Unbounded HTTP client timeouts |
-| **Resource Starvation Defense** | Bulkhead Isolation (Semaphore) | ThreadPool Bulkhead | Sharing a single thread pool across all callers |
+| Architectural Challenge           | Recommended Primary Pattern          | Modern Java Alternative             | Anti-Pattern Trap to Avoid                      |
+| :-------------------------------- | :----------------------------------- | :---------------------------------- | :---------------------------------------------- |
+| **Object Instantiation Overhead** | Object Pool (Native resources only)  | Rely on TLAB / Generational GC      | Pooling simple Java objects                     |
+| **Thread-Safe Lazy Singleton**    | Bill Pugh Holder Idiom               | Enum Singleton                      | Non-volatile Double-Checked Locking             |
+| **Complex Object Creation**       | Fluent Builder Pattern               | Java Record Compact Constructor     | Telescoping constructors with mutable setters   |
+| **Cross-Cutting Concerns**        | JDK Dynamic Proxy / Decorator        | ByteBuddy / AspectJ                 | Hardcoded duplicated audit logic                |
+| **Family Object Consistency**     | Abstract Factory                     | Sealed Interface + Pattern Matching | Monolithic switch-case factory                  |
+| **Deep Tree Traversal**           | Composite (Iterative Stack)          | Trampoline / Continuation           | Recursive traversal causing StackOverflow       |
+| **Intra-Process Concurrency**     | Active Object / Half-Sync/Half-Async | Virtual Threads per-task            | Blocking Netty IO EventLoops                    |
+| **Dual-Write Consistency**        | Transactional Outbox Pattern         | Outbox + CDC (Debezium)             | Dual-writes to DB and Kafka                     |
+| **Distributed Multi-Step Tx**     | Saga Orchestrator                    | Temporal / Camunda Workflow         | Distributed 2-Phase Commit (XA)                 |
+| **Cascading Downstream Outage**   | 3-State Circuit Breaker              | Resilience4j Sliding Window         | Unbounded HTTP client timeouts                  |
+| **Resource Starvation Defense**   | Bulkhead Isolation (Semaphore)       | ThreadPool Bulkhead                 | Sharing a single thread pool across all callers |
 
 ---
 

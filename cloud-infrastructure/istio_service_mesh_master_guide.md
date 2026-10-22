@@ -1,7 +1,8 @@
-[🏠 Back to Home](README.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐘 Apache & LAMP](apache_httpd_lamp_master_guide.md) | [🐱 Apache Tomcat](apache_tomcat_master_guide.md)
+| [🏠 Back to Home](README.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐘 Apache & LAMP](apache_httpd_lamp_master_guide.md) | [🐱 Apache Tomcat](apache_tomcat_master_guide.md) |
+| ---------------------------- | --------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------- |
 
 # 🕸️ Istio Service Mesh Cloud-Native Architecture & Zero-Trust Security Master Guide
-
+## *(The Definitive Enterprise Platform Engineering Manual: istiod Control Plane, Envoy Sidecars vs. Ambient Mesh (ztunnel & Waypoint), Traffic Routing CRDs, Automated SPIFFE mTLS, AuthorizationPolicy RBAC, Distributed Tracing & SRE War Room Incidents)*
 ### *(The Definitive Enterprise Platform Engineering Manual: istiod Control Plane, Envoy Sidecars vs. Ambient Mesh (ztunnel & Waypoint), Traffic Routing CRDs, Automated SPIFFE mTLS, AuthorizationPolicy RBAC, Distributed Tracing & SRE War Room Incidents)*
 
 [![Istio](https://img.shields.io/badge/Istio-1.22%2B%20Production-466BB0.svg?style=for-the-badge&logo=istio&logoColor=white)]()
@@ -127,7 +128,7 @@ Istio organizes traffic routing using four core Kubernetes Custom Resource Defin
 
 ## 2.1 `Gateway`: Ingress & Egress Port Declarations
 
-```yaml
+```yaml`
 apiVersion: networking.istio.io/v1alpha3
 kind: Gateway
 metadata:
@@ -153,7 +154,7 @@ spec:
 ## 2.2 `VirtualService` & `DestinationRule` Pairing
 
 ### 1. `VirtualService` (Path Routing & Canary):
-```yaml
+```yaml`
 apiVersion: networking.istio.io/v1alpha3
 kind: VirtualService
 metadata:
@@ -180,7 +181,7 @@ spec:
 ```
 
 ### 2. `DestinationRule` (Subsets & Policies):
-```yaml
+```yaml`
 apiVersion: networking.istio.io/v1alpha3
 kind: DestinationRule
 metadata:
@@ -206,7 +207,7 @@ spec:
 
 # 3. Advanced Traffic Steering: Canaries, Fault Injection & Retries
 
-```yaml
+```yaml`
 apiVersion: networking.istio.io/v1alpha3
 kind: VirtualService
 metadata:
@@ -254,7 +255,7 @@ $$\text{spiffe://cluster.local/ns/}\langle\text{namespace}\rangle\text{/sa/}\lan
 
 ## 4.2 `PeerAuthentication`: STRICT vs. PERMISSIVE mTLS
 
-```yaml
+```yaml`
 apiVersion: security.istio.io/v1beta1
 kind: PeerAuthentication
 metadata:
@@ -271,7 +272,7 @@ spec:
 
 ## 4.3 `AuthorizationPolicy`: Fine-Grained RBAC
 
-```yaml
+```yaml`
 apiVersion: security.istio.io/v1beta1
 kind: AuthorizationPolicy
 metadata:
@@ -296,13 +297,13 @@ spec:
 ---
 
 # 5. Observability, Distributed Tracing & Telemetry
-
+## 5.1 W3C TraceContext & B3 Propagation Header Forwarding
 ### 5.1 W3C TraceContext & B3 Propagation Header Forwarding
 While Envoy automatically generates trace spans and injects headers, application containers MUST propagate tracing headers from incoming requests to outbound requests. Without header propagation, the distributed trace graph breaks into disconnected single-hop fragments:
 - **W3C Standard**: `traceparent`, `tracestate`
 - **B3 Propagation**: `x-request-id`, `x-b3-traceid`, `x-b3-spanid`, `x-b3-sampled`, `x-b3-flags`
 
-```java
+```java`
 // Spring Boot / Micrometer Tracing auto-propagates W3C headers
 // For manual HTTP client calls:
 HttpHeaders headers = new HttpHeaders();
@@ -329,7 +330,7 @@ Envoy sidecars emit standardized four golden signals to Prometheus:
 
 # 6. Complete Production Blueprint: Enterprise Canary with Strict mTLS & RBAC
 
-```yaml
+```yaml`
 # ==============================================================================
 # Complete Production Istio Zero-Trust Canary Deployment
 # ==============================================================================
@@ -418,7 +419,7 @@ spec:
 ---
 
 # 7. Production War Room Incidents & Post-Mortems (RCAs)
-
+## Incident 1: The STRICT mTLS Rolling Migration Outage
 ### Incident 1: The STRICT mTLS Rolling Migration Outage
 - **Symptom**: During a routine mesh rollout, external batch processors and internal reporting jobs suddenly received `Connection reset by peer`.
 - **Root Cause**: The security team deployed `PeerAuthentication` with `mode: STRICT` to the entire namespace before all batch jobs had the `istio-proxy` sidecar injected. Envoy sidecars immediately severed all incoming plaintext connections.
@@ -441,12 +442,12 @@ spec:
 ---
 
 # 8. Senior Istio & Service Mesh Architect Interview Bank (30 Questions)
-
-#### Q1: What is the core architectural difference between Istio Sidecar mesh and Ambient mesh?
+## Q1: What is the core architectural difference between Istio Sidecar mesh and Ambient mesh?
+### Q1: What is the core architectural difference between Istio Sidecar mesh and Ambient mesh?
 > **Answer**: In the Sidecar model, an Envoy proxy container runs inside every individual application pod, consuming ~50 MB RAM per pod and requiring pod restarts for injection. Ambient mesh decouples L4 transport into a shared, node-level DaemonSet proxy (**ztunnel**) using HBONE tunnels, and offloads optional L7 processing to dedicated **Waypoint proxies**, requiring zero application restarts and significantly reducing compute overhead.
 
 #### Q2: What is the difference between a `VirtualService` and a `DestinationRule`?
-> **Answer**: A `VirtualService` defines **how traffic is routed to a destination** (e.g. URI matching, header rewrites, canary weight splits). A `DestinationRule` defines **policies applied to traffic after routing has occurred** (e.g. subsets, load balancing algorithms, mTLS settings, and circuit breakers).
+> **Answer**: A `VirtualService` defines **how traffic is routed to a destination**(e.g. URI matching, header rewrites, canary weight splits). A `DestinationRule` defines**policies applied to traffic after routing has occurred** (e.g. subsets, load balancing algorithms, mTLS settings, and circuit breakers).
 
 #### Q3: How does Istio authenticate service identities cryptographically?
 > **Answer**: `istiod` acts as a Certificate Authority (CA) and dynamically issues short-lived X.509 certificates to each sidecar via the Secret Discovery Service (SDS). The certificate encodes a standardized **SPIFFE ID** representing the pod's ServiceAccount (`spiffe://cluster.local/ns/<namespace>/sa/<service-account>`).
@@ -468,7 +469,8 @@ spec:
 
 #### Q9: How do you configure blue/green and canary traffic shadowing (dark launches) in Istio?
 > **Answer**: Use `mirror` and `mirror_percentage` inside a `VirtualService` HTTP route:
-> ```yaml
+>
+```yaml`
 > http:
 > - route:
 >   - destination: { host: order-service, subset: v1 }
@@ -484,16 +486,19 @@ spec:
 
 ## ⚖️ Istio Service Mesh Production Hardening Cheat Sheet
 
-| Primitive / CRD | Recommended Setting | Production Impact |
-| :--- | :--- | :--- |
-| **`PeerAuthentication`**| `mode: STRICT` | Enforces cryptographic mTLS between all mesh sidecars |
-| **`outboundTrafficPolicy`**| `mode: REGISTRY_ONLY` | Prevents unauthorized egress connections to arbitrary IPs |
-| **`Sidecar` CRD** | Egress scoped to local namespace | Prevents xDS push storms and reduces sidecar memory footprint by 80% |
-| **`holdApplicationUntilProxyStarts`**| `true` | Prevents container race condition where app starts before Envoy proxy |
-| **`terminationDrainDuration`**| `10s` | Ensures sidecar finishes active streams during pod termination |
-| **`ProxyConfig.concurrency`**| `2` | Pins Envoy worker threads to container CPU limits |
-| **`AuthorizationPolicy`**| Deny-by-default root policy | Zero-trust security model across Kubernetes namespaces |
+| Primitive / CRD                       | Recommended Setting              | Production Impact                                                     |
+| :------------------------------------ | :------------------------------- | :-------------------------------------------------------------------- |
+| **`PeerAuthentication`**              | `mode: STRICT`                   | Enforces cryptographic mTLS between all mesh sidecars                 |
+| **`outboundTrafficPolicy`**           | `mode: REGISTRY_ONLY`            | Prevents unauthorized egress connections to arbitrary IPs             |
+| **`Sidecar` CRD**                     | Egress scoped to local namespace | Prevents xDS push storms and reduces sidecar memory footprint by 80%  |
+| **`holdApplicationUntilProxyStarts`** | `true`                           | Prevents container race condition where app starts before Envoy proxy |
+| **`terminationDrainDuration`**        | `10s`                            | Ensures sidecar finishes active streams during pod termination        |
+| **`ProxyConfig.concurrency`**         | `2`                              | Pins Envoy worker threads to container CPU limits                     |
+| **`AuthorizationPolicy`**             | Deny-by-default root policy      | Zero-trust security model across Kubernetes namespaces                |
 
+| --- | --- | --- | --- |
+| --- | --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐱 Tomcat Master Guide](apache_tomcat_master_guide.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md)
+| [🏠 Back to Home](README.md) | [🌐 NGINX Master Guide](nginx_master_guide.md) | [🐱 Tomcat Master Guide](apache_tomcat_master_guide.md) | [🌐 Envoy Proxy](envoy_proxy_master_guide.md) |
+| --- | --- | --- | --- |
 

@@ -28,23 +28,23 @@ In enterprise software engineering, the **Observer Pattern** decouples the core 
 
 ### Push vs. Pull Model Comparison
 
-| Dimension | Push Model (Event-Driven) | Pull Model (Polling / Reactive) |
-| :--- | :--- | :--- |
-| **Data Flow** | Subject sends the complete state payload inside the event object. | Subject sends a minimal notification signal; observer calls getters on the subject. |
-| **Coupling** | Low coupling. Observers only depend on an immutable Event DTO. | Higher coupling. Observers hold a reference to the Subject to inspect its state. |
-| **Network & CPU Efficiency** | High efficiency. Observers execute only when a state change genuinely occurs. | Can be inefficient if observers pull redundant or oversized state structures. |
-| **Best Used For** | Real-time financial tickers, user activity feeds, distributed message brokers. | Complex UI frameworks where observers only need a subset of 50 different fields. |
+| Dimension                    | Push Model (Event-Driven)                                                      | Pull Model (Polling / Reactive)                                                     |
+| :--------------------------- | :----------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| **Data Flow**                | Subject sends the complete state payload inside the event object.              | Subject sends a minimal notification signal; observer calls getters on the subject. |
+| **Coupling**                 | Low coupling. Observers only depend on an immutable Event DTO.                 | Higher coupling. Observers hold a reference to the Subject to inspect its state.    |
+| **Network & CPU Efficiency** | High efficiency. Observers execute only when a state change genuinely occurs.  | Can be inefficient if observers pull redundant or oversized state structures.       |
+| **Best Used For**            | Real-time financial tickers, user activity feeds, distributed message brokers. | Complex UI frameworks where observers only need a subset of 50 different fields.    |
 
 ---
 
 ## 📐 Algorithmic & Complexity Analysis
 
-| Operation | Time Complexity | Space Complexity | Description |
-| :--- | :--- | :--- | :--- |
-| **Subscribe** | $\mathcal{O}(1)$ | $\mathcal{O}(1)$ | Appending or hashing subscriber handle in an internal registry. |
-| **Unsubscribe** | $\mathcal{O}(1)$ amortized | $\mathcal{O}(1)$ | Hash-lookup removal from observer set or dictionary. |
-| **Broadcast (Fan-Out)** | $\mathcal{O}(N)$ | $\mathcal{O}(N)$ | Iterating over $N$ registered observers and invoking callbacks. |
-| **Memory Footprint** | — | $\mathcal{O}(N)$ | Proportional to active listeners; minimized using `weakref` proxies. |
+| Operation               | Time Complexity            | Space Complexity | Description                                                          |
+| :---------------------- | :------------------------- | :--------------- | :------------------------------------------------------------------- |
+| **Subscribe**           | $\mathcal{O}(1)$           | $\mathcal{O}(1)$ | Appending or hashing subscriber handle in an internal registry.      |
+| **Unsubscribe**         | $\mathcal{O}(1)$ amortized | $\mathcal{O}(1)$ | Hash-lookup removal from observer set or dictionary.                 |
+| **Broadcast (Fan-Out)** | $\mathcal{O}(N)$           | $\mathcal{O}(N)$ | Iterating over $N$ registered observers and invoking callbacks.      |
+| **Memory Footprint**    | —                          | $\mathcal{O}(N)$ | Proportional to active listeners; minimized using `weakref` proxies. |
 
 ---
 
@@ -52,7 +52,7 @@ In enterprise software engineering, the **Observer Pattern** decouples the core 
 
 This blueprint implements a high-throughput financial exchange price feed. It uses **Double-Checked Synchronization**, **Deadlock-Free Snapshotting**, and **Weak References (`weakref`)** to solve the notorious *Lapsed Listener Problem* (preventing memory leaks when observers are deleted).
 
-```python
+```python`
 """
 Thread-Safe Synchronous Observer Engine in Python 3.12+.
 Features zero-leak weak referencing and reentrant lock snapshotting.
@@ -118,7 +118,7 @@ class MarketDataFeed:
     def publish_tick(self, symbol: str, price: Decimal, volume: int) -> None:
         """
         Broadcasts an event to all subscribers.
-        
+
         CRITICAL ARCHITECTURAL RULE:
         We take a shallow snapshot of active observers under the lock, then release
         the lock BEFORE invoking user callbacks. This completely prevents deadlocks
@@ -215,9 +215,9 @@ if __name__ == "__main__":
 
 ## ⚡ Production Python 3.12+ Blueprint 2: High-Throughput Asyncio Event Bus
 
-In modern asynchronous architectures (such as FastAPI, microservice event gateways, and WebSocket streamers), notifications must not block the main event loop. This blueprint demonstrates an **Asynchronous Topic-Based Event Bus** with **Wildcard Subscriptions**, **Slow-Consumer Backpressure**, and **Isolated Task Queues**.
+In modern asynchronous architectures (such as FastAPI, microservice event gateways, and WebSocket streamers), notifications must not block the main event loop. This blueprint demonstrates an **Asynchronous Topic-Based Event Bus**with**Wildcard Subscriptions**, **Slow-Consumer Backpressure**, and **Isolated Task Queues**.
 
-```python
+```python`
 """
 Asynchronous Non-Blocking Event Bus in Python 3.12+.
 Features wildcard topic matching, concurrent fan-out, and timeout isolation.
@@ -351,7 +351,7 @@ if __name__ == "__main__":
 ### 1. The Lapsed Listener Problem (Hidden Memory Leaks)
 In CPython, an object is deallocated when its reference count drops to zero (`ob_refcnt == 0`).
 - If a short-lived component (e.g., a modal dialog or dynamic microservice connection) registers itself with a long-lived publisher (e.g., `GlobalAppEventBus`):
-  ```python
+  ```python`
   self.bus.register(self) # The bus now holds a STRONG reference to self!
   ```
 - When the caller deletes the short-lived component (`del component`), the object **cannot be garbage-collected** because the publisher still holds a pointer to it in `self._subscribers`.
@@ -360,7 +360,7 @@ In CPython, an object is deallocated when its reference count drops to zero (`ob
 
 ### 2. Deadlock-Free Snapshotting Under Concurrency
 A severe anti-pattern in naive Observer implementations is holding the publisher's lock while notifying listeners:
-```python
+```python`
 # ❌ DEADLOCK DANGER
 def publish(self, event):
     with self._lock:
@@ -374,12 +374,12 @@ def publish(self, event):
 
 ## 🐍 CPython Internals, GIL & Memory Architecture
 
-| Memory Attribute | Standard Strong Reference (`list[Observer]`) | Zero-Leak Weak Reference (`weakref.WeakSet`) |
-| :--- | :--- | :--- |
-| **`ob_refcnt` Increment** | Increments caller `ob_refcnt` by 1. | Does NOT increment `ob_refcnt` (allocates adjacent `PyWeakReference`). |
-| **Garbage Collection Trigger** | Blocked forever until publisher explicitly calls `remove()`. | Immediate reclamation as soon as caller scope drops the variable. |
-| **Production Failure Mode** | High risk of `OOMKilled` (Lapsed Listener memory leak). | Zero memory leaks; automatic sweep upon garbage collection. |
-| **Internal Data Structure** | Dynamic array of C pointers (`PyObject**`). | Hash set of weakref proxies with automatic dead-reference eviction. |
+| Memory Attribute               | Standard Strong Reference (`list[Observer]`)                 | Zero-Leak Weak Reference (`weakref.WeakSet`)                           |  -  |
+| :----------------------------- | :----------------------------------------------------------- | :--------------------------------------------------------------------- | --- |
+| **`ob_refcnt` Increment**      | Increments caller `ob_refcnt` by 1.                          | Does NOT increment `ob_refcnt` (allocates adjacent `PyWeakReference`). |  -  |
+| **Garbage Collection Trigger** | Blocked forever until publisher explicitly calls `remove()`. | Immediate reclamation as soon as caller scope drops the variable.      |  -  |
+| **Production Failure Mode**    | High risk of `OOMKilled` (Lapsed Listener memory leak).      | Zero memory leaks; automatic sweep upon garbage collection.            |  -  |
+| **Internal Data Structure**| Dynamic array of C pointers (`PyObject**`).                  | Hash set of weakref proxies with automatic dead-reference eviction.    |**  |
 
 1. **Weak Reference Representation (`PyWeakReference`)**:
    Under the hood in CPython, `weakref.ref` allocates an auxiliary `PyWeakReference` struct that sits adjacent to the target object. It holds a pointer to the object without incrementing `ob_refcnt`. When the target object's reference count drops to 0, CPython's `type->tp_dealloc` sweeps the weak reference pointers and notifies any registered cleanup callbacks.
@@ -434,10 +434,10 @@ Following a successful checkout transaction:
 
 ## 📊 Staff Engineer Best Practices & Anti-Patterns Checklist
 
-| Anti-Pattern (What NOT to do) | Staff Engineer Best Practice |
-| :--- | :--- |
-| **Direct Strong References**: Storing observers in a standard `list` without lifecycle cleanup, causing memory leaks. | **Use `weakref.WeakSet`**: Ensure observers can be garbage collected as soon as their owning scope terminates. |
-| **Holding Locks During Callback Execution**: Invoking observer methods inside a `with self._lock:` block. | **Take an Immutable Snapshot**: Copy the observer list under lock, release the lock, and iterate safely. |
-| **Synchronous External I/O**: Calling remote HTTP webhooks or disk writes directly inside an observer callback. | **Asynchronous Worker Handoff**: Push the event to an async queue or background thread pool executor. |
-| **Unprotected Exceptions**: Allowing one buggy observer to raise an unhandled exception and abort notifications to all subsequent observers. | **Wrap Dispatch in `try/except`**: Log subscriber failures independently and continue the notification loop. |
-| **Unbounded Event Payloads**: Passing massive mutable data structures inside event objects. | **Immutable Event DTOs**: Use frozen dataclasses (`@dataclass(frozen=True, slots=True)`) to ensure integrity. |
+| Anti-Pattern (What NOT to do)                                                                                                                | Staff Engineer Best Practice                                                                                   |
+| :------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
+| **Direct Strong References**: Storing observers in a standard `list` without lifecycle cleanup, causing memory leaks.                        | **Use `weakref.WeakSet`**: Ensure observers can be garbage collected as soon as their owning scope terminates. |
+| **Holding Locks During Callback Execution**: Invoking observer methods inside a `with self._lock:` block.                                    | **Take an Immutable Snapshot**: Copy the observer list under lock, release the lock, and iterate safely.       |
+| **Synchronous External I/O**: Calling remote HTTP webhooks or disk writes directly inside an observer callback.                              | **Asynchronous Worker Handoff**: Push the event to an async queue or background thread pool executor.          |
+| **Unprotected Exceptions**: Allowing one buggy observer to raise an unhandled exception and abort notifications to all subsequent observers. | **Wrap Dispatch in `try/except`**: Log subscriber failures independently and continue the notification loop.   |
+| **Unbounded Event Payloads**: Passing massive mutable data structures inside event objects.                                                  | **Immutable Event DTOs**: Use frozen dataclasses (`@dataclass(frozen=True, slots=True)`) to ensure integrity.  |

@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🧪 Spring Testing Master Guide](spring_testing.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [🧪 Spring Testing Master Guide](spring_testing.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) |
+| ---------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
 
 # 🧪 Spring Boot Testing & Testcontainers: 50+ Real-World Production Interview Scenarios Master Guide
 
@@ -30,7 +31,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: ApplicationContext Caching & Context Dirties
-
+## Q1: Why does a test suite with 200 `@SpringBootTest` classes take 45 minutes to run, and what is the exact cache key of the Spring TestContext Framework?
 ### Q1: Why does a test suite with 200 `@SpringBootTest` classes take 45 minutes to run, and what is the exact cache key of the Spring TestContext Framework?
 - **Scenario Context:** In a large microservice repository, running `mvn clean verify` takes 45 minutes on CI. The developer notices that the Spring Boot banner logs 80 times during test execution, indicating the entire `ApplicationContext` is being repeatedly destroyed and recreated.
 - **What the Interviewer Evaluates:** Understanding of the Spring `ContextCache`, the internal composition of `MergedContextConfiguration`, why `@MockBean` pollutes the cache key, and eliminating `@DirtiesContext`.
@@ -43,11 +44,11 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
     2. If Test Class B uses `@MockBean private EmailService emailService;`, the context signature differs! Spring **cannot reuse Context #1**. It must start Context #2 from scratch (reloading Flyway, Hibernate, HikariCP).
     3. If tests use `@DirtiesContext`, Spring permanently flushes and destroys the cached context, forcing a cold restart for the subsequent test!
   - **The Production Fix:**
-    - Create a shared **`AbstractIntegrationTest`** base class defining all common `@MockBean` instances and test profiles. All integration tests extend this single class, allowing all 200 tests to share a **single, warm `ApplicationContext`**, reducing test suite execution time from 45 minutes to **2 minutes**!
+    - Create a shared **`AbstractIntegrationTest`**base class defining all common `@MockBean` instances and test profiles. All integration tests extend this single class, allowing all 200 tests to share a**single, warm `ApplicationContext`**, reducing test suite execution time from 45 minutes to **2 minutes**!
 - **Follow-Up Trap:** *"What is the difference between `@DirtiesContext(classMode = BEFORE_CLASS)` and `AFTER_METHOD`?"*
   - *Winning Answer:* "`AFTER_METHOD` tears down and recreates the entire Spring ApplicationContext after EVERY SINGLE test method inside the class! If the class has 10 test methods, Spring Boot restarts 10 times in a row, catastrophic for build performance. Avoid `AFTER_METHOD` completely."
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 // Shared Base Test Class: Guarantees 100% ApplicationContext Cache Reuse!
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -65,7 +66,7 @@ public abstract class AbstractIntegrationTest {
 ---
 
 # Category 2: Sliced Testing: WebMvc vs DataJpa vs Full Boot
-
+## Q2: How does `@WebMvcTest` instantiate the Spring web slice without starting Tomcat or loading JPA entities?
 ### Q2: How does `@WebMvcTest` instantiate the Spring web slice without starting Tomcat or loading JPA entities?
 - **Scenario Context:** A developer wants to unit test a REST controller with validation annotations. Running `@SpringBootTest` takes 12 seconds per test. Switching to `@WebMvcTest` reduces test execution time to 400 milliseconds.
 - **What the Interviewer Evaluates:** Spring Boot test slicing architecture (`@TypeExcludeFilters`), MockMvc standalone vs web application context, and avoiding database startup in HTTP tests.
@@ -81,7 +82,7 @@ public abstract class AbstractIntegrationTest {
 - **Follow-Up Trap:** *"Why does an unmocked `@Service` injected into a controller cause `@WebMvcTest` to fail startup with `NoSuchBeanDefinitionException`?"*
   - *Winning Answer:* "Because `@WebMvcTest` explicitly ignores `@Service` beans! Any service required by the controller under test must be explicitly provided using `@MockBean` inside the test class."
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @WebMvcTest(OrderController.class)
 class OrderControllerSliceTest {
 
@@ -107,7 +108,7 @@ class OrderControllerSliceTest {
 ---
 
 # Category 3: Testcontainers: ServiceConnection & Reusability
-
+## Q3: How does Spring Boot 3.1+ `@ServiceConnection` eliminate manual `@DynamicPropertySource` boilerplate in Testcontainers?
 ### Q3: How does Spring Boot 3.1+ `@ServiceConnection` eliminate manual `@DynamicPropertySource` boilerplate in Testcontainers?
 - **Scenario Context:** An enterprise test suite boots a real PostgreSQL Docker container for integration tests. Previously, developers wrote 15 lines of `@DynamicPropertySource` to manually inject `jdbc:postgresql://localhost:...`, username, and password into Spring environment properties.
 - **What the Interviewer Evaluates:** Testcontainers lifecycle, Spring Boot 3.1+ `ConnectionDetails` abstraction, and zero-config dynamic container binding.
@@ -124,7 +125,7 @@ class OrderControllerSliceTest {
 - **Follow-Up Trap:** *"What happens if you omit `static` from a `@Container` declaration in JUnit 5?"*
   - *Winning Answer:* "If the container field is not `static`, JUnit 5 creates a brand new container instance for EVERY test method in the class! Docker spins up and tears down containers continuously, increasing test execution time exponentially. Declaring `static` ensures the container is started once per test class."
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
 class ModernTestcontainersIntegrationTest {
@@ -149,7 +150,7 @@ class ModernTestcontainersIntegrationTest {
 ---
 
 # Category 4: Mockito Gotchas: MockBean Pitfalls & Spy Leaks
-
+## Q4: Why does using Mockito `doReturn().when(spy)` prevent unintended side effects compared to `when(spy.method()).thenReturn()`?
 ### Q4: Why does using Mockito `doReturn().when(spy)` prevent unintended side effects compared to `when(spy.method()).thenReturn()`?
 - **Scenario Context:** An engineer creates a `@SpyBean` on an `EmailNotificationService`. In a test, they write:
   `when(emailService.sendRealEmail(any())).thenReturn(true);`
@@ -170,7 +171,7 @@ class ModernTestcontainersIntegrationTest {
 - **Follow-Up Trap:** *"Why can mocking final classes or methods cause silent failures in older Mockito versions?"*
   - *Winning Answer:* "Historically, Mockito used CGLIB subclassing, which could not override `final` methods. Modern Mockito (and Mockito inline) uses the Java Instrumentation API to modify class bytecode directly on the fly, allowing mocking of final classes and methods safely."
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @SpringBootTest
 class SpyNotificationTest {
 
@@ -191,7 +192,7 @@ class SpyNotificationTest {
 ---
 
 # Category 5: Async & WireMock Integration Testing
-
+## Q5: Why does `Thread.sleep()` cause flaky tests in asynchronous event verification, and how does Awaitility solve it with Poll Interval assertions?
 ### Q5: Why does `Thread.sleep()` cause flaky tests in asynchronous event verification, and how does Awaitility solve it with Poll Interval assertions?
 - **Scenario Context:** A test publishes an event to Kafka and asserts that the record is processed and stored in the database. The developer puts `Thread.sleep(3000)`. On a slow CI server, the processing takes 3.2 seconds, causing the test to fail intermittently (**Flaky CI Build**).
 - **What the Interviewer Evaluates:** Race conditions in asynchronous test assertions, polling loops, and deterministic synchronization using Awaitility.
@@ -207,7 +208,7 @@ class SpyNotificationTest {
 - **Follow-Up Trap:** *"How do you test external HTTP REST integrations deterministically using WireMock?"*
   - *Winning Answer:* "Use WireMock to spin up an in-memory HTTP mock server. WireMock stubs endpoints with specific status codes, delays, or malformed JSON, and verifies that the Spring application emitted the exact expected HTTP headers and request payload over the wire."
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @SpringBootTest
 class AsyncOrderProcessingTest {
 
@@ -237,7 +238,7 @@ class AsyncOrderProcessingTest {
 ---
 
 # Category 6: Production War Room Incidents & Outage Forensics
-
+## Q6: WAR ROOM RCA: CI Server Out-Of-Memory via Unreaped Ryuk Docker Containers
 ### Q6: WAR ROOM RCA: CI Server Out-Of-Memory via Unreaped Ryuk Docker Containers
 - **Severity:** P1 CI Pipeline Outage (All Jenkins/GitHub Actions runners ran out of disk and memory)
 - **Mean Time to Recovery (MTTR):** 30 minutes
@@ -255,14 +256,17 @@ class AsyncOrderProcessingTest {
 
 ## ⚖️ Spring Testing Production Engineering Matrix
 
-| Requirement / Pattern | High-Performance Production Syntax |
-| :--- | :--- |
-| **Maximize Context Cache** | Shared `AbstractIntegrationTest` with identical `@MockBean`s |
-| **Fast Controller Unit Testing** | `@WebMvcTest(MyController.class)` + `MockMvc` |
-| **Zero-Config Real Database** | `@Container @ServiceConnection static PostgreSQLContainer<?>` |
-| **Safe Spy Stubbing** | `doReturn(val).when(spy).method()` |
-| **Deterministic Async Testing**| `await().atMost(5s).pollInterval(100ms).untilAsserted(...)` |
-| **External HTTP Mocking** | WireMock `@RegisterExtension` |
+| Requirement / Pattern            | High-Performance Production Syntax                            |
+| :------------------------------- | :------------------------------------------------------------ |
+| **Maximize Context Cache**       | Shared `AbstractIntegrationTest` with identical `@MockBean`s  |
+| **Fast Controller Unit Testing** | `@WebMvcTest(MyController.class)` + `MockMvc`                 |
+| **Zero-Config Real Database**    | `@Container @ServiceConnection static PostgreSQLContainer<?>` |
+| **Safe Spy Stubbing**            | `doReturn(val).when(spy).method()`                            |
+| **Deterministic Async Testing**  | `await().atMost(5s).pollInterval(100ms).untilAsserted(...)`   |
+| **External HTTP Mocking**        | WireMock `@RegisterExtension`                                 |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🧪 Spring Testing Master Guide](spring_testing.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [🧪 Spring Testing Master Guide](spring_testing.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) |
+| --- | --- | --- |

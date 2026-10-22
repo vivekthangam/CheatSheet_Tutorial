@@ -1,4 +1,5 @@
-﻿[Back to Home](../README.md) | [Interview Prep Guide](interview_prep.md) | [Tech Glossary](glossary.md)
+| [Back to Home](../README.md) | [Interview Prep Guide](interview_prep.md) | [Tech Glossary](glossary.md) |
+| --- | --- | --- |
 
 # 📦 Maven & Build Mastery: The Architect's Assembly Line
 
@@ -7,7 +8,7 @@ Master the logic, dependency trees, and automation lifecycles of modern Java bui
 ---
 
 ## 📑 Table of Contents
-1. [👨‍🍳 The Maven Chef: POM, Repositories, Artifacts](#the-maven-chef-pom-repositories-artifacts)
+1. [👨🍳 The Maven Chef: POM, Repositories, Artifacts](#the-maven-chef-pom-repositories-artifacts)
 2. [⚙️ The Assembly Line: 50 Maven Scenarios by Phase](#the-assembly-line-50-maven-scenarios-by-phase)
 3. [🌳 The Dependency Family Tree (BOM, Scopes, Conflicts)](#the-dependency-family-tree)
 4. [🐘 Gradle Mastery: The High-Performance Graph (50 Scenarios)](#gradle-mastery-the-high-performance-graph)
@@ -17,7 +18,7 @@ Master the logic, dependency trees, and automation lifecycles of modern Java bui
 
 ---
 
-## 👨‍🍳 The Maven Chef: POM, Repositories, Artifacts
+## 👨🍳 The Maven Chef: POM, Repositories, Artifacts
 
 Think of Maven as a **Robot Chef**. Instead of you manually hunting for ingredients (libraries), you give it a **Recipe (the POM file)**.
 
@@ -39,46 +40,46 @@ Think of Maven as a **Robot Chef**. Instead of you manually hunting for ingredie
 Maven follows a strict **Conveyor Belt** logic. Here is the definitive roadmap of real-world scenarios.
 
 ### Phase 1: Validate & Initialize (Foundations)
-| # | Scenario | Diagnosis & Fix |
-| :--- | :--- | :--- |
-| 1 | **Wrong Java Version** | Use `maven-enforcer-plugin` to kill the build if the JDK is not version 17. |
-| 2 | **Missing Env Variable** | Use Enforcer's `requireEnvironmentVariable` rule for DB credentials. |
-| 3 | **Broken POM Schema** | Catch syntax errors (missing tags) before starting the build. |
-| 4 | **Checksum Failure** | Verify that downloaded JARs haven't been tampered with. |
-| 5 | **Banned Licenses** | Scan for legal risks (GPL/LGPL) before compiling. |
+| #   | Scenario                 | Diagnosis & Fix                                                             |
+| :-- | :----------------------- | :-------------------------------------------------------------------------- |
+| 1   | **Wrong Java Version**   | Use `maven-enforcer-plugin` to kill the build if the JDK is not version 17. |
+| 2   | **Missing Env Variable** | Use Enforcer's `requireEnvironmentVariable` rule for DB credentials.        |
+| 3   | **Broken POM Schema**    | Catch syntax errors (missing tags) before starting the build.               |
+| 4   | **Checksum Failure**     | Verify that downloaded JARs haven't been tampered with.                     |
+| 5   | **Banned Licenses**      | Scan for legal risks (GPL/LGPL) before compiling.                           |
 
 > [!TIP]
 > **Pro Level:** Run `mvn help:effective-pom` to see the "Final Truth"—the merged XML after all parents and profiles are applied.
 
 ### Phase 2: Compile (Turning Text to Code)
-| # | Scenario | Diagnosis & Fix |
-| :--- | :--- | :--- |
-| 11 | **Slow Compilation** | Enable `fork` and `parallel` in the `maven-compiler-plugin`. |
-| 12 | **Mixed Languages** | Use `gmavenplus` or `kotlin-maven-plugin` to compile Java + Groovy/Kotlin. |
-| 13 | **Resource Filtering** | Swap `${db.url}` in `application.properties` with profile-specific values. |
-| 14 | **Lombok Logic** | Annotation processing happens here to generate getters/setters. |
-| 15 | **Incremental Build** | Maven only recompiles modified files. Use `-U` to force a check. |
+| #   | Scenario               | Diagnosis & Fix                                                            |
+| :-- | :--------------------- | :------------------------------------------------------------------------- |
+| 11  | **Slow Compilation**   | Enable `fork` and `parallel` in the `maven-compiler-plugin`.               |
+| 12  | **Mixed Languages**    | Use `gmavenplus` or `kotlin-maven-plugin` to compile Java + Groovy/Kotlin. |
+| 13  | **Resource Filtering** | Swap `${db.url}` in `application.properties` with profile-specific values. |
+| 14  | **Lombok Logic**       | Annotation processing happens here to generate getters/setters.            |
+| 15  | **Incremental Build**  | Maven only recompiles modified files. Use `-U` to force a check.           |
 
 ### Phase 3: Test & Verify (Quality Control)
-| # | Scenario | Diagnosis & Fix |
-| :--- | :--- | :--- |
-| 21 | **Run Single Test** | `mvn test -Dtest=LoginTest`. |
-| 22 | **Flaky Tests** | Use `rerunFailingTestsCount` in Surefire to retry failed tests twice. |
-| 23 | **Security Scanning** | Run **OWASP Dependency-Check** in the `verify` phase to find CVEs. |
-| 24 | **Code Coverage** | Use **JaCoCo**; fail the build if coverage is below 80%. |
-| 25 | **Integration Tests** | Use `Failsafe` (not Surefire) so cleanup runs even if tests fail. |
+| #   | Scenario              | Diagnosis & Fix                                                       |
+| :-- | :-------------------- | :-------------------------------------------------------------------- |
+| 21  | **Run Single Test**   | `mvn test -Dtest=LoginTest`.                                          |
+| 22  | **Flaky Tests**       | Use `rerunFailingTestsCount` in Surefire to retry failed tests twice. |
+| 23  | **Security Scanning** | Run**OWASP Dependency-Check** in the `verify` phase to find CVEs.     |
+| 24  | **Code Coverage**     | Use**JaCoCo**; fail the build if coverage is below 80%.               |
+| 25  | **Integration Tests** | Use `Failsafe` (not Surefire) so cleanup runs even if tests fail.     |
 
 > [!CAUTION]
 > **Production Safety:** Always run `mvn verify` in Jenkins. It ensures the JAR is not just "created," but is actually "valid" and "secure."
 
 ### Phase 4: Install & Deploy (Shipping)
-| # | Scenario | Diagnosis & Fix |
-| :--- | :--- | :--- |
-| 41 | **Local Sharing** | Run `mvn install` so other local team projects can use your library. |
-| 42 | **Remote Publishing** | Run `mvn deploy` to upload to the Bank's central Nexus repo. |
-| 43 | **Auth Failure** | Put Nexus credentials in `settings.xml` (never in `pom.xml`). |
-| 44 | **Release Immutability** | A `1.0.0` release can never be changed. Use `SNAPSHOT` while coding. |
-| 45 | **Version Bumping** | Use `mvn versions:set -DnewVersion=1.1.0` to sync 50 microservices. |
+| #   | Scenario                 | Diagnosis & Fix                                                      |
+| :-- | :----------------------- | :------------------------------------------------------------------- |
+| 41  | **Local Sharing**        | Run `mvn install` so other local team projects can use your library. |
+| 42  | **Remote Publishing**    | Run `mvn deploy` to upload to the Bank's central Nexus repo.         |
+| 43  | **Auth Failure**         | Put Nexus credentials in `settings.xml` (never in `pom.xml`).        |
+| 44  | **Release Immutability** | A `1.0.0` release can never be changed. Use `SNAPSHOT` while coding. |
+| 45  | **Version Bumping**      | Use `mvn versions:set -DnewVersion=1.1.0` to sync 50 microservices.  |
 
 ---
 
@@ -92,12 +93,12 @@ Managing "Friend of a Friend" libraries is critical for security in Fintech.
 *   **The Fix:** Use `<dependencyManagement>` in a Parent POM to "force" a specific version globally.
 
 ### 2. Dependency Scopes (The Access Pass)
-| Scope | When is it used? | Analogy | Real World Example |
-| :--- | :--- | :--- | :--- |
-| **Compile** | Everywhere. | All-Access Pass. | Standard web libraries. |
-| **Provided** | Coding only. | DIY Pass. | `tomcat-embed` (Server has its own). |
-| **Runtime** | Running only. | After-Party Pass. | JDBC Database Driver. |
-| **Test** | Testing only. | Rehearsal Pass. | JUnit / Mockito. |
+| Scope        | When is it used? | Analogy           | Real World Example                   |
+| :----------- | :--------------- | :---------------- | :----------------------------------- |
+| **Compile**  | Everywhere.      | All-Access Pass.  | Standard web libraries.              |
+| **Provided** | Coding only.     | DIY Pass.         | `tomcat-embed` (Server has its own). |
+| **Runtime**  | Running only.    | After-Party Pass. | JDBC Database Driver.                |
+| **Test**     | Testing only.    | Rehearsal Pass.   | JUnit / Mockito.                     |
 
 ---
 
@@ -112,11 +113,11 @@ Gradle doesn't use linear phases; it uses a **Task Graph**. It is the "Powerhous
 3.  **The Daemon:** A background "warm" process that keeps the JVM ready, reducing startup time by 80%.
 
 #### Custom Logic (Groovy/Kotlin DSL)
-| Scenario | Tool/Logic | Why? |
-| :--- | :--- | :--- |
-| **Clean Build Script** | `buildSrc` Folder | Move complex logic out of `build.gradle` into Java/Kotlin code. |
-| **Live Link Testing** | `includeBuild` | Test a local library and app together without publishing to Maven Local. |
-| **Shared Auth Keys** | `gradle.properties` | Load secrets from `~/.gradle/` to keep them out of Git. |
+| Scenario               | Tool/Logic          | Why?                                                                     |
+| :--------------------- | :------------------ | :----------------------------------------------------------------------- |
+| **Clean Build Script** | `buildSrc` Folder   | Move complex logic out of `build.gradle` into Java/Kotlin code.          |
+| **Live Link Testing**  | `includeBuild`      | Test a local library and app together without publishing to Maven Local. |
+| **Shared Auth Keys**   | `gradle.properties` | Load secrets from `~/.gradle/` to keep them out of Git.                  |
 
 ---
 
@@ -142,8 +143,8 @@ Jenkins is the "Orchestrator" that connects Git, Build, and Deploy.
 ## 🔬 Technical Deep Dives (The "Under the Hood" Logic)
 
 ### 1. The BOM (Bill of Materials) vs. Parent POM
-*   **The Conflict:** Java only allows **one** Parent.
-*   **The Solution:** Use a **BOM** to "import" version rules from many sources (Spring, Hibernate, Cloud) without losing your Parent POM.
+*   **The Conflict:**Java only allows**one** Parent.
+*   **The Solution:**Use a**BOM** to "import" version rules from many sources (Spring, Hibernate, Cloud) without losing your Parent POM.
 
 ### 2. Configuration vs. Execution (Gradle)
 *   **The Trap:** Putting `println("Hello")` directly in the script runs it during the "Graph Building" phase.

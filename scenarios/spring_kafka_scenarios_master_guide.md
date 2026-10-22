@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [📬 Spring Kafka Master Guide](spring_kafka.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [📬 Spring Kafka Master Guide](spring_kafka.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) |
+| --- | --- | --- |
 
 # 📬 Spring for Apache Kafka: Real-World Production Scenarios Master Guide
 
@@ -33,7 +34,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ## Category 1: Consumer Group Rebalance Storms, Heartbeats & Static Membership
 
 ### Q1: Why does a slow batch in `@KafkaListener` cause an Infinite Rebalance Storm, and how does the `CooperativeStickyAssignor` fix it?
-- **Scenario Context:** Under a high-volume batch of 500 records, an external database lookup takes 6 minutes to complete. Exactly at minute 5, Kafka ejects the consumer pod from the group. When the pod finishes and tries to commit its offsets, Kafka rejects the commit with `CommitFailedException`. The 500 records are re-delivered to a second pod, which also times out after 5 minutes. The consumer group enters a perpetual **Infinite Rebalance Storm**!
+- **Scenario Context:**Under a high-volume batch of 500 records, an external database lookup takes 6 minutes to complete. Exactly at minute 5, Kafka ejects the consumer pod from the group. When the pod finishes and tries to commit its offsets, Kafka rejects the commit with `CommitFailedException`. The 500 records are re-delivered to a second pod, which also times out after 5 minutes. The consumer group enters a perpetual**Infinite Rebalance Storm**!
 - **What the Interviewer Evaluates:** Kafka consumer threading architecture (Heartbeat thread vs Poll/Processing thread), `max.poll.interval.ms`, `session.timeout.ms`, and Eager vs Cooperative Rebalancing.
 - **Standout Technical Answer:**
   - A Kafka consumer uses **two distinct threads**:
@@ -46,9 +47,9 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
     - When the pod finally completes its slow processing and calls `commitSync()`, the broker rejects it because the partition generation ID has changed (`CommitFailedException`).
     - The uncommitted batch is reassigned to Pod 2, which also takes 6 minutes and gets ejected, locking the entire consumer group in an infinite failure loop!
   - **The Three Production Fixes:**
-    1. **Tune `max.poll.records`**: Reduce from 500 to 50 so processing finishes well within the 5-minute deadline:
+    3. **Tune `max.poll.records`**: Reduce from 500 to 50 so processing finishes well within the 5-minute deadline:
        $$\text{Batch Size} \times \text{Worst-Case Latency} < \text{max.poll.interval.ms}$$
-    2. **Switch to `CooperativeStickyAssignor`**: Legacy eager assignors revoke ALL partitions from ALL consumers during a rebalance (Stop-The-World). The `CooperativeStickyAssignor` revokes *only* the specific reassigned partition, allowing all other consumers to continue processing without interruption.
+    4. **Switch to `CooperativeStickyAssignor`**: Legacy eager assignors revoke ALL partitions from ALL consumers during a rebalance (Stop-The-World). The `CooperativeStickyAssignor` revokes *only* the specific reassigned partition, allowing all other consumers to continue processing without interruption.
 - **Follow-Up Trap:** *"Why doesn't increasing `session.timeout.ms` solve this rebalance storm?"*
   - *Winning Answer:* "`session.timeout.ms` controls the **heartbeat thread**, not the processing thread! Because the heartbeat thread runs independently in the background, heartbeats never stop during slow batch processing. The rebalance is triggered exclusively by `max.poll.interval.ms` expiration!"
 
@@ -61,7 +62,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.kafka.consumer;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -122,7 +123,7 @@ public class ResilientConsumerConfig {
 - **Sample Input & Output:**
   - **Input Event**: Incoming stream of 50 payment settlement records delivered to `payment-settlement-group`.
   - **Console Output**:
-    ```text
+    ```text`
     2026-09-13 23:00:10.105 INFO  [payment-settlement-group-0-C-1] o.a.k.c.c.i.ConsumerCoordinator: [Consumer clientId=consumer-1, groupId=payment-settlement-group] Updating assignment with AssignedPartitions=[payment-topic-0, payment-topic-1]
     2026-09-13 23:00:10.110 INFO  [payment-settlement-group-0-C-1] c.p.k.c.PaymentBatchListener: Processing batch of 50 payment records safely within poll interval...
     2026-09-13 23:00:11.450 INFO  [payment-settlement-group-0-C-1] c.p.k.c.PaymentBatchListener: Batch complete in 1340ms. Committed offsets safely. Rebalance risk: 0%.
@@ -138,7 +139,7 @@ public class ResilientConsumerConfig {
     - Without a static ID, whenever a pod terminates (sending a `LeaveGroup` request on SIGTERM) or restarts, Kafka revokes its partitions immediately and triggers a global rebalance.
     - In a 20-pod deployment rolled out one pod at a time, **20 separate rebalances occur**, causing consumer starvation and partition reassignment churn.
   - **Static Membership Mechanics (KIP-345):**
-    - By configuring a unique **`group.instance.id`** per pod (mapped to Kubernetes `StatefulSet` pod name or pod UID), the broker recognizes the consumer as a **Static Member**.
+    - By configuring a unique **`group.instance.id`**per pod (mapped to Kubernetes `StatefulSet` pod name or pod UID), the broker recognizes the consumer as a**Static Member**.
     - When a static pod restarts:
       1. It does NOT send a `LeaveGroup` request on termination.
       2. The coordinator broker marks the member as temporarily unavailable but **retains its partition assignments** until `session.timeout.ms` expires!
@@ -155,7 +156,7 @@ public class ResilientConsumerConfig {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.kafka.consumer;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -196,7 +197,7 @@ public class StaticMembershipConsumerConfig {
 - **Sample Input & Output:**
   - **Input Action**: Pod `order-consumer-pod-0` restarts during a rolling release.
   - **Console Output**:
-    ```text
+    ```text`
     2026-09-13 23:02:14.220 INFO  [main] o.a.k.c.c.i.ConsumerCoordinator: Static member order-consumer-pod-0 registered with group order-fulfillment-group.
     2026-09-13 23:02:14.225 INFO  [main] o.a.k.c.c.i.ConsumerCoordinator: Rejoined group order-fulfillment-group with existing partition assignments [orders-0, orders-1]. ZERO rebalances executed!
     ```
@@ -223,7 +224,7 @@ public class StaticMembershipConsumerConfig {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.kafka.consumer;
 
 import org.apache.kafka.clients.consumer.Consumer;
@@ -264,7 +265,7 @@ public class TransactionFlushingRebalanceListener implements ConsumerAwareRebala
 - **Sample Input & Output:**
   - **Input Trigger**: Broker signals partition rebalance while 34 orders are buffered in memory.
   - **Console Output**:
-    ```text
+    ```text`
     REBALANCE DETECTED: Revoking partitions: [order-topic-2]
     Flushing 34 pending records to PostgreSQL...
     In-flight state flushed and offsets committed synchronously.
@@ -299,7 +300,7 @@ public class TransactionFlushingRebalanceListener implements ConsumerAwareRebala
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.kafka.consumer;
 
 import org.apache.kafka.clients.admin.AdminClient;
@@ -328,10 +329,10 @@ public class DynamicConcurrencyConfig {
         try (AdminClient adminClient = AdminClient.create(kafkaAdmin.getConfigurationProperties())) {
             TopicDescription desc = adminClient.describeTopics(Collections.singletonList("orders-topic"))
                 .allTopicNames().get().get("orders-topic");
-            
+
             int partitionCount = desc.partitions().size();
             int desiredConcurrency = Math.min(partitionCount, Runtime.getRuntime().availableProcessors());
-            
+
             factory.setConcurrency(desiredConcurrency);
             System.out.printf("Dynamic Kafka Concurrency set to %d (Topic Partitions: %d)%n", 
                 desiredConcurrency, partitionCount);
@@ -344,7 +345,7 @@ public class DynamicConcurrencyConfig {
 - **Sample Input & Output:**
   - **Topic Metadata**: `orders-topic` with 6 partitions deployed on an 8-core CPU.
   - **Console Output**:
-    ```text
+    ```text`
     Dynamic Kafka Concurrency set to 6 (Topic Partitions: 6)
     All 6 listener threads bound 1:1 to topic partitions. Zero idle thread waste.
     ```
@@ -363,7 +364,7 @@ public class DynamicConcurrencyConfig {
   - **Kafka Exactly-Once Semantics (EOS Mode):**
     - Configured with `isolation.level = read_committed` and `transaction-id-prefix = tx-`.
     - In EOS, **consumer offsets are committed directly through the Kafka Transactional Producer** using `producer.sendOffsetsToTransaction()`, NOT via the consumer coordinator!
-    - When the transaction commits, Kafka writes a two-phase commit marker into `__transaction_state` and the destination topic atomically.
+    - When the transaction commits, Kafka writes a two-phase commit marker into `__transaction_state` and the destination topic atomically.__
     - Downstream consumers configured with `read_committed` skip uncommitted or aborted transaction batches.
   - **The Cost on Brokers:**
     - EOS requires writing transaction markers and state tracking across partitions, increasing broker disk write IOPS by $15\% - 25\%$.
@@ -380,7 +381,7 @@ public class DynamicConcurrencyConfig {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.kafka.eos;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -405,7 +406,7 @@ public class KafkaEosConfig {
     public ConcurrentKafkaListenerContainerFactory<String, String> kafkaListenerContainerFactory(
             ConsumerFactory<String, String> cf,
             KafkaTransactionManager<String, String> tm) {
-        
+
         ConcurrentKafkaListenerContainerFactory<String, String> factory = 
             new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(cf);
@@ -421,7 +422,7 @@ public class KafkaEosConfig {
 - **Sample Input & Output:**
   - **Input Event**: Order #8892 processed inside an active Kafka transaction.
   - **Console Output**:
-    ```text
+    ```text`
     2026-09-13 23:05:01.010 DEBUG [payment-tx-0] o.s.k.t.KafkaTransactionManager: Created new transaction with name [payment-tx-0]
     2026-09-13 23:05:01.045 DEBUG [payment-tx-0] o.s.k.t.KafkaTransactionManager: Sending offsets to transaction for partition orders-0 at offset 1092
     2026-09-13 23:05:01.080 DEBUG [payment-tx-0] o.s.k.t.KafkaTransactionManager: Commit marker published. Exactly-Once transaction committed!
@@ -457,7 +458,7 @@ public class KafkaEosConfig {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.kafka.producer;
 
 import org.apache.kafka.clients.producer.ProducerConfig;
@@ -502,7 +503,7 @@ public class IdempotentProducerConfig {
 - **Sample Input & Output:**
   - **Input Transmission**: Publishing message with intentional network retry simulation.
   - **Console Output**:
-    ```text
+    ```text`
     2026-09-13 23:07:12.450 DEBUG [kafka-producer-network-thread] o.a.k.c.p.i.Sender: [Producer clientId=producer-1] Allocated PID 10425 with epoch 0
     2026-09-13 23:07:12.510 WARN  [kafka-producer-network-thread] o.a.k.c.p.i.Sender: Network disconnect detected on ACK for sequence 12. Retrying...
     2026-09-13 23:07:12.530 DEBUG [kafka-producer-network-thread] o.a.k.c.p.i.Sender: Broker recognized duplicate sequence 12 from PID 10425. Deduplicated on broker. Zero duplicates written!
@@ -537,7 +538,7 @@ public class IdempotentProducerConfig {
   - **2. `AckMode.RECORD`:**
     - Offsets are committed **after each individual record listener completes**.
     - *Advantage:* Precise failure isolation; duplicate reprocessing window is restricted to exactly 1 record.
-    - *Disadvantage:* Generates significantly higher offset commit traffic to the `__consumer_offsets` topic.
+    - *Disadvantage:* Generates significantly higher offset commit traffic to the `__consumer_offsets` topic.__
   - **3. `AckMode.MANUAL_IMMEDIATE`:**
     - The listener receives an `Acknowledgment` object and calls `ack.acknowledge()`. Spring immediately invokes `consumer.commitSync()` or `commitAsync()`.
     - *Advantage:* Perfect control; commit precisely after external side-effects (e.g. after database transaction commit).
@@ -570,7 +571,7 @@ public class IdempotentProducerConfig {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.kafka.error;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -634,7 +635,7 @@ public class PoisonPillResilientConfig {
 - **Sample Input & Output:**
   - **Input Payload**: Malformed JSON bytes `{"orderId": invalid_json}` sent to `orders-topic`.
   - **Console Output**:
-    ```text
+    ```text`
     2026-09-13 23:10:05.310 ERROR [resilient-group-0-C-1] o.s.k.l.DefaultErrorHandler: Failed to deserialize record at orders-topic-0@128. Exception: DeserializationException
     2026-09-13 23:10:05.320 INFO  [resilient-group-0-C-1] o.s.k.l.DeadLetterPublishingRecoverer: Successfully routed poisoned record to orders-topic.DLT-0. Partition unblocked!
     ```
@@ -668,7 +669,7 @@ public class PoisonPillResilientConfig {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.kafka.error;
 
 import org.springframework.kafka.annotation.DltHandler;
@@ -706,7 +707,7 @@ public class NonBlockingOrderConsumer {
 - **Sample Input & Output:**
   - **Input Payload**: `{"orderId": 9901, "status": "FAIL_TRANSIENT"}`.
   - **Console Output**:
-    ```text
+    ```text`
     Received order on topic [checkout-orders]: {"orderId": 9901, "status": "FAIL_TRANSIENT"}
     Received order on topic [checkout-orders-retry-1000]: {"orderId": 9901, "status": "FAIL_TRANSIENT"}
     Received order on topic [checkout-orders-retry-2000]: {"orderId": 9901, "status": "FAIL_TRANSIENT"}
@@ -772,7 +773,7 @@ public class NonBlockingOrderConsumer {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.kafka.producer;
 
 import org.apache.kafka.clients.producer.ProducerConfig;
@@ -818,7 +819,7 @@ public class HighThroughputBatchProducerConfig {
 - **Sample Input & Output:**
   - **Input Volume**: 10,000 telemetry messages submitted in a rapid loop.
   - **Console Output**:
-    ```text
+    ```text`
     2026-09-13 23:14:02.100 INFO  [main] c.p.k.p.TelemetryBenchmark: Submitted 10,000 events to accumulator.
     2026-09-13 23:14:02.180 DEBUG [kafka-producer-network-thread] o.a.k.c.p.i.Sender: Flushed 12 batches averaging 62.4KB (Compression ratio: 8.8x). Wire time: 80ms!
     ```
@@ -866,7 +867,7 @@ public class HighThroughputBatchProducerConfig {
 
 - **Sample Code:**
 
-```java
+```java`
 package com.production.kafka.outbox;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -945,7 +946,7 @@ public class OrderCheckoutService {
 - **Sample Input & Output:**
   - **Input Call**: `placeOrder("CUST_7710", 450.00)`
   - **Console Output**:
-    ```text
+    ```text`
     2026-09-13 23:18:10.015 DEBUG [main] o.s.o.j.JpaTransactionManager: Initiating transaction commit
     2026-09-13 23:18:10.025 DEBUG [main] org.hibernate.SQL: insert into customer_orders (id, customer_id, amount) values (?, ?, ?)
     2026-09-13 23:18:10.030 DEBUG [main] org.hibernate.SQL: insert into outbox_events (id, aggregate_type, aggregate_id, event_type, payload, created_at) values (?, ?, ?, ?, ?, ?)
@@ -961,14 +962,14 @@ public class OrderCheckoutService {
   - **Three Production Pruning Strategies:**
     1. **Debezium Immediate Deletion SMT:**
        - Configure the Debezium Outbox Event Router Single Message Transform (SMT) with:
-         ```properties
+         ```properties`
          transforms.outbox.table.op.invalid.behavior = delete
          ```
        - Debezium deletes the row immediately after publishing to Kafka.
-    2. **PostgreSQL Declarative Partitioning by Day:**
+    1. **PostgreSQL Declarative Partitioning by Day:**
        - Partition `outbox_events` by date (`PARTITION BY RANGE (created_at)`).
        - Drop old partitions instantly using `DROP TABLE outbox_events_2026_09_12;` (executes in $<1\text{ms}$ with zero table lock).
-    3. **Background Scheduled Vacuum Cleaner:**
+    2. **Background Scheduled Vacuum Cleaner:**
        - A scheduled query deletes processed events older than 1 hour in small indexed batches:
          `DELETE FROM outbox_events WHERE id IN (SELECT id FROM outbox_events WHERE created_at < NOW() - INTERVAL '1 hour' LIMIT 5000);`
 
@@ -986,7 +987,7 @@ public class OrderCheckoutService {
   4. The Linux OS page cache on Kafka brokers was completely overwhelmed by the sheer volume of data, forcing the broker JVM to read directly from EBS volumes rather than RAM.
 - **The Permanent Fix:**
   Enable **Zstandard (`zstd`) compression** on producers:
-  ```yaml
+  ```yaml`
   spring:
     kafka:
       producer:
@@ -1005,7 +1006,7 @@ public class OrderCheckoutService {
   3. Without `spring.json.trusted.packages` explicitly configured, Spring Kafka rejected the class as untrusted, throwing an unhandled exception inside the polling loop before any business code executed.
 - **The Permanent Fix:**
   Explicitly configure trusted packages or use `ErrorHandlingDeserializer`:
-  ```yaml
+  ```yaml`
   spring:
     kafka:
       consumer:
@@ -1025,7 +1026,7 @@ public class OrderCheckoutService {
   4. A follower replica was elected Leader. Because it had never received the 840 records, the records were permanently lost.
 - **The Permanent Fix:**
   Enforce the Iron Triangle:
-  ```properties
+  ```properties`
   # Producer
   acks = all
   enable.idempotence = true
@@ -1041,16 +1042,16 @@ public class OrderCheckoutService {
 - **Incident Summary:** Production pods began crashing after 4 days of uptime with `java.io.IOException: Too many open files` followed by `OutOfMemoryError: unable to create new native thread`.
 - **Root Cause Forensics:**
   1. A custom Spring Boot actuator health indicator checked Kafka connectivity every 5 seconds by executing:
-     ```java
+     ```java`
      AdminClient adminClient = AdminClient.create(properties);
      adminClient.describeCluster().nodes().get();
      ```
-  2. The code failed to invoke `adminClient.close()`.
-  3. Every 5 seconds, a new `AdminClient` created 3 internal worker threads and 4 open TCP socket file descriptors.
-  4. After 4 days, over 69,000 unclosed sockets and threads accumulated, completely exhausting Linux OS file descriptors.
+  1. The code failed to invoke `adminClient.close()`.
+  2. Every 5 seconds, a new `AdminClient` created 3 internal worker threads and 4 open TCP socket file descriptors.
+  3. After 4 days, over 69,000 unclosed sockets and threads accumulated, completely exhausting Linux OS file descriptors.
 - **The Permanent Fix:**
   Inject a shared, singleton `KafkaAdmin` bean managed by the Spring ApplicationContext:
-  ```java
+  ```java`
   @Component
   public class ResilientKafkaHealthIndicator implements HealthIndicator {
       private final KafkaAdmin kafkaAdmin;
@@ -1071,16 +1072,16 @@ public class OrderCheckoutService {
 
 ## Production Diagnostic Matrix & Best Practices Reference
 
-| Production Dimension | Anti-Pattern / Naive Approach | Tier-1 Production Standard | Mechanical Guarantee & Benefit |
-| :--- | :--- | :--- | :--- |
-| **Rebalance Prevention** | Default 500 records with slow processing | `max.poll.records: 50` + `CooperativeStickyAssignor` | Eliminates stop-the-world partition revocations |
-| **Kubernetes Rolling Restarts** | Ephemeral dynamic consumer membership | `group.instance.id: pod-${HOSTNAME}` | Zero rebalances during rolling deployments |
-| **Poison Pill Handling** | Standard `JsonDeserializer` crashing poll loop | `ErrorHandlingDeserializer` + `DefaultErrorHandler` | Routes corrupt bytes directly to DLT without pod crash |
-| **Dual-Write Consistency** | Writing to DB and Kafka in same method | Transactional Outbox Pattern + Debezium CDC | 100% ACID atomicity; zero lost events |
-| **Durability & Zero Data Loss** | `acks: 1` or default retries | `acks: all`, `min.insync.replicas: 2`, `enable.idempotence: true` | Guarantees zero data loss across broker node failures |
-| **Head-of-Line Blocking** | Sleeping consumer thread on retry | `@RetryableTopic` with exponential backoff | Main topic continues processing at full wire speed |
-| **Throughput Optimization** | `linger.ms: 0` (unbatched transmission) | `linger.ms: 20`, `batch.size: 64KB`, `compression.type: zstd` | 10x throughput surge; 90% reduction in network overhead |
-| **Downstream Outage Defense**| Continuous polling during DB outage | Dynamic `container.pause()` via Circuit Breaker | Halts partition reads while maintaining broker heartbeats |
+| Production Dimension            | Anti-Pattern / Naive Approach                  | Tier-1 Production Standard                                        | Mechanical Guarantee & Benefit                            |
+| :------------------------------ | :--------------------------------------------- | :---------------------------------------------------------------- | :-------------------------------------------------------- |
+| **Rebalance Prevention**        | Default 500 records with slow processing       | `max.poll.records: 50` + `CooperativeStickyAssignor`              | Eliminates stop-the-world partition revocations           |
+| **Kubernetes Rolling Restarts** | Ephemeral dynamic consumer membership          | `group.instance.id: pod-${HOSTNAME}`                              | Zero rebalances during rolling deployments                |
+| **Poison Pill Handling**        | Standard `JsonDeserializer` crashing poll loop | `ErrorHandlingDeserializer` + `DefaultErrorHandler`               | Routes corrupt bytes directly to DLT without pod crash    |
+| **Dual-Write Consistency**      | Writing to DB and Kafka in same method         | Transactional Outbox Pattern + Debezium CDC                       | 100% ACID atomicity; zero lost events                     |
+| **Durability & Zero Data Loss** | `acks: 1` or default retries                   | `acks: all`, `min.insync.replicas: 2`, `enable.idempotence: true` | Guarantees zero data loss across broker node failures     |
+| **Head-of-Line Blocking**       | Sleeping consumer thread on retry              | `@RetryableTopic` with exponential backoff                        | Main topic continues processing at full wire speed        |
+| **Throughput Optimization**     | `linger.ms: 0` (unbatched transmission)        | `linger.ms: 20`, `batch.size: 64KB`, `compression.type: zstd`     | 10x throughput surge; 90% reduction in network overhead   |
+| **Downstream Outage Defense**   | Continuous polling during DB outage            | Dynamic `container.pause()` via Circuit Breaker                   | Halts partition reads while maintaining broker heartbeats |
 
 ---
 

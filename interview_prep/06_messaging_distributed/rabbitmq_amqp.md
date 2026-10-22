@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: AMQP 0-9-1 Protocol Architecture: The 4 Exchange Types
+## Scenario 1: AMQP 0-9-1 Protocol Architecture: The 4 Exchange Types
 **Interviewer Evaluation:** Assesses mechanical routing logic, binding key evaluation, pattern matching performance, and routing keys.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 In the AMQP 0-9-1 model, publishers **never publish directly to queues**; they publish to an **Exchange**, which inspects message metadata and routes copies to bound queues:
 1. **Direct Exchange (Exact Match)**:
    - Routes messages to queues whose Binding Key exactly matches the message Routing Key (`payment.processed`).
@@ -68,10 +68,10 @@ AMQP 0-9-1 Routing Architecture:
 
 ---
 
-### Scenario 2: Classic Mirrored Queues vs Modern Quorum Queues (Raft)
+## Scenario 2: Classic Mirrored Queues vs Modern Quorum Queues (Raft)
 **Interviewer Evaluation:** Assesses high-availability consensus, network partition recovery, and the migration from deprecated Mirrored Queues to Raft-based Quorum Queues.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **Classic Mirrored Queues (Deprecated & Flawed)**:
    - Synchronized a primary queue across multiple nodes using an ad-hoc master-slave replication protocol.
    - **Vulnerable to Network Partitions**: During network splits, both sides could promote mirrors, causing split-brain data loss.
@@ -82,7 +82,7 @@ AMQP 0-9-1 Routing Architecture:
      $$Q = \left\lfloor \frac{N}{2} \right\rfloor + 1$$
    - For a 3-node cluster, 2 nodes must write the message to disk before acknowledging the publisher. Completely immune to split-brain.
 
-```yaml
+```yaml`
 # Declaring a Quorum Queue in Java Spring AMQP:
 @Bean
 public Queue paymentQueue() {
@@ -100,10 +100,10 @@ public Queue paymentQueue() {
 
 ---
 
-### Scenario 3: Consumer Prefetch Count (`basic.qos`) & Memory Backpressure
+## Scenario 3: Consumer Prefetch Count (`basic.qos`) & Memory Backpressure
 **Interviewer Evaluation:** Tests preventing consumer memory starvation, tuning throughput vs latency, and the `basic.qos` prefetch window.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 By default, RabbitMQ attempts to push all available queue messages to connected consumers as fast as the network allows (`prefetch = 0` / unbounded):
 - **The Disaster**: If a queue contains 200,000 heavy messages, RabbitMQ dumps all 200,000 messages into the consumer's TCP socket buffer. The consumer runs out of heap memory and crashes with `OutOfMemoryError`.
 - **The Tuning Rule (`basic.qos(prefetchCount)`)**:
@@ -118,15 +118,15 @@ By default, RabbitMQ attempts to push all available queue messages to connected 
 
 ---
 
-### Critical RabbitMQ Operational Directives
+## Critical RabbitMQ Operational Directives
 
-| Directive / Parameter | Target Setting | Purpose |
-| :--- | :--- | :--- |
-| `x-queue-type` | `quorum` | Replaces classic mirrored queues with Raft consensus |
-| `basic.qos(prefetchCount)` | `10` to `50` | Prevents overwhelming consumer memory |
-| `basic.ack(deliveryTag, false)`| Manual ACK | Mandatory to prevent message loss on crashes |
-| `vm_memory_high_watermark` | `0.40` (40% RAM) | Blocks publishers when broker RAM hits 40% |
-| `x-delivery-limit` | `3` to `5` | Dead-letters poison messages after $N$ crashes |
+| Directive / Parameter           | Target Setting   | Purpose                                              |
+| :------------------------------ | :--------------- | :--------------------------------------------------- |
+| `x-queue-type`                  | `quorum`         | Replaces classic mirrored queues with Raft consensus |
+| `basic.qos(prefetchCount)`      | `10` to `50`     | Prevents overwhelming consumer memory                |
+| `basic.ack(deliveryTag, false)` | Manual ACK       | Mandatory to prevent message loss on crashes         |
+| `vm_memory_high_watermark`      | `0.40` (40% RAM) | Blocks publishers when broker RAM hits 40%           |
+| `x-delivery-limit`              | `3` to `5`       | Dead-letters poison messages after $N$ crashes       |
 
 ---
 

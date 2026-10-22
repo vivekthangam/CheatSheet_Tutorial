@@ -1,18 +1,19 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Core & Boot](../02_spring_framework/spring_core_ioc_boot.md) | [🏗️ High-Level Design](java_system_design_hld.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🍃 Spring Core & Boot](../02_spring_framework/spring_core_ioc_boot.md) | [🏗️ High-Level Design](java_system_design_hld.md) |
+| --- | --- | --- | --- |
 
 # Enterprise Java, Spring & Distributed Systems Terms: Architecture & Production Masterclass
 
-> **Document Identity:** [`interview_prep/01_java_core/enterprise_java_terms.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/enterprise_java_terms.md)  
-> **Topic Domain:** Enterprise Java & Distributed Systems Conceptual Terminology, Dynamic Proxies (JDK Proxy vs CGLIB vs ByteBuddy), Spring IoC 3-Level Singleton Cache, Bean Lifecycle PostProcessors, Hibernate Persistence Context & Dirty Checking, HikariCP Pool Dimensioning, AbstractQueuedSynchronizer (AQS), Project Loom Virtual Threads, and Transactional Outbox CDC Event Streaming (`J16`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Spring Boot 3.3+, Hibernate 6.5+  
-> **Architecture Level:** Principal / Staff+ Systems Architect, Core Platform Lead & Distributed Systems Specialist  
-> **Target Depth:** 50 Comprehensive Technical Scenarios, Production War-Room Outage Post-Mortems, Architecture Diagrams, and Definitive Terminology Guides  
+> **Document Identity:** [`interview_prep/01_java_core/enterprise_java_terms.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/enterprise_java_terms.md)
+> **Topic Domain:** Enterprise Java & Distributed Systems Conceptual Terminology, Dynamic Proxies (JDK Proxy vs CGLIB vs ByteBuddy), Spring IoC 3-Level Singleton Cache, Bean Lifecycle PostProcessors, Hibernate Persistence Context & Dirty Checking, HikariCP Pool Dimensioning, AbstractQueuedSynchronizer (AQS), Project Loom Virtual Threads, and Transactional Outbox CDC Event Streaming (`J16`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Spring Boot 3.3+, Hibernate 6.5+
+> **Architecture Level:** Principal / Staff+ Systems Architect, Core Platform Lead & Distributed Systems Specialist
+> **Target Depth:** 50 Comprehensive Technical Scenarios, Production War-Room Outage Post-Mortems, Architecture Diagrams, and Definitive Terminology Guides
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into JDK Proxy vs CGLIB bytecode weaving, Spring 3-level singleton circular dependency caches, Hibernate dirty checking snapshots, and HikariCP connection pool math, here is the essential high-level context: what enterprise terminology represents, why conceptual precision is mandatory, and where architectural concepts anchor modern distributed platforms.*
+* Before diving into JDK Proxy vs CGLIB bytecode weaving, Spring 3-level singleton circular dependency caches, Hibernate dirty checking snapshots, and HikariCP connection pool math, here is the essential high-level context: what enterprise terminology represents, why conceptual precision is mandatory, and where architectural concepts anchor modern distributed platforms.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: **Enterprise Java & Distributed Systems Terminology** is the codified architectural vocabulary that bridges low-level JVM runtime mechanics (bytecode instrumentation, monitor locks, memory barriers) with mid-tier framework abstractions (Spring IoC, Hibernate dirty checking, connection pooling) and macro distributed system patterns (Transactional Outbox, Consistent Hashing, Little's Law).
@@ -48,18 +49,18 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Proxy / Interception Technology | Interception Target | Mechanism | Performance / Overhead | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **JDK Dynamic Proxy** | Interfaces only | `java.lang.reflect.Proxy` via `InvocationHandler` | Low memory / Slight reflection call overhead | Clean API boundaries, Spring Data repository interfaces |
-| **CGLIB Proxy** | Classes & Methods (non-final) | Bytecode generation subclassing (`Enhancer`) | Fast execution / ClassLoader memory footprint | Spring `@Service` / `@Component` beans without interfaces |
-| **ByteBuddy** | Classes, Agents & Runtimes | Dynamic type transformation & Java Agents | 🟢 Ultra-fast / Modern HotSpot compatible | Mockito 5+, Hibernate 6+ lazy loading, APM agents |
-| **AspectJ (CTW / LTW)** | Any bytecode (including `this.*`) | Bytecode weaving during compilation or loading | 🟢 Peak performance / Complex build tooling | High-throughput systems, private/self-invocation interception |
+| Proxy / Interception Technology | Interception Target               | Mechanism                                         | Performance / Overhead                        | Best Enterprise Fit                                           |
+| :------------------------------ | :-------------------------------- | :------------------------------------------------ | :-------------------------------------------- | :------------------------------------------------------------ |
+| **JDK Dynamic Proxy**           | Interfaces only                   | `java.lang.reflect.Proxy` via `InvocationHandler` | Low memory / Slight reflection call overhead  | Clean API boundaries, Spring Data repository interfaces       |
+| **CGLIB Proxy**                 | Classes & Methods (non-final)     | Bytecode generation subclassing (`Enhancer`)      | Fast execution / ClassLoader memory footprint | Spring `@Service` / `@Component` beans without interfaces     |
+| **ByteBuddy**                   | Classes, Agents & Runtimes        | Dynamic type transformation & Java Agents         | 🟢 Ultra-fast / Modern HotSpot compatible     | Mockito 5+, Hibernate 6+ lazy loading, APM agents             |
+| **AspectJ (CTW / LTW)**         | Any bytecode (including `this.*`) | Bytecode weaving during compilation or loading    | 🟢 Peak performance / Complex build tooling   | High-throughput systems, private/self-invocation interception |
 
 ---
 
 ## 2. Guide Architecture Overview
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph GuideOverview["Enterprise Java & Distributed Systems Architecture"]
         direction TB
@@ -127,7 +128,7 @@ flowchart TD
     class D1,D2,D3 l5Style;
     class S1,S2,S3 l6Style;
 ```
-
+### Enterprise Architectural Breakdown
 #### Enterprise Architectural Breakdown
 - **Part 1: Visual Architecture & Enterprise Component Topology**: The enterprise platform stack spans 6 foundational strata: runtime bytecode generation (`java.lang.reflect.Proxy`, CGLIB/Byte Buddy), Spring IoC container bean lifecycle orchestrators, JPA/Hibernate persistence contexts with HikariCP connection pools, hardware-level concurrency primitives (CAS, AQS, Loom virtual threads), distributed transactional integrity engines (Transactional Outbox via CDC), and SRE diagnostic suites.
 - **Part 2: Execution Flow & Container Lifecycle State Machine**: Applications boot by executing `BeanFactoryPostProcessor` configuration mutations before instantiating singletons. During bean population, circular references resolve through the 3-level cache. Method invocations on annotated beans route through generated proxy interceptor chains (`MethodInterceptor` / `InvocationHandler`). Persistence operations track entity mutations via snapshot comparison at flush time, while asynchronous event dissemination guarantees zero message loss through atomic outbox tables.
@@ -159,7 +160,7 @@ flowchart TD
 # Layer 1: Bytecode & Proxy Engineering
 
 ---
-
+## Scenario 1: JDK Dynamic Proxy vs CGLIB & Byte Buddy Subclassing
 ### Scenario 1: JDK Dynamic Proxy vs CGLIB & Byte Buddy Subclassing
 **Interviewer Evaluation:** Assesses how Spring injects cross-cutting concerns (`@Transactional`, `@Async`, `@Cacheable`) at runtime and the interface requirement.
 
@@ -175,7 +176,7 @@ flowchart TD
    - **Fatal Constraint**: Cannot proxy `final` classes or intercept `final` methods (because Java forbids overriding final methods).
    - In Spring Boot 2.x and 3.x, **CGLIB / Byte Buddy is the default proxy mechanism** (`spring.aop.proxy-target-class = true`).
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph ProxyTopologies["Enterprise Java Proxy Generation Topologies"]
         direction TB
@@ -235,7 +236,7 @@ Subclass-Based (CGLIB / Byte Buddy):
 
 #### Technical Deep Dive
 - **The Bug**:
-  ```java
+  ```java`
   @Service
   public class OrderService {
       public void processOrder() {
@@ -262,7 +263,7 @@ Subclass-Based (CGLIB / Byte Buddy):
 # Layer 2: Spring IoC Container & Lifecycle Mechanics
 
 ---
-
+## Scenario 3: The 3-Level Singleton Cache: Solving Circular Dependencies
 ### Scenario 3: The 3-Level Singleton Cache: Solving Circular Dependencies
 **Interviewer Evaluation:** Assesses mechanical knowledge of `DefaultSingletonBeanRegistry`, early exposure of raw beans, and avoiding infinite constructor loops.
 
@@ -277,7 +278,7 @@ Spring uses three concurrent hash maps to resolve circular dependencies between 
 - **Why Constructor Injection Cannot Be Resolved**:
   Circular dependencies only work for **Setter or Field injection**! If Bean A and Bean B require each other in their constructors, neither instance can be instantiated to enter the 3-level cache; Spring throws `BeanCurrentlyInCreationException`.
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph ThreeLevelCache["Spring 3-Level Singleton Cache Architecture (DefaultSingletonBeanRegistry)"]
         direction TB
@@ -343,9 +344,9 @@ flowchart TD
 
 #### Architectural Deep Dive: Spring 3-Level Singleton Resolution
 - **Part 1: Visual Architecture & 3-Tier Cache Topology**: The Spring IoC container (`DefaultSingletonBeanRegistry`) maintains three distinct internal storage tiers:
-  1. `singletonObjects` (Map<String, Object>): The first-level cache containing fully constructed, dependency-injected, and post-processed singleton instances ready for application injection.
-  2. `earlySingletonObjects` (Map<String, Object>): The second-level cache storing raw or early-proxied bean instances exposed to satisfy circular references before full initialization.
-  3. `singletonFactories` (Map<String, ObjectFactory<?>>): The third-level cache holding lambda closures capable of computing the early reference (including applying `SmartInstantiationAwareBeanPostProcessor` AOP dynamic proxy wrappers) only on demand.
+  1. `singletonObjects` (`Map<String, Object>`): The first-level cache containing fully constructed, dependency-injected, and post-processed singleton instances ready for application injection.
+  2. `earlySingletonObjects` (`Map<String, Object>`): The second-level cache storing raw or early-proxied bean instances exposed to satisfy circular references before full initialization.
+  3. `singletonFactories` (`Map<String, ObjectFactory<?>>`): The third-level cache holding lambda closures capable of computing the early reference (including applying `SmartInstantiationAwareBeanPostProcessor` AOP dynamic proxy wrappers) only on demand.
 - **Part 2: Circular Dependency Resolution Sequence & State Transitions**: When Bean A requires Bean B and Bean B requires Bean A:
   1. Bean A is instantiated via constructor reflection; its reference is not yet fully populated.
   2. Spring immediately registers a singleton factory for Bean A in Level 3 (`singletonFactories`).
@@ -355,7 +356,7 @@ flowchart TD
   6. Bean B completes injection using early Bean A, runs initialization lifecycle hooks, and transitions directly into Level 1 (`singletonObjects`).
   7. Execution unwinds back to Bean A, which injects completed Bean B, finalizes its own lifecycle, and transitions into Level 1.
 - **Part 3: Low-Level JVM & Concurrency Mechanics**: In multi-threaded container startup, `DefaultSingletonBeanRegistry` protects cache lookups with double-checked locking:
-  ```java
+  ```java`
   Object singletonObject = this.singletonObjects.get(beanName);
   if (singletonObject == null && isSingletonCurrentlyInCreation(beanName)) {
       synchronized (this.singletonObjects) {
@@ -412,7 +413,7 @@ Spring 3-Level Cache Sequence:
 # Layer 3: JPA, Hibernate & Persistence Mechanics
 
 ---
-
+## Scenario 5: Dirty Checking & Hibernate Snapshot Tracking
 ### Scenario 5: Dirty Checking & Hibernate Snapshot Tracking
 **Interviewer Evaluation:** Assesses how Hibernate detects modifications without explicit `repository.save()` calls.
 
@@ -444,7 +445,7 @@ Spring 3-Level Cache Sequence:
 # Layer 4: Concurrency & Modern JVM Runtimes
 
 ---
-
+## Scenario 7: CAS (Compare-And-Swap) & AbstractQueuedSynchronizer (AQS)
 ### Scenario 7: CAS (Compare-And-Swap) & AbstractQueuedSynchronizer (AQS)
 **Interviewer Evaluation:** Assesses non-blocking synchronization, CPU hardware atomic primitives (`LOCK CMPXCHG`), and `ReentrantLock` internals.
 
@@ -476,13 +477,13 @@ Spring 3-Level Cache Sequence:
 # Layer 5: Distributed Systems Architectural Patterns
 
 ---
-
+## Scenario 9: The Transactional Outbox Pattern: Dual-Write Elimination
 ### Scenario 9: The Transactional Outbox Pattern: Dual-Write Elimination
 **Interviewer Evaluation:** Assesses solving the dual-write consistency problem when saving to a relational database AND publishing to Apache Kafka.
 
 #### Technical Deep Dive
 - **The Dual-Write Bug**:
-  ```java
+  ```java`
   @Transactional
   public void createOrder(Order order) {
       orderRepository.save(order); // DB Commit
@@ -491,10 +492,10 @@ Spring 3-Level Cache Sequence:
   ```
   If Kafka crashes or network times out, the database transaction has committed, but Kafka never gets the message (Data Inconsistency!).
 - **The Transactional Outbox Solution**:
-  1. Insert the domain entity (`Order`) AND an outbox record (`OutboxEvent`) into an **`outbox` table** within the **same local database transaction**.
+  1. Insert the domain entity (`Order`) AND an outbox record (`OutboxEvent`) into an **`outbox` table**within the**same local database transaction**.
   2. A background Change Data Capture (CDC) process (e.g., **Debezium reading database WAL logs**) or polling scheduler reads the `outbox` table and streams events to Kafka reliably with At-Least-Once delivery guarantees.
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph TransactionalOutboxEngine["Transactional Outbox Architecture & CDC Stream Pipeline"]
         direction TB
@@ -568,7 +569,7 @@ flowchart TD
 - **Part 4: Production Failure Modes & SRE Diagnostics**:
   - *Replication Slot WAL Disk Explosion*: If Debezium disconnects or crashes, PostgreSQL retains all WAL segments in its replication slot. Unmonitored disk utilization can exhaust available storage, taking down the entire database cluster.
   - *SRE Replication Check*:
-    ```sql
+    ```sql`
     -- PostgreSQL: Check WAL retention lag per replication slot
     SELECT slot_name, active, pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS lag_bytes
     FROM pg_replication_slots;
@@ -598,16 +599,16 @@ Transactional Outbox Flow:
 # Layer 6: Rapid-Fire Cheat Sheet & Interview Summary Matrix
 
 ---
-
+## Critical Enterprise Java Architectural Terms Matrix
 ### Critical Enterprise Java Architectural Terms Matrix
 
-| Technical Term | Plain-English Definition | Golden Rule / Sizing Formula |
-| :--- | :--- | :--- |
-| **JDK Dynamic Proxy** | Interface-based runtime proxy | Requires target to implement an interface |
-| **CGLIB / Byte Buddy** | Subclass-based runtime proxy | Default in Spring Boot; cannot proxy `final` |
-| **Dirty Checking** | Hibernate automatic change detection | Compares entity against loaded snapshot at flush |
-| **HikariCP Sizing** | Database connection pool tuning | $\text{Pool} = (\text{Cores} \times 2) + \text{Disk Spindles}$ |
-| **AQS** | AbstractQueuedSynchronizer | Uses volatile state + CAS + CLH queue |
-| **Virtual Threads** | Java 21 Loom user-space threads | Avoid `synchronized` blocks (prevents pinning) |
-| **Transactional Outbox** | Database + Kafka consistency pattern | Write to DB outbox table in same transaction |
-| **3-Level Cache** | Spring circular dependency engine | Only works for setter/field injection |
+| Technical Term           | Plain-English Definition             | Golden Rule / Sizing Formula                                   |
+| :----------------------- | :----------------------------------- | :------------------------------------------------------------- |
+| **JDK Dynamic Proxy**    | Interface-based runtime proxy        | Requires target to implement an interface                      |
+| **CGLIB / Byte Buddy**   | Subclass-based runtime proxy         | Default in Spring Boot; cannot proxy `final`                   |
+| **Dirty Checking**       | Hibernate automatic change detection | Compares entity against loaded snapshot at flush               |
+| **HikariCP Sizing**      | Database connection pool tuning      | $\text{Pool} = (\text{Cores} \times 2) + \text{Disk Spindles}$ |
+| **AQS**                  | AbstractQueuedSynchronizer           | Uses volatile state + CAS + CLH queue                          |
+| **Virtual Threads**      | Java 21 Loom user-space threads      | Avoid `synchronized` blocks (prevents pinning)                 |
+| **Transactional Outbox** | Database + Kafka consistency pattern | Write to DB outbox table in same transaction                   |
+| **3-Level Cache**        | Spring circular dependency engine    | Only works for setter/field injection                          |

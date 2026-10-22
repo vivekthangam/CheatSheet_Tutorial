@@ -1,6 +1,7 @@
 # 🧪 Enterprise Test Automation Master Guide: Cucumber BDD, Selenium 4 & Playwright
 
-[🏠 Back to Home](README.md) | [🥒 Cucumber Reference](cucumber.md) | [🌐 Selenium Reference](selenium.md) | [📦 Maven & Gradle](maven_gradle_master_guide.md) | [🍃 Spring Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [🥒 Cucumber Reference](cucumber.md) | [🌐 Selenium Reference](selenium.md) | [📦 Maven & Gradle](maven_gradle_master_guide.md) | [🍃 Spring Master Guide](spring_master_guide.md) |
+| ---------------------------- | ------------------------------------ | ------------------------------------ | ------------------------------------------------- | ------------------------------------------------ |
 
 ---
 
@@ -95,7 +96,7 @@ To automate browsers reliably, you must understand how the browser engine proces
 
 ### 4. Diagnostic Environment Setup
 - **Java 17 LTS / Java 21 LTS**
-- **Maven 3.9+** or **Gradle 8.5+**
+- **Maven 3.9+**or**Gradle 8.5+**
 - **Node.js 20 LTS** (for Playwright CLI and Trace Viewer)
 - **Browsers**: Google Chrome, Mozilla Firefox, Apple Safari (WebKit)
 
@@ -131,7 +132,7 @@ To automate browsers reliably, you must understand how the browser engine proces
 ## 1.2 Cucumber BDD Core: Gherkin Grammar & Step Definitions
 
 ### The Feature File (`src/test/resources/features/checkout.feature`)
-```gherkin
+```gherkin`
 @Regression @Checkout
 Feature: Customer Checkout Workflow
   As an authenticated customer
@@ -156,7 +157,7 @@ Feature: Customer Checkout Workflow
 ```
 
 ### Java Step Definitions (`CheckoutSteps.java`)
-```java
+```java`
 public class CheckoutSteps {
 
     private final CartService cartService = new CartService();
@@ -203,7 +204,7 @@ public class CheckoutSteps {
 
 ## 1.3 Selenium 4 Core: WebDriver Architecture & Locators
 
-```java
+```java`
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -249,7 +250,7 @@ public class Selenium4Quickstart {
 
 ## 1.4 Playwright Core: Browser, BrowserContext & Auto-Waiting Locators
 
-```java
+```java`
 import com.microsoft.playwright.*;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -332,7 +333,7 @@ Test Automation Frameworks Feature Matrix:
 ## 2.1 Cucumber Gherkin Grammar & Advanced Data Tables
 
 ### Complex Data Table Transformation
-```gherkin
+```gherkin`
 Scenario: Bulk registration of enterprise accounts
   Given the administrator registers the following employee accounts:
     | email                  | fullName      | department  | role        |
@@ -342,7 +343,7 @@ Scenario: Bulk registration of enterprise accounts
 ```
 
 ### Java DataTable Type Registry Configuration
-```java
+```java`
 public class EmployeeDataTableConfig implements TypeRegistryConfigurer {
 
     @Override
@@ -371,7 +372,7 @@ public class EmployeeDataTableConfig implements TypeRegistryConfigurer {
 ### Zero-Static State Sharing via Dependency Injection
 Never pass data between step definition classes using `static` variables! Use **`cucumber-picocontainer`**:
 
-```java
+```java`
 // 1. Shared Context Object (Instantiated automatically per scenario by PicoContainer)
 public class TestContext {
     private String jwtToken;
@@ -417,7 +418,7 @@ public class OrderSteps {
 Selenium 4 eliminated the legacy JSON Wire protocol in favor of 100% W3C standard compliance:
 - **Selenium Manager**: In Java 4.6+, you no longer need `WebDriverManager` or third-party binaries. Selenium automatically inspects your installed Chrome/Firefox/Edge version and downloads the matching driver binary on the fly.
 
-```java
+```java`
 ChromeOptions options = new ChromeOptions();
 // Run modern headless mode with full GPU acceleration emulation
 options.addArguments("--headless=new");
@@ -431,7 +432,7 @@ WebDriver driver = new ChromeDriver(options);
 ## 2.4 Selenium Advanced Locators & Page Object Model (POM)
 
 ### Production-Grade Component Object Model
-```java
+```java`
 public class CheckoutPage {
     private final WebDriver driver;
     private final WebDriverWait wait;
@@ -475,7 +476,7 @@ public class CheckoutPage {
 ## 2.5 Selenium Synchronization: Explicit Waits vs FluentWait vs Anti-Patterns
 
 ### FluentWait: Handling Flaky Network Elements
-```java
+```java`
 Wait<WebDriver> wait = new FluentWait<>(driver)
     .withTimeout(Duration.ofSeconds(30))
     .pollingEvery(Duration.ofMillis(500))
@@ -495,7 +496,7 @@ WebElement dynamicContent = wait.until(d -> {
 
 Selenium 4 unlocks low-level browser debugging and network interception via Chrome DevTools:
 
-```java
+```java`
 ChromeDriver driver = new ChromeDriver();
 DevTools devTools = driver.getDevTools();
 devTools.createSession();
@@ -552,7 +553,7 @@ Playwright performs extensive **Actionability Checks** automatically before exec
 - Enabled (not disabled).
 - Editable (for text inputs).
 
-```java
+```java`
 // Automatic actionability validation with zero explicit waits!
 page.getByTestId("checkout-btn").click();
 
@@ -568,7 +569,7 @@ assertThat(page.locator("span.badge-success")).hasText("PAID");
 ### Reusing Authentication State Across 1,000 Tests
 Instead of logging in via the UI before every test (wasting 3 seconds per test), save the browser session cookies and local storage to a JSON file once:
 
-```java
+```java`
 // 1. One-Time Setup: Perform UI login and save session
 context.storageState(new BrowserContext.StorageStateOptions().setPath(Paths.get("auth.json")));
 
@@ -581,7 +582,7 @@ page.navigate("https://enterprise-shop.internal/dashboard"); // Already logged i
 ```
 
 ### Mocking REST API Responses on the Fly
-```java
+```java`
 // Intercept GET /api/v1/user/profile and return mock JSON
 page.route("**/api/v1/user/profile", route -> route.fulfill(new Route.FulfillOptions()
     .setStatus(200)
@@ -597,7 +598,7 @@ page.route("**/api/v1/user/profile", route -> route.fulfill(new Route.FulfillOpt
 ### Playwright Test Sharding in GitHub Actions
 Run your 2-hour E2E test suite in 15 minutes across 8 parallel runners:
 
-```yaml
+```yaml`
 jobs:
   e2e-tests:
     runs-on: ubuntu-latest
@@ -618,12 +619,12 @@ jobs:
 
 ## 3.1 Communication Architecture: HTTP Wire vs WebSocket Binary Protocols
 
-| Attribute | Selenium 4 (W3C HTTP) | Playwright (WebSocket RPC) |
-| :--- | :--- | :--- |
-| **Transport Layer** | HTTP/1.1 REST Requests | Persistent Full-Duplex WebSocket |
-| **Overhead per Command** | TCP handshake + HTTP headers (~5–15ms) | Framing overhead only (<0.1ms) |
-| **Event Subscriptions** | Polling or BiDi extension | Native event stream (Network, Console, DOM mutations) |
-| **State Inspection** | Client asks server sequentially | Server pushes state changes proactively |
+| Attribute                | Selenium 4 (W3C HTTP)                  | Playwright (WebSocket RPC)                            |
+| :----------------------- | :------------------------------------- | :---------------------------------------------------- |
+| **Transport Layer**      | HTTP/1.1 REST Requests                 | Persistent Full-Duplex WebSocket                      |
+| **Overhead per Command** | TCP handshake + HTTP headers (~5–15ms) | Framing overhead only (<0.1ms)                        |
+| **Event Subscriptions**  | Polling or BiDi extension              | Native event stream (Network, Console, DOM mutations) |
+| **State Inspection**     | Client asks server sequentially        | Server pushes state changes proactively               |
 
 ---
 
@@ -655,7 +656,7 @@ If any check fails, Playwright sleeps for 50ms and re-evaluates until the action
 
 - **Selenium `WebDriver` is strictly NOT thread-safe**: Multiple threads calling methods on the same `WebDriver` instance corrupt the underlying HTTP connection pool and driver state.
 - **`ThreadLocal<WebDriver>` Pattern**:
-  ```java
+  ```java`
   public class DriverFactory {
       private static final ThreadLocal<WebDriver> DRIVER = new ThreadLocal<>();
 
@@ -680,7 +681,7 @@ If any check fails, Playwright sleeps for 50ms and re-evaluates until the action
 When a test runner aborts unexpectedly (e.g., Jenkins job cancelled), the parent Java process is killed with `SIGKILL`, leaving `chromedriver.exe` and `chrome.exe` orphaned in the OS process table:
 - **Playwright Solution**: Playwright embeds a native supervisor process that monitors parent process stdin. When the Java process terminates, the supervisor immediately terminates all child browser processes.
 - **Selenium Solution**: Register an OS JVM Shutdown Hook:
-  ```java
+  ```java`
   Runtime.getRuntime().addShutdownHook(new Thread(() -> {
       if (DriverFactory.getDriver() != null) {
           DriverFactory.getDriver().quit();
@@ -724,7 +725,7 @@ enterprise-test-framework/
 
 Break monolithic Page Objects into reusable UI Components:
 
-```java
+```java`
 // Reusable Component: SearchBarComponent.java
 public class SearchBarComponent {
     private final Page page;
@@ -748,7 +749,7 @@ public class SearchBarComponent {
 
 ## 4.3 Failure Artifact Automation: Dynamic Screenshots, Tracing & Video
 
-```java
+```java`
 public class AutomationHooks {
 
     private final TestContext context;
@@ -779,7 +780,7 @@ public class AutomationHooks {
 
 ## 4.4 Intelligent Flaky Test Retry Engine (JUnit 5 / TestNG)
 
-```java
+```java`
 public class FlakyRetryAnalyzer implements IRetryAnalyzer {
     private int retryCount = 0;
     private static final int MAX_RETRY_COUNT = 2;
@@ -800,7 +801,7 @@ public class FlakyRetryAnalyzer implements IRetryAnalyzer {
 
 ## 4.5 Enterprise Allure Reporting & CI/CD Pipeline Automation
 
-```xml
+```xml`
 <!-- pom.xml: Allure Reporting Integration -->
 <dependency>
     <groupId>io.qameta.allure</groupId>
@@ -809,7 +810,7 @@ public class FlakyRetryAnalyzer implements IRetryAnalyzer {
 </dependency>
 ```
 
-```bash
+```bash`
 # Generate and open rich interactive HTML test dashboard
 allure serve target/allure-results
 ```
@@ -849,8 +850,9 @@ allure serve target/allure-results
 
 ### Root Cause Analysis (RCA)
 - **Symptom**: Jenkins Kubernetes agents crashed with `Exit Code 137 (OOMKilled)`.
-- **Investigation**: Ran `ps aux | grep chrome | wc -l`: Found 140 zombie Chrome processes consuming 28GB of host memory. Developers had called `driver.close()` instead of `driver.quit()`, closing the browser tab while leaving the background process alive.
-- **Resolution**: Enforced `driver.quit()` in `@After` hooks and added a post-build shell cleanup step: `killall -9 chromedriver chrome || true`.
+| - **Investigation**: Ran `ps aux`                                                                                                        | grep chrome | wc -l`: Found 140 zombie Chrome processes consuming 28GB of host memory. Developers had called `driver.close()` instead of `driver.quit()`, closing the browser tab while leaving the background process alive.` |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| - **Resolution**: Enforced `driver.quit()` in `@After` hooks and added a post-build shell cleanup step: `killall -9 chromedriver chrome` |             | true`.`                                                                                                                                                                                                          |
 
 ---
 
@@ -874,7 +876,7 @@ allure serve target/allure-results
 
 ## 5.6 Emergency Test Automation Forensic Cheat-Sheet
 
-```bash
+```bash`
 # ==============================================================================
 # TEST AUTOMATION EMERGENCY WAR ROOM RUNBOOK
 # ==============================================================================
@@ -898,8 +900,8 @@ PWDEBUG=1 mvn test -Dtest=CheckoutTest
 ---
 
 # TRACK 6: CRACK-THE-INTERVIEW QUESTION BANK (50 SENIOR/STAFF+ SCENARIOS)
-
-#### Q01: What is the fundamental difference between Selenium 4 and Playwright's communication architecture?
+## Q01: What is the fundamental difference between Selenium 4 and Playwright's communication architecture?
+### Q01: What is the fundamental difference between Selenium 4 and Playwright's communication architecture?
 > **Answer**: Selenium 4 sends individual HTTP REST commands per interaction over the W3C WebDriver protocol to a standalone driver binary (`chromedriver`), introducing network latency per call. Playwright uses a single, persistent full-duplex WebSocket connection directly to the browser engine, eliminating driver binaries and enabling sub-millisecond execution and real-time bi-directional event streaming.
 
 #### Q02: Why does mixing Implicit Waits and Explicit Waits cause severe flakiness in Selenium?
@@ -931,7 +933,8 @@ PWDEBUG=1 mvn test -Dtest=CheckoutTest
 
 #### Q11: How do you mock network requests in Playwright?
 > **Answer**: Use `page.route(urlPattern, handler)`:
-> ```java
+>
+```java`
 > page.route("**/api/payments", route -> route.fulfill(new Route.FulfillOptions()
 >     .setStatus(200)
 >     .setBody("{\"status\": \"SUCCESS\"}")));
@@ -956,7 +959,8 @@ PWDEBUG=1 mvn test -Dtest=CheckoutTest
 
 #### Q17: How does Playwright handle multi-tab / pop-up browser windows?
 > **Answer**: Playwright uses the `waitForPopup` event listener:
-> ```java
+>
+```java`
 > Page popup = page.waitForPopup(() -> {
 >     page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Open Terms")).click();
 > });
@@ -976,7 +980,8 @@ PWDEBUG=1 mvn test -Dtest=CheckoutTest
 
 #### Q21: How do you capture browser console errors in Selenium 4?
 > **Answer**: Use Chrome DevTools Protocol (CDP):
-> ```java
+>
+```java`
 > DevTools devTools = ((ChromeDriver) driver).getDevTools();
 > devTools.createSession();
 > devTools.send(Log.enable());
@@ -1005,7 +1010,8 @@ PWDEBUG=1 mvn test -Dtest=CheckoutTest
 
 #### Q28: How do you emulate a mobile device in Playwright?
 > **Answer**:
-> ```java
+>
+```java`
 > BrowserContext context = browser.newContext(playwright.devices().get("iPhone 14 Pro Max"));
 > ```
 > This automatically sets viewport dimensions, device scale factor, touch event simulation, and User-Agent strings.
@@ -1015,7 +1021,8 @@ PWDEBUG=1 mvn test -Dtest=CheckoutTest
 
 #### Q30: How do you handle basic HTTP authentication popups in Selenium 4?
 > **Answer**: Use Selenium 4's `HasAuthentication` interface:
-> ```java
+>
+```java`
 > ((HasAuthentication) driver).register(UsernameAndPassword.of("admin", "secret123"));
 > ```
 
@@ -1042,7 +1049,8 @@ PWDEBUG=1 mvn test -Dtest=CheckoutTest
 
 #### Q37: How do you execute JavaScript directly inside the browser using Selenium?
 > **Answer**: Cast the driver to `JavascriptExecutor`:
-> ```java
+>
+```java`
 > JavascriptExecutor js = (JavascriptExecutor) driver;
 > js.executeScript("arguments[0].scrollIntoView(true);", element);
 > ```
@@ -1064,7 +1072,8 @@ PWDEBUG=1 mvn test -Dtest=CheckoutTest
 
 #### Q43: How do you handle alert popups (`window.alert`) in Selenium?
 > **Answer**:
-> ```java
+>
+```java`
 > Alert alert = wait.until(ExpectedConditions.alertIsPresent());
 > alert.accept(); // or alert.dismiss();
 > ```
@@ -1074,7 +1083,8 @@ PWDEBUG=1 mvn test -Dtest=CheckoutTest
 
 #### Q45: How do you handle drag-and-drop operations reliably in Selenium?
 > **Answer**: Use the `Actions` class:
-> ```java
+>
+```java`
 > new Actions(driver)
 >     .clickAndHold(source)
 >     .moveToElement(target)
@@ -1088,7 +1098,8 @@ PWDEBUG=1 mvn test -Dtest=CheckoutTest
 
 #### Q47: How do you measure frontend Core Web Vitals (LCP, FID, CLS) using Playwright?
 > **Answer**: Evaluate the native browser Performance API:
-> ```java
+>
+```java`
 > Object lcp = page.evaluate("() => new Promise(resolve => {" +
 >     "new PerformanceObserver(l => resolve(l.getEntries().pop().startTime)).observe({type: 'largest-contentful-paint', buffered: true});" +
 > "})");
@@ -1096,7 +1107,8 @@ PWDEBUG=1 mvn test -Dtest=CheckoutTest
 
 #### Q48: How do you download files and verify their contents in Playwright?
 > **Answer**: Listen for the download event:
-> ```java
+>
+```java`
 > Download download = page.waitForDownload(() -> {
 >     page.getByText("Download PDF").click();
 > });

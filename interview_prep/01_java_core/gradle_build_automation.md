@@ -1,21 +1,22 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🐘 Gradle Deep Mastery](gradle_build_automation_mastery.md) | [📦 Maven Build Automation](maven_build_automation_mastery.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🐘 Gradle Deep Mastery](gradle_build_automation_mastery.md) | [📦 Maven Build Automation](maven_build_automation_mastery.md) |
+| --- | --- | --- | --- |
 
 # Gradle Build Automation & DAG Engine: Enterprise Build Infrastructure Masterclass
 
-> **Document Identity:** [`interview_prep/01_java_core/gradle_build_automation.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/gradle_build_automation.md)  
-> **Topic Domain:** Gradle Directed Acyclic Graph (DAG) Task Scheduling, 3-Phase Lifecycle (Initialization, Configuration, Execution), Task Configuration Avoidance API (`register` vs `create`), Incremental Build Fingerprinting (`UP-TO-DATE`), Local & Remote Build Caching (`FROM-CACHE`), Configuration Cache Serialization, Dependency Resolution ("Highest Version Wins"), Version Catalogs (`libs.versions.toml`), and Composite Builds (`includeBuild`) (`J18`)  
-> **Target Framework / Runtime:** Gradle 8.5+, OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS  
-> **Architecture Level:** Principal / Staff+ Build Platform Architect & Developer Productivity Engineer (DPE)  
-> **Target Depth:** 50 Comprehensive Technical Scenarios, 10 Production CI/CD Build Failures & Flakiness Post-Mortems, Mermaid Task Graphs, and Build Tuning Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/gradle_build_automation.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/gradle_build_automation.md)
+> **Topic Domain:** Gradle Directed Acyclic Graph (DAG) Task Scheduling, 3-Phase Lifecycle (Initialization, Configuration, Execution), Task Configuration Avoidance API (`register` vs `create`), Incremental Build Fingerprinting (`UP-TO-DATE`), Local & Remote Build Caching (`FROM-CACHE`), Configuration Cache Serialization, Dependency Resolution ("Highest Version Wins"), Version Catalogs (`libs.versions.toml`), and Composite Builds (`includeBuild`) (`J18`)
+> **Target Framework / Runtime:** Gradle 8.5+, OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS
+> **Architecture Level:** Principal / Staff+ Build Platform Architect & Developer Productivity Engineer (DPE)
+> **Target Depth:** 50 Comprehensive Technical Scenarios, 10 Production CI/CD Build Failures & Flakiness Post-Mortems, Mermaid Task Graphs, and Build Tuning Runbooks
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into Gradle Directed Acyclic Graph (DAG) topological sorting, Task Configuration Avoidance Provider APIs, Configuration Cache heap-to-disk serialization, and remote build cache SHA-256 fingerprinting, here is the essential high-level context: what Gradle represents, why build performance dictates developer velocity, and where DAG engines anchor modern software delivery.*
+* Before diving into Gradle Directed Acyclic Graph (DAG) topological sorting, Task Configuration Avoidance Provider APIs, Configuration Cache heap-to-disk serialization, and remote build cache SHA-256 fingerprinting, here is the essential high-level context: what Gradle represents, why build performance dictates developer velocity, and where DAG engines anchor modern software delivery.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: **Gradle Build Automation** is a high-performance, general-purpose build automation engine modeled on a **Directed Acyclic Graph (DAG)** of executable tasks. Operating across three distinct phases (Initialization, Configuration, Execution), Gradle combines declarative dependency management, incremental input/output fingerprinting, local/remote build caching, and background Daemon JVM processes to eliminate redundant compilation.
+* **Plain-English Definition**: **Gradle Build Automation**is a high-performance, general-purpose build automation engine modeled on a**Directed Acyclic Graph (DAG)** of executable tasks. Operating across three distinct phases (Initialization, Configuration, Execution), Gradle combines declarative dependency management, incremental input/output fingerprinting, local/remote build caching, and background Daemon JVM processes to eliminate redundant compilation.
 * **Everyday Analogy**: Imagine a modern automotive assembly plant with automated robotic conveyors:
   - **The Linear Manual Assembly (Legacy Build Tool / Apache Maven)**: Every single vehicle travels along a rigid, single-track conveyor belt. Even if you only want to install a stereo system (**Run Unit Tests**), the car must first travel through the metal stamping press, the paint shop, and the engine mounting station in strict serial sequence. If the paint robot jams, the entire factory halts (**Slow, Inflexible Build Cycles**).
   - **The Gradle Smart Assembly Plant (Dynamic DAG & Multi-Tier Caching)**:
@@ -48,18 +49,18 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Build Tool / DSL | Build Speed | Extensibility & Scripting | Maintainability & IDE Tooling | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **Apache Maven (`pom.xml`)** | Moderate (Linear lifecycle) | Low (XML plugins only) | High (Strict standard layout) | Simple CRUD services, conservative legacy enterprise apps |
-| **Gradle Groovy DSL (`build.gradle`)** | High (DAG & Caching) | 🟢 Ultra-High (Dynamic Groovy) | Moderate (Dynamic typing hampers IDE) | Legacy Gradle codebases migrating to modern standards |
-| **Gradle Kotlin DSL (`build.gradle.kts`)** | 🟢 Ultra-High (DAG, Cache & Types) | 🟢 Ultra-High (Static Kotlin) | 🟢 Ultra-High (Compile-time type safety) | Modern enterprise microservices, Android, monorepos |
-| **Bazel / Buck** | 🟢 Extreme (Hermetic sandbox) | Moderate (Starlark) | Low (Steep learning curve) | Hyperscale tech companies (Google, Meta, Uber) |
+| Build Tool / DSL                           | Build Speed                        | Extensibility & Scripting      | Maintainability & IDE Tooling            | Best Enterprise Fit                                       |
+| :----------------------------------------- | :--------------------------------- | :----------------------------- | :--------------------------------------- | :-------------------------------------------------------- |
+| **Apache Maven (`pom.xml`)**               | Moderate (Linear lifecycle)        | Low (XML plugins only)         | High (Strict standard layout)            | Simple CRUD services, conservative legacy enterprise apps |
+| **Gradle Groovy DSL (`build.gradle`)**     | High (DAG & Caching)               | 🟢 Ultra-High (Dynamic Groovy) | Moderate (Dynamic typing hampers IDE)    | Legacy Gradle codebases migrating to modern standards     |
+| **Gradle Kotlin DSL (`build.gradle.kts`)** | 🟢 Ultra-High (DAG, Cache & Types) | 🟢 Ultra-High (Static Kotlin)  | 🟢 Ultra-High (Compile-time type safety) | Modern enterprise microservices, Android, monorepos       |
+| **Bazel / Buck**                           | 🟢 Extreme (Hermetic sandbox)      | Moderate (Starlark)            | Low (Steep learning curve)               | Hyperscale tech companies (Google, Meta, Uber)            |
 
 ---
 
 ## 2. Guide Architecture Overview
 
-```mermaid
+```mermaid`
 flowchart TB
     subgraph L8 ["Layer 8: Production CLI & Performance Decision Matrix"]
         direction LR
@@ -143,11 +144,11 @@ flowchart TB
     class T1,T2,T3 l2;
     class P1,P2,P3 l1;
 ```
-
+### Architectural Breakdown: The 8-Layer Gradle Build Automation & DAG Engine
 #### Architectural Breakdown: The 8-Layer Gradle Build Automation & DAG Engine
 
 1. **Visual Architecture & Engine Layer Anatomy**:
-   - **Layer 1 (Gradle 3-Phase Lifecycle & Settings)**: The foundation of Gradle. Distinctly isolates the **Initialization Phase** (`settings.gradle.kts`), **Configuration Phase** (`build.gradle.kts` constructing the DAG), and **Execution Phase** (running task actions).
+   - **Layer 1 (Gradle 3-Phase Lifecycle & Settings)**: The foundation of Gradle. Distinctly isolates the **Initialization Phase**(`settings.gradle.kts`),**Configuration Phase**(`build.gradle.kts` constructing the DAG), and**Execution Phase** (running task actions).
    - **Layer 2 (Task Execution Graph & Avoidance API)**: Manages build work via an acyclic directed graph. Leverages the Task Configuration Avoidance API (`tasks.register()` creating lazy `TaskProvider` instances) to eliminate unnecessary object allocation and configuration time.
    - **Layer 3 (Dependency Resolution & Conflict Engine)**: Manages dependencies via configurations. Enforces Application Binary Interface (ABI) isolation with `api` vs `implementation`. Unlike Maven's nearest-definition-wins, Gradle resolves version conflicts using **Highest Version Wins** by default, extensible via rich version constraints (`strictly`, `reject`).
    - **Layer 4 (Incremental Builds & UP-TO-DATE Mechanics)**: High-speed execution engine. Tasks declare annotated inputs (`@Input`, `@InputFiles`) and outputs (`@OutputDirectory`). Gradle hashes inputs and outputs before running a task; if unchanged since the prior invocation, the task is marked `UP-TO-DATE` and skipped in 0ms.
@@ -172,7 +173,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Overview</summary>
 
-```text
+```text`
 ========================================================================================================================
                                      GRADLE BUILD ENGINE INTERVIEW GUIDE
 ========================================================================================================================
@@ -194,19 +195,19 @@ flowchart TB
 # Layer 1: Gradle 3-Phase Lifecycle & Task Execution DAG
 
 ---
-
+## Scenario 1: The 3 Distinct Build Phases of Gradle
 ### Scenario 1: The 3 Distinct Build Phases of Gradle
 **Interviewer Evaluation:** Assesses exact mental model of Gradle's execution lifecycle and preventing configuration-phase performance bottlenecks.
 
 #### Technical Deep Dive
 Every Gradle execution progresses through three isolated phases:
 1. **Initialization Phase**: Evaluates `settings.gradle.kts`. Identifies which projects participate in the build, instantiating a `Project` instance for each.
-2. **Configuration Phase**: Executes the `build.gradle.kts` scripts of **all participating projects** in order to configure tasks, plugins, and properties. It builds the in-memory **Task Execution Graph (DAG)**. **No compiled code or application logic should run here!**
+2. **Configuration Phase**: Executes the `build.gradle.kts` scripts of **all participating projects**in order to configure tasks, plugins, and properties. It builds the in-memory**Task Execution Graph (DAG)**. **No compiled code or application logic should run here!**
 3. **Execution Phase**: Traverses the calculated DAG in topological order and executes the `Action` closures (`doFirst` / `doLast`) of the requested tasks.
 
 #### Follow-Up Trap Question & Winning Answer
 - **Trap:** "If you run `./gradlew help`, does Gradle execute the configuration code of all subprojects in a 100-module monorepo?"
-- **Winning Answer:** Yes! Unless the **Configuration Cache** is enabled, Gradle executes the configuration phase for *all* projects defined in `settings.gradle.kts` on *every single invocation*, even for simple tasks like `help` or `tasks`. This is why performing heavy I/O or network requests during the configuration phase destroys developer productivity.
+- **Winning Answer:**Yes! Unless the**Configuration Cache** is enabled, Gradle executes the configuration phase for *all* projects defined in `settings.gradle.kts` on *every single invocation*, even for simple tasks like `help` or `tasks`. This is why performing heavy I/O or network requests during the configuration phase destroys developer productivity.
 
 ---
 
@@ -217,7 +218,7 @@ Every Gradle execution progresses through three isolated phases:
 - `tasks.create("heavyTask")`: **Eager**. Immediately instantiates the task and executes its configuration closure during the Configuration Phase, consuming heap memory and CPU cycles even if `heavyTask` is never executed!
 - `tasks.register("heavyTask")`: **Lazy (Task Configuration Avoidance)**. Creates a `TaskProvider<HeavyTask>`. The task configuration closure is **deferred** and executed *only* if the task is requested on the CLI or needed by another executing task.
 
-```kotlin
+```kotlin`
 // ❌ EAGER ANTI-PATTERN:
 tasks.create<Tar>("archive") {
     from("large-dir") // Configures Tar and scans files on EVERY build!
@@ -247,7 +248,7 @@ When a task is invoked (e.g. `./gradlew build`):
 **Interviewer Evaluation:** Explains how custom task logic is scheduled into the Execution Phase.
 
 #### Technical Deep Dive
-```kotlin
+```kotlin`
 tasks.register("processOrder") {
     // ⚠️ CONFIGURATION BLOCK: Runs during Configuration Phase!
     println("Configuring processOrder task...")
@@ -293,7 +294,7 @@ Running `./gradlew build --scan` publishes an exhaustive diagnostic profile to G
 
 #### Technical Deep Dive
 When you declare plugins inside the `plugins {}` block:
-```kotlin
+```kotlin`
 plugins {
     `java-library`
     id("org.springframework.boot") version "3.2.4"
@@ -306,7 +307,7 @@ Gradle's Kotlin DSL compiler generates **type-safe extension accessors** (e.g. `
 # Layer 2: Dependency Configurations & Conflict Engine
 
 ---
-
+## Scenario 8: `api` vs `implementation` & The Compile Avoidance Engine
 ### Scenario 8: `api` vs `implementation` & The Compile Avoidance Engine
 **Interviewer Evaluation:** Evaluates compile-time classpath isolation and preventing cascading rebuilds.
 
@@ -326,7 +327,7 @@ When conflicting transitive dependency versions are discovered:
 - Maven selects the shallowest depth in the tree.
 - **Gradle selects the highest semantic version** across the entire graph.
 
-```kotlin
+```kotlin`
 // Forcing a build failure on version conflict:
 configurations.all {
     resolutionStrategy {
@@ -341,7 +342,7 @@ configurations.all {
 **Interviewer Evaluation:** Assesses fine-grained control over version selection in complex enterprise dependency graphs.
 
 #### Technical Deep Dive
-```kotlin
+```kotlin`
 dependencies {
     implementation("org.yaml:snakeyaml") {
         version {
@@ -369,7 +370,7 @@ dependencies {
 
 #### Technical Deep Dive
 `gradle/libs.versions.toml`:
-```toml
+```toml`
 [versions]
 spring = "3.2.4"
 
@@ -388,7 +389,7 @@ Usage in `build.gradle.kts`:
 **Interviewer Evaluation:** Dynamically replaces external artifacts with forks or local projects.
 
 #### Technical Deep Dive
-```kotlin
+```kotlin`
 configurations.all {
     resolutionStrategy.dependencySubstitution {
         // Redirect all requests for log4j to reload4j
@@ -405,7 +406,7 @@ configurations.all {
 **Interviewer Evaluation:** Controls caching and refresh intervals for SNAPSHOT artifacts.
 
 #### Technical Deep Dive
-```kotlin
+```kotlin`
 configurations.all {
     resolutionStrategy.cacheChangingModulesFor(0, "seconds") // Always checks for fresh SNAPSHOTs
 }
@@ -417,7 +418,7 @@ CLI override: `./gradlew build --refresh-dependencies`.
 # Layer 3: Incremental Builds & UP-TO-DATE Mechanics
 
 ---
-
+## Scenario 15: How Gradle Determines Task `UP-TO-DATE` Status
 ### Scenario 15: How Gradle Determines Task `UP-TO-DATE` Status
 **Interviewer Evaluation:** Mathematical and algorithmic explanation of task input/output fingerprinting.
 
@@ -437,7 +438,7 @@ Before a task runs:
 **Interviewer Evaluation:** Writing incremental-safe custom tasks.
 
 #### Technical Deep Dive
-```kotlin
+```kotlin`
 abstract class MinifyTask : DefaultTask() {
 
     @get:InputFiles
@@ -489,7 +490,7 @@ Running `./gradlew clean build` on every change deletes the `build/` directory, 
 **Interviewer Evaluation:** High-concurrency task parallelization within a single task.
 
 #### Technical Deep Dive
-```kotlin
+```kotlin`
 abstract class GenerateWorker : WorkAction<GenerateParameters> {
     override fun execute() {
         // Runs in a dedicated worker thread or forked daemon process!
@@ -504,7 +505,7 @@ Allows a single task to parallelize execution of 50 sub-operations across availa
 **Interviewer Evaluation:** Guarantees deterministic compilation independent of the host environment JDK.
 
 #### Technical Deep Dive
-```kotlin
+```kotlin`
 java {
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(21))
@@ -519,7 +520,7 @@ Even if Gradle runs on JDK 17, Gradle automatically detects or downloads JDK 21 
 # Layer 4: Configuration Cache & Remote Build Cache
 
 ---
-
+## Scenario 22: Configuration Cache Architecture: Serializing the DAG to Disk
 ### Scenario 22: Configuration Cache Architecture: Serializing the DAG to Disk
 **Interviewer Evaluation:** Explains how Gradle eliminates the Configuration Phase on repeated builds.
 
@@ -546,10 +547,10 @@ The cache is invalidated and re-evaluated only when:
 
 #### Technical Deep Dive
 - **Violation 1: Accessing `Project` at execution time**:
-  ```kotlin
+  ```kotlin`
   // ❌ INVALID: Cannot serialize Project instance to disk!
   task.doLast { println(project.name) }
-  
+
   // ✅ VALID: Capture property value at configuration time
   val projectName = project.name
   task.doLast { println(projectName) }
@@ -605,13 +606,13 @@ Between builds, the Daemon retains the **Virtual File System (VFS)** in memory. 
 # Layer 5: Composite Builds & Convention Plugins
 
 ---
-
+## Scenario 29: Composite Builds (`includeBuild`) for Seamless Multi-Repo Development
 ### Scenario 29: Composite Builds (`includeBuild`) for Seamless Multi-Repo Development
 **Interviewer Evaluation:** Eliminates `mvn install` or publishing SNAPSHOTs to Nexus during local library development.
 
 #### Technical Deep Dive
 In `settings.gradle.kts`:
-```kotlin
+```kotlin`
 includeBuild("../common-security-sdk")
 ```
 Gradle inspects `common-security-sdk`. If it produces `com.company:security-sdk:1.0.0`, Gradle automatically substitutes the external binary dependency with the local source project. Editing code in `common-security-sdk` immediately reflects in the consuming service upon next build!
@@ -624,7 +625,7 @@ Gradle inspects `common-security-sdk`. If it produces `com.company:security-sdk:
 #### Technical Deep Dive
 Create an independent project inside `build-logic`:
 `build-logic/src/main/kotlin/company.spring-service.gradle.kts`:
-```kotlin
+```kotlin`
 plugins {
     id("org.springframework.boot")
     id("io.spring.dependency-management")
@@ -644,7 +645,7 @@ Child services apply: `plugins { id("company.spring-service") }`.
 
 #### Technical Deep Dive
 Publish the `libs.versions.toml` as an artifact to Nexus:
-```kotlin
+```kotlin`
 dependencyResolutionManagement {
     versionCatalogs {
         create("corporateLibs") {
@@ -660,7 +661,7 @@ dependencyResolutionManagement {
 **Interviewer Evaluation:** Replaces manual SourceSet configuration for Unit, Integration, and Functional tests.
 
 #### Technical Deep Dive
-```kotlin
+```kotlin`
 testing {
     suites {
         val test by getting(JvmTestSuite::class) {
@@ -698,7 +699,7 @@ Gradle generates `gradle/verification-metadata.xml` containing SHA-256 signature
 
 #### Technical Deep Dive
 In `gradle.properties`:
-```properties
+```properties`
 org.gradle.parallel=true
 org.gradle.workers.max=8
 ```
@@ -711,7 +712,7 @@ Gradle builds independent subprojects simultaneously across 8 worker threads.
 
 #### Technical Deep Dive
 In `settings.gradle.kts`:
-```kotlin
+```kotlin`
 pluginManagement {
     repositories {
         maven {
@@ -726,7 +727,7 @@ pluginManagement {
 # Layer 6: Ultra-Deep Real-World War-Room Incidents
 
 ---
-
+## Scenario 36: War Room: CI Agent Out-Of-Memory from Stale Gradle Daemons
 ### Scenario 36: War Room: CI Agent Out-Of-Memory from Stale Gradle Daemons
 **Interviewer Evaluation:** Diagnoses memory leaks caused by lingering background daemon processes.
 
@@ -780,7 +781,7 @@ Custom build script plugins loaded reflection libraries without unloading ClassL
 
 #### Remediation
 Tuned `gradle.properties`:
-```properties
+```properties`
 org.gradle.jvmargs=-XX:MaxMetaspaceSize=1024m -XX:+ClassUnloadingWithConcurrentMark
 ```
 
@@ -814,7 +815,7 @@ Configured unique `GRADLE_USER_HOME=/tmp/gradle-${POD_NAME}` per container.
 # Layer 7: Beginner Mistakes & Configuration Anti-Patterns
 
 ---
-
+## Scenario 42: Performing Work in the Configuration Phase
 ### Scenario 42: Performing Work in the Configuration Phase
 **The Anti-Pattern:** Executing logic directly in task definitions outside `doLast {}`.
 **The Impact:** Sluggish build initialization and broken configuration caching.
@@ -853,30 +854,30 @@ Configured unique `GRADLE_USER_HOME=/tmp/gradle-${POD_NAME}` per container.
 # Layer 8: Rapid-Fire Cheat Sheet & Decision Matrix
 
 ---
-
+## Scenario 47: Master Gradle CLI Directives
 ### Scenario 47: Master Gradle CLI Directives
 
-| CLI Command | Action / Behavior |
-| :--- | :--- |
-| **`./gradlew build`** | Builds, packages, and runs all verification tests. |
-| **`./gradlew test -t`** | Continuous test runner: watches files and re-executes on change. |
-| **`./gradlew build --build-cache`** | Enables local and remote build caching (`FROM-CACHE`). |
-| **`./gradlew build --configuration-cache`** | Serializes task graph to disk, skipping configuration phase. |
-| **`./gradlew dependencies --configuration compileClasspath`** | Displays compile-time dependency tree. |
-| **`./gradlew help --scan`** | Generates web-based build performance report. |
-| **`./gradlew --stop`** | Terminates all background Gradle Daemons. |
+| CLI Command                                                   | Action / Behavior                                                |
+| :------------------------------------------------------------ | :--------------------------------------------------------------- |
+| **`./gradlew build`**                                         | Builds, packages, and runs all verification tests.               |
+| **`./gradlew test -t`**                                       | Continuous test runner: watches files and re-executes on change. |
+| **`./gradlew build --build-cache`**                           | Enables local and remote build caching (`FROM-CACHE`).           |
+| **`./gradlew build --configuration-cache`**                   | Serializes task graph to disk, skipping configuration phase.     |
+| **`./gradlew dependencies --configuration compileClasspath`** | Displays compile-time dependency tree.                           |
+| **`./gradlew help --scan`**                                   | Generates web-based build performance report.                    |
+| **`./gradlew --stop`**                                        | Terminates all background Gradle Daemons.                        |
 
 ---
 
 ### Scenario 48: Gradle Cache Statuses Matrix
 
-| Status | Meaning | Duration |
-| :--- | :--- | :--- |
-| **`EXECUTED`** | Task action executed; inputs or outputs changed. | Normal execution time. |
-| **`UP-TO-DATE`** | Inputs and outputs unchanged since last local run. | **$0\text{ ms}$** |
-| **`FROM-CACHE`** | Outputs downloaded and unpacked from local/remote build cache. | **Milliseconds** |
-| **`SKIPPED`** | Task disabled via `onlyIf` or command line flag (`-x`). | **$0\text{ ms}$** |
-| **`NO-SOURCE`** | Task has no input files to process (e.g. no Java files). | **$0\text{ ms}$** |
+| Status           | Meaning                                                        | Duration               |
+| :--------------- | :------------------------------------------------------------- | :--------------------- |
+| **`EXECUTED`**   | Task action executed; inputs or outputs changed.               | Normal execution time. |
+| **`UP-TO-DATE`**| Inputs and outputs unchanged since last local run.             |**$0\text{ ms}$**      |
+| **`FROM-CACHE`**| Outputs downloaded and unpacked from local/remote build cache. |**Milliseconds**       |
+| **`SKIPPED`**| Task disabled via `onlyIf` or command line flag (`-x`).        |**$0\text{ ms}$**      |
+| **`NO-SOURCE`**| Task has no input files to process (e.g. no Java files).       |**$0\text{ ms}$**      |
 
 ---
 

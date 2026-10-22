@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [☁️ Spring Cloud Master Guide](spring_cloud_microservices.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [☁️ Spring Cloud Master Guide](spring_cloud_microservices.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) |
+| ---------------------------- | ------------------------------------------------------------- | ----------------------------------------------------- |
 
 # ☁️ Spring Cloud & Microservices: 50+ Real-World Production Interview Scenarios Master Guide
 
@@ -30,7 +31,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ---
 
 # Category 1: Spring Cloud Gateway: Netty Predicates & Filters
-
+## Q1: How does Spring Cloud Gateway route traffic without blocking Netty EventLoop threads, and what causes Gateway Pod Out-Of-Memory (OOM) errors during Request Body Caching?
 ### Q1: How does Spring Cloud Gateway route traffic without blocking Netty EventLoop threads, and what causes Gateway Pod Out-Of-Memory (OOM) errors during Request Body Caching?
 - **Scenario Context:** To log incoming API payloads for auditing, a developer creates a custom Gateway filter that reads `exchange.getRequest().getBody()`. Under 10,000 req/sec, the Gateway pods experience memory leaks, Netty buffer starvation, and crash with `OutOfDirectMemoryError`.
 - **What the Interviewer Evaluates:** Netty ByteBuf memory management, pooled direct memory vs heap memory, reactive `DataBuffer` streaming, and `ServerWebExchangeUtils.cacheRequestBodyAndRequest`.
@@ -46,7 +47,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"Why can you read `exchange.getRequest().getBody()` only ONCE in standard WebFlux?"*
   - *Winning Answer:* "Because a reactive `Flux<DataBuffer>` is a hot, consumable stream. Once a downstream service or filter consumes the bytes, the stream is terminated and the buffers are released. Any subsequent call to read the body receives an empty `Flux.empty()` unless explicitly cached using `AdaptCachedBodyGlobalFilter`."
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @Component
 public class SafeAuditLoggingGatewayFilterFactory extends AbstractGatewayFilterFactory<SafeAuditLoggingGatewayFilterFactory.Config> {
 
@@ -76,7 +77,7 @@ public class SafeAuditLoggingGatewayFilterFactory extends AbstractGatewayFilterF
 ---
 
 # Category 2: Declarative HTTP with OpenFeign: Interceptors & Timeouts
-
+## Q2: What causes Cascading Latency Failure across an OpenFeign call graph, and how do you configure the Golden Ratio of Timeouts?
 ### Q2: What causes Cascading Latency Failure across an OpenFeign call graph, and how do you configure the Golden Ratio of Timeouts?
 - **Scenario Context:** Service A calls Service B via Feign, and Service B calls Service C. Service C's database slows down, increasing response time from 30ms to 9 seconds. Within 90 seconds, Service A and Service B exhaust their Tomcat worker pools and crash completely.
 - **What the Interviewer Evaluates:** Thread pool starvation, socket timeout inheritance, and coordinating timeouts across Gateway $\to$ Circuit Breaker $\to$ OpenFeign.
@@ -94,7 +95,7 @@ public class SafeAuditLoggingGatewayFilterFactory extends AbstractGatewayFilterF
 - **Follow-Up Trap:** *"Why should you NEVER enable Feign client retry on non-idempotent HTTP POST endpoints?"*
   - *Winning Answer:* "If Service B processes a credit card charge successfully but the network packet times out before returning to Service A, Feign's automatic retry will issue a second `POST` request, charging the customer twice! Retries must be strictly restricted to idempotent endpoints (GET, PUT, DELETE) or endpoints supporting deduplication keys."
 - **Production Sample Code & Walkthrough:**
-```yaml
+```yaml`
 # application.yml: Golden Ratio Timeout Configuration
 spring:
   cloud:
@@ -116,7 +117,7 @@ resilience4j:
 ---
 
 # Category 3: Resiliency: Resilience4j Circuit Breakers & Bulkheads
-
+## Q3: How does Resilience4j's Sliding Window Circuit Breaker work, and what is the difference between Count-Based and Time-Based sliding windows?
 ### Q3: How does Resilience4j's Sliding Window Circuit Breaker work, and what is the difference between Count-Based and Time-Based sliding windows?
 - **Scenario Context:** In a high-traffic microservice, a downstream dependency experiences intermittent network blips. You need to configure a circuit breaker that trips to `OPEN` state only when genuine failure rates exceed 50%, while ignoring minor transient glitches.
 - **What the Interviewer Evaluates:** Circuit breaker state transitions (`CLOSED` $\to$ `OPEN` $\to$ `HALF_OPEN`), ring buffer metrics, and concurrency isolation using Bulkheads.
@@ -135,7 +136,7 @@ resilience4j:
 - **Follow-Up Trap:** *"What is the purpose of a Resilience4j ThreadPoolBulkhead vs a SemaphoreBulkhead?"*
   - *Winning Answer:* "A `SemaphoreBulkhead` limits concurrent calls on the caller's existing thread (ideal for non-blocking WebFlux). A `ThreadPoolBulkhead` allocates an isolated, dedicated thread pool with its own bounded queue (ideal for blocking legacy I/O), preventing slow calls from exhausting the main container thread pool!"
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @Service
 public class ResilientInventoryClient {
 
@@ -162,12 +163,12 @@ public class ResilientInventoryClient {
 ---
 
 # Category 4: Service Discovery & Dynamic Configuration Refresh
-
+## Q4: What happens under the hood when you annotate a Spring bean with `@RefreshScope`, and why does it cause thread synchronization pauses during configuration updates?
 ### Q4: What happens under the hood when you annotate a Spring bean with `@RefreshScope`, and why does it cause thread synchronization pauses during configuration updates?
 - **Scenario Context:** In a payment gateway, an engineer modifies a fee percentage in Spring Cloud Config Server and triggers `/actuator/refresh`. For 2 seconds, high-concurrency payment threads experience latency spikes.
 - **What the Interviewer Evaluates:** `RefreshScope` lifecycle, `ContextRefresher`, target source proxying, and thread synchronization locks.
 - **Standout Technical Answer:**
-  - Beans annotated with **`@RefreshScope`** are **NOT singletons**.
+  - Beans annotated with **`@RefreshScope`**are**NOT singletons**.
   - Spring wraps `@RefreshScope` beans in a dynamic **CGLIB proxy** backed by a `RefreshScope` target cache (`Map<String, Object>`).
   - When `/actuator/refresh` is triggered:
     1. `ContextRefresher` re-fetches environment properties from Config Server.
@@ -179,7 +180,7 @@ public class ResilientInventoryClient {
 - **Follow-Up Trap:** *"Why do `@ConfigurationProperties` classes update automatically without `@RefreshScope` in modern Spring Boot 3?"*
   - *Winning Answer:* "Spring Boot 3 natively binds `@ConfigurationProperties` beans during refresh events automatically without needing `@RefreshScope`, avoiding proxy recreation overhead for pure property holders."
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @RestController
 @RefreshScope // Proxy instance recreated dynamically upon /actuator/refresh!
 public class PaymentFeeController {
@@ -197,7 +198,7 @@ public class PaymentFeeController {
 ---
 
 # Category 5: Distributed Tracing: Micrometer & OpenTelemetry W3C
-
+## Q5: How do Micrometer Tracing and OpenTelemetry propagate W3C `traceparent` headers across asynchronous thread pools in Spring Boot 3?
 ### Q5: How do Micrometer Tracing and OpenTelemetry propagate W3C `traceparent` headers across asynchronous thread pools in Spring Boot 3?
 - **Scenario Context:** In a distributed microservice architecture, a trace starts at the API Gateway, but when Service A submits work to an `ExecutorService`, the log traces in the worker thread show `traceId=null`, breaking the distributed trace graph in Grafana Tempo.
 - **What the Interviewer Evaluates:** W3C Trace Context specification (`traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`), context propagation over thread boundaries, and `ContextExecutorService`.
@@ -213,7 +214,7 @@ public class PaymentFeeController {
 - **Follow-Up Trap:** *"What happens if OpenFeign does NOT have `micrometer-tracing` on the classpath?"*
   - *Winning Answer:* "OpenFeign will execute standard HTTP calls without injecting the `traceparent` header. The downstream microservice treats the call as a brand-new trace, generating a new `traceId` and permanently severing the distributed trace tree!"
 - **Production Sample Code & Walkthrough:**
-```java
+```java`
 @Configuration
 public class TracingAsyncConfig {
 
@@ -234,14 +235,14 @@ public class TracingAsyncConfig {
 ---
 
 # Category 6: Production War Room Incidents & Outage Forensics
-
+## Q6: WAR ROOM RCA: Cascading Death Spiral across 3 Microservices via Unbounded Feign Retry
 ### Q6: WAR ROOM RCA: Cascading Death Spiral across 3 Microservices via Unbounded Feign Retry
 - **Severity:** P0 Outage (All customer-facing payments collapsed)
 - **Mean Time to Recovery (MTTR):** 42 minutes
 - **Symptoms:** When the payment database experienced a temporary 3-second network hiccup, all 3 upstream microservices crashed within 60 seconds with 100% CPU and exhausted thread pools.
 - **Root Cause Forensics:**
   A developer configured default OpenFeign retries on all Feign clients:
-  ```java
+  ```java`
   @Bean
   public Retryer feignRetryer() {
       return new Retryer.Default(100, 1000, 5); // 5 retries per failed call!
@@ -259,14 +260,17 @@ public class TracingAsyncConfig {
 
 ## ⚖️ Spring Cloud Microservices Production Architecture Matrix
 
-| Requirement / Pattern | High-Performance Production Syntax |
-| :--- | :--- |
-| **Non-Blocking Gateway Caching** | `ServerWebExchangeUtils.cacheRequestBodyAndRequest(...)` |
-| **Strict Feign Timeouts** | `connectTimeout: 1000`, `readTimeout: 2000` |
-| **Circuit Breaker Minimum Calls**| `minimumNumberOfCalls: 20`, `slidingWindowSize: 100` |
-| **Thread Isolation** | Resilience4j `ThreadPoolBulkhead` |
-| **Distributed W3C Tracing** | Micrometer Tracing + `ContextPropagatingTaskDecorator` |
-| **Safe Retry Policy** | Feign `Retryer.NEVER_RETRY` + Resilience4j Jittered Retry |
+| Requirement / Pattern             | High-Performance Production Syntax                        |
+| :-------------------------------- | :-------------------------------------------------------- |
+| **Non-Blocking Gateway Caching**  | `ServerWebExchangeUtils.cacheRequestBodyAndRequest(...)`  |
+| **Strict Feign Timeouts**         | `connectTimeout: 1000`, `readTimeout: 2000`               |
+| **Circuit Breaker Minimum Calls** | `minimumNumberOfCalls: 20`, `slidingWindowSize: 100`      |
+| **Thread Isolation**              | Resilience4j `ThreadPoolBulkhead`                         |
+| **Distributed W3C Tracing**       | Micrometer Tracing + `ContextPropagatingTaskDecorator`    |
+| **Safe Retry Policy**             | Feign `Retryer.NEVER_RETRY` + Resilience4j Jittered Retry |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [☁️ Spring Cloud Master Guide](spring_cloud_microservices.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md)
+| [🏠 Back to Home](README.md) | [☁️ Spring Cloud Master Guide](spring_cloud_microservices.md) | [🍃 Spring Boot Master Guide](spring_master_guide.md) |
+| --- | --- | --- |

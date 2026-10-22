@@ -27,14 +27,14 @@
 
 ---
 
-### Scenario 1: The Kafka Storage Engine: Commit Log Segments, Sparse Indexes & Zero-Copy
+## Scenario 1: The Kafka Storage Engine: Commit Log Segments, Sparse Indexes & Zero-Copy
 **Interviewer Evaluation:** Assesses mechanical knowledge of sequential disk I/O, OS Page Cache utilization, sparse index binary search, and the `sendfile()` system call.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Kafka achieves multi-gigabit throughput by abandoning B-Trees in favor of an **append-only commit log**:
 1. **Log Segments**:
    - Each partition is stored as a directory containing ordered segment files (default 1GB each: `00000000000000000000.log`).
-   - Accompanied by a **Sparse Offset Index (`.index`)** and **Time Index (`.timeindex`)**.
+   - Accompanied by a **Sparse Offset Index (`.index`)**and**Time Index (`.timeindex`)**.
    - Rather than indexing every message, Kafka indexes an offset entry every $4\text{KB}$ of data (`index.interval.bytes`).
    - Searching for offset $N$: Kafka performs an in-memory **binary search** on `.index` to locate the nearest physical byte offset, then scans sequentially forward in the `.log` file.
 2. **OS Page Cache & Zero-Copy Data Transfer**:
@@ -71,11 +71,11 @@ Historically, ZooKeeper stored cluster metadata. At 200,000 partitions, synchron
 
 ---
 
-### Scenario 3: Replication Dynamics: High Watermark (HW), Log End Offset (LEO) & `min.insync.replicas`
+## Scenario 3: Replication Dynamics: High Watermark (HW), Log End Offset (LEO) & `min.insync.replicas`
 **Interviewer Evaluation:** Assesses data loss prevention, partition replication quorums, and configuring bulletproof message durability.
 
-#### Technical Deep Dive
-Each partition has one **Leader** and multiple **Followers**:
+### Technical Deep Dive
+Each partition has one **Leader**and multiple**Followers**:
 - **Log End Offset (LEO)**: The offset of the next record to be written in a broker's local partition log.
 - **High Watermark (HW)**: The highest offset that has been successfully replicated across **all In-Sync Replicas (ISR)**.
   - Consumers can **ONLY read messages up to the High Watermark**! Messages between HW and LEO are hidden until replicated.
@@ -100,10 +100,10 @@ High Watermark (HW) = Offset 4 (Consumers can only read up to Offset 4!)
 
 ---
 
-### Scenario 4: Cooperative Sticky Rebalance vs Eager Rebalance
+## Scenario 4: Cooperative Sticky Rebalance vs Eager Rebalance
 **Interviewer Evaluation:** Tests diagnosing consumer lag spikes caused by "Stop-the-World" consumer group rebalance storms.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 When a consumer joins or leaves a Consumer Group:
 1. **Eager Rebalance Protocol (Legacy)**:
    - All consumers in the group give up their assigned partitions immediately.
@@ -115,7 +115,7 @@ When a consumer joins or leaves a Consumer Group:
    - Only partitions that need to be migrated are revoked and reassigned in a non-disruptive, two-phase handshake.
    - Completely eliminates consumer group downtime during rolling deployments.
 
-```properties
+```properties`
 # Enable Cooperative Sticky Rebalancing in Consumer Config:
 partition.assignment.strategy=org.apache.kafka.clients.consumer.CooperativeStickyAssignor
 ```
@@ -126,15 +126,15 @@ partition.assignment.strategy=org.apache.kafka.clients.consumer.CooperativeStick
 
 ---
 
-### Critical Kafka Production Tuning Parameters
+## Critical Kafka Production Tuning Parameters
 
-| Parameter | Component | Production Best Practice |
-| :--- | :--- | :--- |
-| `acks = all` | Producer | Mandatory for zero data loss |
-| `enable.idempotence = true` | Producer | Eliminates duplicate messages on network retries |
-| `compression.type = zstd` | Producer | Optimal balance between CPU compression & ratio |
-| `min.insync.replicas = 2` | Broker / Topic | Use with `replication.factor = 3` |
-| `max.poll.interval.ms` | Consumer | Sized larger than worst-case batch processing time |
+| Parameter                   | Component      | Production Best Practice                           |
+| :-------------------------- | :------------- | :------------------------------------------------- |
+| `acks = all`                | Producer       | Mandatory for zero data loss                       |
+| `enable.idempotence = true` | Producer       | Eliminates duplicate messages on network retries   |
+| `compression.type = zstd`   | Producer       | Optimal balance between CPU compression & ratio    |
+| `min.insync.replicas = 2`   | Broker / Topic | Use with `replication.factor = 3`                  |
+| `max.poll.interval.ms`      | Consumer       | Sized larger than worst-case batch processing time |
 
 ---
 

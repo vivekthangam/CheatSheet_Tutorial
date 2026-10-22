@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: Controller (Master) vs Agent Architecture & Remoting Engine
+## Scenario 1: Controller (Master) vs Agent Architecture & Remoting Engine
 **Interviewer Evaluation:** Assesses understanding of Jenkins distributed architecture, role separation, remoting protocols (Inbound JNLP vs Outbound SSH), and preventing controller saturation.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Jenkins is designed as a distributed, asymmetric controller-agent system:
 1. **The Controller (Master)**:
    - Houses the web UI, configuration engine, pipeline orchestration state, job history, and build dispatch queues.
@@ -57,8 +57,8 @@ Jenkins Distributed Architecture:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why is WebSocket agent remoting preferred over legacy TCP JNLP4 in modern Kubernetes deployments?"
-*Answer:* Legacy JNLP4 requires opening a dedicated raw TCP port (typically 50000) on the controller, complicating firewall rules and Kubernetes ingress routing. WebSocket remoting tunnels agent traffic directly over the standard HTTP/HTTPS port (80/443), seamlessly traversing standard Ingress Controllers (NGINX, Traefik) without special port forwarding.
+* Trap:* "Why is WebSocket agent remoting preferred over legacy TCP JNLP4 in modern Kubernetes deployments?"
+* Answer:* Legacy JNLP4 requires opening a dedicated raw TCP port (typically 50000) on the controller, complicating firewall rules and Kubernetes ingress routing. WebSocket remoting tunnels agent traffic directly over the standard HTTP/HTTPS port (80/443), seamlessly traversing standard Ingress Controllers (NGINX, Traefik) without special port forwarding.
 
 ---
 
@@ -74,7 +74,7 @@ The Jenkins Controller is a stateful Java application running on Eclipse Jetty/W
   - Avoid ParallelGC (causes long STW pauses that drop agent TCP heartbeats).
   - Use **G1GC** with strict pause time targets (`-XX:MaxGCPauseMillis=200`).
 
-```bash
+```bash`
 # Production Enterprise JVM Flags for Jenkins Controller (8GB Heap):
 -Xms8g -Xmx8g
 -XX:+UseG1GC
@@ -88,8 +88,8 @@ The Jenkins Controller is a stateful Java application running on Eclipse Jetty/W
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What happens if a Jenkins pipeline script prints 50,000 lines of build logs in 10 seconds?"
-*Answer:* The Jenkins controller serializes and buffers all console output in heap memory before flushing to disk. Printing massive log bursts in short intervals triggers severe heap allocation spikes, potentially forcing full STW GC pauses or crashing the controller with `OutOfMemoryError: Java heap space`.
+* Trap:* "What happens if a Jenkins pipeline script prints 50,000 lines of build logs in 10 seconds?"
+* Answer:* The Jenkins controller serializes and buffers all console output in heap memory before flushing to disk. Printing massive log bursts in short intervals triggers severe heap allocation spikes, potentially forcing full STW GC pauses or crashing the controller with `OutOfMemoryError: Java heap space`.
 
 ---
 
@@ -97,10 +97,10 @@ The Jenkins Controller is a stateful Java application running on Eclipse Jetty/W
 
 ---
 
-### Scenario 3: Declarative Pipelines (`pipeline {}`) vs Scripted Pipelines (`node {}`)
+## Scenario 3: Declarative Pipelines (`pipeline {}`) vs Scripted Pipelines (`node {}`)
 **Interviewer Evaluation:** Assesses AST compilation differences, syntax validation, error handling, and selecting the appropriate paradigm.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 - **Declarative Pipeline**:
   - Enforces a structured, opinionated syntax inside a `pipeline { ... }` block.
   - Generates an Abstract Syntax Tree (AST) before execution; syntax errors are caught **before starting any build step**.
@@ -109,7 +109,7 @@ The Jenkins Controller is a stateful Java application running on Eclipse Jetty/W
   - Pure Groovy script wrapped in a `node('label') { ... }` block.
   - Maximum flexibility (supports arbitrary Groovy loops, closures, exception handling), but runs without pre-execution AST syntax verification and lacks standardized post-action blocks.
 
-```groovy
+```groovy`
 // Production Declarative Pipeline with Matrix & Parallel Execution:
 pipeline {
     agent none // Forces individual stages to define their agent
@@ -163,7 +163,7 @@ To prevent duplicating thousands of lines of pipeline code across repositories, 
 - **Continuation-Passing Style (CPS) Transformation**:
   Jenkins pipelines must survive controller restarts. Groovy code is transformed into CPS so execution state can be serialized to disk. Methods in `src/` annotated with `@NonCPS` execute as standard Java bytecode without serialization overhead, ideal for complex loops and regexes.
 
-```groovy
+```groovy`
 // vars/standardJavaPipeline.groovy
 def call(Map config) {
     pipeline {
@@ -189,10 +189,10 @@ standardJavaPipeline(skipTests: false)
 
 ---
 
-### Scenario 5: Dynamic Scaling with the Jenkins Kubernetes Plugin
+## Scenario 5: Dynamic Scaling with the Jenkins Kubernetes Plugin
 **Interviewer Evaluation:** Evaluates cloud-native Jenkins operations, zero idle agent costs, multi-container pod templates, and Kaniko rootless Docker builds.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Static build VMs sit idle 70% of the time, burning cloud budget. The **Jenkins Kubernetes Plugin** provides just-in-time provisioning:
 1. When a build is triggered, the controller invokes the Kubernetes API (`kube-apiserver`) to spawn an ephemeral **Pod**.
 2. The Pod contains:
@@ -201,7 +201,7 @@ Static build VMs sit idle 70% of the time, burning cloud budget. The **Jenkins K
 3. Steps execute inside designated containers via `container('maven') { ... }`.
 4. Upon pipeline completion, the Pod is terminated, completely cleaning up the workspace.
 
-```yaml
+```yaml`
 // Declarative Pod Template inside Jenkinsfile:
 pipeline {
     agent {
@@ -238,8 +238,8 @@ spec:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why should you use Kaniko instead of mounting the Docker socket (`/var/run/docker.sock`) inside Kubernetes Jenkins build pods?"
-*Answer:* Mounting `/var/run/docker.sock` exposes the host node's Docker daemon directly to the build pod, requiring root privileges and allowing any pipeline to escape container boundaries and compromise the underlying Kubernetes worker node. **Kaniko** executes image builds completely in user space without requiring root privileges or a Docker daemon.
+* Trap:* "Why should you use Kaniko instead of mounting the Docker socket (`/var/run/docker.sock`) inside Kubernetes Jenkins build pods?"
+* Answer:* Mounting `/var/run/docker.sock` exposes the host node's Docker daemon directly to the build pod, requiring root privileges and allowing any pipeline to escape container boundaries and compromise the underlying Kubernetes worker node. **Kaniko** executes image builds completely in user space without requiring root privileges or a Docker daemon.
 
 ---
 
@@ -247,15 +247,15 @@ spec:
 
 ---
 
-### Scenario 6: Secret Injection with HashiCorp Vault Plugin
+## Scenario 6: Secret Injection with HashiCorp Vault Plugin
 **Interviewer Evaluation:** Tests credentials management, preventing secret leakage in console logs, and automated token rotation.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 - Storing static passwords in Jenkins internal credentials XML (`credentials.xml`) creates a single point of compromise.
 - **HashiCorp Vault Integration**:
   Jenkins fetches dynamic, short-lived secrets at runtime using Vault AppRole authentication. Secrets are injected directly into environment variables and automatically masked with `****` in console logs.
 
-```groovy
+```groovy`
 stage('Deploy') {
     steps {
         withVault(vaultSecrets: [[
@@ -278,10 +278,10 @@ stage('Deploy') {
 
 ---
 
-### Scenario 7: War Room: The Controller JVM Heap Collapse During Release Cut
+## Scenario 7: War Room: The Controller JVM Heap Collapse During Release Cut
 **Interviewer Evaluation:** Evaluates emergency troubleshooting of Jenkins Controller freezing under concurrent build spikes.
 
-#### Incident Scenario
+### Incident Scenario
 During quarterly release cut, 120 developers triggered pipelines simultaneously. The Jenkins web UI froze, webhooks timed out with HTTP 504, and all active agent builds disconnected.
 
 #### Root Cause Analysis
@@ -301,7 +301,7 @@ During quarterly release cut, 120 developers triggered pipelines simultaneously.
 
 ---
 
-### Anti-Pattern 1: Running Builds Directly on the Controller (`Built-In Node`)
+## Anti-Pattern 1: Running Builds Directly on the Controller (`Built-In Node`)
 - ❌ **The Anti-Pattern**: Setting executor count on the Built-In Node to $> 0$.
 - 💥 **Production Impact**: A single malicious or resource-heavy build (`make -j32`) starves the controller CPU, locks JVM threads, and takes down the entire company's CI/CD.
 - ✅ **The Fix**: Set Built-In Node executor count to **0**. Enforce all jobs to target dedicated agents via `agent { label '...' }`.
@@ -321,7 +321,7 @@ During quarterly release cut, 120 developers triggered pipelines simultaneously.
 
 ---
 
-### Incident 1: The Cryptomining Botnet Exploitation on Jenkins (2020)
+## Incident 1: The Cryptomining Botnet Exploitation on Jenkins (2020)
 - 🚨 **The Incident**: Attackers exploited unpatched Jenkins servers, deploying XMRig Monero cryptominers across corporate infrastructure.
 - 🔍 **Root Cause**: Unauthenticated RCE vulnerability (CVE-2020-2100) allowing remote execution via UDP broadcast discovery and unhardened Groovy script consoles.
 - 🛠️ **Remediation**: Disabled UDP discovery protocol, locked down Groovy script approval permissions, and placed controllers behind private enterprise VPNs.
@@ -333,15 +333,15 @@ During quarterly release cut, 120 developers triggered pipelines simultaneously.
 
 ---
 
-### Essential Jenkins Directives & Sizing Rules
+## Essential Jenkins Directives & Sizing Rules
 
-| Directive / Parameter | Purpose | Best Practice |
-| :--- | :--- | :--- |
-| `agent { kubernetes { ... } }` | Ephemeral Pod execution | Prevents workspace pollution; zero idle cost |
-| `options { buildDiscarder(...) }` | Log retention policy | Keep $\le 30$ builds to protect controller heap |
-| `options { disableConcurrentBuilds() }` | Prevents race conditions | Mandatory on deployment pipelines |
-| `cleanWs()` | Deletes build workspace | Always run in `post { always { cleanWs() } }` |
-| `Controller Executor Count` | Executions on Master | **Set to 0** (Security & stability rule) |
+| Directive / Parameter                   | Purpose                  | Best Practice                                   |
+| :-------------------------------------- | :----------------------- | :---------------------------------------------- |
+| `agent { kubernetes { ... } }`          | Ephemeral Pod execution  | Prevents workspace pollution; zero idle cost    |
+| `options { buildDiscarder(...) }`       | Log retention policy     | Keep $\le 30$ builds to protect controller heap |
+| `options { disableConcurrentBuilds() }` | Prevents race conditions | Mandatory on deployment pipelines               |
+| `cleanWs()`                             | Deletes build workspace  | Always run in `post { always { cleanWs() } }`   |
+| `Controller Executor Count`             | Executions on Master     | **Set to 0** (Security & stability rule)        |
 
 ---
 

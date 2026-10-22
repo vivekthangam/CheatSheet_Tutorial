@@ -1,18 +1,19 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [⚡ JDBC & HikariCP](java_jdbc_hikaricp_mastery.md) | [🍃 Spring Data JPA](../02_spring_framework/spring_data_jpa_hibernate.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [⚡ JDBC & HikariCP](java_jdbc_hikaricp_mastery.md) | [🍃 Spring Data JPA](../02_spring_framework/spring_data_jpa_hibernate.md) |
+| --- | --- | --- | --- |
 
 # Java JDBC & Stored Procedures Deep-Dive: CallableStatements, REF CURSOR & Low-Level Driver Protocols
 
-> **Document Identity:** [`interview_prep/01_java_core/java_jdbc_stored_procedures_callable_statements.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_jdbc_stored_procedures_callable_statements.md)  
-> **Topic Domain:** JDBC `CallableStatement` Mechanics, Type 4 Pure-Java Drivers, Wire Protocol Frame Formats (Oracle TNS, PostgreSQL PGwire, Microsoft TDS, MySQL Protocol), Output Parameter Registration (`registerOutParameter`), Oracle `SYS_REFCURSOR` & PGA Cursor Area, PostgreSQL Named Portals, SQL Server TDS Multi-Stream Result Sets (`getMoreResults`), Driver Statement Caching (`cachePrepStmts`), Cursor Leak Sentry (`ORA-01000`), Savepoint Rollbacks, and Driver Classloader Metaspace Leaks (`J31`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Oracle 19c/23c, PostgreSQL 16+, MS SQL Server 2022, MySQL 8.4  
-> **Architecture Level:** Principal / Staff+ Persistence Systems Architect & Relational Protocol Engineer  
-> **Target Depth:** 50 Senior Technical Scenarios, 10 SEV-1 Database Stored Procedure Outages, Low-Level Hex Wire Dumps, and Production Troubleshooting Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/java_jdbc_stored_procedures_callable_statements.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_jdbc_stored_procedures_callable_statements.md)
+> **Topic Domain:** JDBC `CallableStatement` Mechanics, Type 4 Pure-Java Drivers, Wire Protocol Frame Formats (Oracle TNS, PostgreSQL PGwire, Microsoft TDS, MySQL Protocol), Output Parameter Registration (`registerOutParameter`), Oracle `SYS_REFCURSOR` & PGA Cursor Area, PostgreSQL Named Portals, SQL Server TDS Multi-Stream Result Sets (`getMoreResults`), Driver Statement Caching (`cachePrepStmts`), Cursor Leak Sentry (`ORA-01000`), Savepoint Rollbacks, and Driver Classloader Metaspace Leaks (`J31`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Oracle 19c/23c, PostgreSQL 16+, MS SQL Server 2022, MySQL 8.4
+> **Architecture Level:** Principal / Staff+ Persistence Systems Architect & Relational Protocol Engineer
+> **Target Depth:** 50 Senior Technical Scenarios, 10 SEV-1 Database Stored Procedure Outages, Low-Level Hex Wire Dumps, and Production Troubleshooting Runbooks
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into Oracle TNS protocol data packets, PostgreSQL PGwire portal management, SQL Server TDS token streams, and cursor leak ORA-01000 PGA exhaustion, here is the essential high-level context: what stored procedures and CallableStatements represent, why enterprise systems rely on them, and where low-level driver protocols anchor database communication.*
+* Before diving into Oracle TNS protocol data packets, PostgreSQL PGwire portal management, SQL Server TDS token streams, and cursor leak ORA-01000 PGA exhaustion, here is the essential high-level context: what stored procedures and CallableStatements represent, why enterprise systems rely on them, and where low-level driver protocols anchor database communication.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
 * **Plain-English Definition**: **JDBC `CallableStatement` & Stored Procedure Architecture** is the specialized enterprise mechanism that allows Java applications to invoke procedural code (PL/SQL, T-SQL, PL/pgSQL) running directly inside the relational database engine. Extending `PreparedStatement`, `CallableStatement` provides standard methods for binding input parameters (`IN`), registering expected output parameter types (`OUT`), managing bidirectional parameters (`INOUT`), and streaming cursor pointers (`REF CURSOR`, PostgreSQL Portals) back across the network wire.
@@ -49,35 +50,35 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Invocation Technique | Performance & Network Efficiency | Database Vendor Portability | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- |
-| **`CallableStatement` (Raw JDBC)** | 🟢 Maximum (Direct wire protocol, REF CURSOR) | Low (Tied to PL/SQL, T-SQL dialect) | Performance-critical banking ledgers, legacy ERP integration |
-| **Spring `SimpleJdbcCall`** | High (Manages parameter metadata automatically) | Low (Encapsulates JDBC CallableStatement) | Spring Boot services interacting with existing stored routines |
-| **Hibernate `@NamedStoredProcedureQuery`** | Medium (Reflection & entity mapping overhead) | Low (Procedure specific) | Stored procedures returning mapped JPA domain entities |
-| **Modern Java ORM (JPA / jOOQ)** | Moderate (Generates SQL at application layer) | 🟢 High (Dialect abstraction across databases) | Modern cloud-native microservices with portable data schemas |
+| Invocation Technique                       | Performance & Network Efficiency                | Database Vendor Portability                    | Best Enterprise Fit                                            |
+| :----------------------------------------- | :---------------------------------------------- | :--------------------------------------------- | :------------------------------------------------------------- |
+| **`CallableStatement` (Raw JDBC)**         | 🟢 Maximum (Direct wire protocol, REF CURSOR)   | Low (Tied to PL/SQL, T-SQL dialect)            | Performance-critical banking ledgers, legacy ERP integration   |
+| **Spring `SimpleJdbcCall`**                | High (Manages parameter metadata automatically) | Low (Encapsulates JDBC CallableStatement)      | Spring Boot services interacting with existing stored routines |
+| **Hibernate `@NamedStoredProcedureQuery`** | Medium (Reflection & entity mapping overhead)   | Low (Procedure specific)                       | Stored procedures returning mapped JPA domain entities         |
+| **Modern Java ORM (JPA / jOOQ)**           | Moderate (Generates SQL at application layer)   | 🟢 High (Dialect abstraction across databases) | Modern cloud-native microservices with portable data schemas   |
 
 ---
 
 ## 2. Track 0: Architectural Foundations & Low-Level Jargon Demystification
 
-| Technical Term | Low-Level Architectural Definition | Socket / Driver Memory / Wire Protocol Impact | Production Catastrophe If Misunderstood |
-|---|---|---|---|
-| **Type 4 JDBC Driver** | Pure Java driver that compiles vendor database networking protocol directly into the JVM, communicating directly with DB server via TCP/IP sockets without native C client libraries. | Allocates Java heap buffers (`ByteBuffer`, `byte[]`) for socket framing; bypasses JNI (`Java Native Interface`) overhead entirely. | Memory leaks if driver buffers are pinned in tenured heap; driver classloader leaks if deployed inside shared servlet containers. |
-| **`CallableStatement`** | The JDBC sub-interface (`java.sql.CallableStatement`) extending `PreparedStatement` used to invoke database stored procedures, functions, and packaged routines. | Driver allocates output parameter descriptor blocks, registers RPC call types, and formats parameter buffers into vendor-specific wire packets. | Catastrophic handle leaks if unclosed; `SQLException: Parameter index out of range` if 1-based indexing is violated. |
-| **`registerOutParameter()`** | The JDBC driver method that instructs the socket layer to reserve an output slot and map database SQL types (`java.sql.Types`) to Java representations. | Writes column descriptor tokens into the outgoing RPC request header so the database engine formats the return packet accordingly. | JVM crashes with `SQLException: Parameter X was not registered as an OUT parameter` when attempting to read results. |
-| **`INOUT` Parameter** | A bidirectional parameter that passes a value into a stored procedure and receives a modified value upon procedure termination. | Combines input variable serialization with an output slot descriptor in the outgoing network payload. | Data corruption if caller registers `OUT` but forgets to bind `IN`, passing SQL `NULL` silently to database math routines. |
-| **Oracle `SYS_REFCURSOR`** | An Oracle PL/SQL pointer to a server-side query work area (Private SQL Area in PGA) that can be passed across network boundaries as a cursor handle. | Transmits a 32-bit or 64-bit cursor identifier across TNS wire; client streams rows via successive `FETCH` RPC commands. | **`ORA-01000: maximum open cursors exceeded`**: Leaving cursors open exhausts the database process PGA, crashing DB instances. |
-| **PostgreSQL Portal (`refcursor`)** | A PostgreSQL named memory abstraction on the server representing the execution state of an active cursor query. | PostgreSQL returns a string portal name (e.g., `"<unnamed portal 1>"`). Driver issues `FETCH ALL FROM "<portal>"` over PGwire protocol. | **Portal Disappearance Crash**: If `autocommit` is `true`, PG closes portals at statement boundary, throwing `ERROR: cursor does not exist`. |
-| **SQL Server TDS Token Stream** | The Tabular Data Stream protocol token architecture where procedures return intermixed tokens (`COLMETADATA`, `ROW`, `DONE_IN_PROC`, `RETURNSTATUS`). | Driver state machine parses sequential binary tokens; multiple result sets are delineated by `DONE_MORE_RESULTS` tokens. | Infinite loop or data truncation if application fails to iterate through `Statement.getMoreResults()`. |
-| **HikariCP `ConcurrentBag`** | A lock-free, lock-stealing collection based on `ThreadLocal` caching and `AtomicInteger` state flags used by HikariCP to borrow physical connections in $<100\text{ns}$. | Eliminates thread contention on connection checkout; physical socket connection remains pinned to borrowing thread until returned. | Connection starvation if worker threads leak borrowed connections; pool freezes when bag reaches maximum capacity. |
-| **Statement Caching (`cachePrepStmts`)** | JDBC driver-level LRU caching of parsed statement handles and server-side statement identifiers keyed by SQL string. | Consumes heap space per physical connection; avoids database reparsing of procedure signatures. | OutOfMemoryError in JVM heap if dynamic SQL or procedure names generate thousands of unique un-evictable cache keys. |
-| **`closeOnCompletion()`** | JDBC 4.1 method instructing the driver to automatically close the `Statement` or `CallableStatement` as soon as all its dependent `ResultSet` objects are closed. | Marks statement handle in driver cleanup queue; eliminates boilerplate `finally` blocks for dependent statements. | Premature closure if application inspects output parameters *after* closing the result set stream. |
-| **Savepoint (`java.sql.Savepoint`)** | An intermediate marker within a database transaction allowing partial rollback without aborting the entire unit of work. | Transmits `SAVEPOINT <name>` SQL command across the socket; database allocates rollback segment marker. | Resource exhaustion in database undo/rollback logs if thousands of savepoints are generated in tight loops without release. |
-| **Isolation Level** | The degree to which one transaction is shielded from the concurrent modifications of other transactions (`READ_COMMITTED`, `SERIALIZABLE`). | Controls whether database engine acquires shared read locks (S-locks), uses MVCC undo log snapshots, or tracks predicate locks. | Phantom reads, non-repeatable reads, or serialization failures (`ORA-08177`, PG `40001`) during concurrent procedure runs. |
-| **`executeBatch()` on Procedures** | Grouping multiple invocations of a stored procedure into a single bulk network transmission. | Buffers multiple parameter sets in client socket buffer; transmits a single TCP frame to database engine. | Throws `BatchUpdateException` if procedure contains `OUT` or `INOUT` parameters (strict JDBC specification violation). |
-| **Cursor Fetch Size (`setFetchSize`)** | The number of rows the JDBC driver retrieves across the network socket in a single network round-trip. | Tunes network frame utilization; prevents client memory exhaustion and reduces socket latency round-trips. | Memory explosion if fetch size is set to entire table; latency freeze if fetch size is set to 1 (network chatter). |
-| **Driver Classloader Leak** | A memory leak occurring in application servers (Tomcat, WildFly) when JDBC drivers are registered with `DriverManager` by a webapp classloader. | `DriverManager` holds strong references to driver classes in system classloader, preventing webapp classloader from garbage collection. | `OutOfMemoryError: Metaspace` upon repeated hot redeployments of application WAR files. |
-| **`unwrap(Class<T>)` Pattern** | JDBC 4.0 standard method allowing applications to unwrap connection pool proxies (HikariCP) to access vendor-specific driver APIs. | Bypasses proxy reflection layers; grants access to proprietary classes like `OracleConnection` or `PGConnection`. | ClassCastException if application code couples itself to vendor driver when running against test mocks or generic pools. |
+| Technical Term                           | Low-Level Architectural Definition                                                                                                                                                    | Socket / Driver Memory / Wire Protocol Impact                                                                                                   | Production Catastrophe If Misunderstood                                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Type 4 JDBC Driver**                   | Pure Java driver that compiles vendor database networking protocol directly into the JVM, communicating directly with DB server via TCP/IP sockets without native C client libraries. | Allocates Java heap buffers (`ByteBuffer`, `byte[]`) for socket framing; bypasses JNI (`Java Native Interface`) overhead entirely.              | Memory leaks if driver buffers are pinned in tenured heap; driver classloader leaks if deployed inside shared servlet containers.            |
+| **`CallableStatement`**                  | The JDBC sub-interface (`java.sql.CallableStatement`) extending `PreparedStatement` used to invoke database stored procedures, functions, and packaged routines.                      | Driver allocates output parameter descriptor blocks, registers RPC call types, and formats parameter buffers into vendor-specific wire packets. | Catastrophic handle leaks if unclosed; `SQLException: Parameter index out of range` if 1-based indexing is violated.                         |
+| **`registerOutParameter()`**             | The JDBC driver method that instructs the socket layer to reserve an output slot and map database SQL types (`java.sql.Types`) to Java representations.                               | Writes column descriptor tokens into the outgoing RPC request header so the database engine formats the return packet accordingly.              | JVM crashes with `SQLException: Parameter X was not registered as an OUT parameter` when attempting to read results.                         |
+| **`INOUT` Parameter**                    | A bidirectional parameter that passes a value into a stored procedure and receives a modified value upon procedure termination.                                                       | Combines input variable serialization with an output slot descriptor in the outgoing network payload.                                           | Data corruption if caller registers `OUT` but forgets to bind `IN`, passing SQL `NULL` silently to database math routines.                   |
+| **Oracle `SYS_REFCURSOR`**| An Oracle PL/SQL pointer to a server-side query work area (Private SQL Area in PGA) that can be passed across network boundaries as a cursor handle.                                  | Transmits a 32-bit or 64-bit cursor identifier across TNS wire; client streams rows via successive `FETCH` RPC commands.                        |**`ORA-01000: maximum open cursors exceeded`**: Leaving cursors open exhausts the database process PGA, crashing DB instances.               |
+| **PostgreSQL Portal (`refcursor`)**| A PostgreSQL named memory abstraction on the server representing the execution state of an active cursor query.                                                                       | PostgreSQL returns a string portal name (e.g., `"<unnamed portal 1>"`). Driver issues `FETCH ALL FROM "<portal>"` over PGwire protocol.         |**Portal Disappearance Crash**: If `autocommit` is `true`, PG closes portals at statement boundary, throwing `ERROR: cursor does not exist`. |
+| **SQL Server TDS Token Stream**          | The Tabular Data Stream protocol token architecture where procedures return intermixed tokens (`COLMETADATA`, `ROW`, `DONE_IN_PROC`, `RETURNSTATUS`).                                 | Driver state machine parses sequential binary tokens; multiple result sets are delineated by `DONE_MORE_RESULTS` tokens.                        | Infinite loop or data truncation if application fails to iterate through `Statement.getMoreResults()`.                                       |
+| **HikariCP `ConcurrentBag`**             | A lock-free, lock-stealing collection based on `ThreadLocal` caching and `AtomicInteger` state flags used by HikariCP to borrow physical connections in $<100\text{ns}$.              | Eliminates thread contention on connection checkout; physical socket connection remains pinned to borrowing thread until returned.              | Connection starvation if worker threads leak borrowed connections; pool freezes when bag reaches maximum capacity.                           |
+| **Statement Caching (`cachePrepStmts`)** | JDBC driver-level LRU caching of parsed statement handles and server-side statement identifiers keyed by SQL string.                                                                  | Consumes heap space per physical connection; avoids database reparsing of procedure signatures.                                                 | OutOfMemoryError in JVM heap if dynamic SQL or procedure names generate thousands of unique un-evictable cache keys.                         |
+| **`closeOnCompletion()`**                | JDBC 4.1 method instructing the driver to automatically close the `Statement` or `CallableStatement` as soon as all its dependent `ResultSet` objects are closed.                     | Marks statement handle in driver cleanup queue; eliminates boilerplate `finally` blocks for dependent statements.                               | Premature closure if application inspects output parameters *after* closing the result set stream.                                           |
+| **Savepoint (`java.sql.Savepoint`)**     | An intermediate marker within a database transaction allowing partial rollback without aborting the entire unit of work.                                                              | Transmits `SAVEPOINT <name>` SQL command across the socket; database allocates rollback segment marker.                                         | Resource exhaustion in database undo/rollback logs if thousands of savepoints are generated in tight loops without release.                  |
+| **Isolation Level**                      | The degree to which one transaction is shielded from the concurrent modifications of other transactions (`READ_COMMITTED`, `SERIALIZABLE`).                                           | Controls whether database engine acquires shared read locks (S-locks), uses MVCC undo log snapshots, or tracks predicate locks.                 | Phantom reads, non-repeatable reads, or serialization failures (`ORA-08177`, PG `40001`) during concurrent procedure runs.                   |
+| **`executeBatch()` on Procedures**       | Grouping multiple invocations of a stored procedure into a single bulk network transmission.                                                                                          | Buffers multiple parameter sets in client socket buffer; transmits a single TCP frame to database engine.                                       | Throws `BatchUpdateException` if procedure contains `OUT` or `INOUT` parameters (strict JDBC specification violation).                       |
+| **Cursor Fetch Size (`setFetchSize`)**   | The number of rows the JDBC driver retrieves across the network socket in a single network round-trip.                                                                                | Tunes network frame utilization; prevents client memory exhaustion and reduces socket latency round-trips.                                      | Memory explosion if fetch size is set to entire table; latency freeze if fetch size is set to 1 (network chatter).                           |
+| **Driver Classloader Leak**              | A memory leak occurring in application servers (Tomcat, WildFly) when JDBC drivers are registered with `DriverManager` by a webapp classloader.                                       | `DriverManager` holds strong references to driver classes in system classloader, preventing webapp classloader from garbage collection.         | `OutOfMemoryError: Metaspace` upon repeated hot redeployments of application WAR files.                                                      |
+| **`unwrap(Class<T>)` Pattern**           | JDBC 4.0 standard method allowing applications to unwrap connection pool proxies (HikariCP) to access vendor-specific driver APIs.                                                    | Bypasses proxy reflection layers; grants access to proprietary classes like `OracleConnection` or `PGConnection`.                               | ClassCastException if application code couples itself to vendor driver when running against test mocks or generic pools.                     |
 
 ---
 
@@ -168,7 +169,7 @@ SQL Server uses dedicated TDS RPC packets:
 ### Blueprint 1: Rock-Solid Pure JDBC `CallableStatement` with Oracle `REF CURSOR`
 This blueprint illustrates low-level JDBC engineering adhering strictly to the JDBC 4.2 specification without vendor-specific classpath imports, guaranteeing zero cursor leaks and rock-solid socket management.
 
-```java
+```java`
 package com.enterprise.jdbc.lowlevel;
 
 import org.slf4j.Logger;
@@ -276,7 +277,7 @@ public class PureJdbcProcedureRepository {
 ### Blueprint 2: Low-Level Transaction Management with Explicit Savepoints
 This blueprint demonstrates manual transaction demarcations, partial rollbacks using `Savepoint`, and transaction isolation enforcement on raw JDBC connections.
 
-```java
+```java`
 package com.enterprise.jdbc.lowlevel;
 
 import org.slf4j.Logger;
@@ -355,7 +356,7 @@ public class TransactionalProcedureExecutor {
 ### Blueprint 3: Unwrapping Connection Proxies for Vendor-Specific Driver Extensions
 When enterprise systems must utilize vendor-proprietary APIs (e.g., `oracle.jdbc.OracleConnection` to set end-to-end client telemetry or register advanced custom types), they must safely unwrap connection pool proxies.
 
-```java
+```java`
 package com.enterprise.jdbc.lowlevel;
 
 import org.slf4j.Logger;
@@ -411,7 +412,7 @@ public class VendorDriverUnwrapper {
 ### Blueprint 4: Low-Level PostgreSQL Refcursor Streaming & Portal Boundary Management
 This blueprint implements PostgreSQL function invocation returning named portals (`refcursor`), adhering strictly to non-autocommit transaction boundaries and streaming chunked rows without PGA portal expiration.
 
-```java
+```java`
 package com.enterprise.jdbc.lowlevel;
 
 import org.slf4j.Logger;
@@ -517,7 +518,7 @@ public class PostgresPortalJdbcRepository {
 ### Blueprint 5: Multi-ResultSet & Update Count Processor for SQL Server TDS Token Streams
 This blueprint implements a production-grade iterator handling multi-stream tabular results, intermediate DML update counts, and return status codes returned by Microsoft SQL Server or Sybase stored procedures.
 
-```java
+```java`
 package com.enterprise.jdbc.lowlevel;
 
 import org.slf4j.Logger;
@@ -638,7 +639,7 @@ public class SqlServerMultiResultProcessor {
 ### Blueprint 6: Enterprise Connection Pool Wrapper with Automated Cursor & Statement Leak Interceptors
 This blueprint demonstrates an enterprise-grade connection decorator that intercepts `prepareCall()` and tracks open `CallableStatement` and `ResultSet` instances, triggering emergency cleanup and stack trace logging upon leak detection.
 
-```java
+```java`
 package com.enterprise.jdbc.lowlevel;
 
 import org.slf4j.Logger;
@@ -773,7 +774,7 @@ HikariCP solves this by compiling a custom collection: `com.zaxxer.hikari.util.F
   24: goto          7
 ```
 
-*Bytecode Optimization Invariants:*
+* Bytecode Optimization Invariants:*
 - **Reverse Iteration**: Scanning from `size - 1` down to `0` guarantees $O(1)$ immediate match for the most recently allocated statement or result set.
 - **Direct Pointer Identity (`if_acmpeq`)**: Bypasses `Object.equals()` virtual method table dispatch.
 - **Zero Range Checks**: Eliminates JVM branch prediction mispredictions in hot execution paths.
@@ -791,7 +792,7 @@ Offset   00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F   ASCII
 00000020 04 00 00 00 73 70 5F 61 75 64 69 74 00 01 02 00   ....sp_audit....
 00000030 00 00 03 E8 00 00 00 00 00 00 00 00 00 00 00 00   ................
 ```
-*Packet Dissection:*
+* Packet Dissection:*
 - `0x00 0x58`: Packet Length (88 bytes).
 - `0x06`: Packet Type (`DATA`).
 - `0x03`: TNS Function Code (`RPC_CALL`).
@@ -806,7 +807,7 @@ Offset   00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F   ASCII
 00000020 00 12 00 00 00 01 00 01 00 00 00 04 00 00 00 0A   ................
 00000030 45 00 00 00 09 00 00 00 00 00 53 00 00 00 04      E.........S....
 ```
-*Packet Dissection:*
+* Packet Dissection:*
 - `0x50 ('P')`: **Parse Message**. Followed by statement: `CALL sp_test($1)` and OID `23` (`INT4`).
 - `0x42 ('B')`: **Bind Message**. Transmits parameter length 4 bytes and binary integer `0x00 0x00 0x00 0x0A` ($10$).
 - `0x45 ('E')`: **Execute Message**. Instructs PG backend to execute the prepared portal.
@@ -871,7 +872,8 @@ Why are JDBC parameter indices 1-based (`cs.setString(1, "val")`) while Java arr
 ##### 3. Standout Technical Answer
 JDBC was defined by Sun Microsystems to align with the ANSI SQL standard (SQL-92), which uses 1-based indexing for all column positions, parameters, and string functions (e.g., `SUBSTRING(str, 1, 5)`).
 When `cs.setString(0, "test")` is invoked:
-- The driver immediately evaluates: `if (parameterIndex < 1 || parameterIndex > parameterCount)`.
+| - The driver immediately evaluates: `if (parameterIndex < 1` |     | parameterIndex > parameterCount)`.` |
+| --- | --- | --- |
 - It halts before touching any byte buffers or socket frames and throws:
   `java.sql.SQLException: Parameter index out of range (0 < 1)`.
 
@@ -903,7 +905,7 @@ When binding an SQL `NULL` to an input parameter of a stored procedure, why must
 
 ##### 3. Standout Technical Answer
 In binary database wire protocols (like Oracle TNS, PostgreSQL PGwire, and TDS):
-- Every parameter descriptor requires both a **type identifier** and a **payload length**.
+- Every parameter descriptor requires both a **type identifier**and a**payload length**.
 - If a value is NULL, the payload length is serialized as `-1` (indicating NULL).
 - However, the server-side PL/SQL compiler must know the **datatype** of that NULL slot to determine method overloads and validate type constraints.
 - If you call `cs.setObject(2, null)` without a type hint, the driver has to guess (often defaulting to `Types.OTHER` or `Types.VARCHAR`). If the procedure expects an `INTEGER` or `DATE`, the server rejects the packet with:
@@ -930,7 +932,7 @@ In JDBC, the overloaded method `registerOutParameter(int index, int sqlType, int
 ##### 1. Exact Scenario & Question
 A stored procedure returns an `OUT` parameter mapped to an integer column that happens to be `NULL` in the database.
 You execute:
-```java
+```java`
 int result = cs.getInt(2);
 ```
 What value does `result` hold, and how do you determine if the database actually returned an SQL `NULL`?
@@ -943,7 +945,7 @@ What value does `result` hold, and how do you determine if the database actually
 `result` will evaluate to **`0`** because Java primitive `int` cannot represent `null`.
 To distinguish between an actual database value of `0` and an SQL `NULL`, the developer **must immediately call `cs.wasNull()`**:
 
-```java
+```java`
 int result = cs.getInt(2);
 if (cs.wasNull()) {
     log.info("Database returned SQL NULL!");
@@ -1034,7 +1036,7 @@ How do you bind a `NULL` value to a stored procedure parameter expecting a User-
 
 ##### 3. Standout Technical Answer
 When setting a UDT to NULL, the database requires the fully qualified type name in addition to the SQL type:
-```java
+```java`
 cs.setNull(1, java.sql.Types.STRUCT, "SCHEMA.ADDRESS_TYPE");
 ```
 Omitting the `typeName` results in the database server throwing a type-mismatch error because it cannot resolve which structured type is being represented by the NULL pointer.
@@ -1051,11 +1053,11 @@ How do you pass a 500 MB video file into a stored procedure parameter expecting 
 
 ##### 3. Standout Technical Answer
 Use `cs.setBinaryStream(int parameterIndex, InputStream x, long length)`:
-```java
+```java`
 File videoFile = new File("/data/video.mp4");
 try (InputStream in = new FileInputStream(videoFile);
      CallableStatement cs = conn.prepareCall("{call sp_store_media(?, ?)}")) {
-    
+
     cs.setLong(1, mediaId);
     // Streams directly from disk to socket in 8KB chunks!
     cs.setBinaryStream(2, in, videoFile.length());
@@ -1074,7 +1076,7 @@ What is the fully qualified JDBC escape syntax to invoke a stored procedure loca
 - Standard SQL naming conventions across JDBC drivers.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 String sql = "{call FINANCE.LEDGER.AUDIT(?, ?)}";
 ```
 In MySQL/SQL Server: `catalog.schema.procedure`.
@@ -1114,7 +1116,7 @@ By default, most database engines and JDBC drivers configure cursor holdability 
 
 **The Solution**:
 Specify cursor holdability when creating the statement:
-```java
+```java`
 conn.setHoldability(ResultSet.HOLD_CURSORS_OVER_COMMIT);
 // Or on prepareCall:
 CallableStatement cs = conn.prepareCall(sql, 
@@ -1134,7 +1136,7 @@ Write a robust, generic Java method that executes any arbitrary stored procedure
 - Complete mastery of the `getMoreResults()` and `getUpdateCount()` protocol loop.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 public void processAllResultsDynamically(CallableStatement cs) throws SQLException {
     boolean isResultSet = cs.execute();
     int count = 0;
@@ -1156,7 +1158,7 @@ public void processAllResultsDynamically(CallableStatement cs) throws SQLExcepti
             }
             log.info("Processed DML update count: {}", updateCount);
         }
-        
+
         // Advance to next result in TDS / Wire stream
         isResultSet = cs.getMoreResults();
     }
@@ -1234,7 +1236,7 @@ If the Java code reads the `Clob` via `cs.getClob(1)` and does not explicitly ca
 - Result: The database **`TEMP` tablespace fills to 100%**, causing all subsequent queries and sorts across the entire database to fail with `ORA-01652: unable to extend temp segment`.
 
 **The Fix**:
-```java
+```java`
 Clob clob = cs.getClob(1);
 try {
     String content = clob.getSubString(1, (int) clob.length());
@@ -1448,7 +1450,7 @@ How do you pass a Java 8 `Instant` or `LocalDate` to a `CallableStatement` witho
 
 ##### 3. Standout Technical Answer
 In JDBC 4.2+:
-```java
+```java`
 // Pass LocalDate
 cs.setObject(1, LocalDate.now(), Types.DATE);
 
@@ -1521,7 +1523,7 @@ Mocking `CallableStatement`:
 #### Q35: SQL Injection Prevention in `CallableStatement`
 ##### 1. Exact Scenario & Question
 Is the following code vulnerable to SQL injection?
-```java
+```java`
 String procName = request.getParameter("proc");
 CallableStatement cs = conn.prepareCall("{call " + procName + "(?)}");
 cs.setString(1, "valid_data");
@@ -1549,7 +1551,7 @@ How does an application gracefully cancel an in-flight stored procedure when a u
 
 ##### 3. Standout Technical Answer
 To cancel an in-flight query or stored procedure:
-```java
+```java`
 // Thread B (Cancel Trigger)
 cs.cancel();
 ```
@@ -1612,11 +1614,11 @@ Compare a database deadlock occurring inside stored procedures with a JVM thread
 - Disambiguating distributed resource contention from local thread synchronization.
 
 ##### 3. Standout Technical Answer
-| Dimension | Database Deadlock | JVM Thread Deadlock |
-|---|---|---|
-| **Resource Contention** | Row-level locks, table locks, or page latches in database memory. | Java monitors (`synchronized`) or `ReentrantLock` instances on JVM heap. |
-| **Detection Mechanism** | Database server background lock daemon scans wait-for graphs every $N$ milliseconds. | JVM thread dump analysis or JVM JMX `ThreadMXBean.findDeadlockedThreads()`. |
-| **Resolution** | Database automatically kills one transaction (the victim), rolling it back and throwing `SQLException`. | **JVM NEVER resolves it automatically!** Threads hang indefinitely until JVM process is restarted. |
+| Dimension               | Database Deadlock                                                                                       | JVM Thread Deadlock                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Resource Contention** | Row-level locks, table locks, or page latches in database memory.                                       | Java monitors (`synchronized`) or `ReentrantLock` instances on JVM heap.                           |
+| **Detection Mechanism** | Database server background lock daemon scans wait-for graphs every $N$ milliseconds.                    | JVM thread dump analysis or JVM JMX `ThreadMXBean.findDeadlockedThreads()`.                        |
+| **Resolution**| Database automatically kills one transaction (the victim), rolling it back and throwing `SQLException`. |**JVM NEVER resolves it automatically!** Threads hang indefinitely until JVM process is restarted. |
 
 ---
 
@@ -1660,11 +1662,11 @@ How do you process a stored procedure that returns a `ResultSet` whose column na
 - Mastery of `ResultSetMetaData`.
 
 ##### 3. Standout Technical Answer
-```java
+```java`
 try (ResultSet rs = cs.getResultSet()) {
     ResultSetMetaData meta = rs.getMetaData();
     int colCount = meta.getColumnCount();
-    
+
     while (rs.next()) {
         for (int i = 1; i <= colCount; i++) {
             String colName = meta.getColumnLabel(i);
@@ -1695,7 +1697,7 @@ Yes, **provided the stored procedure does not perform any writes**:
 #### Q45: Safe Resource Cleanup in Java 7+
 ##### 1. Exact Scenario & Question
 Why is the following code dangerous even though it attempts cleanup?
-```java
+```java`
 Connection conn = null;
 CallableStatement cs = null;
 ResultSet rs = null;
@@ -1795,110 +1797,111 @@ In modern cloud-native architectures:
 ## Track 5: 10 Real-World Production War-Room Post-Mortems
 
 ### Incident 1: The ORA-01000 Midnight Cluster Meltdown
-- **Company**: Global Retail Bank  
-- **Symptoms**: Customer mobile banking crashed nightly at 00:00. Every microservice pod logged `java.sql.SQLException: ORA-01000: maximum open cursors exceeded`.  
+- **Company**: Global Retail Bank
+- **Symptoms**: Customer mobile banking crashed nightly at 00:00. Every microservice pod logged `java.sql.SQLException: ORA-01000: maximum open cursors exceeded`.
 - **Root Cause**:
   A nightly batch job called a stored procedure returning a `REF CURSOR`. The developer wrapped the `CallableStatement` in try-with-resources, but extracted the cursor via `ResultSet rs = (ResultSet) cs.getObject(1)` outside of try-with-resources.
-  The Oracle JDBC driver did not close the cursor handle. Over 100,000 batch iterations, all 1,000 cursor slots in Oracle PGA were exhausted.  
-- **Immediate Fix**: Enclosed the `ResultSet` extraction inside a nested try-with-resources.  
+  The Oracle JDBC driver did not close the cursor handle. Over 100,000 batch iterations, all 1,000 cursor slots in Oracle PGA were exhausted.
+- **Immediate Fix**: Enclosed the `ResultSet` extraction inside a nested try-with-resources.
 - **Permanent Guardrail**: Configured HikariCP `leakDetectionThreshold=5000` and mandated static code analysis checks for unclosed cursor extractions.
 
 ---
 
 ### Incident 2: The Silent Data Corruption of Missing INOUT Value
-- **Company**: Loyalty Rewards Platform  
-- **Symptoms**: User loyalty point balances were randomly reset to 0 upon redeeming rewards.  
+- **Company**: Loyalty Rewards Platform
+- **Symptoms**: User loyalty point balances were randomly reset to 0 upon redeeming rewards.
 - **Root Cause**:
   A developer refactored a procedure parameter to `INOUT points INT`.
   In the Java code, they called `cs.registerOutParameter(1, Types.INTEGER)` but forgot to call `cs.setInt(1, currentPoints)`.
-  The driver bound an SQL `NULL`. The stored procedure executed `NULL + delta`, resulting in `NULL`, which was saved to the database as 0.  
-- **Immediate Fix**: Added the missing `cs.setInt(1, currentPoints)` binding.  
+  The driver bound an SQL `NULL`. The stored procedure executed `NULL + delta`, resulting in `NULL`, which was saved to the database as 0.
+- **Immediate Fix**: Added the missing `cs.setInt(1, currentPoints)` binding.
 - **Permanent Guardrail**: Created automated integration tests verifying `INOUT` round-trip calculations.
 
 ---
 
 ### Incident 3: The 14-Hour Metaspace Classloader Leak Outage
-- **Company**: Insurance Claims Management  
-- **Symptoms**: Tomcat application servers crashed every Friday with `java.lang.OutOfMemoryError: Metaspace` following CI/CD deployments.  
+- **Company**: Insurance Claims Management
+- **Symptoms**: Tomcat application servers crashed every Friday with `java.lang.OutOfMemoryError: Metaspace` following CI/CD deployments.
 - **Root Cause**:
   The Oracle JDBC driver JAR was bundled inside the application WAR file's `WEB-INF/lib`.
-  Upon hot redeployment, `DriverManager` held a static reference to the driver class, preventing the WebApp Classloader from being garbage collected.  
-- **Immediate Fix**: Moved `ojdbc8.jar` to Tomcat's `/lib` shared directory and removed it from the WAR file.  
+  Upon hot redeployment, `DriverManager` held a static reference to the driver class, preventing the WebApp Classloader from being garbage collected.
+- **Immediate Fix**: Moved `ojdbc8.jar` to Tomcat's `/lib` shared directory and removed it from the WAR file.
 - **Permanent Guardrail**: Added JVM monitoring alerts tracking Metaspace growth following application deployments.
 
 ---
 
 ### Incident 4: The PostgreSQL Autocommit Portal Drop
-- **Company**: Cloud Telemetry Provider  
-- **Symptoms**: Intermittent `PSQLException: ERROR: cursor "<unnamed portal 1>" does not exist` on 15% of queries.  
+- **Company**: Cloud Telemetry Provider
+- **Symptoms**: Intermittent `PSQLException: ERROR: cursor "<unnamed portal 1>" does not exist` on 15% of queries.
 - **Root Cause**:
   Connection borrowed from pool had `autoCommit=true`.
-  PostgreSQL automatically closed the cursor at statement completion before the driver could fetch rows.  
-- **Immediate Fix**: Enforced `conn.setAutoCommit(false)` before executing portal functions.  
+  PostgreSQL automatically closed the cursor at statement completion before the driver could fetch rows.
+- **Immediate Fix**: Enforced `conn.setAutoCommit(false)` before executing portal functions.
 - **Permanent Guardrail**: Created a custom repository interceptor ensuring transactions are active for all cursor-based methods.
 
 ---
 
 ### Incident 5: The TCP Zero-Window Database Hang
-- **Company**: Supply Chain Analytics  
-- **Symptoms**: Database CPU dropped to 0%, but all worker threads were locked in `socketRead0()`.  
+- **Company**: Supply Chain Analytics
+- **Symptoms**: Database CPU dropped to 0%, but all worker threads were locked in `socketRead0()`.
 - **Root Cause**:
   A stored procedure returned 5 million rows with a fetch size of 1,000,000.
-  The client socket buffer filled up; the client could not process rows fast enough, triggering a TCP zero-window state. The database server blocked holding locks.  
-- **Immediate Fix**: Reduced fetch size to 1,000 rows.  
+  The client socket buffer filled up; the client could not process rows fast enough, triggering a TCP zero-window state. The database server blocked holding locks.
+- **Immediate Fix**: Reduced fetch size to 1,000 rows.
 - **Permanent Guardrail**: Bounded maximum fetch size in the database access layer.
 
 ---
 
 ### Incident 6: The Statement Cache Heap Exhaustion
-- **Company**: SaaS Billing Engine  
-- **Symptoms**: JVM memory consumed 100% of heap; GC pause times spiked to 25 seconds.  
+- **Company**: SaaS Billing Engine
+- **Symptoms**: JVM memory consumed 100% of heap; GC pause times spiked to 25 seconds.
 - **Root Cause**:
   Dynamic SQL procedure invocation: `conn.prepareCall("{call sp_bill_" + accountId + "()}")`.
-  Every account created a unique entry in the driver's statement cache, consuming 2 GB of memory.  
-- **Immediate Fix**: Refactored call to use parameter binding: `{call sp_bill_account(?)}`.  
+  Every account created a unique entry in the driver's statement cache, consuming 2 GB of memory.
+- **Immediate Fix**: Refactored call to use parameter binding: `{call sp_bill_account(?)}`.
 - **Permanent Guardrail**: Banned dynamic procedure naming in architectural linting rules.
 
 ---
 
 ### Incident 7: The Unbounded Savepoint Undo Segment Crash
-- **Company**: High-Frequency Trading Desk  
-- **Symptoms**: Oracle database crashed with `ORA-01653: unable to extend table SYS.UNDO$`.  
+- **Company**: High-Frequency Trading Desk
+- **Symptoms**: Oracle database crashed with `ORA-01653: unable to extend table SYS.UNDO$`.
 - **Root Cause**:
   A batch loop created 200,000 Savepoints without releasing them.
-  The database retained undo segments for all 200,000 savepoints until disk space was exhausted.  
-- **Immediate Fix**: Added `conn.releaseSavepoint(sp)` immediately following successful iterations.  
+  The database retained undo segments for all 200,000 savepoints until disk space was exhausted.
+- **Immediate Fix**: Added `conn.releaseSavepoint(sp)` immediately following successful iterations.
 - **Permanent Guardrail**: Limited maximum savepoints per transaction to 50.
 
 ---
 
 ### Incident 8: The SQL Server NOCOUNT Deadlock Token
-- **Company**: Medical Record Services  
-- **Symptoms**: Nightly batch threw `The statement did not return a result set.`  
+- **Company**: Medical Record Services
+- **Symptoms**: Nightly batch threw `The statement did not return a result set.`
 - **Root Cause**:
-  DBA omitted `SET NOCOUNT ON;`. Intermediate update statements emitted `DONE_IN_PROC` tokens, causing the JDBC driver to assume execution was complete.  
-- **Immediate Fix**: Added `SET NOCOUNT ON;` to all stored procedures.  
+  DBA omitted `SET NOCOUNT ON;`. Intermediate update statements emitted `DONE_IN_PROC` tokens, causing the JDBC driver to assume execution was complete.
+- **Immediate Fix**: Added `SET NOCOUNT ON;` to all stored procedures.
 - **Permanent Guardrail**: Created database migration validation scripts enforcing `SET NOCOUNT ON`.
 
 ---
 
 ### Incident 9: The Multi-Tenant Session Variable Breach
-- **Company**: Multi-Tenant Accounting Software  
-- **Symptoms**: Company A viewed invoices belonging to Company B.  
+- **Company**: Multi-Tenant Accounting Software
+- **Symptoms**: Company A viewed invoices belonging to Company B.
 - **Root Cause**:
   Stored procedure set session variable `SET @tenant_id = 101`.
-  Connection was returned to HikariCP without resetting the variable; next tenant reused the connection with Tenant 101's permissions.  
-- **Immediate Fix**: Added `RESET CONNECTION` hook in DataSource connection checkout.  
+  Connection was returned to HikariCP without resetting the variable; next tenant reused the connection with Tenant 101's permissions.
+- **Immediate Fix**: Added `RESET CONNECTION` hook in DataSource connection checkout.
 - **Permanent Guardrail**: Banned session variables for tenant isolation.
 
 ---
 
 ### Incident 10: The In-Procedure Second-Order SQL Injection Attack
-- **Company**: Digital Wallet Provider  
-- **Symptoms**: Security audit detected unauthorized SQL execution inside database engine.  
+- **Company**: Digital Wallet Provider
+- **Symptoms**: Security audit detected unauthorized SQL execution inside database engine.
 - **Root Cause**:
-  Stored procedure executed dynamic SQL via `EXECUTE IMMEDIATE 'SELECT * FROM users WHERE name = ''' || p_user || '''';`.  
-- **Immediate Fix**: Replaced dynamic string concatenation with parameterized SQL bindings: `USING p_user`.  
+| Stored procedure executed dynamic SQL via `EXECUTE IMMEDIATE 'SELECT * FROM users WHERE name = '''` |     | p_user |     | '''';`.` |
+| --- | --- | --- | --- | --- |
+- **Immediate Fix**: Replaced dynamic string concatenation with parameterized SQL bindings: `USING p_user`.
 - **Permanent Guardrail**: Deployed static code analysis across all database migration scripts.
 
 ---
@@ -1909,7 +1912,7 @@ In modern cloud-native architectures:
 - **The Code Smell**: Extracting a `ResultSet` from a `CallableStatement` without wrapping the `ResultSet` in its own dedicated try-with-resources block.
 - **The Disaster**: In Oracle (`SYS_REFCURSOR`) and PostgreSQL (`refcursor`), closing the `CallableStatement` does **not** close the child `ResultSet` in all driver implementations. The server-side cursor remains active in the database session PGA. When connections are recycled by HikariCP, open cursors accumulate until `ORA-01000: maximum open cursors exceeded` is thrown, crashing the application.
 - **The Refactoring**:
-```java
+```java`
 // ❌ ANTI-PATTERN: Leaks database cursor when statement closes
 public List<Record> fetchRecordsLeaky(Long accountId) throws SQLException {
     try (Connection conn = dataSource.getConnection();
@@ -1917,7 +1920,7 @@ public List<Record> fetchRecordsLeaky(Long accountId) throws SQLException {
         cs.setLong(1, accountId);
         cs.registerOutParameter(2, Types.REF_CURSOR);
         cs.execute();
-        
+
         ResultSet rs = (ResultSet) cs.getObject(2); // DANGER: Unmanaged resource!
         List<Record> list = new ArrayList<>();
         while (rs.next()) {
@@ -1956,7 +1959,7 @@ public List<Record> fetchRecordsHardened(Long accountId) throws SQLException {
 - **The Code Smell**: Constructing the SQL call string dynamically using user or request input (`"{call " + procName + "()}"`).
 - **The Disaster**: Severe SQL Injection vulnerability. If `procName` contains malicious tokens (e.g., `sp_audit(); DROP TABLE users; --`), the driver passes the string directly to the database engine. Furthermore, dynamic names pollute driver statement caches (`cachePrepStmts`), triggering JVM Metaspace and Tenured Heap exhaustion.
 - **The Refactoring**:
-```java
+```java`
 // ❌ ANTI-PATTERN: Dynamic SQL injection & statement cache explosion
 public void dispatchUserActionLeaky(String actionType, Long userId) throws SQLException {
     String sql = "{call sp_process_" + actionType + "(?)}"; // CRITICAL INJECTION VULNERABILITY!
@@ -1996,7 +1999,7 @@ public class SecureActionDispatcher {
 - **The Code Smell**: Creating T-SQL stored procedures in Microsoft SQL Server without `SET NOCOUNT ON;` at the top of the procedure definition.
 - **The Disaster**: For every intermediate `INSERT`, `UPDATE`, or `DELETE` statement executed within the procedure, SQL Server transmits a `DONE_IN_PROC` token across the wire. When Java calls `cs.executeQuery()` or checks `cs.getResultSet()`, the driver encounters the update count token and assumes the procedure finished without returning a result set, throwing `com.microsoft.sqlserver.jdbc.SQLServerException: The statement did not return a result set.`
 - **The Refactoring**:
-```sql
+```sql`
 -- ❌ ANTI-PATTERN: Emits DONE_IN_PROC tokens for internal updates, breaking JDBC drivers!
 CREATE PROCEDURE sp_reconcile_claims
     @ClaimId BIGINT
@@ -2026,7 +2029,7 @@ END;
 - **The Code Smell**: Calling primitive accessor methods (`cs.getInt()`, `cs.getLong()`, `cs.getDouble()`) on output parameters without validating nullability.
 - **The Disaster**: Java primitive types cannot represent SQL `NULL` and default to `0` or `0.0`. If a database procedure returns `NULL` for an account balance, tax discount, or score, the Java code silently interprets it as zero, corrupting financial ledgers and analytical models.
 - **The Refactoring**:
-```java
+```java`
 // ❌ ANTI-PATTERN: SQL NULL is silently converted to primitive 0
 public int retrieveCustomerBonusPointsBuggy(Long customerId) throws SQLException {
     try (Connection conn = dataSource.getConnection();
@@ -2067,7 +2070,7 @@ public Optional<Integer> retrieveCustomerBonusPointsHardened(Long customerId) th
 - **The Smell**: Setting session variables (`SET @tenant_id = 123` or Oracle `DBMS_SESSION.SET_CONTEXT`) inside a stored procedure and assuming the state remains isolated.
 - **The Disaster**: Connection pooling frameworks (HikariCP) reuse physical database connections across thousands of distinct HTTP threads. HikariCP resets transaction boundaries (`commit/rollback`) upon `connection.close()`, but does **not** flush session-scoped variables. The next thread to borrow that connection inherits the prior tenant's credentials, causing cross-tenant data leakage.
 - **The Refactoring**:
-```java
+```java`
 // ❌ ANTI-PATTERN: Leaks session context to subsequent pooled connections
 public void executeTenantProcedureLeaky(String tenantId, Long orderId) throws SQLException {
     try (Connection conn = dataSource.getConnection()) {
@@ -2101,7 +2104,7 @@ public void executeTenantProcedureHardened(String tenantId, Long orderId) throws
   $$\text{Total Descriptors} = \text{Pool Size} \times \text{Cache Size}$$
   A pool of 100 connections caching 1,000 statements retains 100,000 statement instances in tenured heap, consuming over 2.5 GB of memory and causing perpetual GC thrashing.
 - **The Refactoring**:
-```properties
+```properties`
 # ❌ ANTI-PATTERN: 50 connections * 2000 statements = 100,000 descriptors (Heap OOM!)
 spring.datasource.hikari.maximum-pool-size=50
 spring.datasource.url=jdbc:mysql://db:3306/prod?cachePrepStmts=true&prepStmtCacheSize=2000&prepStmtCacheSqlLimit=4096
@@ -2124,7 +2127,7 @@ spring.datasource.url=jdbc:mysql://db:3306/prod?cachePrepStmts=true&prepStmtCach
 - **The Smell**: Invoking `conn.setSavepoint()` inside a loop processing tens of thousands of items without releasing the savepoints upon completion.
 - **The Disaster**: Database engines maintain transaction undo logs and rollback segment pointers for every active savepoint. In a batch of 100,000 records, the database server runs out of undo tablespace, throwing `ORA-01653: unable to extend table SYS.UNDO$` or PostgreSQL shared memory errors.
 - **The Refactoring**:
-```java
+```java`
 // ❌ ANTI-PATTERN: Leaks 50,000 savepoints in undo segment
 for (Item item : items) {
     Savepoint sp = conn.setSavepoint("sp_" + item.getId()); // Accumulated in DB undo memory!
@@ -2151,15 +2154,15 @@ for (Item item : items) {
 
 ## Track 7: Exhaustive Architectural Comparison Matrix
 
-| Dimension | Oracle PL/SQL | PostgreSQL PL/pgSQL | Microsoft T-SQL | MySQL Stored Procedures |
-|---|---|---|---|---|
-| **Cursor Passing** | `SYS_REFCURSOR` (Native pointer) | `refcursor` (Named Portal) | Multiple Result Sets (TDS Stream) | Result Sets via temporary tables |
-| **Transaction Control** | Autonomous transactions (`PRAGMA`) | `COMMIT`/`ROLLBACK` in Procedures (v11+) | Nested transactions via `SAVE TRANSACTION` | Implicit commits on DDL |
-| **JDBC Escape Syntax** | `{call proc(?)}` | `{call proc(?)}` / `CALL proc(?)` | `{? = call proc(?)}` | `{call proc(?)}` |
-| **Default Fetch Size** | 10 rows | 0 (All rows buffered) | 0 (Streams over TDS) | Entire table into memory! |
-| **Statement Caching** | Native implicit cache in driver | `prepareThreshold` | Driver connection statement pool | `cachePrepStmts=true` |
-| **Performance Profile** | Ultra-high throughput compiled P-code | High performance inside engine | High throughput via TDS RPC | Medium performance |
-| **Portability** | Bound to Oracle DB engine | Standard ANSI extensions | Bound to Microsoft SQL Server | Moderate portability |
+| Dimension               | Oracle PL/SQL                         | PostgreSQL PL/pgSQL                      | Microsoft T-SQL                            | MySQL Stored Procedures          |
+| ----------------------- | ------------------------------------- | ---------------------------------------- | ------------------------------------------ | -------------------------------- |
+| **Cursor Passing**      | `SYS_REFCURSOR` (Native pointer)      | `refcursor` (Named Portal)               | Multiple Result Sets (TDS Stream)          | Result Sets via temporary tables |
+| **Transaction Control** | Autonomous transactions (`PRAGMA`)    | `COMMIT`/`ROLLBACK` in Procedures (v11+) | Nested transactions via `SAVE TRANSACTION` | Implicit commits on DDL          |
+| **JDBC Escape Syntax**  | `{call proc(?)}`                      | `{call proc(?)}` / `CALL proc(?)`        | `{? = call proc(?)}`                       | `{call proc(?)}`                 |
+| **Default Fetch Size**  | 10 rows                               | 0 (All rows buffered)                    | 0 (Streams over TDS)                       | Entire table into memory!        |
+| **Statement Caching**   | Native implicit cache in driver       | `prepareThreshold`                       | Driver connection statement pool           | `cachePrepStmts=true`            |
+| **Performance Profile** | Ultra-high throughput compiled P-code | High performance inside engine           | High throughput via TDS RPC                | Medium performance               |
+| **Portability**         | Bound to Oracle DB engine             | Standard ANSI extensions                 | Bound to Microsoft SQL Server              | Moderate portability             |
 
 ---
 

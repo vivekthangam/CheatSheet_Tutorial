@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: CAP Theorem & PACELC Theorem Deep Dive
+## Scenario 1: CAP Theorem & PACELC Theorem Deep Dive
 **Interviewer Evaluation:** Assesses nuanced understanding of network partition trade-offs, consistency vs latency under normal conditions, and real-world database classifications.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **CAP Theorem (Brewer's Theorem)**:
    In any asynchronous network prone to network partitions ($P$):
    - **$CP$ (Consistency + Partition Tolerance)**: System refuses to serve writes/reads on minority partitions to prevent split-brain and stale reads (e.g., etcd, ZooKeeper, CockroachDB).
@@ -55,8 +55,8 @@ PACELC Decision Flow:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Is MongoDB a CP or AP system?"
-*Answer:* It depends on configuration. In standard replica sets with `w: "majority"` and `j: true`, MongoDB behaves as CP (if the primary is partitioned from the majority, it steps down). If configured with `w: 1` and `readPreference: nearest`, it behaves as AP, accepting writes on isolated primaries that will be rolled back later.
+* Trap:* "Is MongoDB a CP or AP system?"
+* Answer:* It depends on configuration. In standard replica sets with `w: "majority"` and `j: true`, MongoDB behaves as CP (if the primary is partitioned from the majority, it steps down). If configured with `w: 1` and `readPreference: nearest`, it behaves as AP, accepting writes on isolated primaries that will be rolled back later.
 
 ---
 
@@ -68,7 +68,7 @@ Consistency models form a strict hierarchy of guarantees:
 1. **Strict Consistency**: Requires instantaneous global real-time synchronization. Impossible in distributed systems due to the speed of light.
 2. **Linearizability (Strong Consistency)**:
    - Every operation appears to take effect atomically at a single discrete point in time between its invocation and completion according to a global clock.
-   - If Client A completes a write at real-world time $t_1$, any client initiating a read at $t_2 > t_1$ MUST observe Client A's write.
+   - If Client A completes a write at real-world time $t\_1$, any client initiating a read at $t\_2 > t\_1$ MUST observe Client A's write.
 3. **Sequential Consistency**:
    - Operations take effect in some global sequence that respects the program order of each individual process, but real-time timestamps do not dictate global order.
 4. **Causal Consistency**:
@@ -90,8 +90,8 @@ Eventual Consistency (Weakest, lowest latency)
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Does Raft consensus guarantee Linearizable reads by default?"
-*Answer:* Not by default. A naive Raft leader reading from its local state machine might have been partitioned off and deposed by a new leader without knowing it (stale read). To guarantee linearizable reads, the leader must either (1) run a log entry through the full Raft consensus pipeline, or (2) execute **ReadIndex / LeaseRead**, sending a heartbeat round to verify with a majority that it is still the legitimate leader before serving the read.
+* Trap:* "Does Raft consensus guarantee Linearizable reads by default?"
+* Answer:* Not by default. A naive Raft leader reading from its local state machine might have been partitioned off and deposed by a new leader without knowing it (stale read). To guarantee linearizable reads, the leader must either (1) run a log entry through the full Raft consensus pipeline, or (2) execute **ReadIndex / LeaseRead**, sending a heartbeat round to verify with a majority that it is still the legitimate leader before serving the read.
 
 ---
 
@@ -124,8 +124,8 @@ Raft State Machine Transitions:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What happens if a Raft leader replicates an entry to a majority of nodes from a PREVIOUS term, but crashes before committing an entry from its CURRENT term?"
-*Answer:* Raft Section 5.4.2 explicitly states: **A leader cannot commit a log entry from a previous term simply by counting replicas**. It must commit an entry from its *current* term by replicating it to a majority; once a current-term entry is committed, all preceding log entries are indirectly committed. Overriding this causes log overwrites of committed data.
+* Trap:* "What happens if a Raft leader replicates an entry to a majority of nodes from a PREVIOUS term, but crashes before committing an entry from its CURRENT term?"
+* Answer:* Raft Section 5.4.2 explicitly states: **A leader cannot commit a log entry from a previous term simply by counting replicas**. It must commit an entry from its *current* term by replicating it to a majority; once a current-term entry is committed, all preceding log entries are indirectly committed. Overriding this causes log overwrites of committed data.
 
 ---
 
@@ -138,7 +138,7 @@ Database storage engines balance read vs write amplification:
 1. **B+ Tree (e.g., InnoDB, PostgreSQL, SQLite)**:
    - Self-balancing $N$-ary search tree where all data resides in leaf pages linked sequentially.
    - **Writes**: Updates modify pages **in-place**. Modifying 1 row requires writing an entire 8KB-16KB page to disk, plus Write-Ahead Logging (WAL) for durability.
-   - **Performance**: High random write I/O, high write amplification ($10\times-50\times$), but fast point reads ($O(\log_B N)$ random page reads).
+   - **Performance**: High random write I/O, high write amplification ($10\times-50\times$), but fast point reads ($O(\log\_B N)$ random page reads).
 2. **LSM-Tree (e.g., RocksDB, Cassandra, ScyllaDB, LevelDB)**:
    - Converts random writes into sequential writes:
      1. **MemTable**: Writes are inserted into an in-memory concurrent skip-list or red-black tree, and simultaneously appended sequentially to an append-only **WAL** on disk.
@@ -157,8 +157,8 @@ Client Write ---> [ MemTable (RAM) ] --------(Flush)--------> [ Level 0 SSTables
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why are Bloom filters mandatory for acceptable read performance in LSM-Tree databases?"
-*Answer:* An LSM-Tree does not update data in place; a key can exist in any SSTable across multiple levels. To read a non-existent or cold key without Bloom filters, the engine would have to perform random disk seeks across dozens of SSTables. Bloom filters allow the engine to check in-memory whether an SSTable definitely does *not* contain the key, skipping 99% of disk I/O.
+* Trap:* "Why are Bloom filters mandatory for acceptable read performance in LSM-Tree databases?"
+* Answer:* An LSM-Tree does not update data in place; a key can exist in any SSTable across multiple levels. To read a non-existent or cold key without Bloom filters, the engine would have to perform random disk seeks across dozens of SSTables. Bloom filters allow the engine to check in-memory whether an SSTable definitely does *not* contain the key, skipping 99% of disk I/O.
 
 ---
 
@@ -190,8 +190,8 @@ Consistent Hashing Ring with Virtual Nodes:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What happens in a consistent hashing ring if the hash function produces a cascade failure?"
-*Answer:* If Node B fails, all of Node B's traffic immediately cascades clockwise onto Node C. If Node C is already at 80% capacity, this sudden traffic spike crashes Node C, causing a cascading domino collapse of the entire cluster. Virtual nodes solve this: when Node B fails, its virtual nodes are scattered across *all* remaining physical nodes, distributing the failed load evenly.
+* Trap:* "What happens in a consistent hashing ring if the hash function produces a cascade failure?"
+* Answer:* If Node B fails, all of Node B's traffic immediately cascades clockwise onto Node C. If Node C is already at 80% capacity, this sudden traffic spike crashes Node C, causing a cascading domino collapse of the entire cluster. Virtual nodes solve this: when Node B fails, its virtual nodes are scattered across *all* remaining physical nodes, distributing the failed load evenly.
 
 ---
 
@@ -216,8 +216,8 @@ In a leaderless distributed data store (Cassandra, Amazon Dynamo):
    - When a client reads with $R=2$ and detects a version mismatch between two nodes, the client returns the newest value and asynchronously writes the newer version back to the out-of-date replica.
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Does $R + W > N$ guarantee linearizable reads in a system with concurrent writes?"
-*Answer:* No. If a write fails midway (e.g., writes to 1 node out of $W=2$ and times out), subsequent reads may observe the new value on some reads and old value on others. Achieving true linearizability in leaderless systems requires two-phase commits, Paxos-based consensus (e.g., Cassandra Lightweight Transactions - LWT), or explicit read-repair coordination before returning.
+* Trap:* "Does $R + W > N$ guarantee linearizable reads in a system with concurrent writes?"
+* Answer:* No. If a write fails midway (e.g., writes to 1 node out of $W=2$ and times out), subsequent reads may observe the new value on some reads and old value on others. Achieving true linearizability in leaderless systems requires two-phase commits, Paxos-based consensus (e.g., Cassandra Lightweight Transactions - LWT), or explicit read-repair coordination before returning.
 
 ---
 
@@ -230,10 +230,10 @@ In a leaderless distributed data store (Cassandra, Amazon Dynamo):
    - **Phase 2 (Commit/Abort)**: If all vote `YES`, coordinator writes a commit record to its log and sends `COMMIT` to all. If any node votes `NO`, sends `ABORT`.
    - **The 2PC Flaw**: **Blocking Protocol**. If the coordinator crashes after participants vote `YES`, participants must hold database locks indefinitely, stalling transactions and causing cluster lockup.
 2. **Saga Pattern (Eventual Consistency for Microservices)**:
-   - Decomposes a distributed transaction into a sequence of local transactions: $T_1, T_2, \dots, T_n$.
+   - Decomposes a distributed transaction into a sequence of local transactions: $T\_1, T\_2, \dots, T\_n$.
    - Each local transaction updates its local database and emits an event.
-   - If transaction $T_k$ fails, the Saga executes **Compensating Transactions** in reverse order ($C_{k-1}, \dots, C_1$) to undo semantic changes (e.g., refund credit card, cancel reservation).
-   - Implementations: **Choreography** (event-driven pub/sub) vs **Orchestration** (centralized Saga orchestrator state machine).
+   - If transaction $T\_k$ fails, the Saga executes **Compensating Transactions** in reverse order ($C\_{k-1}, \dots, C\_1$) to undo semantic changes (e.g., refund credit card, cancel reservation).
+   - Implementations: **Choreography**(event-driven pub/sub) vs**Orchestration** (centralized Saga orchestrator state machine).
 
 ```
 Saga Orchestration Flow:
@@ -244,8 +244,8 @@ Saga Orchestration Flow:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why can a compensating transaction never simply be an automatic database rollback?"
-*Answer:* By the time $T_k$ fails, previous transactions $T_1 \dots T_{k-1}$ have already committed and released their local database locks. Other concurrent transactions may have already read and modified those records. A compensating transaction must be an explicit semantic undo operation (e.g., inserting a refund ledger entry) rather than a low-level state restore.
+* Trap:* "Why can a compensating transaction never simply be an automatic database rollback?"
+* Answer:* By the time $T\_k$ fails, previous transactions $T\_1 \dots T\_{k-1}$ have already committed and released their local database locks. Other concurrent transactions may have already read and modified those records. A compensating transaction must be an explicit semantic undo operation (e.g., inserting a refund ledger entry) rather than a low-level state restore.
 
 ---
 
@@ -264,13 +264,13 @@ Saga Orchestration Flow:
    - Highly compact, fits in standard SQL BIGINT primary keys.
    - Generates up to $4,096,000$ unique IDs per second per machine.
    - **Vulnerability**: Vulnerable to **NTP clock skew**. If the system clock steps backward, it can generate duplicate IDs.
-2. **UUIDv4 vs UUIDv7 (128-Bit)**:
+1. **UUIDv4 vs UUIDv7 (128-Bit)**:
    - **UUIDv4 (Random)**: Completely random 128-bit number. Disastrous for database indexing: causes massive B+ Tree page splits, fragmentation, and cache eviction.
    - **UUIDv7 (Time-Ordered RFC 9562)**: The modern standard. Combines a 48-bit Unix timestamp prefix with 74 bits of cryptographically secure random bits. Preserves sequential insertion locality in B+ Trees while requiring no centralized coordinator.
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "How does a production Snowflake generator handle an NTP backward clock drift of 5 milliseconds?"
-*Answer:* If the current timestamp is less than the last recorded timestamp: (1) If drift $< 5\text{ms}$, sleep and wait until the clock catches up, (2) If drift $> 5\text{ms}$, reject generation requests, throw an exception, and alert SREs, or divert generation to backup sequence counter bits.
+* Trap:* "How does a production Snowflake generator handle an NTP backward clock drift of 5 milliseconds?"
+* Answer:* If the current timestamp is less than the last recorded timestamp: (1) If drift $< 5\text{ms}$, sleep and wait until the clock catches up, (2) If drift $> 5\text{ms}$, reject generation requests, throw an exception, and alert SREs, or divert generation to backup sequence counter bits.
 
 ---
 
@@ -283,7 +283,7 @@ Rate limiting across a cluster of API gateways requires shared state:
 - **Atomic Token Bucket via Redis Lua Script**:
   Executes atomically inside Redis's single-threaded event loop, avoiding distributed locks:
 
-```lua
+```lua`
 -- KEYS[1]: Rate limit key (e.g., "rate:user_123")
 -- ARGV[1]: Max tokens (burst capacity)
 -- ARGV[2]: Refill rate per second
@@ -321,8 +321,8 @@ end
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What happens to your API Gateway if the central Redis rate limiter suffers an outage?"
-*Answer:* Fail **open** or fallback to local in-memory rate limiting. A rate-limiter failure must never take down the core business API. Gateways should degrade gracefully to local token buckets per instance until Redis connectivity is restored.
+* Trap:* "What happens to your API Gateway if the central Redis rate limiter suffers an outage?"
+* Answer:* Fail **open** or fallback to local in-memory rate limiting. A rate-limiter failure must never take down the core business API. Gateways should degrade gracefully to local token buckets per instance until Redis connectivity is restored.
 
 ---
 
@@ -339,7 +339,7 @@ When a high-traffic cache key expires (e.g., homepage product catalogue at 50,00
    - Locks concurrent identical requests in the application layer. Only 1 request queries the database; the remaining 49,999 requests wait and share the returned result.
 2. **XFetch Algorithm (Probabilistic Early Expiration)**:
    - While serving from cache before the key expires, a background worker probabilistically refreshes the cache based on remaining TTL and computation time:
-     $$\text{Refresh if: } -\beta \times \delta \times \ln(\text{rand}()) > \text{TTL}_{\text{remaining}}$$
+     $$\text{Refresh if: } -\beta \times \delta \times \ln(\text{rand}()) > \text{TTL}\_{\text{remaining}}$$
      Where $\delta$ is the time it takes to compute the value, $\beta > 0$ is aggressiveness, and $\text{rand}() \in (0, 1]$. As TTL approaches zero, probability of early refresh approaches 1.0.
 
 ```
@@ -351,8 +351,8 @@ XFetch Timeline:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why does adding a random jitter to cache TTLs not completely eliminate cache stampedes?"
-*Answer:* TTL jitter prevents keys created simultaneously from expiring at the exact same second. However, for a *single* ultra-hot key (e.g., breaking news story or Black Friday deal), when that single key expires, thousands of requests for that specific key still collide. Jitter solves multi-key synchronization; singleflight and XFetch solve single-key stampedes.
+* Trap:* "Why does adding a random jitter to cache TTLs not completely eliminate cache stampedes?"
+* Answer:* TTL jitter prevents keys created simultaneously from expiring at the exact same second. However, for a *single* ultra-hot key (e.g., breaking news story or Black Friday deal), when that single key expires, thousands of requests for that specific key still collide. Jitter solves multi-key synchronization; singleflight and XFetch solve single-key stampedes.
 
 ---
 
@@ -360,10 +360,10 @@ XFetch Timeline:
 
 ---
 
-### Scenario 11: Designing a Global Distributed URL Shortener (TinyURL)
+## Scenario 11: Designing a Global Distributed URL Shortener (TinyURL)
 **Interviewer Evaluation:** Assesses end-to-end design: scale estimation, Base62 encoding, unique ID pre-generation, caching, and low-latency redirections (<10ms).
 
-#### Scale & Requirements
+### Scale & Requirements
 - **Traffic**: 100M new URLs created/month; 10B reads/month (100:1 read-to-write ratio).
 - **Write QPS**: $100\text{M} / (30 \times 86400) \approx 40\text{ writes/sec}$.
 - **Read QPS**: $10\text{B} / (30 \times 86400) \approx 4,000\text{ reads/sec}$ (peak 10,000 QPS).
@@ -399,7 +399,7 @@ Client ---> CDN / Cloudflare ---> API Gateway ---> [ Redis Cache ] --(Hit: <2ms)
 1. **Operational Transformation (OT)**:
    - Used by Google Docs.
    - Relies on a **centralized server** that acts as the single source of truth to order and transform operations:
-     $$\text{Server transforms } op_1 \text{ against } op_2 \to op_1', op_2'$$
+     $$\text{Server transforms } op\_1 \text{ against } op\_2 \to op\_1', op\_2'$$
    - Complex transformation functions for rich text, difficult to maintain in decentralized peer-to-peer setups.
 2. **Conflict-Free Replicated Data Types (CRDTs)**:
    - Used by modern collaborative tools (Figma, Apple Notes, Yjs, Automerge).
@@ -446,9 +446,9 @@ Find the top 100 most searched queries across 100 million streaming queries per 
 #### Architectural Solution: Count-Min Sketch + Min-Heap
 1. **Count-Min Sketch (Frequency Estimation)**:
    - 2D array of counters of width $W$ and depth $D$.
-   - Uses $D$ independent hash functions: $h_1, h_2, \dots, h_D$.
-   - When query $q$ arrives: for each row $i$, increment counter at column $h_i(q)$.
-   - Estimated frequency of $q$: $\min_{i=1}^D \text{count}[i][h_i(q)]$. Guarantees no under-counting.
+   - Uses $D$ independent hash functions: $h\_1, h\_2, \dots, h\_D$.
+   - When query $q$ arrives: for each row $i$, increment counter at column $h\_i(q)$.
+   - Estimated frequency of $q$: $\min\_{i=1}^D \text{count}[i][h\_i(q)]$. Guarantees no under-counting.
 2. **Min-Heap of Size $K$ (Heavy Hitters Tracking)**:
    - Holds the current top $K$ items.
    - When an item's estimated frequency from the sketch exceeds the root of the Min-Heap, update the heap.
@@ -485,14 +485,14 @@ Frequency Estimate = min(42, 45, 42) = 42 ---> Compare with Min-Heap Root
 
 ---
 
-### Scenario 16: Monotonic Deque: Sliding Window Maximum in $O(N)$
+## Scenario 16: Monotonic Deque: Sliding Window Maximum in $O(N)$
 **Interviewer Evaluation:** Evaluates sliding window metric aggregations, amortization, and optimal time/space complexity.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 In stream monitoring (e.g., finding the maximum CPU spike in every 5-minute sliding window):
 - Brute-force checking all elements in window size $K$ takes $O(N \cdot K)$.
 - A balanced BST takes $O(N \log K)$.
-- **Monotonic Deque** achieves **$O(N)$ time** and $O(K)$ space:
+- **Monotonic Deque**achieves**$O(N)$ time** and $O(K)$ space:
   - Maintain a double-ended queue storing indices whose corresponding values are strictly in **descending order**.
   - On each step:
     1. Pop from back of deque any elements smaller than current element (they can never be the maximum again).
@@ -500,27 +500,27 @@ In stream monitoring (e.g., finding the maximum CPU spike in every 5-minute slid
     3. Pop from front if index has slipped outside the sliding window.
     4. Front of deque is guaranteed to be the maximum element in current window.
 
-```python
+```python`
 from collections import deque
 
 def sliding_window_max(nums, k):
     q = deque() # Stores indices
     result = []
-    
+
     for i, n in enumerate(nums):
         # Remove elements smaller than current from back
         while q and nums[q[-1]] <= n:
             q.pop()
         q.append(i)
-        
+
         # Remove elements outside window from front
         if q[0] <= i - k:
             q.popleft()
-            
+
         # Record max once first window is reached
         if i >= k - 1:
             result.append(nums[q[0]])
-            
+
     return result
 ```
 
@@ -535,7 +535,7 @@ When an LSM-tree compactor merges $K$ sorted SSTable files on disk:
 - Extract minimum element, write it to the new compacted SSTable, and insert the next element from that specific stream into the heap.
 - **Complexity**: $O(N \log K)$ where $N$ is total records and $K$ is number of streams. Memory footprint is strictly $O(K)$ (only 1 element per stream in RAM).
 
-```python
+```python`
 import heapq
 
 def k_way_merge(streams):
@@ -546,7 +546,7 @@ def k_way_merge(streams):
             val = next(it, None)
             if val is not None:
                 heapq.heappush(heap, (val, stream_id, it))
-                
+
     result = []
     while heap:
         val, stream_id, it = heapq.heappop(heap)
@@ -554,7 +554,7 @@ def k_way_merge(streams):
         next_val = next(it, None)
         if next_val is not None:
             heapq.heappush(heap, (next_val, stream_id, it))
-            
+
     return result
 ```
 
@@ -589,7 +589,7 @@ DSU tracks partitioning of a set into disjoint subsets:
 - **Union by Rank/Size**: Always attach the shallower tree beneath the root of the deeper tree.
 - **Amortized Complexity**: $O(\alpha(N))$ per operation (effectively $O(1)$ in practice, where $\alpha$ is inverse Ackermann function).
 
-```python
+```python`
 class DSU:
     def __init__(self, n):
         self.parent = list(range(n))
@@ -628,22 +628,23 @@ class DSU:
   3. While queue is not empty:
      - Pop vertex $u$, add to topological order.
      - For each neighbor $v$ of $u$: decrement in-degree of $v$. If in-degree reaches $0$, enqueue $v$.
-  4. If processed count $< |V|$, a **cycle exists**!
+| 4. If processed count $< | V   | $, a **cycle exists**! |
+| ------------------------ | --- | ---------------------- |
 
-```python
+```python`
 from collections import deque, defaultdict
 
 def topological_sort(num_tasks, prerequisites):
     adj = defaultdict(list)
     in_degree = [0] * num_tasks
-    
+
     for dest, src in prerequisites:
         adj[src].append(dest)
         in_degree[dest] += 1
-        
+
     q = deque([i for i in range(num_tasks) if in_degree[i] == 0])
     order = []
-    
+
     while q:
         curr = q.popleft()
         order.append(curr)
@@ -651,7 +652,7 @@ def topological_sort(num_tasks, prerequisites):
             in_degree[neighbor] -= 1
             if in_degree[neighbor] == 0:
                 q.append(neighbor)
-                
+
     if len(order) != num_tasks:
         raise ValueError("Cyclic dependency detected!")
     return order
@@ -662,7 +663,7 @@ def topological_sort(num_tasks, prerequisites):
 # Layer 4: Enterprise Production Resilience, Profiling & Troubleshooting
 
 ---
-
+## Scenario 21: The Redlock Algorithm & Distributed Locking Controversy
 ### Scenario 21: The Redlock Algorithm & Distributed Locking Controversy
 **Interviewer Evaluation:** Assesses understanding of Redis Redlock, Martin Kleppmann's critique (GC pauses, clock skew), and fencing tokens.
 
@@ -684,8 +685,8 @@ Client A wakes up ---> Attempts write with Token = 33 ---> REJECTED BY STORAGE!
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Why is ZooKeeper or etcd safer for distributed locking than Redlock?"
-*Answer:* etcd and ZooKeeper use consensus algorithms (Raft/ZAB) that natively provide linearizable sequence numbers (`zxid` / `revision`). When a lease expires and another client acquires the lock, the new revision number acts as a guaranteed monotonic fencing token.
+* Trap:* "Why is ZooKeeper or etcd safer for distributed locking than Redlock?"
+* Answer:* etcd and ZooKeeper use consensus algorithms (Raft/ZAB) that natively provide linearizable sequence numbers (`zxid` / `revision`). When a lease expires and another client acquires the lock, the new revision number acts as a guaranteed monotonic fencing token.
 
 ---
 
@@ -699,7 +700,7 @@ When a downstream microservice experiences transient failure, clients retry.
   $$\text{Sleep Time} = \text{random\_between}\left(0, \min(\text{Cap}, \text{Base} \times 2^{\text{attempt}})\right)$$
   Spreads retries uniformly across time, completely smoothing out the traffic wave and allowing the downstream service to recover.
 
-```python
+```python`
 import random
 import time
 
@@ -740,10 +741,10 @@ Circuit Breaker Transitions:
 A Bloom filter tests set membership with zero false negatives and tunable false positives.
 - **Formulas**:
   - Optimal Bit Array Size ($m$ bits for $n$ items and target false positive rate $p$):
-    $$m = -\frac{n \ln p}{(\ln 2)^2} \approx -1.44 \cdot n \cdot \log_2 p$$
+    $$m = -\frac{n \ln p}{(\ln 2)^2} \approx -1.44 \cdot n \cdot \log\_2 p$$
   - Optimal Number of Hash Functions ($k$):
     $$k = \frac{m}{n} \ln 2 \approx 0.7 \cdot \frac{m}{n}$$
-  *Example*: For 10,000,000 items with $p = 0.01$ (1% false positive):
+  * Example*: For 10,000,000 items with $p = 0.01$ (1% false positive):
   - $m \approx 95,850,583\text{ bits} \approx 11.4\text{ MB}$.
   - $k = 7$ hash functions.
 
@@ -768,7 +769,7 @@ To prevent double charges when network drops during checkout:
 # Layer 5: Ultra-Deep Real-World War-Room Incidents
 
 ---
-
+## Scenario 26: War Room: The Distributed Split-Brain Catastrophe in Multi-AZ ZooKeeper
 ### Scenario 26: War Room: The Distributed Split-Brain Catastrophe in Multi-AZ ZooKeeper
 **Interviewer Evaluation:** Tests diagnosing multi-datacenter network partitions, split-brain quorum failure, and dual-master state corruption.
 
@@ -797,15 +798,15 @@ A payment ledger service crashed during daylight saving time adjustment. Databas
 1. The ID generator implemented Twitter Snowflake.
 2. Host NTP service stepped backward by 2.1 seconds to correct clock drift.
 3. The generator code had no backward-clock detection logic:
-   ```go
+   ```go`
    timestamp := time.Now().UnixMilli() - epoch
    id := (timestamp << 22) | (nodeID << 12) | sequence
    ```
-4. As the timestamp rewound by 2100ms, it regenerated identical IDs for numbers that had already been allocated 2 seconds prior.
+1. As the timestamp rewound by 2100ms, it regenerated identical IDs for numbers that had already been allocated 2 seconds prior.
 
 #### Remediation & Prevention
 - Modified generator to track `lastTimestamp`:
-  ```go
+  ```go`
   if currentTimestamp < lastTimestamp {
       offset := lastTimestamp - currentTimestamp
       if offset <= 5 { // Small drift: sleep
@@ -833,7 +834,7 @@ At midnight on Black Friday, an e-commerce platform launched a 90% discount on a
 
 #### Remediation & Prevention
 - Implemented **Singleflight** request coalescing in Go:
-  ```go
+  ```go`
   var sfGroup singleflight.Group
   val, err, _ := sfGroup.Do("product:1", func() (any, error) {
       return db.Query("SELECT * FROM products WHERE id = 1")
@@ -859,7 +860,7 @@ An inventory allocation service oversold limited-edition tickets. Two customers 
 #### Remediation & Prevention
 - Migrated from Redis locks to **etcd lease locks with monotonic fencing tokens**.
 - Enforced fencing token validation in the database write:
-  `UPDATE seats SET booked_by = $1, last_fencing_token = $2 WHERE seat_id = $3 AND last_fencing_token < $2`. Worker 1's write was rejected.
+  `UPDATE seats SET booked_by = $1, last\_fencing\_token = $2 WHERE seat_id = $3 AND last\_fencing\_token < $2`. Worker 1's write was rejected.
 
 ---
 
@@ -885,7 +886,7 @@ A payment authorization service suffered a brief 5-second network blip. When net
 # Layer 6: Beginner Mistakes & Anti-Patterns
 
 ---
-
+## Anti-Pattern 1: Naive Modulo Sharding (`hash(id) % N`)
 ### Anti-Pattern 1: Naive Modulo Sharding (`hash(id) % N`)
 - ❌ **The Anti-Pattern**: Partitioning database tables or cache keys using simple modulo of node count.
 - 💥 **Production Impact**: Adding or removing a single node forces 90-99% of all data to move to new nodes, causing catastrophic cache invalidation and network saturation.
@@ -953,7 +954,7 @@ A payment authorization service suffered a brief 5-second network blip. When net
 # Layer 7: Globally Reported Production Incidents & Post-Mortems
 
 ---
-
+## Incident 1: GitHub MySQL Split-Brain & Data Loss (2018)
 ### Incident 1: GitHub MySQL Split-Brain & Data Loss (2018)
 - 🚨 **The Incident**: On October 21, 2018, GitHub experienced a 24-hour service degradation where user data fell out of sync across multiple regions.
 - 🔍 **Root Cause**: Routine maintenance on an optical line between US-East and US-West caused a 43-second network partition. Automated failover software promoted a read-replica in US-West to primary. However, the original US-East primary was still accepting writes from local applications. The cluster operated with **two competing primaries (Split-Brain)** for 40 seconds, writing conflicting transactions.
@@ -989,16 +990,16 @@ A payment authorization service suffered a brief 5-second network blip. When net
 # Layer 8: Rapid-Fire Cheat Sheet & Interview Summary Matrix
 
 ---
-
+## Storage Engine & Consensus Complexity Comparison
 ### Storage Engine & Consensus Complexity Comparison
 
-| Technology / Component | Underlying Data Structure | Read Complexity | Write Complexity | Best Suited For |
-| :--- | :--- | :--- | :--- | :--- |
-| **B+ Tree (InnoDB/Postgres)** | Multi-way balanced disk tree | $O(\log_B N)$ random I/O | $O(\log_B N)$ random I/O | OLTP with heavy read workloads |
-| **LSM-Tree (RocksDB/Cassandra)**| MemTable + SSTables + Bloom | $O(\text{levels} \cdot \log N)$ | $O(1)$ sequential WAL write | High-throughput write-intensive OLTP |
-| **Consistent Hashing (Vnodes)** | Balanced Binary Search Ring | $O(\log V)$ node lookup | $O(\log V)$ ring update | Distributed caching & data sharding |
-| **Count-Min Sketch** | 2D Hash Array ($W \times D$) | $O(D)$ hash lookups | $O(D)$ counter updates | Memory-bounded heavy hitters tracking |
-| **Raft Protocol** | Append-only replicated log | $O(1)$ state machine read | 1 RTT quorum write | Strong consistency coordinator (etcd) |
+| Technology / Component           | Underlying Data Structure    | Read Complexity                 | Write Complexity            | Best Suited For                       |
+| :------------------------------- | :--------------------------- | :------------------------------ | :-------------------------- | :------------------------------------ |
+| **B+ Tree (InnoDB/Postgres)**    | Multi-way balanced disk tree | $O(\log\_B N)$ random I/O       | $O(\log\_B N)$ random I/O   | OLTP with heavy read workloads        |
+| **LSM-Tree (RocksDB/Cassandra)** | MemTable + SSTables + Bloom  | $O(\text{levels} \cdot \log N)$ | $O(1)$ sequential WAL write | High-throughput write-intensive OLTP  |
+| **Consistent Hashing (Vnodes)**  | Balanced Binary Search Ring  | $O(\log V)$ node lookup         | $O(\log V)$ ring update     | Distributed caching & data sharding   |
+| **Count-Min Sketch**             | 2D Hash Array ($W \times D$) | $O(D)$ hash lookups             | $O(D)$ counter updates      | Memory-bounded heavy hitters tracking |
+| **Raft Protocol**                | Append-only replicated log   | $O(1)$ state machine read       | 1 RTT quorum write          | Strong consistency coordinator (etcd) |
 
 ---
 

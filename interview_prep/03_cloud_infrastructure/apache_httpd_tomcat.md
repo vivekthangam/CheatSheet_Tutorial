@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: Apache HTTPD Multi-Processing Modules: Prefork vs Worker vs Event
+## Scenario 1: Apache HTTPD Multi-Processing Modules: Prefork vs Worker vs Event
 **Interviewer Evaluation:** Assesses mechanical knowledge of process isolation, thread safety, non-blocking I/O in HTTPD, and selecting the optimal MPM.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Apache HTTP Server uses **Multi-Processing Modules (MPMs)** to bind network ports and dispatch incoming requests:
 1. **MPM Prefork (Process-Driven Isolation)**:
    - Spawns a parent process that manages multiple child worker processes.
@@ -64,10 +64,10 @@ MPM Event Architecture:
 
 ---
 
-### Scenario 2: Reverse Proxying to Tomcat: `mod_proxy_http` vs `mod_proxy_ajp` vs `mod_jk`
+## Scenario 2: Reverse Proxying to Tomcat: `mod_proxy_http` vs `mod_proxy_ajp` vs `mod_jk`
 **Interviewer Evaluation:** Tests understanding of the Apache JServ Protocol (AJPv13), binary serialization vs HTTP, and modern security posture.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 To forward requests from a front-facing web server (Apache HTTPD) to a Java Servlet container (Tomcat):
 1. **`mod_proxy_http` (Standard HTTP/1.1 Proxy)**:
    - Uses standard HTTP over TCP.
@@ -84,13 +84,13 @@ To forward requests from a front-facing web server (Apache HTTPD) to a Java Serv
 
 ---
 
-### Scenario 3: Tomcat Architecture Hierarchy: Server, Service, Engine, Host, Context & Connectors
+## Scenario 3: Tomcat Architecture Hierarchy: Server, Service, Engine, Host, Context & Connectors
 **Interviewer Evaluation:** Assesses structural understanding of Tomcat's `server.xml` container hierarchy and servlet execution path.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Tomcat is structured as an encapsulated tree of JMX-managed components:
 1. **Server**: The top-level Tomcat instance (contains one or more Services).
-2. **Service**: Groups one or more **Connectors** to a single **Engine**.
+2. **Service**: Groups one or more **Connectors**to a single**Engine**.
 3. **Connector (Coyote)**: The protocol handler binding to network ports (e.g., HTTP/1.1 on port 8080). Handles TCP handshakes, SSL/TLS, and protocol parsing, translating raw bytes into `HttpServletRequest` and `HttpServletResponse` objects.
 4. **Engine**: The request processing pipeline for the Service.
 5. **Host**: Represents a virtual host (e.g., `www.example.com`).
@@ -131,7 +131,7 @@ In `server.xml`, the HTTP Connector thread pool is governed by three critical pa
   - When all `maxThreads` are busy processing requests, incoming connections wait in the OS `acceptCount` queue.
   - If the `acceptCount` queue is full, Tomcat immediately rejects incoming connections with **"Connection Refused"**!
 
-```xml
+```xml`
 <!-- High-Throughput Production Tomcat Connector (server.xml) -->
 <Connector port="8080"
            protocol="org.apache.coyote.http11.Http11Nio2Protocol"
@@ -154,10 +154,10 @@ In `server.xml`, the HTTP Connector thread pool is governed by three critical pa
 
 ---
 
-### Scenario 5: War Room: The Tomcat Thread Pool Starvation Outage (Cascading 504)
+## Scenario 5: War Room: The Tomcat Thread Pool Starvation Outage (Cascading 504)
 **Interviewer Evaluation:** Evaluates diagnosing Tomcat server thread lockup caused by un-timeouted downstream microservice calls.
 
-#### Incident Scenario
+### Incident Scenario
 An enterprise e-commerce portal's Tomcat cluster stopped responding to user traffic. HTTP requests to port 8080 hung indefinitely until dropping with 504 Gateway Timeouts. CPU usage was near 0%, but memory was stable.
 
 #### Root Cause Analysis
@@ -178,15 +178,15 @@ An enterprise e-commerce portal's Tomcat cluster stopped responding to user traf
 
 ---
 
-### Critical Tomcat & HTTPD Configuration Directives
+## Critical Tomcat & HTTPD Configuration Directives
 
-| Parameter | Configuration File | Production Best Practice |
-| :--- | :--- | :--- |
-| `maxThreads` | `server.xml` (Connector) | Sized to $200 - 400$; never exceed 500 |
-| `acceptCount` | `server.xml` (Connector) | Sized to $100 - 200$; prevents connection drops |
-| `protocol="Http11Nio2Protocol"` | `server.xml` (Connector) | Enables non-blocking asynchronous I/O |
-| `MPM Event` | `httpd.conf` | Mandatory MPM for modern high-concurrency HTTPD |
-| `secretRequired="true"` | `server.xml` (AJP) | Enforces secret token for AJP to mitigate Ghostcat |
+| Parameter                       | Configuration File       | Production Best Practice                           |
+| :------------------------------ | :----------------------- | :------------------------------------------------- |
+| `maxThreads`                    | `server.xml` (Connector) | Sized to $200 - 400$; never exceed 500             |
+| `acceptCount`                   | `server.xml` (Connector) | Sized to $100 - 200$; prevents connection drops    |
+| `protocol="Http11Nio2Protocol"` | `server.xml` (Connector) | Enables non-blocking asynchronous I/O              |
+| `MPM Event`                     | `httpd.conf`             | Mandatory MPM for modern high-concurrency HTTPD    |
+| `secretRequired="true"`         | `server.xml` (AJP)       | Enforces secret token for AJP to mitigate Ghostcat |
 
 ---
 

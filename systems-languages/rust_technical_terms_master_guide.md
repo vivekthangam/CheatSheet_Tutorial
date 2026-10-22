@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [🦀 Rust 50+ Scenarios](rust_scenarios_master_guide.md) | [🐹 Golang Terms](golang_technical_terms_master_guide.md)
+| [🏠 Back to Home](README.md) | [🦀 Rust 50+ Scenarios](rust_scenarios_master_guide.md) | [🐹 Golang Terms](golang_technical_terms_master_guide.md) |
+| ---------------------------- | ------------------------------------------------------- | --------------------------------------------------------- |
 
 # 🦀 Rust Systems & Concurrency: Technical Terms & Core Concepts Encyclopedia
 
@@ -51,16 +52,16 @@ Every single term in this guide strictly follows the **6-Part Zero-Ambiguity Bre
 # Section 1: Memory Safety, Ownership & The Borrow Checker
 
 ---
-
+## 1.1 Ownership, Move Semantics & Affine Types
 ### 1.1 Ownership, Move Semantics & Affine Types
 - **Plain-English Definition & Real-World Analogy:**
-  In Rust, every piece of memory has exactly **one owner** (a variable). When that variable's scope ends, the memory is destroyed automatically. If you assign a variable to another variable, ownership is **Moved**—the original variable is completely dead and cannot be touched.
-  *Real-World Analogy:* A physical house key. If you physically hand your unique key to your roommate, **you no longer have it**. If you try to open the door with empty hands, the universe stops you.
+  In Rust, every piece of memory has exactly **one owner**(a variable). When that variable's scope ends, the memory is destroyed automatically. If you assign a variable to another variable, ownership is**Moved**—the original variable is completely dead and cannot be touched.
+  * Real-World Analogy:* A physical house key. If you physically hand your unique key to your roommate, **you no longer have it**. If you try to open the door with empty hands, the universe stops you.
 - **Why It Exists & What It Solves:**
-  In C/C++, you must call `free(ptr)`. If you forget, you get a **Memory Leak**. If you call it twice, you get a **Double Free** crash. If you read after freeing, you get a **Use-After-Free** security exploit. In Java/Go, a Garbage Collector must periodically pause CPU threads to clean up.
+  In C/C++, you must call `free(ptr)`. If you forget, you get a **Memory Leak**. If you call it twice, you get a **Double Free**crash. If you read after freeing, you get a**Use-After-Free** security exploit. In Java/Go, a Garbage Collector must periodically pause CPU threads to clean up.
   Rust delivers **Zero Garbage Collection + 100% Memory Safety at compile time!**
 - **Under-the-Hood Mechanics:**
-```rust
+```rust`
 let s1 = String::from("production_data"); 
 // s1 owns a 24-byte stack structure: [ ptr (8B) | len (8B) | cap (8B) ]
 // The buffer itself lives on the Heap.
@@ -95,7 +96,7 @@ let s2 = s1;
 
 ### 1.3 Lifetimes (`'a`), Elision Rules & Non-Lexical Lifetimes (NLL)
 - **Plain-English Definition:**
-  A **Lifetime** is the scope in which a reference remains valid. Lifetime annotations (like `'a`) do not change how long a value lives; they simply tell the compiler to **verify that a reference never outlives the underlying data it points to** (preventing Dangling Pointers).
+  A **Lifetime**is the scope in which a reference remains valid. Lifetime annotations (like `'a`) do not change how long a value lives; they simply tell the compiler to**verify that a reference never outlives the underlying data it points to** (preventing Dangling Pointers).
 - **Lifetime Elision:**
   The compiler automatically infers lifetimes in 90% of common function signatures:
   `fn print(s: &str)` is automatically desugared to `fn print<'a>(s: &'a str)`.
@@ -118,7 +119,7 @@ let s2 = s1;
 # Section 2: Smart Pointers & Interior Mutability
 
 ---
-
+## 2.1 Heap Indirection: `Box<T>` vs Stack Allocation
 ### 2.1 Heap Indirection: `Box<T>` vs Stack Allocation
 - **`Box<T>`:**
   A pointer type that allocates memory on the **Heap** while the 8-byte pointer lives on the Stack.
@@ -143,7 +144,7 @@ let s2 = s1;
 - **The Problem:** Rust forbids mutating data through an immutable reference (`&T`). What if you have an `Arc<Config>` shared across 10 threads, and you need to increment a hit counter?
 - **The Interior Mutability Types:**
   - **`Cell<T>`:** For `Copy` types. Changes values without returning references. Zero runtime overhead.
-  - **`RefCell<T>`:** Moves borrow checking from compile time to **runtime**! Calls `.borrow()` and `.borrow_mut()`. Panics at runtime if borrowing rules are violated. Single-threaded only.
+  - **`RefCell<T>`:**Moves borrow checking from compile time to**runtime**! Calls `.borrow()` and `.borrow_mut()`. Panics at runtime if borrowing rules are violated. Single-threaded only.
   - **`UnsafeCell<T>`:** The core primitive in `core::cell`. It is the *only* legal way in Rust to obtain a mutable pointer from an immutable reference. Powers `Mutex` and `RwLock`!
 
 ---
@@ -152,7 +153,7 @@ let s2 = s1;
 - **The Performance Superpower:**
   An enum: `Cow::Borrowed(&'a B)` or `Cow::Owned(B::Owned)`.
   If data only needs to be read, it borrows with **zero allocations**! If modification is required, it lazily clones the data into an owned heap object.
-```rust
+```rust`
 use std::borrow::Cow;
 
 fn sanitize<'a>(input: &'a str) -> Cow<'a, str> {
@@ -171,7 +172,7 @@ fn sanitize<'a>(input: &'a str) -> Cow<'a, str> {
 # Section 3: Type System, Traits & Dynamic Dispatch
 
 ---
-
+## 3.1 Static Dispatch & Monomorphization (Generics `<T: Trait>`)
 ### 3.1 Static Dispatch & Monomorphization (Generics `<T: Trait>`)
 - **How It Works:**
   When you write `fn process<T: Logger>(logger: T)`, the Rust compiler inspects every concrete type used with `process`.
@@ -201,7 +202,7 @@ fn sanitize<'a>(input: &'a str) -> Cow<'a, str> {
 # Section 4: Concurrency & Async Architecture (Tokio)
 
 ---
-
+## 4.1 Shared State Concurrency: `Arc<Mutex<T>>` vs `Arc<RwLock<T>>` & Mutex Poisoning
 ### 4.1 Shared State Concurrency: `Arc<Mutex<T>>` vs `Arc<RwLock<T>>` & Mutex Poisoning
 - **`Arc<Mutex<T>>`:**
   Provides mutually exclusive access to shared data across threads.
@@ -217,7 +218,7 @@ fn sanitize<'a>(input: &'a str) -> Cow<'a, str> {
 - **The Rust Async Pull Model:**
   Unlike JavaScript (where promises run immediately upon creation on a background microtask queue), in Rust:
   **A `Future` does NOTHING until it is explicitly polled via `.await`!**
-```rust
+```rust`
 pub trait Future {
     type Output;
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output>;
@@ -251,18 +252,19 @@ pub trait Future {
   **NEVER execute long-running CPU calculations or blocking OS syscalls (`std::thread::sleep`, `std::fs::File`, heavy hashing) directly inside an `async fn`!**
   Doing so freezes the underlying worker thread, preventing it from polling thousands of other lightweight network connections!
 - **The Fix:**
-  Use `tokio::task::spawn_blocking(move || { ... })`. This delegates the blocking job to an isolated, dedicated OS thread pool (up to 512 threads).
+| Use `tokio::task::spawn_blocking(move` |     | { ... })`. This delegates the blocking job to an isolated, dedicated OS thread pool (up to 512 threads).` |
+| -------------------------------------- | --- | --------------------------------------------------------------------------------------------------------- |
 
 ---
 
 # Section 5: High-Throughput Web Frameworks (Axum & Actix)
-
+## 5.1 Axum Router, Type-Safe Extractors & State Injection
 ---
 
 ### 5.1 Axum Router, Type-Safe Extractors & State Injection
 - **Axum Design Philosophy:**
   Built by the Tokio team. Uses the **Extractor Pattern**: function arguments in handlers declare what they need (JSON, Path params, Database connection), and Axum extracts them with compile-time type safety!
-```rust
+```rust`
 use axum::{extract::{Path, State}, Json, routing::get, Router};
 use std::sync::Arc;
 
@@ -298,16 +300,19 @@ async fn get_user(
 
 ## 🧭 Rust Terminology Quick Reference Cheat Sheet
 
-| Term | Domain | One-Sentence Summary |
-| :--- | :--- | :--- |
-| **Ownership** | Memory | Value has 1 owner; assignment transfers ownership (Move semantics). |
-| **Borrow Checker** | Safety | Enforces Aliasing XOR Mutability to eliminate data races at compile time. |
-| **Lifetimes** | Memory | Annotations ensuring no reference ever outlives the data it points to. |
-| **`Pin<P>`** | Async | Guarantees self-referential async future state machines cannot move in memory. |
-| **Monomorphization**| Types | Compile-time generation of concrete functions for generic parameters. |
-| **`Arc<Mutex<T>>`** | Concurrency | Thread-safe atomic reference counter protecting mutually exclusive shared state. |
-| **Tokio** | Runtime | Multi-threaded work-stealing async event-loop executor for high-concurrency I/O. |
-| **`spawn_blocking`**| Concurrency | Offloads synchronous blocking code to a dedicated thread pool to avoid starving Tokio. |
+| Term                 | Domain      | One-Sentence Summary                                                                   |
+| :------------------- | :---------- | :------------------------------------------------------------------------------------- |
+| **Ownership**        | Memory      | Value has 1 owner; assignment transfers ownership (Move semantics).                    |
+| **Borrow Checker**   | Safety      | Enforces Aliasing XOR Mutability to eliminate data races at compile time.              |
+| **Lifetimes**        | Memory      | Annotations ensuring no reference ever outlives the data it points to.                 |
+| **`Pin<P>`**         | Async       | Guarantees self-referential async future state machines cannot move in memory.         |
+| **Monomorphization** | Types       | Compile-time generation of concrete functions for generic parameters.                  |
+| **`Arc<Mutex<T>>`**  | Concurrency | Thread-safe atomic reference counter protecting mutually exclusive shared state.       |
+| **Tokio**            | Runtime     | Multi-threaded work-stealing async event-loop executor for high-concurrency I/O.       |
+| **`spawn_blocking`** | Concurrency | Offloads synchronous blocking code to a dedicated thread pool to avoid starving Tokio. |
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [🦀 Rust 50+ Scenarios](rust_scenarios_master_guide.md) | [🐹 Golang Terms](golang_technical_terms_master_guide.md)
+| [🏠 Back to Home](README.md) | [🦀 Rust 50+ Scenarios](rust_scenarios_master_guide.md) | [🐹 Golang Terms](golang_technical_terms_master_guide.md) |
+| --- | --- | --- |

@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: The Agentless Architecture: How Ansible Executes Under the Hood
+## Scenario 1: The Agentless Architecture: How Ansible Executes Under the Hood
 **Interviewer Evaluation:** Assesses mechanical understanding of Ansible's push model, absence of target daemons, SSH transport, and module bytecode generation.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Unlike agent-based configuration managers (Puppet, Chef) that require running a background daemon on every node:
 1. **Agentless Push Architecture**:
    - The control machine requires only Python and Ansible installed.
@@ -60,8 +60,8 @@ Ansible Agentless Execution Flow:
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "Can Ansible manage network switches, routers, or bare-metal machines that do not have a Python interpreter installed?"
-*Answer:* Yes. Using the `raw` module or network modules (e.g., `cisco.ios`, `arista.eos`), Ansible sends raw SSH CLI commands directly to the device shell without attempting to generate or transfer Python scripts.
+* Trap:* "Can Ansible manage network switches, routers, or bare-metal machines that do not have a Python interpreter installed?"
+* Answer:* Yes. Using the `raw` module or network modules (e.g., `cisco.ios`, `arista.eos`), Ansible sends raw SSH CLI commands directly to the device shell without attempting to generate or transfer Python scripts.
 
 ---
 
@@ -69,14 +69,14 @@ Ansible Agentless Execution Flow:
 **Interviewer Evaluation:** Evaluates writing deterministic, self-healing automation that can be executed repeatedly without side effects.
 
 #### Technical Deep Dive
-- **Definition**: An operation is **idempotent** if running it once produces the desired state, and running it 100 times subsequently produces **zero additional changes** and leaves the system in the exact same state.
+- **Definition**: An operation is **idempotent**if running it once produces the desired state, and running it 100 times subsequently produces**zero additional changes** and leaves the system in the exact same state.
 - **Module Design**: Standard Ansible modules (`file`, `template`, `package`, `service`) are inherently idempotent:
   - `package: name=nginx state=present`: Checks if NGINX is already installed. If yes, returns `changed=false` and exits immediately without downloading packages.
 - **The Non-Idempotent Trap (`shell` / `command`)**:
   - The `shell` module executes raw bash on every run and always returns `changed=true`.
   - To make `shell` idempotent, supply `creates` or `removes` arguments:
 
-```yaml
+```yaml`
 # Idempotent Shell Execution:
 - name: Initialize database cluster
   ansible.builtin.shell: /usr/local/bin/init-db.sh
@@ -90,22 +90,22 @@ Ansible Agentless Execution Flow:
 
 ---
 
-### Scenario 3: Performance Optimization: Pipelining, ControlPersist & Forks
+## Scenario 3: Performance Optimization: Pipelining, ControlPersist & Forks
 **Interviewer Evaluation:** Assesses tuning Ansible to manage fleets of 5,000+ servers without hitting SSH connection bottlenecks.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 By default, executing 1 task across 1,000 servers opens 4-5 distinct SSH connections per server (SFTP upload, execute, delete), resulting in extreme latency.
 1. **SSH Pipelining (`pipelining = True`)**:
    - Executes Python modules by piping the code directly over stdin to the remote Python interpreter via SSH.
    - Eliminates transferring temporary files via SFTP, reducing network roundtrips by **60-80%**.
 2. **OpenSSH ControlMaster & ControlPersist**:
    - Multiplexes multiple Ansible commands over a single, persistent SSH socket:
-     ```ini
+     ```ini`
      [ssh_connection]
      ssh_args = -C -o ControlMaster=auto -o ControlPersist=600s
      pipelining = True
      ```
-3. **Forks (`forks = 50`)**:
+1. **Forks (`forks = 50`)**:
    - Controls how many target hosts are managed concurrently in parallel (default is only 5). Increase to 50-100 on multi-core control nodes.
 
 ---
@@ -114,19 +114,19 @@ By default, executing 1 task across 1,000 servers opens 4-5 distinct SSH connect
 
 ---
 
-### Scenario 4: Encrypting Production Secrets with Ansible Vault
+## Scenario 4: Encrypting Production Secrets with Ansible Vault
 **Interviewer Evaluation:** Tests encrypting sensitive variables, automated CI/CD decryption, and separating secrets from code.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 Never commit plaintext database passwords or private keys in playbooks.
 - **Ansible Vault (AES-256 Encryption)**:
   - Encrypts individual strings or entire YAML files:
-    ```bash
+    ```bash`
     ansible-vault encrypt_string 'SuperSecretDBPass123' --name 'db_password'
     ```
 - **Automated CI/CD Decryption**:
   Pass a secure vault password file or secret script in CI runners:
-  ```bash
+  ```bash`
   ansible-playbook -i inventory.ini site.yml --vault-password-file /etc/vault-password
   ```
 
@@ -136,15 +136,15 @@ Never commit plaintext database passwords or private keys in playbooks.
 
 ---
 
-### Essential Ansible Concepts & Directives
+## Essential Ansible Concepts & Directives
 
-| Concept | Purpose | Best Practice |
-| :--- | :--- | :--- |
-| `ansible.builtin.template` | Renders Jinja2 template dynamically | Use for config files (`nginx.conf.j2`) |
-| `handlers` | Tasks triggered only when notified | Use for restarting services on config change |
-| `pipelining = True` | Executes module over stdin without SFTP | Crucial for high-speed execution |
-| `ansible-vault` | Encrypts secrets with AES-256 | Commit encrypted strings; pass vault key in CI |
-| `serial: "20%"` | Rolling updates across fleet | Prevents taking down all servers simultaneously |
+| Concept                    | Purpose                                 | Best Practice                                   |
+| :------------------------- | :-------------------------------------- | :---------------------------------------------- |
+| `ansible.builtin.template` | Renders Jinja2 template dynamically     | Use for config files (`nginx.conf.j2`)          |
+| `handlers`                 | Tasks triggered only when notified      | Use for restarting services on config change    |
+| `pipelining = True`        | Executes module over stdin without SFTP | Crucial for high-speed execution                |
+| `ansible-vault`            | Encrypts secrets with AES-256           | Commit encrypted strings; pass vault key in CI  |
+| `serial: "20%"`            | Rolling updates across fleet            | Prevents taking down all servers simultaneously |
 
 ---
 

@@ -2,7 +2,7 @@
 
 # 🐧 Operation: Linux Vanguard — Gamified Systems & DevOps Architecture Master Guide
 
-Welcome, Vanguard Recruit. You have just entered **Operation: Linux Vanguard** — an interactive, mission-driven command academy designed to transform you from a **Terminal Recruit (Level 1)** into an elite **Kernel Warlock & Chaos Commander (Level 30)**.
+Welcome, Vanguard Recruit. You have just entered **Operation: Linux Vanguard**— an interactive, mission-driven command academy designed to transform you from a**Terminal Recruit (Level 1)**into an elite**Kernel Warlock & Chaos Commander (Level 30)**.
 
 Every command in this master handbook contains:
 - 🎯 **The ELI5 Metaphor:** Plain-English mental models for instant intuitive recall.
@@ -15,7 +15,8 @@ Every command in this master handbook contains:
 > [!TIP]
 > **🚀 Zero-Risk Combat Simulator (Recommended Playground):**
 > Do NOT run destructive commands on your host system. Spin up an instant, throwaway Ubuntu sandbox in 5 seconds:
-> ```bash
+>
+```bash`
 > docker run -it --rm ubuntu:22.04 bash
 > # Inside the container, run:
 > apt update && apt install -y coreutils procps iproute2 curl less tree
@@ -87,13 +88,13 @@ Every command in this master handbook contains:
 
 ## 2. The 5 Core Building Blocks
 
-| Term | What It Means | Real-World Analogy |
-| :--- | :--- | :--- |
-| **System Call (`syscall`)** | The secure programmatic API boundary between user applications and the privileged Linux Kernel. | A bank teller window. You cannot walk into the bank vault yourself; you hand a slip to the teller who fetches the cash. |
-| **Pipes (`\|`) & Redirection (`>`, `<`)** | Feeding the standard output stream (`stdout`) of one command directly into the standard input stream (`stdin`) of another. | Connecting two water pipes together so water from faucet A flows directly into filter B without spilling on the floor. |
-| **Permissions (`rwx` / `755`)** | 3-tiered access security (User, Group, Others) granting Read (4), Write (2), and Execute (1) rights. | An office keycard system where you can view a document (Read), edit it (Write), or run the paper shredder (Execute). |
-| **Signals (`SIGTERM 15`, `SIGKILL 9`)** | Inter-process asynchronous notifications sent by the OS to tell a process to do something or die. | `15` is a gentle tap on the shoulder asking you to pack your desk and leave. `9` is a wrecking ball demolishing the building. |
-| **Standard Streams (`0, 1, 2`)** | The 3 default I/O channels created for every running process: `0` (stdin), `1` (stdout), `2` (stderr). | 3 separate mailboxes: one for incoming letters, one for outgoing regular mail, and one for red error envelopes. |
+| Term                                    | What It Means                                                                                          | Real-World Analogy                                                                                                            | -                                                                                                                      | -   |
+| :-------------------------------------- | :----------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --- |
+| **System Call (`syscall`)**             | The secure programmatic API boundary between user applications and the privileged Linux Kernel.        | A bank teller window. You cannot walk into the bank vault yourself; you hand a slip to the teller who fetches the cash.       | -                                                                                                                      | -   |
+| **Pipes (`\``                           | `) & Redirection (`>`, `<`)**`                                                                         | Feeding the standard output stream (`stdout`) of one command directly into the standard input stream (`stdin`) of another.    | Connecting two water pipes together so water from faucet A flows directly into filter B without spilling on the floor. | ``  |
+| **Permissions (`rwx` / `755`)**         | 3-tiered access security (User, Group, Others) granting Read (4), Write (2), and Execute (1) rights.   | An office keycard system where you can view a document (Read), edit it (Write), or run the paper shredder (Execute).          | -                                                                                                                      | -   |
+| **Signals (`SIGTERM 15`, `SIGKILL 9`)** | Inter-process asynchronous notifications sent by the OS to tell a process to do something or die.      | `15` is a gentle tap on the shoulder asking you to pack your desk and leave. `9` is a wrecking ball demolishing the building. | -                                                                                                                      | -   |
+| **Standard Streams (`0, 1, 2`)**        | The 3 default I/O channels created for every running process: `0` (stdin), `1` (stdout), `2` (stderr). | 3 separate mailboxes: one for incoming letters, one for outgoing regular mail, and one for red error envelopes.               | -                                                                                                                      | -   |
 
 ---
 
@@ -101,7 +102,7 @@ Every command in this master handbook contains:
 
 A production-grade Linux maintenance and triage script (`triage_and_clean_logs.sh`) demonstrating strict error handling, pipes, and process checks:
 
-```bash
+```bash`
 #!/usr/bin/env bash
 
 # 🌟 Trainer Rule 1: 'set -euo pipefail' is the golden standard for production bash scripts!
@@ -121,7 +122,7 @@ echo "📊 Current Disk Usage: ${CURRENT_USAGE}%"
 
 if [ "${CURRENT_USAGE}" -gt "${MAX_DISK_PERCENT}" ]; then
     echo "⚠️ Disk usage exceeds ${MAX_DISK_PERCENT}%! Purging archived logs older than 7 days..."
-    
+
     # 🌟 Trainer Rule 3: 'find ... -delete' or '-exec rm' prevents 'argument list too long' errors
     if [ -d "${LOG_DIR}" ]; then
         find "${LOG_DIR}" -type f -name "*.log.gz" -mtime +7 -delete
@@ -152,15 +153,15 @@ echo "🎉 [3/3] Diagnostic check completed successfully."
 
 1. **"No Space Left on Device" But Disk Shows Free Space (Inode Exhaustion):**
    - **What happens:** Your application crashes with `java.io.IOException: No space left on device`, but running `df -h` shows only 40% disk space used!
-   - **The Culprit:** You have millions of tiny 1-byte files (like session files or unpruned temp files). Linux file systems have a fixed number of **Inodes** (index pointers). If you run out of Inodes, you cannot create new files even if you have 500 GB of free disk space!
+   - **The Culprit:**You have millions of tiny 1-byte files (like session files or unpruned temp files). Linux file systems have a fixed number of**Inodes** (index pointers). If you run out of Inodes, you cannot create new files even if you have 500 GB of free disk space!
    - **Triage command:**
-     ```bash
+     ```bash`
      df -i  # Check Inode consumption percentage!
      ```
-2. **The Unkillable Process in `D` State (`kill -9` Does Nothing):**
+1. **The Unkillable Process in `D` State (`kill -9` Does Nothing):**
    - **What happens:** You run `kill -9 <PID>` on a frozen process, but `ps aux` still shows it running with status `D` (Uninterruptible Sleep).
    - **The Culprit:** The process is currently blocked waiting for hardware disk or network I/O (often a hanging NFS network mount). The Linux kernel will not deliver signals (even `SIGKILL`) until the driver returns from kernel mode! If the NFS server is dead, the process can only be cleared by rebooting or reviving the NFS server.
-3. **Accidental `chmod -R 777 /` or `rm -rf /`:**
+2. **Accidental `chmod -R 777 /` or `rm -rf /`:**
    - Giving 777 recursively changes permissions on `/etc/sudoers`, `/bin/su`, and SSH private keys. Linux will immediately block `ssh` logins because SSH refuses to use private keys that are readable by everyone!
 
 ---
@@ -208,25 +209,30 @@ echo "🎉 [3/3] Diagnostic check completed successfully."
 
 ### Q7: How do you find which process is consuming the most CPU or RAM?
 - **ELI5 Answer:** *"Open `top` and look at who is sitting at the very top of the leaderboard!"*
-- **Technical Answer:** *"Run `top` (or `htop`) and press `P` to sort by CPU usage, or `M` to sort by RAM usage. In scripts or headless environments, use `ps aux --sort=-%cpu | head -n 10` for top CPU consumers, or `ps aux --sort=-%mem | head -n 10` for top memory consumers."*
+| - **Technical Answer:** *"Run `top` (or `htop`) and press `P` to sort by CPU usage, or `M` to sort by RAM usage. In scripts or headless environments, use `ps aux --sort=-%cpu` | head -n 10` for top CPU consumers, or `ps aux --sort=-%mem | head -n 10` for top memory consumers."*` |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------- |
 
 ### Q8: How do you identify which process is listening on a specific network port (e.g. 8080)?
 - **ELI5 Answer:** *"Ask the apartment manager who is renting room number 8080."*
-- **Technical Answer:** *"Use modern socket statistics: `ss -tulpn | grep :8080` or legacy `netstat -tulpn | grep :8080`. Alternatively, use `lsof -i :8080` (List Open Files) to immediately identify the process name, PID, and user holding the port open."*
+| - **Technical Answer:** *"Use modern socket statistics: `ss -tulpn` | grep :8080` or legacy `netstat -tulpn | grep :8080`. Alternatively, use `lsof -i :8080` (List Open Files) to immediately identify the process name, PID, and user holding the port open."*` |
+| ------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 
 ### Q9: What is the difference between `df -h` and `du -sh`?
 - **ELI5 Answer:** *"`df` checks the fuel gauge on the dashboard of your car. `du` weighs every single piece of luggage in the trunk one by one."*
 - **Technical Answer:** *"`df -h` (Disk Free) queries the filesystem superblock for total disk space, used space, and free space across all mounted partitions in milliseconds. `du -sh` (Disk Usage) recursively scans specific directories and files, summing the disk blocks allocated to calculate the exact size of that directory tree."*
 
-### Q10: What does the Pipe `|` operator do under the hood in Linux?
-- **E# TRACK 2: THE VANGUARD DEVOPS COMMAND BATTLEGROUND
+| ------------------------------ | --------------------------------------- |
+| ---                            | ---                                     |
+| ### Q10: What does the Pipe `` | ` operator do under the hood in Linux?` |
+- **E# TRACK 2: THE VANGUARD DEVOPS COMMAND BATTLEGROUND**
 
 Welcome to the command field, Vanguard Agent. Your mission is to master the Linux terminal through hands-on combat drills. Every tool below contains your **flight clearance (prerequisites)**, your **weapon specs (options)**, and an **interactive battle simulation (hands-on lab)**.
 
 > [!TIP]
 > **Zero-Risk Combat Simulator:**
 > Don't practice on your personal machine or production servers! Launch an instant, disposable Ubuntu container in 5 seconds:
-> ```bash
+>
+```bash`
 > docker run -it --rm ubuntu:22.04 bash
 > # Or inside any terminal:
 > mkdir -p /tmp/vanguard_academy && cd /tmp/vanguard_academy
@@ -245,7 +251,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - 📦 **Required Packages:** Built into GNU coreutils / Bash shell (`type pwd` -> builtin).
   - 🛡️ **Privilege Level:** Standard unprivileged user.
   - 🧰 **Lab Setup (One-Liner):**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/real_vault && ln -sfn /tmp/vanguard_lab/real_vault /tmp/vanguard_lab/secret_portal
     ```
 
@@ -255,7 +261,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `pwd -P`: Physical working directory (resolves all symlinks to uncover the real physical inode storage path).
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Step into the secret portal (symlink)
   cd /tmp/vanguard_lab/secret_portal
 
@@ -267,7 +273,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   user@vanguard:/tmp/vanguard_lab/secret_portal$ pwd -L
   /tmp/vanguard_lab/secret_portal
 
@@ -278,9 +284,12 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **💥 Disaster Avoidance (Production Trap):**
   - **The Daemon Path Ghost:** Automated cron jobs or systemd services that execute scripts using relative paths (`./config.json`) will silently crash because systemd runs in `/` by default. Always establish absolute root anchors or inspect `pwd` in your script headers.
 
+| --- | --- | --- |
+| --- | --- | --- |
 - **🏆 Mission Challenge:**
   - Enter a directory through a multi-hop symlink and write a single command that verifies whether your current directory is a symlink or a real directory without using `ls`.
-  - *Answer:* `[ "$(pwd -L)" = "$(pwd -P)" ] && echo "Real Path" || echo "Symlink Detected"`
+| - *Answer:* `[ "$(pwd -L)" = "$(pwd -P)" ] && echo "Real Path"` |     | echo "Symlink Detected"`` |
+| --------------------------------------------------------------- | --- | ------------------------- |
 
 ---
 
@@ -293,7 +302,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - 📦 **Required Packages:** GNU `coreutils` (pre-installed).
   - 🛡️ **Privilege Level:** Read (`r`) permission on the target directory.
   - 🧰 **Lab Setup (One-Liner):**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/recon && cd /tmp/vanguard_lab/recon
     touch .shadow_agent secret_key.pem app.log docker-compose.yml
     head -c 10M </dev/urandom > heavy_payload.bin
@@ -309,7 +318,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `ls -lahtr`: **The Gold Standard Incident Response Combo:** Lists all files, human sizes, sorted by newest at the bottom so they appear right next to your active prompt!
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Blind listing (misses hidden agents!)
   ls
 
@@ -318,7 +327,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   total 11M
   drwxr-xr-x 4 user dev 4.0K Sep 18 10:15 ..
   -rw-r--r-- 1 user dev    0 Sep 18 10:20 .shadow_agent
@@ -329,12 +338,15 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   drwxr-xr-x 2 user dev 4.0K Sep 18 10:21 .
   ```
 
+| --- | --- |
 - **💥 Disaster Avoidance (Production Trap):**
   - Never parse the output of `ls` in bash scripts (e.g. `for f in $(ls); do ...`). If filenames contain spaces, newlines, or wildcards, your script will split them into separate arguments and corrupt or delete the wrong files. Use globbing instead: `for f in *; do ...`.
 
+| --- | --- |
+| --- | --- |
 - **🏆 Mission Challenge:**
   - Display only the file permissions and filenames of all files in `/tmp/vanguard_lab/recon` without displaying the owner, group, or size.
-  - *Answer:* `ls -l | awk '{print $1, $9}'` or `stat -c "%A %n" *`
+| - *Answer:* `ls -l` | awk '{print $1, $9}'` or `stat -c "%A %n" *`` |
 
 ---
 
@@ -346,7 +358,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - 🖥️ **Environment:** Built-in command of all POSIX shells.
   - 🛡️ **Privilege Level:** Must have Execute (`x`) permission on the destination directory (in Linux, directory `x` means "permission to enter/traverse").
   - 🧰 **Lab Setup (One-Liner):**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/sector_alpha/sector_beta/deep_bunker
     ```
 
@@ -358,7 +370,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `cd /`: Go straight to the trunk of the tree (Root directory).
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Dive deep into the subterranean bunker
   cd /tmp/vanguard_lab/sector_alpha/sector_beta/deep_bunker
   pwd
@@ -376,7 +388,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   /tmp/vanguard_lab/sector_alpha/sector_beta/deep_bunker
   /var/log
   /tmp/vanguard_lab/sector_alpha/sector_beta/deep_bunker
@@ -384,13 +396,16 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   /tmp/vanguard_lab/sector_alpha/sector_beta/deep_bunker
   ```
 
+| --- | --- | --- |
+| --- | --- | --- |
+| --- | --- | --- |
 - **💥 Disaster Avoidance (Production Trap):**
   - If a script has:
-    ```bash
+    ```bash`
     cd /opt/myapp/temp_cache
     rm -rf *
     ```
-    If `/opt/myapp/temp_cache` was deleted or unmounted, `cd` fails with an error, the script continues to the next line, and executes `rm -rf *` inside whatever directory it was currently in (potentially `/` or `$HOME`)! Always use `cd ... || exit 1`.
+| If `/opt/myapp/temp_cache` was deleted or unmounted, `cd` fails with an error, the script continues to the next line, and executes `rm -rf *` inside whatever directory it was currently in (potentially `/` or `$HOME`)! Always use `cd ...` |     | exit 1`.` |
 
 ---
 
@@ -404,7 +419,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - 📦 **Packages:** GNU `coreutils`.
   - 🛡️ **Privilege Level:** Write (`w`) and Execute (`x`) permissions in the parent folder.
   - 🧰 **Lab Setup:**
-    ```bash
+    ```bash`
     cd /tmp/vanguard_lab
     ```
 
@@ -415,13 +430,13 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `mkdir -m [mode]`: Set file permissions at creation time (e.g. `mkdir -m 700 secret_vault`).
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Generate an entire modern cloud-native microservice tree in 1 millisecond using brace expansion!
   mkdir -pv vanguard_app/{src/{api,auth,database,controllers},config,deploy/{k8s,helm},logs,tests/{unit,e2e}}
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   mkdir: created directory 'vanguard_app'
   mkdir: created directory 'vanguard_app/src'
   mkdir: created directory 'vanguard_app/src/api'
@@ -448,7 +463,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - 📦 **Packages:** GNU `coreutils`.
   - 🛡️ **Privilege Level:** Write permission on the target path.
   - 🧰 **Lab Setup:**
-    ```bash
+    ```bash`
     cd /tmp/vanguard_lab
     ```
 
@@ -459,7 +474,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `touch -t [[CC]YY]MMDDhhmm[.ss]`: Exact timestamp formatting (e.g. `202401010000` for Jan 1, 2024 midnight).
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Create a lock file used by background daemons
   touch /tmp/vanguard_lab/service.lock
 
@@ -471,7 +486,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   File: /tmp/vanguard_lab/ancient_log.log | Modified: 2020-01-01 12:00:00.000000000 +0000
   ```
 
@@ -490,7 +505,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **📋 Prerequisites & Clearance:**
   - 🛡️ **Privilege Level:** Read access on source; Write access on destination directory.
   - 🧰 **Lab Setup:**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/cp_drill/{source,backup}
     echo "TOP_SECRET_API_KEY=vanguard_live_99" > /tmp/vanguard_lab/cp_drill/source/env.production
     chmod 600 /tmp/vanguard_lab/cp_drill/source/env.production
@@ -504,7 +519,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `cp -i`: Interactive mode (prompts before overwriting existing files).
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Copy with archive preservation
   cp -av /tmp/vanguard_lab/cp_drill/source /tmp/vanguard_lab/cp_drill/backup/
 
@@ -513,7 +528,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   '/tmp/vanguard_lab/cp_drill/source' -> '/tmp/vanguard_lab/cp_drill/backup/source'
   '/tmp/vanguard_lab/cp_drill/source/env.production' -> '/tmp/vanguard_lab/cp_drill/backup/source/env.production'
   -rw------- 1 user dev 37 Sep 18 10:30 /tmp/vanguard_lab/cp_drill/backup/source/env.production
@@ -528,7 +543,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **📋 Prerequisites & Clearance:**
   - 🛡️ **Privilege Level:** Write permission on both source and destination parent folders.
   - 🧰 **Lab Setup:**
-    ```bash
+    ```bash`
     cd /tmp/vanguard_lab
     echo "console.log('v1.0')" > app_staging.js
     ```
@@ -541,7 +556,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `mv -b`: Create an automatic backup (`~`) of existing destination files before replacing them!
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Prepare target conflict file
   echo "console.log('v0.9-legacy')" > app_live.js
 
@@ -553,7 +568,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   renamed 'app_staging.js' -> 'app_live.js' (backup: 'app_live.js~')
   -rw-r--r-- 1 user dev 20 Sep 18 10:35 app_live.js
   -rw-r--r-- 1 user dev 26 Sep 18 10:34 app_live.js~
@@ -568,7 +583,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **📋 Prerequisites & Clearance:**
   - 🛡️ **Privilege Level:** Write access on the folder containing the file (you do NOT even need write permissions on the file itself to delete it if you own the directory!).
   - 🧰 **Lab Setup:**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/hazard_zone
     touch /tmp/vanguard_lab/hazard_zone/{temp1,temp2,important_db}.bak
     ```
@@ -581,13 +596,13 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `rm -I`: Prompt once if deleting more than 3 files or recursively (safer than `-i`).
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Deleting with confirmation guardrail
   rm -Iv /tmp/vanguard_lab/hazard_zone/*.bak
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   rm: remove 3 arguments? y
   removed '/tmp/vanguard_lab/hazard_zone/important_db.bak'
   removed '/tmp/vanguard_lab/hazard_zone/temp1'
@@ -596,7 +611,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 
 - **💥 Disaster Avoidance (The Career Ender):**
   - **The Space Catastrophe:** Never do this:
-    ```bash
+    ```bash`
     VAR="/tmp/my_app "  # Notice trailing space!
     rm -rf $VAR/*       # Shell expands to: rm -rf /tmp/my_app /* -> DELETES ENTIRE ROOT FILESYSTEM!
     ```
@@ -613,7 +628,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **📋 Prerequisites & Clearance:**
   - 📦 **Packages:** GNU `coreutils`.
   - 🧰 **Lab Setup:**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/links_drill && cd /tmp/vanguard_lab/links_drill
     echo "ORIGINAL_DATA_BLOCK_99" > master_data.txt
     ```
@@ -624,7 +639,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `ln -sfn new_target symlink`: Atomically repoint an existing symlink (zero-downtime deployment trick).
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Forge both links
   ln master_data.txt hard_clone.txt
   ln -s master_data.txt soft_pointer.txt
@@ -644,7 +659,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   1311892 -rw-r--r-- 2 user dev 23 Sep 18 10:40 hard_clone.txt
   1311892 -rw-r--r-- 2 user dev 23 Sep 18 10:40 master_data.txt
   1311895 lrwxrwxrwx 1 user dev 15 Sep 18 10:40 soft_pointer.txt -> master_data.txt
@@ -667,7 +682,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 
 - **📋 Prerequisites & Clearance:**
   - 🧰 **Lab Setup:**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/view_drill && cd /tmp/vanguard_lab/view_drill
     printf "10:00:01 User login\n\n10:00:05 Database query\n10:00:10 Exception thrown\r\n" > events.log
     ```
@@ -680,7 +695,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `tac file`: Concatenate and print files in reverse line order.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Spot the hidden Windows carriage returns (\r\n) breaking Linux scripts
   cat -A events.log
 
@@ -689,7 +704,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   10:00:01 User login$
   $
   10:00:05 Database query$
@@ -709,7 +724,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 
 - **📋 Prerequisites & Clearance:**
   - 🧰 **Lab Setup:**
-    ```bash
+    ```bash`
     cd /tmp/vanguard_lab/view_drill
     seq 1 100 > numbers.txt
     ```
@@ -722,7 +737,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `tail -F file`: **DevOps Hero Flag:** Follows file by *name* rather than file descriptor. If logrotate moves `app.log` to `app.log.1` and creates a fresh `app.log`, `tail -f` goes dead, while `tail -F` automatically reopens the new file!
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Grab lines 20 to 25 of a file without reading the whole file!
   head -n 25 numbers.txt | tail -n 6
 
@@ -732,7 +747,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   20
   21
   22
@@ -763,12 +778,12 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
     - `q`: Exit viewer.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Generate a 1,000-line mock web server log and open it in less
   seq 1 1000 | awk '{print "2024-09-18 12:00:" ($1%60) " GET /api/v1/resource status=" ($1%5 == 0 ? 500 : 200)}' > web_traffic.log
   less -N web_traffic.log
   ```
-  *(Press `/status=500` then press `n` to jump between server errors, then press `q` to quit!)*
+  * (Press `/status=500` then press `n` to jump between server errors, then press `q` to quit!)*
 ---
 
 ## 🔐 Mission 5: The Security Citadel (Permissions, Ownership & Sudo Clearance)
@@ -797,9 +812,9 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **📋 Prerequisites & Clearance:**
   - 🖥️ **Environment:** Any Linux distribution, WSL, or macOS.
   - 📦 **Required Packages:** GNU `coreutils`.
-  - 🛡️ **Privilege Level:** You must be the **file owner** or `root`. Standard users cannot change permissions on files owned by others.
+  - 🛡️ **Privilege Level:**You must be the**file owner** or `root`. Standard users cannot change permissions on files owned by others.
   - 🧰 **Lab Setup (One-Liner):**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/perm_vault && cd /tmp/vanguard_lab/perm_vault
     echo "echo 'Access Granted to Mainframe!'" > deploy.sh
     echo "DB_PASSWORD=classified_vault_99" > secrets.env
@@ -817,7 +832,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
     - `chmod g+s dir` (or `2755`): **SGID Bit.** Any new file created inside inherits the group of the folder!
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Attempt to execute deploy.sh (Will FAIL with Permission Denied!)
   ./deploy.sh || echo "❌ Blocked: No execute permission!"
 
@@ -833,7 +848,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   bash: ./deploy.sh: Permission denied
   ❌ Blocked: No execute permission!
   Access Granted to Mainframe!
@@ -852,7 +867,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **📋 Prerequisites & Clearance:**
   - 🛡️ **Privilege Level:** **Requires `sudo` or `root`**. A standard user cannot give away their file to someone else for security accounting reasons.
   - 🧰 **Lab Setup (One-Liner):**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/ownership_drill && cd /tmp/vanguard_lab/ownership_drill
     touch web_asset.html service.conf
     ```
@@ -864,7 +879,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `chgrp new_group file`: Change only the group.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Check default owner
   ls -l web_asset.html
 
@@ -876,7 +891,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   -rw-r--r-- 1 user dev 0 Sep 18 11:05 web_asset.html
   -rw-r--r-- 1 www-data www-data 0 Sep 18 11:05 web_asset.html
   ```
@@ -897,14 +912,14 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `groups`: List all human-readable groups your active session belongs to.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   whoami
   id
   groups
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   vanguard_agent
   uid=1000(vanguard_agent) gid=1000(vanguard_agent) groups=1000(vanguard_agent),4(adm),27(sudo),998(docker)
   vanguard_agent adm sudo docker
@@ -919,7 +934,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **📋 Prerequisites & Clearance:**
   - 🛡️ **Privilege Level:** **Requires `sudo`**.
   - 🧰 **Lab Setup:**
-    ```bash
+    ```bash`
     # Ensure sudo access is available in your VM or container
     ```
 
@@ -934,7 +949,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
     - `-r`: Remove user and annihilate their home directory and mail spool.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Create a specialized devops operative user
   sudo useradd -m -s /bin/bash operative_zero
 
@@ -949,7 +964,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   uid=1001(operative_zero) gid=1001(operative_zero) groups=1001(operative_zero),998(docker)
   userdel: operative_zero mail spool (/var/mail/operative_zero) not found
   ```
@@ -974,7 +989,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `sudo visudo`: **The ONLY Safe Way to Edit `/etc/sudoers`:** Performs syntax validation before saving. If you edit `/etc/sudoers` with `nano` or `vim` and make a typo, `sudo` will permanently break across the entire system!
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Check your sudo clearance without executing a command
   sudo -l
   ```
@@ -988,7 +1003,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **📋 Prerequisites & Clearance:**
   - 🛡️ **Privilege Level:** Standard user.
   - 🧰 **Lab Setup:**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/umask_drill && cd /tmp/vanguard_lab/umask_drill
     ```
 
@@ -1000,7 +1015,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - Resulting file: `666 - 077 = 600` (`rw-------`)
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Check active umask
   umask
 
@@ -1014,7 +1029,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   0022
   -rw------- 1 user dev 0 Sep 18 11:15 classified_plan.txt
   ```
@@ -1036,7 +1051,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - 📦 **Required Packages:** GNU `grep` (pre-installed).
   - 🛡️ **Privilege Level:** Read permission on target files.
   - 🧰 **Lab Setup (One-Liner):**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/grep_drill && cd /tmp/vanguard_lab/grep_drill
     cat << 'EOF' > production.log
     2024-09-18 10:00:01 INFO [AuthService] User 101 logged in from 192.168.1.50
@@ -1047,6 +1062,9 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
     EOF
     ```
 
+| --- | --- |
+| --- | --- |
+| --- | --- |
 - **⚡ Core Syntax & Weaponized Options:**
   - `grep "pattern" file`: Basic search.
   - `grep -i`: Case-insensitive search (matches `error`, `Error`, `ERROR`).
@@ -1054,12 +1072,12 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `grep -v`: Invert match (prints lines that do **NOT** contain the keyword).
   - `grep -n`: Display line numbers where matches occur.
   - `grep -c`: Return only the count of matched lines.
-  - `grep -E`: Extended Regex (allows `|` OR logic, `+`, `?`).
+| - `grep -E`: Extended Regex (allows `` | ` OR logic, `+`, `?`).` |
   - `grep -o`: **Value Extractor:** Print ONLY the matched part of the string, not the whole line!
   - `grep -C 2`: **Context Radar:** Print 2 lines above and 2 lines below the match.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Hunt all critical events (ERROR or FATAL) with line numbers and 1 line of context
   grep -En -C 1 "(ERROR|FATAL)" production.log
 
@@ -1071,7 +1089,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   2-2024-09-18 10:00:05 WARN [OrderService] Slow query detected on table 'orders' (took 450ms)
   3:2024-09-18 10:00:12 ERROR [PaymentGateway] Connection timeout to Stripe API
   4:2024-09-18 10:00:15 FATAL [Kernel] Out of Memory: Kill process 4321 (java) score 920
@@ -1092,7 +1110,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - 📦 **Packages:** GNU `findutils`.
   - 🛡️ **Privilege Level:** Read & execute permissions on scanned directories (use `2>/dev/null` to silence permission warnings when scanning as standard user).
   - 🧰 **Lab Setup (One-Liner):**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/find_drill/{sub1,sub2}
     touch /tmp/vanguard_lab/find_drill/sub1/app.log
     touch /tmp/vanguard_lab/find_drill/sub2/archive.tar.gz
@@ -1109,7 +1127,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `find [path] -exec rm -f {} +`: Execute a command against all found items in batches (`{}` is replaced by matched paths; `+` batches them to prevent process fork storms!).
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Hunt for dangerous disk hogs over 20 Megabytes
   find /tmp/vanguard_lab/find_drill -type f -size +20M
 
@@ -1118,7 +1136,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   /tmp/vanguard_lab/find_drill/heavy_core_dump.dump
   -rw-r--r-- 1 user dev 0 Sep 18 11:25 /tmp/vanguard_lab/find_drill/sub1/app.log
   ```
@@ -1157,8 +1175,9 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `&> file`: Redirects both stdout and stderr into file (shorthand for `> file 2>&1`).
   - `> /dev/null 2>&1`: **The Black Hole:** Completely silences all output and error messages.
 
+| --- | --- |
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Run a command that produces both normal output and an error
   ls -l /tmp /non_existent_vault_99 > stdout.log 2> stderr.log
 
@@ -1167,23 +1186,28 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   cat stderr.log
   ```
 
+| --- | --- |
+| --- | --- |
+| --- | --- |
+| --- | --- |
   **Expected Terminal Output:**
-  ```text
+  ```text`
   total 40
   drwxr-xr-x 4 user dev 4096 Sep 18 11:30 vanguard_lab
   ls: cannot access '/non_existent_vault_99': No such file or directory
   ```
 
+| --- | --- |
 ---
 
-### 🚰 `|` (Pipes) & `tee` (The Stream Splitter)
+| ### 🚰 `` | ` (Pipes) & `tee` (The Stream Splitter)` |
 
 > **🎯 The Metaphor:**
-> - **The Pipe (`|`):** A direct conveyor belt connecting the exhaust pipe of Machine A directly into the intake carburetor of Machine B in RAM.
+| > - **The Pipe (`` | `):** A direct conveyor belt connecting the exhaust pipe of Machine A directly into the intake carburetor of Machine B in RAM.` |
 > - **`tee`:** A T-shaped pipe fitting. It lets data flow to your terminal screen while simultaneously writing a carbon copy to disk.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Create a multi-stage data triage pipeline
   # List /etc -> filter for 'conf' -> sort reverse -> take top 3 -> display on screen AND save to audit.txt
   ls /etc | grep "\.conf$" | sort -r | head -n 3 | tee /tmp/vanguard_lab/audit.txt
@@ -1193,7 +1217,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   xattr.conf
   vconsole.conf
   ucf.conf
@@ -1210,7 +1234,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 
 - **📋 Prerequisites & Clearance:**
   - 🧰 **Lab Setup (One-Liner):**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/wrangler && cd /tmp/vanguard_lab/wrangler
     cat << 'EOF' > web_hits.csv
     10.0.0.1,/index.html,200
@@ -1233,13 +1257,13 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `wc -l`: Count total lines.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Mission: Find top visiting IP addresses ranked by frequency
   cut -d',' -f1 web_hits.csv | sort | uniq -c | sort -nr
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
         3 10.0.0.1
         2 10.0.0.2
         1 10.0.0.3
@@ -1254,7 +1278,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **📋 Prerequisites & Clearance:**
   - 📦 **Packages:** GNU `sed`.
   - 🧰 **Lab Setup:**
-    ```bash
+    ```bash`
     cd /tmp/vanguard_lab/wrangler
     cat << 'EOF' > app.config
     DATABASE_HOST=localhost
@@ -1272,7 +1296,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `sed '/DEBUG/d' file`: Delete all lines matching pattern `DEBUG`.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Promote config from local dev to production (replace localhost with db.internal.prod)
   sed -i.bak 's/DATABASE_HOST=localhost/DATABASE_HOST=db.internal.prod/g' app.config
 
@@ -1284,7 +1308,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   DATABASE_HOST=db.internal.prod
   DATABASE_PORT=5432
   DEBUG_MODE=false
@@ -1300,7 +1324,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **📋 Prerequisites & Clearance:**
   - 📦 **Packages:** `gawk` or `mawk` (standard on all Linux distros).
   - 🧰 **Lab Setup:**
-    ```bash
+    ```bash`
     cd /tmp/vanguard_lab/wrangler
     cat << 'EOF' > access.log
     2024-09-18 12:01:05 GET /api/v1/user 200 45ms
@@ -1319,7 +1343,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `FS`: Input Field Separator (default is whitespace; use `-F':'` or `-F','`).
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Filter out all HTTP failures (status code >= 500) and extract Timestamp, Endpoint, and Latency
   awk '$5 >= 500 {print "🚨 Outage Detected at", $1, $2, "on", $4, "Status:", $5, "Latency:", $NF}' access.log
 
@@ -1328,7 +1352,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   🚨 Outage Detected at 2024-09-18 12:01:06 on /api/v1/checkout Status: 500 Latency: 1200ms
   🚨 Outage Detected at 2024-09-18 12:01:09 on /api/v1/payment Status: 502 Latency: 3400ms
   Total RSS Memory Allocated: 1420.5 MB
@@ -1357,7 +1381,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - 📦 **Required Packages:** `procps` (pre-installed).
   - 🛡️ **Privilege Level:** Standard user (shows own processes); `sudo` not needed to view other processes, though root sees all kernel worker threads.
   - 🧰 **Lab Setup (One-Liner):**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/proc_drill && cd /tmp/vanguard_lab/proc_drill
     # Spawn 2 simulated background worker daemons
     sleep 300 &
@@ -1378,7 +1402,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
     - `Z`: **Zombie Process:** Dead process whose parent hasn't read its exit code with `waitpid()`. Consumes a slot in the PID table!
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Find your background sleep processes with PID and Parent PID
   ps -ef | grep "[s]leep"
 
@@ -1387,7 +1411,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   user      41028  39912  0 11:45 pts/1    00:00:00 sleep 300
   user      41029  39912  0 11:45 pts/1    00:00:00 sleep 400
 
@@ -1407,7 +1431,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - 🛡️ **Privilege Level:** You can only signal processes that belong to your user account. Signaling processes owned by other users or `root` requires `sudo`.
 
 - **⚡ Core Signal Arsenal:**
-  - `kill -15 [PID]` (`SIGTERM`): **Polite Knock.** Asks the process to finish active transactions, flush file buffers, and terminate gracefully. **Always use first!**
+  - `kill -15 [PID]` (`SIGTERM`): **Polite Knock.**Asks the process to finish active transactions, flush file buffers, and terminate gracefully.**Always use first!**
   - `kill -9 [PID]` (`SIGKILL`): **The Death Star Laser.** The Linux kernel intercepts this signal; it is NEVER delivered to the application code. Kernel instantly frees memory and severs sockets.
   - `kill -1 [PID]` (`SIGHUP`): **Hangup / Reload.** Tells daemons (like Nginx) to reload configuration files without dropping active client connections!
   - `kill -2 [PID]` (`SIGINT`): Sent by pressing `Ctrl + C` in the terminal.
@@ -1415,7 +1439,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `kill -18 [PID]` (`SIGCONT`): Resumes a stopped process.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Spawn a decoy rogue loop
   (while true; do sleep 1; done) &
   TARGET_PID=$!
@@ -1432,7 +1456,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   Spawned rogue process with PID: 42105
   [1]+  Terminated              ( while true; do sleep 1; done )
   ✅ Target gracefully shut down!
@@ -1456,7 +1480,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
     - `q`: Quit.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Run a batch snapshot of top showing top 5 processes without entering interactive loop
   top -b -n 1 | head -n 15
   ```
@@ -1476,7 +1500,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `nohup command > out.log 2>&1 &`: **The Immortal Runner:** Shields process from `SIGHUP`. Process continues running even after you log out of SSH!
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Launch an immortal process that outlives your SSH session
   nohup ping -c 5 127.0.0.1 > /tmp/vanguard_lab/ping_immortal.log 2>&1 &
   JOB_PID=$!
@@ -1500,7 +1524,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **📋 Prerequisites & Clearance:**
   - 📦 **Packages:** GNU `tar` (pre-installed).
   - 🧰 **Lab Setup (One-Liner):**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/tar_drill/source/{docs,media,logs}
     echo "Report 2024" > /tmp/vanguard_lab/tar_drill/source/docs/q1.txt
     echo "Server booted" > /tmp/vanguard_lab/tar_drill/source/logs/boot.log
@@ -1509,14 +1533,14 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **⚡ The Universal Tar Acronyms (Never Forget Them):**
   - **Compress (`-czvf`):** **C**reate **Z**ip(gzip) **V**erbose **F**ilename
     - `tar -czvf archive.tar.gz /path/to/folder`
-  - **Extract (`-xzvf`):** e**X**tract **Z**ip(gzip) **V**erbose **F**ilename
+  - **Extract (`-xzvf`):**e**X**tract**Z**ip(gzip) **V**erbose **F**ilename
     - `tar -xzvf archive.tar.gz -C /destination/folder`
   - **List Without Extracting (`-tzvf`):** **T**able of contents
     - `tar -tzvf archive.tar.gz`
   - **Modern Flag: Bzip2 (`-j`):** Higher compression ratio (`tar -cjvf archive.tar.bz2 folder`).
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Compress the directory into a tar.gz bundle
   tar -czvf /tmp/vanguard_lab/tar_drill/backup.tar.gz -C /tmp/vanguard_lab/tar_drill source
 
@@ -1532,7 +1556,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   source/
   source/docs/
   source/docs/q1.txt
@@ -1567,7 +1591,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `ip link set eth0 up/down`: Turn an interface on or off (requires `sudo`).
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Query clean brief network interface summary
   ip -br a
 
@@ -1576,7 +1600,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   lo               UNKNOWN        127.0.0.1/8 ::1/128 
   eth0             UP             192.168.1.150/24 fe80::a00:27ff:fe4e:66a1/64 
   docker0          DOWN           172.17.0.1/16 
@@ -1596,7 +1620,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `ping -W [timeout]`: Specify timeout in seconds before declaring a packet lost.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Ping DNS server 3 times with a 2-second timeout limit
   ping -c 3 -W 2 1.1.1.1
   ```
@@ -1619,7 +1643,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `curl -w "%{http_code}\n" -o /dev/null -s [URL]`: **DevOps Healthcheck Snippet:** Output ONLY the HTTP status number (e.g. `200`)!
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Query HTTP response headers of a public endpoint
   curl -I -s https://httpbin.org/get | head -n 5
 
@@ -1628,7 +1652,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   HTTP/2 200 
   date: Wed, 18 Sep 2024 12:00:00 GMT
   content-type: application/json
@@ -1659,13 +1683,13 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `-p`: Show Process name and PID holding the socket open.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Find out which program is listening on port 22 or any local port
   sudo ss -tulnp
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   Netid  State   Recv-Q  Send-Q   Local Address:Port   Peer Address:Port  Process
   tcp    LISTEN  0       128            0.0.0.0:22          0.0.0.0:*      users:(("sshd",pid=842,fd=3))
   tcp    LISTEN  0       511          127.0.0.1:6379        0.0.0.0:*      users:(("redis-server",pid=910,fd=6))
@@ -1694,7 +1718,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 ### 📈 `uptime`, `history` & `alias`
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Check system load average (1m, 5m, 15m intervals)
   uptime
 
@@ -1722,7 +1746,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - 🖥️ **Environment:** Ubuntu / Debian distributions.
   - 🛡️ **Privilege Level:** Requires `sudo` or `root`.
   - 🧰 **Lab Setup:**
-    ```bash
+    ```bash`
     # Ensure network access is available to reach Ubuntu mirrors
     ```
 
@@ -1736,7 +1760,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `dpkg -i file.deb`: Low-level offline installer for local `.deb` files.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Query package metadata and find which package owns a specific binary
   dpkg -S /bin/ls
 
@@ -1748,7 +1772,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   coreutils: /bin/ls
   Get:1 http://archive.ubuntu.com/ubuntu jammy/universe amd64 ncdu amd64 [46.8 kB]
   Fetched 46.8 kB in 0s (150 kB/s)
@@ -1769,6 +1793,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - 📦 **Packages:** `systemd` (standard on modern Linux).
   - 🛡️ **Privilege Level:** Requires `sudo` or membership in `adm` / `systemd-journal` groups to view system-wide logs.
 
+| --- | --- |
 - **⚡ The Incident Response Triage Arsenal:**
   - `journalctl -u [service] -f`: **Live Service Radar:** Follow logs in real-time for a specific service (e.g. `journalctl -u nginx -f`).
   - `journalctl -p err..emerg`: **Emergency Filter:** Filter logs by priority (only display errors, critical alerts, and emergencies).
@@ -1776,12 +1801,14 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `journalctl -b -1`: Show logs from the *previous* boot (essential after an unexpected kernel crash or reboot!).
   - `journalctl --since "1 hour ago"`: Time-window scoping.
 
+| --- | --- |
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Query all system error messages logged since yesterday
   sudo journalctl -p err --since "yesterday" -n 10 --no-pager
   ```
 
+| --- | --- |
 ---
 
 ### 💥 `dmesg` (Kernel Ring Buffer Diagnostics)
@@ -1791,10 +1818,11 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **⚡ Core Syntax & Weaponized Options:**
   - `dmesg -T`: Human-readable real-world timestamps (converts raw seconds since boot into `Wed Sep 18 12:30:00 2024`).
   - `dmesg -l err,crit,alert,emerg`: Filter only severe hardware/kernel events.
-  - `dmesg | grep -i oom`: **The Post-Mortem Outage Check:** Check if the OOM-Killer murdered your JVM or Node.js server!
+| - `dmesg` | grep -i oom`: **The Post-Mortem Outage Check:** Check if the OOM-Killer murdered your JVM or Node.js server!` |
 
+| --- | --- | --- |
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Check kernel ring buffer with human readable timestamps
   sudo dmesg -T | tail -n 5
   ```
@@ -1805,14 +1833,16 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 
 ### 📊 `df` & `du` (Space Allocation vs Directory Depth)
 
+| --- | --- | --- |
 > **🎯 The Metaphor:**
 > - `df -h`: Looking at the exterior fuel gauge of your rocket. It tells you total tank volume, used volume, and percentage remaining in 1 millisecond.
 > - `du -sh`: Walking through every compartment of the spaceship with a scale, weighing every single cargo crate one-by-one.
 
+| --- | --- | --- |
 - **📋 Prerequisites & Clearance:**
   - 🛡️ **Privilege Level:** Standard user.
   - 🧰 **Lab Setup (One-Liner):**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/disk_drill/{cache,logs,data}
     head -c 50M </dev/urandom > /tmp/vanguard_lab/disk_drill/data/massive.blob
     ```
@@ -1821,10 +1851,10 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `df -h`: Human-readable disk free summary for all mounted filesystems.
   - `df -i`: **The Inode Disaster Detector:** Displays Inode consumption percentage. Essential when disk shows 50% free space but throws `No space left on device`!
   - `du -sh folder`: Single-line human-readable summary of folder weight.
-  - `du -ah --max-depth=1 /path | sort -rh | head -n 5`: **The DevOps Disk Cleaner Combo:** Ranks top 5 heaviest subdirectories!
+| - `du -ah --max-depth=1 /path` | sort -rh | head -n 5`: **The DevOps Disk Cleaner Combo:** Ranks top 5 heaviest subdirectories!` |
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Check filesystem capacity and Inode capacity
   df -h /tmp
   df -i /tmp
@@ -1834,7 +1864,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   Filesystem      Size  Used Avail Use% Mounted on
   /dev/sda1        50G   22G   26G  46% /
 
@@ -1863,7 +1893,7 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `sudo blkid`: Display unique filesystem UUIDs (needed for `/etc/fstab` persistent boot mounts).
 
 - **🧪 Hands-On Battle Lab (Loopback Virtual Disk Surgery):**
-  ```bash
+  ```bash`
   # Step 1: View block devices
   lsblk
   ```
@@ -1884,12 +1914,12 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
   - `available`: **The Real Free Memory Number:** How much memory can be given to new processes without swapping!
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   free -h
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
                  total        used        free      shared  buff/cache   available
   Mem:           15Gi       4.2Gi       6.1Gi       210Mi       5.2Gi        10Gi
   Swap:         2.0Gi          0B       2.0Gi
@@ -1922,10 +1952,10 @@ Welcome to the command field, Vanguard Agent. Your mission is to master the Linu
 - **⚡ Battle Commands:**
   - `crontab -l`: List active scheduled cron jobs.
   - `crontab -e`: Open cron schedule in interactive editor.
-  - `crontab -r`: **THE DEADLY TRAP:** Wipes out your entire crontab schedule with zero confirmation! **NEVER press `-r` when you meant `-e`!**
+  - `crontab -r`: **THE DEADLY TRAP:**Wipes out your entire crontab schedule with zero confirmation!**NEVER press `-r` when you meant `-e`!**
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # List scheduled jobs safely
   crontab -l || echo "No cron jobs currently active for this user."
   ```
@@ -1944,7 +1974,7 @@ Environment variables are dynamic values that affect the behavior of processes o
 ### **`export`**
 Sets an environment variable for the current session and child processes.
 * **Example:**
-    ```bash
+    ```bash`
     export API_KEY="your_secret_key_here"
     echo $API_KEY
     ```
@@ -1952,14 +1982,14 @@ Sets an environment variable for the current session and child processes.
 ### **`env` / `printenv`**
 Lists all currently set environment variables.
 * **Example:**
-    ```bash
+    ```bash`
     printenv PATH  # See the directories where Linux looks for executable programs
     ```
 
 ### **`source`**
 Executes a file in the current shell context. Commonly used to refresh your configuration after editing `.bashrc` or `.zshrc`.
 * **Example:**
-    ```bash
+    ```bash`
     source ~/.bashrc
     ```
 
@@ -1975,7 +2005,7 @@ Every script should start with a "shebang" to tell Linux which interpreter to us
 ### **Variables & User Input**
 * **`read`**: Pauses the script to get input from the user.
 * **Example Script (`hello.sh`):**
-    ```bash
+    ```bash`
     #!/bin/bash
     echo "What is your name?"
     read name
@@ -1985,7 +2015,7 @@ Every script should start with a "shebang" to tell Linux which interpreter to us
 ### **Conditional Logic (If/Else)**
 Allows your script to make decisions.
 * **Example:**
-    ```bash
+    ```bash`
     if [ -f "config.json" ]; then
         echo "Configuration file exists."
     else
@@ -1993,7 +2023,7 @@ Allows your script to make decisions.
     fi
     ```
 
-
+| --- | --- |
 
 ---
 
@@ -2003,17 +2033,19 @@ Automation often requires doing the same thing to multiple files.
 ### **`for` Loop**
 Iterates over a list of items.
 * **Example:**
-    ```bash
+    ```bash`
     # Rename all .txt files to .bak
     for file in *.txt; do
         mv "$file" "${file%.txt}.bak"
     done
     ```
 
+| --- | --- |
+| --- | --- |
 ### **`while` Loop**
 Runs as long as a condition is true.
 * **Example:**
-    ```bash
+    ```bash`
     counter=1
     while [ $counter -le 5 ]; do
         echo "Iteration $counter"
@@ -2024,19 +2056,19 @@ Runs as long as a condition is true.
 ---
 
 ## 🔀 4. Advanced I/O Redirection
-Beyond simple `>` and `|`, you can control where data flows more precisely.
+| Beyond simple `>` and `` | `, you can control where data flows more precisely.` |
 
 ### **`tee`**
 Reads from standard input and writes to both standard output and files (it's like a "T" junction in a pipe).
 * **Example:**
-    ```bash
+    ```bash`
     ls -la | tee file_list.txt  # See the list on screen AND save to file
     ```
 
 ### **`xargs`**
 Builds and executes command lines from standard input.
 * **Example:**
-    ```bash
+    ```bash`
     # Find all .log files and delete them using xargs
     find . -name "*.log" | xargs rm
     ```
@@ -2044,7 +2076,7 @@ Builds and executes command lines from standard input.
 ### **`/dev/null`**
 The "Black Hole" of Linux. Send output here to discard it.
 * **Example:**
-    ```bash
+    ```bash`
     # Run a command but hide all error messages
     command_name 2> /dev/null
     ```
@@ -2064,7 +2096,7 @@ Terminates a script and returns a status code (0 for success, non-zero for error
 ### **`basename` / `dirname`**
 Extracts the filename or the directory path from a full string.
 * **Example:**
-    ```bash
+    ```bash`
     basename /home/user/test.txt  # Result: test.txt
     dirname /home/user/test.txt   # Result: /home/user
     ```
@@ -2082,14 +2114,14 @@ These commands help you identify exactly what hardware is inside your machine.
 Displays detailed information about the CPU architecture.
 * **Details shown:** Number of cores, threads, virtualization support, and cache sizes.
 * **Example:**
-    ```bash
+    ```bash`
     lscpu
     ```
 
 ### **`lsusb`**
 Lists all USB controllers and the devices connected to them.
 * **Example:**
-    ```bash
+    ```bash`
     lsusb
     ```
 
@@ -2098,7 +2130,7 @@ Lists all PCI devices (Graphics cards, Network cards, NVMe drives).
 * **Options:**
     - `-v`: Verbose (shows driver information).
 * **Example:**
-    ```bash
+    ```bash`
     lspci -nnk | grep -i vga -A3  # See details about your GPU
     ```
 
@@ -2108,7 +2140,7 @@ A comprehensive tool that provides a detailed report of all hardware.
     - `-short`: Display a summary list.
     - `-html`: Generate a hardware report in HTML format.
 * **Example:**
-    ```bash
+    ```bash`
     sudo lshw -short
     ```
 
@@ -2123,21 +2155,21 @@ Prints system information.
     - `-a`: All information (Kernel version, hostname, OS).
     - `-r`: Just the kernel release version.
 * **Example:**
-    ```bash
+    ```bash`
     uname -a
     ```
 
 ### **`lsmod`**
 Shows which kernel modules (drivers) are currently loaded.
 * **Example:**
-    ```bash
+    ```bash`
     lsmod | grep "nvidia"  # Check if Nvidia drivers are active
     ```
 
 ### **`modprobe`**
 Intelligently adds or removes modules from the Linux Kernel.
 * **Example:**
-    ```bash
+    ```bash`
     sudo modprobe bluetooth  # Load the bluetooth module
     sudo modprobe -r bluetooth  # Remove/Unload it
     ```
@@ -2153,7 +2185,7 @@ The standard firewall for Ubuntu/Debian.
     - `allow [port]`: Open a specific port.
     - `status`: Check current rules.
 * **Example:**
-    ```bash
+    ```bash`
     sudo ufw allow 22/tcp    # Allow SSH
     sudo ufw allow 80/tcp    # Allow HTTP
     sudo ufw enable
@@ -2162,16 +2194,15 @@ The standard firewall for Ubuntu/Debian.
 ### **`iptables`**
 The powerful, lower-level tool that `ufw` sits on top of.
 * **Example:**
-    ```bash
+    ```bash`
     sudo iptables -L -n -v  # List all active firewall rules
     ```
-
 
 
 ### **`fail2ban`**
 A service that protects against "brute force" attacks by banning IPs that have too many failed login attempts.
 * **Example:**
-    ```bash
+    ```bash`
     sudo fail2ban-client status sshd
     ```
 
@@ -2183,14 +2214,14 @@ The file `/etc/ssh/sshd_config` controls how people can log into your server.
 ### **`ssh-keygen`**
 Generates a pair of public/private keys for password-less (and more secure) login.
 * **Example:**
-    ```bash
+    ```bash`
     ssh-keygen -t ed25519 -C "your_email@example.com"
     ```
 
 ### **`ssh-copy-id`**
 Copies your public key to a remote server.
 * **Example:**
-    ```bash
+    ```bash`
     ssh-copy-id username@remote_host
     ```
 
@@ -2204,14 +2235,14 @@ Provides control over the resources available to the shell and processes started
     - `-a`: View all current limits.
     - `-n`: Max number of open files (critical for high-performance servers).
 * **Example:**
-    ```bash
+    ```bash`
     ulimit -n 4096  # Increase open file limit for the session
     ```
 
 ### **`last`**
 Shows a list of the last logged-in users. Useful for auditing who has accessed the machine.
 * **Example:**
-    ```bash
+    ```bash`
     last -n 10  # See the last 10 logins
     ```
 
@@ -2231,7 +2262,7 @@ Easy to use with shortcuts listed at the bottom of the screen.
     - `Ctrl + X`: Exit.
     - `Ctrl + W`: Search (Where is).
 * **Example:**
-    ```bash
+    ```bash`
     nano /etc/hosts
     ```
 
@@ -2243,10 +2274,9 @@ Extremely fast once you learn the "modes."
     - `:w`: Save.
     - `:q!`: Quit without saving.
 * **Example:**
-    ```bash
+    ```bash`
     vim configuration.conf
     ```
-
 
 
 ---
@@ -2262,7 +2292,7 @@ The gold standard for backups and transfers. It only copies the *differences* be
     - `-P`: Show progress bar.
     - `--delete`: Delete files in destination that no longer exist in source.
 * **Example:**
-    ```bash
+    ```bash`
     rsync -avzP ./local_folder/ user@remote_host:/backup/
     ```
 
@@ -2273,7 +2303,7 @@ Great for downloading files from the web via scripts.
     - `-c`: Resume a partially downloaded file.
     - `-b`: Run in the background.
 * **Example:**
-    ```bash
+    ```bash`
     wget -c [https://example.com/large-dataset.zip](https://example.com/large-dataset.zip)
     ```
 
@@ -2285,31 +2315,30 @@ Use these when your application or server feels "laggy."
 ### **`iostat` (I/O Statistics)**
 Shows if your Hard Drive/SSD is the bottleneck.
 * **Example:**
-    ```bash
+    ```bash`
     iostat -xz 1  # Show extended disk stats every 1 second
     ```
 
 ### **`vmstat` (Virtual Memory Statistics)**
 Reports information about processes, memory, paging, block IO, traps, and cpu activity.
 * **Example:**
-    ```bash
+    ```bash`
     vmstat 2 5  # Report every 2 seconds, 5 times
     ```
 
 ### **`strace` (System Trace)**
 The "ultimate" debugger. It shows every system call a program makes to the Linux kernel.
 * **Example:**
-    ```bash
+    ```bash`
     strace -p 1234  # See what process 1234 is doing in real-time
     ```
 
 ### **`lsof` (List Open Files)**
 In Linux, "Everything is a file." This shows which files/ports are being used by which programs.
 * **Example:**
-    ```bash
+    ```bash`
     lsof -i :8080  # See what is running on port 8080
     ```
-
 
 
 ---
@@ -2322,21 +2351,21 @@ Compares two files line by line.
     - `-u`: Unified format (easier to read).
     - `-y`: Side-by-side comparison.
 * **Example:**
-    ```bash
+    ```bash`
     diff -u old_config.conf new_config.conf
     ```
 
 ### **`sha256sum`**
 Calculates a unique "fingerprint" for a file. Use this to verify that a file wasn't corrupted or tampered with.
 * **Example:**
-    ```bash
+    ```bash`
     sha256sum ubuntu-iso.dmg
     ```
 
 ### **`watch`**
 Runs any command repeatedly at a set interval and highlights the changes.
 * **Example:**
-    ```bash
+    ```bash`
     watch -n 1 "df -h"  # Monitor disk space changes every second
     ```
 # 🐧 Linux Mastery: Part 8 - Storage Architecture & Shell Styling
@@ -2351,21 +2380,21 @@ LVM allows you to resize partitions on the fly without rebooting. It treats phys
 ### **`pvdisplay` / `pvcreate`**
 Manages **Physical Volumes** (the actual hard drives).
 * **Example:**
-    ```bash
+    ```bash`
     sudo pvcreate /dev/sdb  # Initialize a new disk for LVM
     ```
 
 ### **`vgdisplay` / `vgextend`**
 Manages **Volume Groups** (combining multiple disks into one big pool).
 * **Example:**
-    ```bash
+    ```bash`
     sudo vgextend main_vg /dev/sdb  # Add a new disk to your existing pool
     ```
 
 ### **`lvdisplay` / `lvextend`**
 Manages **Logical Volumes** (the "virtual" partitions you actually format and use).
 * **Example:**
-    ```bash
+    ```bash`
     sudo lvextend -L +10G /dev/main_vg/root_lv  # Add 10GB to your root partition
     ```
 
@@ -2379,14 +2408,14 @@ While `tar` and `gzip` are common, these tools provide much higher compression f
 ### **`bzip2` / `bunzip2`**
 Slower than gzip, but creates smaller files.
 * **Example:**
-    ```bash
+    ```bash`
     bzip2 large_log.txt  # Creates large_log.txt.bz2
     ```
 
 ### **`xz` / `unxz`**
 The current industry standard for the highest compression ratio (used for Linux Kernel source code).
 * **Example:**
-    ```bash
+    ```bash`
     xz -9 file.tar       # Compresses with maximum effort
     xz -d file.tar.xz    # Decompress
     ```
@@ -2399,14 +2428,14 @@ Your shell is your home. You can make it faster and more informative.
 ### **`chsh` (Change Shell)**
 Changes the default shell for your user account.
 * **Example:**
-    ```bash
+    ```bash`
     chsh -s /usr/bin/zsh  # Switch from Bash to Zsh
     ```
 
 ### **`alias` (Permanent Shortcuts)**
 To make aliases permanent, add them to your `~/.bashrc` or `~/.zshrc`.
 * **Pro-Tip Aliases:**
-    ```bash
+    ```bash`
     alias update='sudo apt update && sudo apt upgrade'
     alias ..='cd ..'
     alias mkdir='mkdir -pv'
@@ -2427,14 +2456,14 @@ Allows you to split your terminal into multiple windows and panes.
     - `tmux attach -t session_name`: Reconnect to a session.
     - `Ctrl+b` then `%`: Split screen vertically.
 * **Example:**
-    ```bash
+    ```bash`
     tmux
     ```
 
 ### **`screen`**
 An older but simpler version of tmux.
 * **Example:**
-    ```bash
+    ```bash`
     screen -S backup_run  # Start a session named backup_run
     # Press Ctrl+A then D to detach
     ```
@@ -2448,21 +2477,21 @@ Breaks a large file into smaller pieces (useful for transferring files over size
 * **Options:**
     - `-b`: Split by size (e.g., 100M).
 * **Example:**
-    ```bash
+    ```bash`
     split -b 500M large_iso.iso part_
     ```
 
 ### **`truncate`**
 Shrink or extend the size of a file to a specified size. Very useful for clearing logs without deleting the file.
 * **Example:**
-    ```bash
+    ```bash`
     truncate -s 0 access.log  # Instantlly wipes the file content to 0 bytes
     ```
 
 ### **`comm`**
 Compares two sorted files and shows lines unique to each.
 * **Example:**
-    ```bash
+    ```bash`
     comm file1.txt file2.txt
     ```
 # 🐧 Linux Mastery: Part 9 - Performance Tuning & Kernel Control
@@ -2472,12 +2501,12 @@ This section focuses on managing how the system allocates resources to specific 
 ---
 
 ## ⚖️ 1. Process Priorities (Nice & Renice)
-Linux uses a "Niceness" scale from **-20** (Highest priority) to **19** (Lowest priority). Default is 0.
+Linux uses a "Niceness" scale from **-20**(Highest priority) to**19** (Lowest priority). Default is 0.
 
 ### **`nice`**
 Starts a new process with a specific priority.
 * **Example:**
-    ```bash
+    ```bash`
     nice -n 10 python3 heavy_script.py  # Run with lower priority to keep system responsive
     ```
 
@@ -2487,14 +2516,14 @@ Changes the priority of an already running process.
     * `-p`: Process ID (PID).
     * `-u`: User name (changes all processes for that user).
 * **Example:**
-    ```bash
+    ```bash`
     sudo renice -n -5 -p 1234  # Give process 1234 a high priority boost
     ```
 
 ### **`ionice`**
 Sets the I/O scheduling class and priority for a program (tells the hard drive which program is most important).
 * **Example:**
-    ```bash
+    ```bash`
     sudo ionice -c 3 -p 1234  # Set process 1234 to "Idle" (only uses disk when nothing else needs it)
     ```
 
@@ -2510,7 +2539,7 @@ Configures kernel parameters at runtime.
     * `-w`: Write a new value.
     * `-p`: Load settings from `/etc/sysctl.conf`.
 * **Examples:**
-    ```bash
+    ```bash`
     sudo sysctl -w net.ipv4.ip_forward=1        # Enable IP forwarding (routing)
     sudo sysctl -w vm.swappiness=10             # Make the system use RAM more and Swap less
     ```
@@ -2522,17 +2551,16 @@ Configures kernel parameters at runtime.
 ### **`sar` (System Activity Reporter)**
 The "Black Box" for Linux. It collects and reports system activity over time.
 * **Example:**
-    ```bash
+    ```bash`
     sar -u 1 5  # Report CPU usage every 1 second, 5 times
     ```
 
 ### **`nload` / `nethogs`**
 Visualizes network traffic. `nethogs` specifically shows which *process* is using the bandwidth.
 * **Example:**
-    ```bash
+    ```bash`
     sudo nethogs eth0
     ```
-
 
 
 ---
@@ -2542,7 +2570,7 @@ Visualizes network traffic. `nethogs` specifically shows which *process* is usin
 ### **`swapon` / `swapoff`**
 Enable or disable swap devices and files.
 * **Example:**
-    ```bash
+    ```bash`
     sudo swapon --show          # See active swap space
     sudo swapoff -a             # Disable all swap (use with caution!)
     ```
@@ -2550,7 +2578,7 @@ Enable or disable swap devices and files.
 ### **`sync`**
 Flushes file system buffers. It forces any data "waiting" to be written to the disk to be saved immediately.
 * **Example:**
-    ```bash
+    ```bash`
     sync; sudo reboot           # Ensure all data is saved before restarting
     ```
 
@@ -2561,14 +2589,14 @@ Flushes file system buffers. It forces any data "waiting" to be written to the d
 ### **`nohup`**
 Runs a command that will keep running even after you log out of the terminal.
 * **Example:**
-    ```bash
+    ```bash`
     nohup ./long_running_script.sh &
     ```
 
 ### **`disown`**
 Removes a background job from the shell's job list so it doesn't get killed when the shell closes.
 * **Example:**
-    ```bash
+    ```bash`
     ./script.sh &
     disown
     ```
@@ -2576,7 +2604,7 @@ Removes a background job from the shell's job list so it doesn't get killed when
 ### **`time`**
 Measures how long a command takes to execute (Real, User, and System time).
 * **Example:**
-    ```bash
+    ```bash`
     time grep "search_term" large_file.txt
     ```
 
@@ -2587,7 +2615,7 @@ Measures how long a command takes to execute (Real, User, and System time).
 ### **`/dev/shm` (Shared Memory)**
 This is a virtual folder that stores files directly in your RAM. It is incredibly fast.
 * **Example:**
-    ```bash
+    ```bash`
     cp large_database.db /dev/shm/  # Access the DB at RAM speeds
     ```
 # 🐧 Linux Mastery: Part 10 - Advanced Networking & Security
@@ -2604,14 +2632,14 @@ The professional tool for DNS lookups.
     * `+short`: Provides just the IP address.
     * `ANY`: Shows all DNS records (MX, TXT, A, etc.).
 * **Example:**
-    ```bash
+    ```bash`
     dig google.com MX +short  # Find the mail servers for Google
     ```
 
 ### **`nslookup`**
 An older but common tool for querying Internet name servers.
 * **Example:**
-    ```bash
+    ```bash`
     nslookup 8.8.8.8  # Reverse DNS lookup (find domain from IP)
     ```
 
@@ -2624,43 +2652,45 @@ Displays network connections, routing tables, and interface statistics. `ss` is 
     * `-p`: Show the process using the socket.
     * `-n`: Show numerical addresses (no DNS lookup).
 * **Example:**
-    ```bash
+    ```bash`
     sudo ss -tulpn  # See every program listening on a port
     ```
 
 ### **`traceroute` / `mtr`**
 Shows the path packets take to reach a network host. `mtr` (My Traceroute) combines `ping` and `traceroute` into a live report.
 * **Example:**
-    ```bash
+    ```bash`
     mtr google.com
     ```
 
 
-
 ---
 
+| --- | --- |
 ## 🔐 2. Security & Certificates
 
 ### **`openssl`**
 A toolkit for Transport Layer Security (TLS) and Secure Sockets Layer (SSL).
 * **Common Tasks:**
     * **Check a remote certificate:**
-      ```bash
+      ```bash`
       openssl s_client -connect google.com:443
       ```
     * **Generate a private key:**
-      ```bash
+      ```bash`
       openssl genrsa -out private.key 2048
       ```
     * **Check the expiration date of a local file:**
-      ```bash
+      ```bash`
       openssl x509 -enddate -noout -in cert.pem
       ```
 
+| --- | --- |
+| --- | --- |
 ### **`gpg` (GNU Privacy Guard)**
 Used for encrypting files and signing communications.
 * **Example:**
-    ```bash
+    ```bash`
     gpg -c secret_file.txt  # Encrypt a file with a password
     gpg -d secret_file.txt.gpg  # Decrypt the file
     ```
@@ -2670,9 +2700,9 @@ Used for encrypting files and signing communications.
 ## 🏗️ 3. Power-User Text Processing (Regex)
 
 ### **`egrep` (Extended Grep)**
-Same as `grep -E`. Allows for complex patterns using `|` (OR), `+`, and `?`.
+| Same as `grep -E`. Allows for complex patterns using `` | ` (OR), `+`, and `?`.` |
 * **Example:**
-    ```bash
+    ```bash`
     # Find lines containing either 'error' or 'warning'
     egrep "error|warning" /var/log/syslog
     ```
@@ -2680,7 +2710,7 @@ Same as `grep -E`. Allows for complex patterns using `|` (OR), `+`, and `?`.
 ### **`sed` (Advanced Search & Replace)**
 Use back-references to swap parts of a string.
 * **Example:**
-    ```bash
+    ```bash`
     # Swap two words (Word1 Word2 -> Word2 Word1)
     echo "Hello World" | sed -r 's/([^ ]+) ([^ ]+)/\2 \1/'
     ```
@@ -2688,11 +2718,10 @@ Use back-references to swap parts of a string.
 ### **`awk` (Column Processing)**
 Treats text like a database table.
 * **Example:**
-    ```bash
+    ```bash`
     # Print the second column ($2) if the first column contains 'Alice'
     awk '$1=="Alice" {print $2}' names.txt
     ```
-
 
 
 ---
@@ -2702,7 +2731,7 @@ Treats text like a database table.
 ### **`nc` (Netcat)**
 The "Swiss Army Knife" of networking. Used for reading/writing data across network connections.
 * **Example:**
-    ```bash
+    ```bash`
     # Check if a specific port is open on a remote server
     nc -zv 192.168.1.10 80
     ```
@@ -2710,14 +2739,14 @@ The "Swiss Army Knife" of networking. Used for reading/writing data across netwo
 ### **`nmap` (Network Mapper)**
 The industry standard for security auditing and network discovery.
 * **Example:**
-    ```bash
+    ```bash`
     sudo nmap -sV 192.168.1.1  # Scan a device for open ports and service versions
     ```
 
 ### **`tcpdump`**
 Captures raw network traffic (packets) for analysis.
 * **Example:**
-    ```bash
+    ```bash`
     sudo tcpdump -i eth0 port 80  # Sniff HTTP traffic on interface eth0
     ```
 
@@ -2734,10 +2763,10 @@ Standard permissions (`chmod`) aren't always enough. Attributes provide a deeper
 
 ### **`chattr` (Change Attribute)**
 Changes file attributes on a Linux file system.
-* **The "Immutable" Flag (`+i`):** Makes a file impossible to delete, rename, or modify—even by the **root** user.
+* **The "Immutable" Flag (`+i`):**Makes a file impossible to delete, rename, or modify—even by the**root** user.
 * **The "Append-only" Flag (`+a`):** Allows data to be added to a file (like a log), but never deleted or overwritten.
 * **Example:**
-    ```bash
+    ```bash`
     sudo chattr +i /etc/resolv.conf  # Lock your DNS settings so they can't be changed
     sudo chattr -i /etc/resolv.conf  # Unlock it
     ```
@@ -2745,7 +2774,7 @@ Changes file attributes on a Linux file system.
 ### **`lsattr`**
 Lists the attributes of files in a directory.
 * **Example:**
-    ```bash
+    ```bash`
     lsattr /etc/passwd
     ```
 
@@ -2757,31 +2786,30 @@ Lists the attributes of files in a directory.
 Used to check and repair a Linux file system.
 * **Note:** Usually run on unmounted partitions or from a live USB.
 * **Example:**
-    ```bash
+    ```bash`
     sudo fsck /dev/sda1
     ```
 
 ### **`badblocks`**
 Scans a disk drive for bad sectors (physical damage).
 * **Example:**
-    ```bash
+    ```bash`
     sudo badblocks -v /dev/sdb
     ```
 
 ### **`smartctl`**
 Controls the Self-Monitoring, Analysis, and Reporting Technology (SMART) system built into most hard drives and SSDs.
 * **Example:**
-    ```bash
+    ```bash`
     sudo smartctl -a /dev/nvme0n1  # Get a full health report of your SSD
     ```
 
 ### **`memtester`**
 A userspace utility for testing the memory subsystem (RAM) for faults.
 * **Example:**
-    ```bash
+    ```bash`
     sudo memtester 1024M 5  # Test 1GB of RAM for 5 cycles
     ```
-
 
 
 ---
@@ -2791,7 +2819,7 @@ A userspace utility for testing the memory subsystem (RAM) for faults.
 ### **`expect`**
 A tool for automating interactive applications such as telnet, ftp, or passwd. It "expects" a specific string and "sends" a response.
 * **Example (Script):**
-    ```bash
+    ```bash`
     # This script automatically logs into an SSH server
     spawn ssh user@host
     expect "password:"
@@ -2804,14 +2832,14 @@ Executes a program periodically, showing output in full screen.
 * **Options:**
     * `-d`: Highlight the differences between updates.
 * **Example:**
-    ```bash
+    ```bash`
     watch -d -n 1 "cat /proc/interrupts"  # Watch CPU interrupts change in real-time
     ```
 
 ### **`xargs` (Advanced)**
 Converts standard input into arguments for other commands.
 * **Example:**
-    ```bash
+    ```bash`
     # Find all empty files and move them to a 'trash' folder
     find . -type f -empty | xargs -I {} mv {} ./trash/
     ```
@@ -2824,10 +2852,10 @@ Converts standard input into arguments for other commands.
 Often called "Disk Destroyer" because it is very powerful. It copies data at a bit-by-bit level.
 * **Common Use:** Creating a bootable USB drive from an ISO.
 * **Example:**
-    ```bash
+    ```bash`
     sudo dd if=ubuntu.iso of=/dev/sdX bs=4M status=progress
     ```
-    *(Note: Replace /dev/sdX with your actual USB drive identifier)*
+    * (Note: Replace /dev/sdX with your actual USB drive identifier)*
 
 ---
 
@@ -2836,7 +2864,7 @@ Often called "Disk Destroyer" because it is very powerful. It copies data at a b
 ### **`at`**
 Runs a command exactly **once** at a specific future time (unlike Cron which is repeating).
 * **Example:**
-    ```bash
+    ```bash`
     echo "sh backup.sh" | at 11:00 PM
     atq  # List pending 'at' jobs
     ```
@@ -2844,7 +2872,7 @@ Runs a command exactly **once** at a specific future time (unlike Cron which is 
 ### **`batch`**
 Executes commands only when the system load levels permit (when the system is not busy).
 * **Example:**
-    ```bash
+    ```bash`
     batch < heavy_processing_script.sh
     ```
 
@@ -2864,14 +2892,14 @@ Overwrites a file multiple times with random data to make it nearly impossible t
     * `-n [number]`: Specify how many times to overwrite (default is 3).
     * `-z`: Add a final overwrite with zeros to hide shredding.
 * **Example:**
-    ```bash
+    ```bash`
     shred -uz -n 5 secret_passwords.txt
     ```
 
 ### **`srm` (Secure Remove)**
 Part of the `secure-delete` package. It wipes files using a more advanced algorithm than shred.
 * **Example:**
-    ```bash
+    ```bash`
     srm -v project_data.zip
     ```
 
@@ -2882,23 +2910,22 @@ Modern Linux systems use `systemd`, which stores logs in a binary format. `journ
 
 ### **`journalctl`**
 * **Filtering by Time:**
-    ```bash
+    ```bash`
     journalctl --since "2026-01-15" --until "2026-01-18 10:00:00"
     journalctl --since "1 hour ago"
     ```
 * **Filtering by Priority (Errors only):**
-    ```bash
+    ```bash`
     journalctl -p err -b  # -p err (errors), -b (since current boot)
     ```
 * **Filtering by Service:**
-    ```bash
+    ```bash`
     journalctl -u nginx.service
     ```
 * **Output Formats:**
-    ```bash
+    ```bash`
     journalctl -u ssh -o json-pretty  # View logs as structured JSON
     ```
-
 
 
 ---
@@ -2908,7 +2935,7 @@ Modern Linux systems use `systemd`, which stores logs in a binary format. `journ
 ### **`sysctl` (Deep Dive)**
 Used to modify kernel parameters at runtime. This is how you "tune" a server.
 * **Common Tuning Examples:**
-    ```bash
+    ```bash`
     # Increase the maximum number of open files system-wide
     sudo sysctl -w fs.file-max=100000
 
@@ -2922,7 +2949,7 @@ Used to modify kernel parameters at runtime. This is how you "tune" a server.
 ### **`sysfs` & `/proc`**
 These aren't commands, but "virtual filesystems" where you can "talk" to the kernel using `cat` and `echo`.
 * **Example:**
-    ```bash
+    ```bash`
     # Check battery percentage via sysfs
     cat /sys/class/power_supply/BAT0/capacity
 
@@ -2937,21 +2964,21 @@ These aren't commands, but "virtual filesystems" where you can "talk" to the ker
 ### **`ldd` (List Dynamic Dependencies)**
 Shows which libraries a program needs to run. Essential for fixing "library not found" errors.
 * **Example:**
-    ```bash
+    ```bash`
     ldd /usr/bin/python3
     ```
 
 ### **`nm`**
 Lists symbols from object files (functions, variables). Used by developers to debug compiled code.
 * **Example:**
-    ```bash
+    ```bash`
     nm -D /lib/x86_64-linux-gnu/libc.so.6 | head -n 20
     ```
 
 ### **`strings`**
 Finds and prints printable strings in a binary file. Great for finding hidden text in executable files.
 * **Example:**
-    ```bash
+    ```bash`
     strings /usr/bin/ls | grep "Copyright"
     ```
 
@@ -2963,15 +2990,14 @@ Take your `.bashrc` or `.zshrc` to the next level.
 ### **Shell Functions**
 Functions are more powerful than aliases because they can take arguments.
 * **Example (Add to ~/.bashrc):**
-    ```bash
+    ```bash`
     # A function to create a directory and enter it immediately
     mkcd() {
       mkdir -p "$1"
       cd "$1"
     }
     ```
-    *Usage:* `mkcd new_project`
-
+    * Usage:* `mkcd new_project`
 
 
 ---
@@ -2992,7 +3018,7 @@ Controls the kernel's audit system.
     * `-p [rwxa]`: Set permissions to watch (read, write, execute, or attribute change).
     * `-k [key]`: Add a search key to the log entry for easy filtering.
 * **Example:**
-    ```bash
+    ```bash`
     sudo auditctl -w /etc/shadow -p wa -k password_changes
     # This logs every time the password file is written to or its attributes change.
     ```
@@ -3000,14 +3026,14 @@ Controls the kernel's audit system.
 ### **`ausearch`**
 Searches the audit logs for specific events.
 * **Example:**
-    ```bash
+    ```bash`
     sudo ausearch -k password_changes
     ```
 
 ### **`aureport`**
 Generates summary reports of audit system activity.
 * **Example:**
-    ```bash
+    ```bash`
     sudo aureport -au  # Show a report of all authentication attempts
     ```
 
@@ -3019,14 +3045,14 @@ Before using Docker, Linux used these two features to isolate processes.
 ### **`lsns` (List Namespaces)**
 Lists all currently active namespaces (Isolation layers for networking, mounting, users, etc.).
 * **Example:**
-    ```bash
+    ```bash`
     lsns -t net  # Show all network namespaces
     ```
 
 ### **`unshare`**
 Runs a program with some namespaces unshared from the parent (starts a process in its own "container").
 * **Example:**
-    ```bash
+    ```bash`
     sudo unshare --fork --pid --mount-proc bash
     # Starts a bash shell that cannot see other processes on the system.
     ```
@@ -3034,12 +3060,11 @@ Runs a program with some namespaces unshared from the parent (starts a process i
 ### **`cgcreate` / `cgset`**
 Manages **Control Groups (Cgroups)**, which limit how much CPU or RAM a process can use.
 * **Example:**
-    ```bash
+    ```bash`
     # Limit a group to 512MB of RAM
     sudo cgcreate -g memory:mygroup
     sudo cgset -r memory.limit_in_bytes=536870912 mygroup
     ```
-
 
 
 ---
@@ -3049,14 +3074,14 @@ Manages **Control Groups (Cgroups)**, which limit how much CPU or RAM a process 
 ### **`perf`**
 The official Linux profiler. It can profile CPU cycles, cache misses, and even specific lines of code in a kernel module.
 * **Example:**
-    ```bash
+    ```bash`
     sudo perf top  # Real-time view of which functions are consuming the most CPU
     ```
 
 ### **`pidstat`**
 Reports statistics for Linux tasks (processes).
 * **Example:**
-    ```bash
+    ```bash`
     pidstat -d 1  # Monitor I/O usage for every process every second
     ```
 
@@ -3067,7 +3092,7 @@ Reports statistics for Linux tasks (processes).
 ### **`getenforce` / `setenforce`**
 Checks or sets the state of **SELinux** (Security-Enhanced Linux).
 * **Example:**
-    ```bash
+    ```bash`
     getenforce          # Check if 'Enforcing', 'Permissive', or 'Disabled'
     sudo setenforce 0   # Put SELinux in Permissive mode (logging only, no blocking)
     ```
@@ -3075,10 +3100,9 @@ Checks or sets the state of **SELinux** (Security-Enhanced Linux).
 ### **`aa-status` (AppArmor)**
 Checks the status of AppArmor profiles, which restrict what applications (like Firefox or Snap) can do.
 * **Example:**
-    ```bash
+    ```bash`
     sudo aa-status
     ```
-
 
 
 ---
@@ -3088,14 +3112,14 @@ Checks the status of AppArmor profiles, which restrict what applications (like F
 ### **`quota` / `edquota`**
 Sets limits on how much disk space a specific user or group can use.
 * **Example:**
-    ```bash
+    ```bash`
     sudo edquota -u john  # Open an editor to set soft/hard limits for user 'john'
     ```
 
 ### **`repquota`**
 Summarizes quotas for a filesystem.
 * **Example:**
-    ```bash
+    ```bash`
     sudo repquota -a
     ```
 # 🐧 Linux Mastery: Part 14 - Persistent Sessions & Secure Tunneling
@@ -3120,7 +3144,6 @@ When you lose your Wi-Fi connection, a standard SSH session dies. `tmux` keeps y
 * **`Ctrl+b` then `o`**: Switch between panes.
 
 
-
 ---
 
 ## 🚇 2. SSH Tunneling & Port Forwarding
@@ -3129,7 +3152,7 @@ SSH can act as a "secure pipe" to move traffic from your local machine to a remo
 ### **Local Port Forwarding (`-L`)**
 Access a remote database (e.g., on port 5432) as if it were running on your own laptop.
 * **Example:**
-    ```bash
+    ```bash`
     ssh -L 8000:localhost:5432 user@remote-server
     # Now, connecting to localhost:8000 on your laptop reaches port 5432 on the server.
     ```
@@ -3137,7 +3160,7 @@ Access a remote database (e.g., on port 5432) as if it were running on your own 
 ### **Remote Port Forwarding (`-R`)**
 Let someone on the internet access a web server running on your local machine.
 * **Example:**
-    ```bash
+    ```bash`
     ssh -R 9000:localhost:3000 user@remote-server
     # People hitting port 9000 on the server are routed to port 3000 on your laptop.
     ```
@@ -3145,11 +3168,10 @@ Let someone on the internet access a web server running on your local machine.
 ### **Dynamic Port Forwarding (`-D`)**
 Turns your SSH connection into a SOCKS proxy.
 * **Example:**
-    ```bash
+    ```bash`
     ssh -D 1080 user@remote-server
     # Configure your browser to use SOCKS proxy localhost:1080 to browse through the server.
     ```
-
 
 
 ---
@@ -3160,28 +3182,28 @@ These tools provide a visual experience inside the text-only terminal.
 ### **`ncdu` (NCurses Disk Usage)**
 A visual replacement for `du`. It lets you browse folders and see what is eating your disk space.
 * **Example:**
-    ```bash
+    ```bash`
     sudo ncdu /
     ```
 
 ### **`lazygit`**
 A simple terminal UI for git commands. Great for staging files and managing branches without typing long commands.
 * **Example:**
-    ```bash
+    ```bash`
     lazygit
     ```
 
 ### **`nmtui` (Network Manager TUI)**
 The easiest way to configure Wi-Fi or Ethernet on a server without a desktop.
 * **Example:**
-    ```bash
+    ```bash`
     sudo nmtui
     ```
 
 ### **`glances`**
 An "all-in-one" monitoring tool that shows CPU, Load, Memory, Network, and Disk I/O on one screen.
 * **Example:**
-    ```bash
+    ```bash`
     glances
     ```
 
@@ -3192,7 +3214,7 @@ An "all-in-one" monitoring tool that shows CPU, Load, Memory, Network, and Disk 
 ### **Brace Expansion `{}`**
 Create multiple files or strings instantly.
 * **Example:**
-    ```bash
+    ```bash`
     touch image_{1..10}.jpg      # Creates image_1.jpg through image_10.jpg
     mkdir -p project/{src,bin,lib} # Creates 3 subfolders at once
     ```
@@ -3200,14 +3222,14 @@ Create multiple files or strings instantly.
 ### **Command Substitution `$()`**
 Use the output of one command as an argument for another.
 * **Example:**
-    ```bash
+    ```bash`
     kill -9 $(pgrep firefox)    # Find Firefox's ID and kill it in one line
     ```
 
 ### **The "Safe" Move/Copy**
 Use the `-b` flag to create backups of files before they are overwritten.
 * **Example:**
-    ```bash
+    ```bash`
     cp -b new_config.conf old_config.conf # Creates old_config.conf~ as a backup
     ```
 
@@ -3218,14 +3240,14 @@ Use the `-b` flag to create backups of files before they are overwritten.
 ### **`stat`**
 Displays detailed status of a file or directory (Inodes, Links, Access/Modify/Change times).
 * **Example:**
-    ```bash
+    ```bash`
     stat README.md
     ```
 
 ### **`file`**
 Determines the file type (even if the file has no extension).
 * **Example:**
-    ```bash
+    ```bash`
     file mystery_data
     # Output: mystery_data: JPEG image data, JFIF standard 1.01
     ```
@@ -3243,14 +3265,14 @@ If logs are never deleted, they will eventually fill up your entire hard drive. 
 Usually runs as a background cron job, but you can trigger it manually.
 * **Configuration Path:** `/etc/logrotate.conf` and `/etc/logrotate.d/`
 * **Example:**
-    ```bash
+    ```bash`
     sudo logrotate -f /etc/logrotate.d/nginx  # Force a rotation of Nginx logs immediately
     ```
 
 ### **`logger`**
 A shell command interface to the `syslog` system module. Use it to add your own custom messages to system logs (great for scripts).
 * **Example:**
-    ```bash
+    ```bash`
     logger "Backup process started by user $USER"
     # View it in the logs:
     tail -n 5 /var/log/syslog
@@ -3263,14 +3285,14 @@ A shell command interface to the `syslog` system module. Use it to add your own 
 ### **`set` / `declare`**
 While `env` shows exported variables, `set` shows **everything**—including local variables, shell functions, and read-only variables.
 * **Example:**
-    ```bash
+    ```bash`
     set | grep "BASH_VERSION"
     ```
 
 ### **`export -f`**
 Exporting isn't just for variables; you can export entire functions to sub-shells.
 * **Example:**
-    ```bash
+    ```bash`
     my_func() { echo "Hello!"; }
     export -f my_func
     bash -c my_func  # Function works even inside a new bash instance
@@ -3279,7 +3301,7 @@ Exporting isn't just for variables; you can export entire functions to sub-shell
 ### **`whereis`**
 Locates the binary, source, and manual page files for a command.
 * **Example:**
-    ```bash
+    ```bash`
     whereis python3
     # Output: /usr/bin/python3 /usr/lib/python3.10 /usr/share/man/man1/python3.1.gz
     ```
@@ -3287,7 +3309,7 @@ Locates the binary, source, and manual page files for a command.
 ### **`which`**
 Shows the full path of (shell) commands.
 * **Example:**
-    ```bash
+    ```bash`
     which ls
     # Output: /usr/bin/ls
     ```
@@ -3299,7 +3321,7 @@ Shows the full path of (shell) commands.
 ### **`stty` (Set Teletype)**
 Changes and prints terminal line settings. This is how you change things like "backspace" behavior or hide password input.
 * **Example:**
-    ```bash
+    ```bash`
     stty -echo    # Disable terminal echo (typing becomes invisible)
     stty echo     # Re-enable terminal echo
     ```
@@ -3307,7 +3329,7 @@ Changes and prints terminal line settings. This is how you change things like "b
 ### **`tput`**
 Used to initialize a terminal or query the terminfo database. Great for adding colors or moving the cursor in scripts.
 * **Example:**
-    ```bash
+    ```bash`
     tput cols    # Shows how many columns wide your terminal is
     tput setaf 2; echo "This is green text"; tput sgr0
     ```
@@ -3323,10 +3345,9 @@ Read the kernel ring buffer. Essential for debugging hardware failures or "Out o
     * `-w`: Wait for new messages (follow mode).
     * `-l [level]`: Filter by level (err, crit, warn, info).
 * **Example:**
-    ```bash
+    ```bash`
     dmesg -T --level=err,crit  # See only critical kernel errors with timestamps
     ```
-
 
 
 ---
@@ -3336,21 +3357,21 @@ Read the kernel ring buffer. Essential for debugging hardware failures or "Out o
 ### **`ldconfig`**
 Configures dynamic linker run-time bindings. Run this after installing new libraries to ensure the system "sees" them.
 * **Example:**
-    ```bash
+    ```bash`
     sudo ldconfig -v | grep "libssl"
     ```
 
 ### **`readelf`**
 Displays information about ELF (Executable and Linkable Format) files.
 * **Example:**
-    ```bash
+    ```bash`
     readelf -h /bin/bash  # See the header info for the bash binary
     ```
 
 ### **`objdump`**
 Displays information from object files; often used to "disassemble" a binary to see the assembly code.
 * **Example:**
-    ```bash
+    ```bash`
     objdump -d /bin/ls | head -n 20
     ```
 
@@ -3366,7 +3387,7 @@ The `/etc/sudoers` file defines who can run what as root. You should **never** e
 ### **`visudo`**
 Safely edits the sudoers file by checking for syntax errors before saving.
 * **Example Entry:**
-    ```text
+    ```text`
     # Allow user 'dev' to run only nginx restart without a password
     dev ALL=(ALL) NOPASSWD: /usr/sbin/service nginx restart
     ```
@@ -3374,14 +3395,14 @@ Safely edits the sudoers file by checking for syntax errors before saving.
 ### **`sudo -v`**
 Update the user's cached credentials (restart the sudo timer) without running a command.
 * **Example:**
-    ```bash
+    ```bash`
     sudo -v
     ```
 
 ### **`sudo -l`**
 List the allowed (and forbidden) commands for the invoking user. Great for checking what permissions you actually have.
 * **Example:**
-    ```bash
+    ```bash`
     sudo -l
     ```
 
@@ -3393,21 +3414,21 @@ Standard `gzip` only uses one CPU core. For large servers, we use parallel tools
 ### **`pigz` (Parallel Gzip)**
 A fully functional replacement for `gzip` that exploits multiple processors and cores.
 * **Example:**
-    ```bash
+    ```bash`
     tar -cvf - folder/ | pigz > folder.tar.gz
     ```
 
 ### **`pbzip2`**
 A parallel implementation of `bzip2`.
 * **Example:**
-    ```bash
+    ```bash`
     pbzip2 -d large_file.bz2  # Decompress using all available CPU cores
     ```
 
 ### **`zcat` / `zgrep` / `zless`**
 Tools to view or search compressed files **without** decompressing them first.
 * **Example:**
-    ```bash
+    ```bash`
     zgrep "Error 404" access.log.gz
     ```
 
@@ -3415,7 +3436,6 @@ Tools to view or search compressed files **without** decompressing them first.
 
 ## 🏗️ 3. System Initialization (Init vs. Systemd)
 Linux has transitioned from the old "System V Init" to the modern "Systemd".
-
 
 
 ### **`systemctl` (The Systemd Boss)**
@@ -3426,7 +3446,7 @@ Linux has transitioned from the old "System V Init" to the modern "Systemd".
 ### **`runlevel` / `who -r`**
 Shows the current "state" of the system (e.g., Multi-user mode, Graphical mode, or Maintenance mode).
 * **Example:**
-    ```bash
+    ```bash`
     runlevel
     # Output: N 5 (N means no previous level, 5 means Graphical mode)
     ```
@@ -3434,7 +3454,7 @@ Shows the current "state" of the system (e.g., Multi-user mode, Graphical mode, 
 ### **`telinit`**
 Change the system runlevel.
 * **Example:**
-    ```bash
+    ```bash`
     sudo telinit 1  # Switch to Single-User (Maintenance) mode
     ```
 
@@ -3445,7 +3465,7 @@ Change the system runlevel.
 ### **`md5sum` / `sha512sum`**
 Generate or check message digests. Useful for verifying that a file hasn't been corrupted during download.
 * **Example:**
-    ```bash
+    ```bash`
     sha512sum ubuntu.iso > ubuntu.iso.sha512
     sha512sum -c ubuntu.iso.sha512  # Verifies the file
     ```
@@ -3453,7 +3473,7 @@ Generate or check message digests. Useful for verifying that a file hasn't been 
 ### **`cksum`**
 Print CRC (Cyclic Redundancy Check) checksum and byte counts.
 * **Example:**
-    ```bash
+    ```bash`
     cksum script.sh
     ```
 
@@ -3464,21 +3484,21 @@ Print CRC (Cyclic Redundancy Check) checksum and byte counts.
 ### **`findmnt`**
 Finds a filesystem. It shows exactly where disks are mounted in a tree-like format.
 * **Example:**
-    ```bash
+    ```bash`
     findmnt --real  # Only show physical disks, ignore virtual ones
     ```
 
 ### **`blkid`**
 Locates/prints block device attributes (UUIDs and Filesystem types). This is what you need to edit `/etc/fstab`.
 * **Example:**
-    ```bash
+    ```bash`
     sudo blkid
     ```
 
 ### **`mount -a`**
 Mounts all filesystems mentioned in `/etc/fstab`. Run this after editing your disk config to test for errors.
 * **Example:**
-    ```bash
+    ```bash`
     sudo mount -a
     ```
 
@@ -3515,7 +3535,7 @@ Mounts all filesystems mentioned in `/etc/fstab`. Run this after editing your di
   - 📦 **Required Packages:** `util-linux` (pre-installed).
   - 🛡️ **Privilege Level:** Requires `sudo` (or unprivileged user namespaces enabled).
   - 🧰 **Lab Setup (One-Liner):**
-    ```bash
+    ```bash`
     mkdir -p /tmp/vanguard_lab/container_drill
     ```
 
@@ -3527,7 +3547,7 @@ Mounts all filesystems mentioned in `/etc/fstab`. Run this after editing your di
   - `unshare -u -p -m --fork /bin/bash`: **The Handcrafted Container Shell:** Combines UTS, PID, and Mount namespaces into a single containerized session.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Check your host machine hostname
   hostname
 
@@ -3540,7 +3560,7 @@ Mounts all filesystems mentioned in `/etc/fstab`. Run this after editing your di
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   vanguard-host
   cyber-container-99
   --- Inside Namespace ---
@@ -3564,7 +3584,7 @@ Mounts all filesystems mentioned in `/etc/fstab`. Run this after editing your di
   - `nsenter -t [PID] -a`: Enter all namespaces simultaneously.
 
 - **🧪 Hands-On Battle Lab:**
-  ```bash
+  ```bash`
   # Step 1: Spawn a sandboxed process in an isolated UTS namespace
   sudo unshare --uts sleep 600 &
   CONTAINER_PID=$!
@@ -3586,13 +3606,13 @@ Mounts all filesystems mentioned in `/etc/fstab`. Run this after editing your di
   - 🛡️ **Privilege Level:** Requires `sudo`.
 
 - **⚡ Hands-On Battle Lab (Instant Memory Limit):**
-  ```bash
+  ```bash`
   # Run a command restricted to a maximum of 50 Megabytes of RAM using cgroups v2
   sudo systemd-run --scope -p MemoryMax=50M bash -c "echo 'Running inside 50MB cgroup bubble!'"
   ```
 
   **Expected Terminal Output:**
-  ```text
+  ```text`
   Running scope as unit: run-rb571e21b0b6c4b2ca52119.scope
   Running inside 50MB cgroup bubble!
   ```
@@ -3611,7 +3631,7 @@ While `cat` and `grep` are common, these tools are designed for structural manip
 ### **`join`**
 Joins the lines of two files on a common field (similar to a SQL JOIN).
 * **Example:**
-    ```bash
+    ```bash`
     # file1: 1 Apple, file2: 1 Red
     join file1.txt file2.txt
     # Output: 1 Apple Red
@@ -3623,14 +3643,14 @@ Merges lines of files side-by-side, separated by tabs.
     * `-d`: Specify a custom delimiter (e.g., a comma).
     * `-s`: Paste all lines from one file into a single line.
 * **Example:**
-    ```bash
+    ```bash`
     paste -d "," names.txt ages.txt > combined.csv
     ```
 
 ### **`column`**
 Formats its input into multiple columns. Extremely useful for making raw data readable.
 * **Example:**
-    ```bash
+    ```bash`
     mount | column -t  # Formats the mount output into a clean table
     ```
 
@@ -3645,7 +3665,7 @@ Get and set process resource limits. Unlike `ulimit` (which is for the shell), `
     * `--nproc`: Limit number of processes.
     * `-p`: Specify the PID.
 * **Example:**
-    ```bash
+    ```bash`
     # See the limits for process 1234
     prlimit -p 1234
     # Set a max of 2000 open files for process 1234
@@ -3655,7 +3675,7 @@ Get and set process resource limits. Unlike `ulimit` (which is for the shell), `
 ### **`timeout`**
 Runs a command with a time limit. If the command takes too long, it is automatically killed.
 * **Example:**
-    ```bash
+    ```bash`
     timeout 10s ping google.com  # Run ping for exactly 10 seconds then stop
     ```
 
@@ -3669,16 +3689,15 @@ Shows running processes as a tree. This makes it easy to see which "Parent" proc
     * `-p`: Show PIDs.
     * `-u`: Show user transitions (if a process changed user).
 * **Example:**
-    ```bash
+    ```bash`
     pstree -p | less
     ```
-
 
 
 ### **`pgrep` / `pkill`**
 Finds or signals processes based on name and other attributes.
 * **Example:**
-    ```bash
+    ```bash`
     pgrep -u root sshd  # Find the PIDs of all SSH sessions owned by root
     pkill -t pts/0      # Kill all processes running on a specific terminal
     ```
@@ -3690,7 +3709,7 @@ Finds or signals processes based on name and other attributes.
 ### **`lsof` (Advanced)**
 "List Open Files." In Linux, a network socket is a file. Use this to find what is blocking a port.
 * **Example:**
-    ```bash
+    ```bash`
     sudo lsof -i :8080      # See what process is using port 8080
     sudo lsof -u username   # See all files opened by a specific user
     ```
@@ -3698,7 +3717,7 @@ Finds or signals processes based on name and other attributes.
 ### **`ss` (Socket Statistics)**
 The modern replacement for `netstat`.
 * **Example:**
-    ```bash
+    ```bash`
     ss -tlpn  # t (tcp), l (listening), p (process), n (numeric port)
     ```
 
@@ -3709,7 +3728,7 @@ The modern replacement for `netstat`.
 ### **`xargs` (Parallel Mode)**
 `xargs` can run multiple commands at the same time using your CPU cores.
 * **Example:**
-    ```bash
+    ```bash`
     # Download 5 files at the same time (parallel)
     cat urls.txt | xargs -n 1 -P 5 wget
     ```
@@ -3717,7 +3736,7 @@ The modern replacement for `netstat`.
 ### **`env -i`**
 Runs a command with an empty environment. Useful for testing if your application depends on hidden environmental variables.
 * **Example:**
-    ```bash
+    ```bash`
     env -i ./my_script.sh
     ```
 
@@ -3733,25 +3752,24 @@ Before running Docker, KVM, or VirtualBox, you need to know if your hardware all
 ### **`virt-host-validate`**
 Checks if the host is properly configured to run virtual machines.
 * **Example:**
-    ```bash
+    ```bash`
     sudo virt-host-validate
     ```
 
 ### **`kvm-ok`**
 Specifically checks if your CPU supports KVM (Kernel-based Virtual Machine) acceleration.
 * **Example:**
-    ```bash
+    ```bash`
     kvm-ok
     # Output: INFO: /dev/kvm exists, KVM acceleration can be used
     ```
 
 ### **`lscpu` (Virtualization check)**
 * **Example:**
-    ```bash
+    ```bash`
     lscpu | grep -i "virtualization"
     # Look for VT-x (Intel) or AMD-V (AMD)
     ```
-
 
 
 ---
@@ -3764,21 +3782,21 @@ Lists information about ISO9660 images (CD/DVD images).
     * `-i`: Path to the ISO file.
     * `-l`: List all files in the ISO.
 * **Example:**
-    ```bash
+    ```bash`
     isoinfo -i ubuntu-22.04.iso -l
     ```
 
 ### **`genisoimage`**
 Creates an ISO image from a folder on your computer.
 * **Example:**
-    ```bash
+    ```bash`
     genisoimage -o backup.iso ./my_files/
     ```
 
 ### **`mount` (ISO Mounting)**
 You can "open" an ISO file as if it were a folder.
 * **Example:**
-    ```bash
+    ```bash`
     sudo mount -o loop image.iso /mnt/iso_contents
     ```
 
@@ -3809,25 +3827,24 @@ Gets/sets SATA/IDE device parameters. Used to test hard drive speeds or set slee
     * `-tT`: Perform a read speed test.
     * `-I`: Detailed information about the drive.
 * **Example:**
-    ```bash
+    ```bash`
     sudo hdparm -tT /dev/sda  # Benchmark your Hard Drive speed
     ```
 
 ### **`sdparm`**
 The SCSI/SAS version of `hdparm`.
 * **Example:**
-    ```bash
+    ```bash`
     sudo sdparm --get=WCE /dev/sdb  # Check if Write Cache is Enabled
     ```
 
 ### **`nvme`**
 The tool for managing modern NVMe SSDs.
 * **Example:**
-    ```bash
+    ```bash`
     sudo nvme list
     sudo nvme smart-log /dev/nvme0  # View health of the NVMe drive
     ```
-
 
 
 ---
@@ -3837,14 +3854,14 @@ The tool for managing modern NVMe SSDs.
 ### **`runuser`**
 Runs a shell with substitute user and group IDs. Unlike `su`, it is designed for use in init scripts.
 * **Example:**
-    ```bash
+    ```bash`
     sudo runuser -u postgres -- psql
     ```
 
 ### **`setpriv`**
 Allows you to run a command with a very specific set of Linux "capabilities" or privileges (fine-grained control).
 * **Example:**
-    ```bash
+    ```bash`
     setpriv --reuid=1000 --regid=1000 --clear-groups --inplace my_app
     ```
 # 🐧 Linux Mastery: Part 20 - Advanced Networking & System Auditing
@@ -3859,7 +3876,7 @@ This section focuses on low-level network encapsulation, auditing user login dat
 Used to create, change, or delete network tunnels (encapsulating one protocol inside another).
 * **Common Use:** Creating a GRE tunnel to connect two private networks over the internet.
 * **Example:**
-    ```bash
+    ```bash`
     sudo iptunnel add tun0 mode gre remote 203.0.113.1 local 198.51.100.1 ttl 255
     sudo ifconfig tun0 10.0.0.1 netmask 255.255.255.0 up
     ```
@@ -3867,10 +3884,9 @@ Used to create, change, or delete network tunnels (encapsulating one protocol in
 ### **`bridge`**
 Used to manage network bridges, which connect two different network segments as if they were a single physical wire.
 * **Example:**
-    ```bash
+    ```bash`
     bridge link show  # Show the status of all bridged interfaces
     ```
-
 
 
 ---
@@ -3880,21 +3896,21 @@ Used to manage network bridges, which connect two different network segments as 
 ### **`utmpdump`**
 The `utmp` and `wtmp` files store who is currently logged in and the history of all logins. They are binary files; `utmpdump` converts them to text.
 * **Example:**
-    ```bash
+    ```bash`
     utmpdump /var/log/wtmp | tail -n 10
     ```
 
 ### **`lastlog`**
 Reports the most recent login of all users or a specific user. It pulls data from the `/var/log/lastlog` file.
 * **Example:**
-    ```bash
+    ```bash`
     lastlog -u username  # See exactly when a specific user last accessed the system
     ```
 
 ### **`who` / `w`**
 `who` shows who is logged in. `w` provides a more detailed view, including what process they are currently running and system load.
 * **Example:**
-    ```bash
+    ```bash`
     w
     ```
 
@@ -3906,7 +3922,7 @@ Modern servers have multiple CPUs, and each CPU has its "local" RAM. Accessing R
 ### **`numactl`**
 Controls NUMA policy for processes or shared memory. Use it to "bind" a process to a specific CPU and its local RAM for maximum speed.
 * **Example:**
-    ```bash
+    ```bash`
     # Run a database only on CPU node 0 with local memory
     sudo numactl --cpunodebind=0 --membind=0 /usr/bin/my_db_engine
     ```
@@ -3914,10 +3930,9 @@ Controls NUMA policy for processes or shared memory. Use it to "bind" a process 
 ### **`numastat`**
 Shows statistics about memory allocation across different NUMA nodes. Use this to see if your system is suffering from "memory latency."
 * **Example:**
-    ```bash
+    ```bash`
     numastat -p <PID>
     ```
-
 
 
 ---
@@ -3927,7 +3942,7 @@ Shows statistics about memory allocation across different NUMA nodes. Use this t
 ### **`getconf`**
 Queries system configuration variables, such as the maximum number of arguments a command can take or the cache line size of the CPU.
 * **Example:**
-    ```bash
+    ```bash`
     getconf ARG_MAX      # Find the character limit for a single command line
     getconf PAGE_SIZE    # Find the memory page size (usually 4096 bytes)
     ```
@@ -3935,7 +3950,7 @@ Queries system configuration variables, such as the maximum number of arguments 
 ### **`getcap` / `setcap`**
 Linux "Capabilities" allow you to give specific "root-like" powers to a file without making it a full `setuid` root file.
 * **Example:**
-    ```bash
+    ```bash`
     # Allow 'ping' to open raw sockets without being root
     sudo setcap cap_net_raw+ep /usr/bin/ping
     getcap /usr/bin/ping
@@ -3948,7 +3963,7 @@ Linux "Capabilities" allow you to give specific "root-like" powers to a file wit
 ### **`script`**
 Records everything you do in the terminal session into a text file. Perfect for creating tutorials or proof of work.
 * **Example:**
-    ```bash
+    ```bash`
     script session_record.txt
     # ... do your work ...
     exit
@@ -3958,7 +3973,7 @@ Records everything you do in the terminal session into a text file. Perfect for 
 ### **`yes`**
 Outputs a string (defaulting to 'y') repeatedly until killed. Useful for piping into commands that ask for many confirmations.
 * **Example:**
-    ```bash
+    ```bash`
     yes | rm -i *.txt  # Automatically says 'y' to every delete prompt
     ```
 
@@ -3978,7 +3993,7 @@ The interactive terminal for managing PostgreSQL databases.
     * `-U`: Username.
     * `-d`: Database name.
 * **Example:**
-    ```bash
+    ```bash`
     psql -h localhost -U postgres -d my_app_db
     # Inside psql: \dt (list tables), \q (quit)
     ```
@@ -3986,14 +4001,14 @@ The interactive terminal for managing PostgreSQL databases.
 ### **`mysql` / `mariadb`**
 The command-line shell for MySQL/MariaDB.
 * **Example:**
-    ```bash
+    ```bash`
     mysql -u root -p -e "SHOW DATABASES;"
     ```
 
 ### **`redis-cli`**
 The command-line interface for Redis.
 * **Example:**
-    ```bash
+    ```bash`
     redis-cli SET user:1 "John"
     redis-cli GET user:1
     ```
@@ -4009,18 +4024,17 @@ A simple but powerful tool for benchmarking your HTTP server.
     * `-n`: Total number of requests to perform.
     * `-c`: Number of multiple requests to perform at a time (concurrency).
 * **Example:**
-    ```bash
+    ```bash`
     ab -n 1000 -c 10 [http://127.0.0.1:8080/api/v1/data](http://127.0.0.1:8080/api/v1/data)
     ```
 
 ### **`wrk`**
 A more modern, multithreaded HTTP benchmarking tool capable of generating massive loads.
 * **Example:**
-    ```bash
+    ```bash`
     wrk -t12 -c400 -d30s [http://127.0.0.1:8080/](http://127.0.0.1:8080/)
     # Uses 12 threads, 400 connections, for 30 seconds.
     ```
-
 
 
 ---
@@ -4031,21 +4045,21 @@ While `grep` is a classic, these modern tools are written in Rust or C and are 1
 ### **`rg` (ripgrep)**
 The fastest search tool available today. It respects `.gitignore` by default.
 * **Example:**
-    ```bash
+    ```bash`
     rg "handleRequest" ./src  # Searches for text while ignoring node_modules
     ```
 
 ### **`ag` (The Silver Searcher)**
 Similar to `rg`, designed for code searching.
 * **Example:**
-    ```bash
+    ```bash`
     ag --js "const"  # Search only within JavaScript files
     ```
 
 ### **`fd`**
 A fast and user-friendly alternative to the `find` command.
 * **Example:**
-    ```bash
+    ```bash`
     fd -e png  # Instantly find all files with .png extension
     ```
 
@@ -4056,14 +4070,14 @@ A fast and user-friendly alternative to the `find` command.
 ### **`ltrace` (Library Trace)**
 Similar to `strace`, but it intercepts and records the **dynamic library calls** which are called by the executed process.
 * **Example:**
-    ```bash
+    ```bash`
     ltrace ./my_program
     ```
 
 ### **`gdb` (GNU Debugger)**
 The industry-standard debugger for C/C++/Go/Rust programs.
 * **Example:**
-    ```bash
+    ```bash`
     gdb ./my_binary
     # Inside GDB: run, backtrace, quit
     ```
@@ -4071,10 +4085,9 @@ The industry-standard debugger for C/C++/Go/Rust programs.
 ### **`valgrind`**
 An instrumentation framework for building dynamic analysis tools. It is primarily used to detect **memory leaks**.
 * **Example:**
-    ```bash
+    ```bash`
     valgrind --leak-check=full ./my_program
     ```
-
 
 
 ---
@@ -4084,14 +4097,14 @@ An instrumentation framework for building dynamic analysis tools. It is primaril
 ### **`rclone`**
 The "rsync for cloud storage." It supports Google Drive, AWS S3, Dropbox, and 40+ others.
 * **Example:**
-    ```bash
+    ```bash`
     rclone copy ./backups remote:my-s3-bucket
     ```
 
 ### **`sftp` (Secure File Transfer Protocol)**
 Interactive file transfer program, similar to ftp, but it performs all operations over an encrypted ssh transport.
 * **Example:**
-    ```bash
+    ```bash`
     sftp user@remote-host
     # Inside sftp: get filename, put filename
     ```
@@ -4107,29 +4120,28 @@ This section focuses on manipulating images, videos, and documents directly from
 
 ### **`ffmpeg`**
 * **Convert Video Format:**
-    ```bash
+    ```bash`
     ffmpeg -i input.mp4 output.webm
     ```
 * **Extract Audio from Video:**
-    ```bash
+    ```bash`
     ffmpeg -i video.mp4 -vn -acodec libmp3lame audio.mp3
     ```
 * **Resize/Scale Video:**
-    ```bash
+    ```bash`
     ffmpeg -i input.mp4 -vf scale=1280:720 output_720p.mp4
     ```
 * **Compress Video (Reduce File Size):**
-    ```bash
+    ```bash`
     ffmpeg -i input.mp4 -vcodec libx265 -crf 28 output_compressed.mp4
     ```
 
 ### **`ffprobe`**
 Used to display information (metadata, resolution, bitrate) about a media file.
 * **Example:**
-    ```bash
+    ```bash`
     ffprobe -v error -show_format -show_streams video.mp4
     ```
-
 
 
 ---
@@ -4139,29 +4151,29 @@ The `magick` suite (formerly `convert`) allows you to edit images in bulk.
 
 ### **`convert` / `magick`**
 * **Resize an Image:**
-    ```bash
+    ```bash`
     convert photo.jpg -resize 50% photo_small.jpg
     ```
 * **Convert Format (PNG to JPG):**
-    ```bash
+    ```bash`
     convert image.png image.jpg
     ```
 * **Create a PDF from Multiple Images:**
-    ```bash
+    ```bash`
     convert page1.jpg page2.jpg page3.jpg document.pdf
     ```
 
 ### **`mogrify`**
 Similar to convert, but it overwrites the original file. Use with caution!
 * **Example (Batch resize all JPGs in a folder):**
-    ```bash
+    ```bash`
     mogrify -resize 800x600 *.jpg
     ```
 
 ### **`identify`**
 Describes the format and characteristics of one or more image files.
 * **Example:**
-    ```bash
+    ```bash`
     identify -verbose logo.png
     ```
 
@@ -4172,18 +4184,18 @@ Describes the format and characteristics of one or more image files.
 ### **`qpdf`**
 A powerful tool for structural transformation of PDF files (merging, splitting, encrypting).
 * **Merge PDFs:**
-    ```bash
+    ```bash`
     qpdf --empty --pages doc1.pdf doc2.pdf -- merged.pdf
     ```
 * **Decrypt a Password-Protected PDF:**
-    ```bash
+    ```bash`
     qpdf --password=mypass --decrypt protected.pdf decrypted.pdf
     ```
 
 ### **`pdftotext`**
 Converts PDF documents to plain text files.
 * **Example:**
-    ```bash
+    ```bash`
     pdftotext resume.pdf resume.txt
     ```
 
@@ -4195,21 +4207,21 @@ Sometimes you need to browse the web or check an internal URL on a server with n
 ### **`lynx`**
 The oldest and most famous text-based web browser.
 * **Example:**
-    ```bash
+    ```bash`
     lynx [https://www.google.com](https://www.google.com)
     ```
 
 ### **`links` / `elinks`**
 More modern versions of lynx that support frames and tables.
 * **Example:**
-    ```bash
+    ```bash`
     elinks [https://en.wikipedia.org](https://en.wikipedia.org)
     ```
 
 ### **`googler`**
 Search Google from the terminal. It gives you a numbered list of results you can open.
 * **Example:**
-    ```bash
+    ```bash`
     googler "linux kernel mailing list"
     ```
 
@@ -4220,21 +4232,21 @@ Search Google from the terminal. It gives you a numbered list of results you can
 ### **`exiftool`**
 Read and write Meta information (EXIF data) in files. Useful for removing GPS data from photos for privacy.
 * **Example:**
-    ```bash
+    ```bash`
     exiftool -all= photo.jpg  # Delete all metadata from the image
     ```
 
 ### **`units`**
 A library for unit conversion (meters to feet, Celsius to Fahrenheit, etc.).
 * **Example:**
-    ```bash
+    ```bash`
     units "100 meters" "feet"
     ```
 
 ### **`cal` / `ncal`**
 Displays a simple calendar in your terminal.
 * **Example:**
-    ```bash
+    ```bash`
     cal 2026
     ```
 
@@ -4249,41 +4261,42 @@ This section focuses on parsing and transforming the data formats that power mod
 
 ### **`jq`**
 * **Prettify JSON:**
-    ```bash
+    ```bash`
     cat data.json | jq .
     ```
 * **Extract a Specific Field:**
-    ```bash
+    ```bash`
     curl -s [https://api.github.com/repos/stedolan/jq](https://api.github.com/repos/stedolan/jq) | jq '.description'
     ```
 * **Filter an Array:**
-    ```bash
+    ```bash`
     # Find all items where price > 100
     cat products.json | jq '.[] | select(.price > 100)'
     ```
 * **Map and Transform:**
-    ```bash
+    ```bash`
     # Extract only names and emails into a new object
     cat users.json | jq '[.[] | {full_name: .name, contact: .email}]'
     ```
 
 
-
 ---
 
+| --- | --- |
 ## 📝 2. YAML & XML Processing
 
 ### **`yq`**
 The YAML equivalent of `jq`. Vital for Kubernetes (K8s) and Docker Compose files.
 * **Example (Change a value in a YAML file):**
-    ```bash
+    ```bash`
     yq -i '.replicaCount = 3' values.yaml
     ```
 
+| --- | --- |
 ### **`xmlstarlet`**
 A powerful tool to query, transform, and validate XML files.
 * **Example (Extract value of an attribute):**
-    ```bash
+    ```bash`
     xmlstarlet sel -t -v "/root/node/@attribute" file.xml
     ```
 
@@ -4292,24 +4305,25 @@ A powerful tool to query, transform, and validate XML files.
 ## 📋 3. Clipboard Management
 These tools allow you to pipe command output directly into your system's "Copy" buffer.
 
+| --- | --- |
 ### **`xclip` / `xsel` (For X11/Linux Desktop)**
 * **Copy Output to Clipboard:**
-    ```bash
+    ```bash`
     pwd | xclip -selection clipboard
     ```
 * **Paste Content from Clipboard to a File:**
-    ```bash
+    ```bash`
     xclip -selection clipboard -o > new_file.txt
     ```
 
 ### **`pbcopy` / `pbpaste` (For macOS)**
-* **Copying:** `ls | pbcopy`
+| * **Copying:** `ls` | pbcopy`` |
 * **Pasting:** `pbpaste > list.txt`
 
 ### **`wl-copy` / `wl-paste` (For Wayland)**
 The modern replacement for xclip on newer Linux distributions (like Ubuntu 22.04+).
 * **Example:**
-    ```bash
+    ```bash`
     cat logs.txt | wl-copy
     ```
 
@@ -4320,17 +4334,16 @@ The modern replacement for xclip on newer Linux distributions (like Ubuntu 22.04
 ### **`inxi`**
 A full-featured system information tool. It shows hardware, CPU, drivers, desktop environment, and even battery health in one command.
 * **Example:**
-    ```bash
+    ```bash`
     inxi -F  # Full system report
     ```
 
 ### **`neofetch` / `fastfetch`**
 A visual tool that displays system info alongside an ASCII logo of your Linux distribution.
 * **Example:**
-    ```bash
+    ```bash`
     fastfetch
     ```
-
 
 
 ---
@@ -4340,14 +4353,14 @@ A visual tool that displays system info alongside an ASCII logo of your Linux di
 ### **`vimdiff`**
 Opens two, three, or four files in Vim and shows the differences between them. It highlights changed lines and allows you to "merge" them manually.
 * **Example:**
-    ```bash
+    ```bash`
     vimdiff config_v1.js config_v2.js
     ```
 
 ### **`patch`**
 Takes a "diff" file and applies the changes to an original file. This is how software updates were distributed before Git.
 * **Example:**
-    ```bash
+    ```bash`
     diff -u old.js new.js > changes.patch
     patch old.js < changes.patch
     ```
@@ -4355,7 +4368,7 @@ Takes a "diff" file and applies the changes to an original file. This is how sof
 ### **`comm`**
 Compares two sorted files line by line and shows which lines are unique to file 1, file 2, or common to both.
 * **Example:**
-    ```bash
+    ```bash`
     comm -12 file1.txt file2.txt  # Show only lines found in BOTH files
     ```
 # 🐧 Linux Mastery: Part 24 - Security Auditing & Hardening
@@ -4369,7 +4382,7 @@ This section focuses on scanning for vulnerabilities, detecting rootkits, and ma
 
 ### **`lynis`**
 * **Perform a System Audit:**
-    ```bash
+    ```bash`
     sudo lynis audit system
     ```
 * **What it checks:**
@@ -4387,24 +4400,23 @@ Rootkits are malicious programs designed to hide their presence on a system.
 ### **`chkrootkit`**
 A tool to locally check for signs of a rootkit.
 * **Example:**
-    ```bash
+    ```bash`
     sudo chkrootkit
     ```
 
 ### **`rkhunter` (Rootkit Hunter)**
 Scans for rootkits, backdoors, and local exploits by comparing SHA-1 hashes of important files with known good ones in online databases.
 * **Example:**
-    ```bash
+    ```bash`
     sudo rkhunter --check
     ```
 
 ### **`clamscan` (ClamAV)**
 The standard open-source antivirus engine for detecting trojans, viruses, and malware.
 * **Example:**
-    ```bash
+    ```bash`
     sudo clamscan -r /home  # Scan the home directory recursively
     ```
-
 
 
 ---
@@ -4414,11 +4426,11 @@ The standard open-source antivirus engine for detecting trojans, viruses, and ma
 
 ### **`fail2ban-client`**
 * **Check Status:**
-    ```bash
+    ```bash`
     sudo fail2ban-client status sshd
     ```
 * **Unban an IP:**
-    ```bash
+    ```bash`
     sudo fail2ban-client set sshd unbanip 1.2.3.4
     ```
 
@@ -4429,7 +4441,7 @@ The standard open-source antivirus engine for detecting trojans, viruses, and ma
 ### **`nmap` (Advanced Scripting)**
 Nmap is more than just a port scanner; it can use the Nmap Scripting Engine (NSE) to find specific vulnerabilities.
 * **Example:**
-    ```bash
+    ```bash`
     # Scan for common vulnerabilities on a web server
     nmap --script vuln 192.168.1.10
     ```
@@ -4437,17 +4449,16 @@ Nmap is more than just a port scanner; it can use the Nmap Scripting Engine (NSE
 ### **`sslyze`**
 A fast and powerful library to analyze the SSL configuration of a server.
 * **Example:**
-    ```bash
+    ```bash`
     sslyze --regular [www.google.com](https://www.google.com)
     ```
 
 ### **`nikto`**
 A web server scanner that tests for over 6700 potentially dangerous files/programs and outdated server versions.
 * **Example:**
-    ```bash
+    ```bash`
     nikto -h http://localhost:8080
     ```
-
 
 
 ---
@@ -4457,25 +4468,25 @@ A web server scanner that tests for over 6700 potentially dangerous files/progra
 ### **`cryptsetup` (LUKS)**
 Used to set up transparent encryption of block devices (hard drives). This is how you encrypt your entire laptop disk.
 * **Example:**
-    ```bash
+    ```bash`
     sudo cryptsetup luksFormat /dev/sdb1
     sudo cryptsetup luksOpen /dev/sdb1 my_encrypted_disk
     ```
 
 ### **`gpg` (Key Management)**
 * **List your keys:**
-    ```bash
+    ```bash`
     gpg --list-keys
     ```
 * **Export a Public Key:**
-    ```bash
+    ```bash`
     gpg --export -a "User Name" > public.key
     ```
 
 ### **`steghide`**
 A steganography program that is able to hide data in various kinds of image and audio files.
 * **Example:**
-    ```bash
+    ```bash`
     steghide embed -cf picture.jpg -ef secret.txt
     ```
 
@@ -4490,15 +4501,15 @@ This section focuses on pushing your hardware to its limits to test stability an
 
 ### **`sysbench`**
 * **CPU Benchmark (Prime numbers):**
-    ```bash
+    ```bash`
     sysbench cpu --cpu-max-prime=20000 run
     ```
 * **Memory Benchmark (Read/Write speed):**
-    ```bash
+    ```bash`
     sysbench memory --memory-block-size=1K --memory-total-size=10G run
     ```
 * **File I/O Benchmark:**
-    ```bash
+    ```bash`
     # Prepare: Create 2GB of test files
     sysbench fileio --file-total-size=2G prepare
     # Run: Perform random read/write tests
@@ -4514,22 +4525,21 @@ Unlike benchmarking (which measures speed), stress testing checks for **stabilit
 
 ### **`stress-ng`**
 * **Stress the CPU:**
-    ```bash
+    ```bash`
     stress-ng --cpu 4 --timeout 60s  # Use 4 cores for 60 seconds
     ```
 * **Stress the Memory (RAM):**
-    ```bash
+    ```bash`
     stress-ng --vm 2 --vm-bytes 1G --timeout 60s  # Spin up 2 workers using 1GB RAM each
     ```
 * **Stress the Disk (I/O):**
-    ```bash
+    ```bash`
     stress-ng --io 4 --timeout 30s
     ```
 * **Matrix Math (CPU Floating Point):**
-    ```bash
+    ```bash`
     stress-ng --matrix 1 --timeout 1m
     ```
-
 
 
 ---
@@ -4539,21 +4549,20 @@ Unlike benchmarking (which measures speed), stress testing checks for **stabilit
 
 ### **`bpftrace`**
 * **Trace Program Execution:**
-    ```bash
+    ```bash`
     # Prints the name of every program as it starts
     sudo bpftrace -e 'tracepoint:syscalls:sys_enter_execve { printf("Exec: %s\n", str(args->filename)); }'
     ```
 * **Count Syscalls by Process:**
-    ```bash
+    ```bash`
     # Shows which programs are making the most system calls
     sudo bpftrace -e 'tracepoint:raw_syscalls:sys_enter { @[comm] = count(); }'
     ```
 * **Disk I/O Latency (Histogram):**
-    ```bash
+    ```bash`
     # Visualizes how long disk reads take in nanoseconds
     sudo bpftrace -e 'kprobe:vfs_read { @start[tid] = nsecs; } kretprobe:vfs_read /@start[tid]/ { @ns = hist(nsecs - @start[tid]); delete(@start[tid]); }'
     ```
-
 
 
 ---
@@ -4563,18 +4572,18 @@ Unlike benchmarking (which measures speed), stress testing checks for **stabilit
 
 ### **`perf`**
 * **System-wide CPU Profiling:**
-    ```bash
+    ```bash`
     sudo perf top  # See which kernel/user functions are using the most CPU right now
     ```
 * **Record and Report:**
-    ```bash
+    ```bash`
     # Record data for 10 seconds
     sudo perf record -a sleep 10
     # Generate a report from that data
     sudo perf report
     ```
 * **List All Supported Events:**
-    ```bash
+    ```bash`
     perf list
     ```
 
@@ -4585,7 +4594,7 @@ If `sysbench` is for general testing, `fio` (Flexible I/O Tester) is for extreme
 
 ### **`fio`**
 * **Example (Sequential Read Test):**
-    ```bash
+    ```bash`
     fio --name=test --filename=/tmp/testfile --size=1G --rw=read --bs=4k --direct=1 --numjobs=4 --runtime=30 --group_reporting
     ```
     * `bs=4k`: Block size of 4KB.
@@ -4604,21 +4613,20 @@ Ansible allows you to manage 100+ servers by typing a single command. It uses SS
 
 ### **`ansible`**
 * **Ad-hoc Command (Ping all servers):**
-    ```bash
+    ```bash`
     ansible all -m ping -i inventory.ini
     ```
 * **Run a Command as Root on all servers:**
-    ```bash
+    ```bash`
     ansible webservers -a "uptime" -u username --become
     ```
 
 ### **`ansible-playbook`**
 Runs a "Playbook" (a YAML file containing the desired state of your servers).
 * **Example:**
-    ```bash
+    ```bash`
     ansible-playbook -i hosts.ini site.yml
     ```
-
 
 
 ---
@@ -4628,15 +4636,15 @@ Terraform is used to "code" your hardware (VPCs, EC2 instances, S3 buckets) acro
 
 ### **`terraform`**
 * **Initialize a project:**
-    ```bash
+    ```bash`
     terraform init  # Downloads the necessary cloud drivers
     ```
 * **Preview changes:**
-    ```bash
+    ```bash`
     terraform plan  # Shows what will be created/deleted
     ```
 * **Apply changes:**
-    ```bash
+    ```bash`
     terraform apply -auto-approve
     ```
 
@@ -4647,23 +4655,23 @@ Modern Linux administration often happens inside AWS, Azure, or GCP.
 
 ### **`aws` (Amazon Web Services CLI)**
 * **List S3 Buckets:**
-    ```bash
+    ```bash`
     aws s3 ls
     ```
 * **List EC2 Instances:**
-    ```bash
+    ```bash`
     aws ec2 describe-instances --query 'Reservations[*].Instances[*].[InstanceId,State.Name]'
     ```
 
 ### **`gcloud` (Google Cloud SDK)**
 * **List Projects:**
-    ```bash
+    ```bash`
     gcloud projects list
     ```
 
 ### **`az` (Azure CLI)**
 * **List Resource Groups:**
-    ```bash
+    ```bash`
     az group list --output table
     ```
 
@@ -4674,26 +4682,25 @@ Modern Linux administration often happens inside AWS, Azure, or GCP.
 
 ### **`virsh`**
 * **List all VMs:**
-    ```bash
+    ```bash`
     sudo virsh list --all
     ```
 * **Start/Stop a VM:**
-    ```bash
+    ```bash`
     sudo virsh start my_ubuntu_vm
     sudo virsh shutdown my_ubuntu_vm
     ```
 * **Edit VM Hardware Config:**
-    ```bash
+    ```bash`
     sudo virsh edit my_ubuntu_vm  # Opens the XML config in Vim
     ```
 
 ### **`virt-top`**
 A `top`-like utility specifically for showing the CPU/RAM usage of running Virtual Machines.
 * **Example:**
-    ```bash
+    ```bash`
     sudo virt-top
     ```
-
 
 
 ---
@@ -4703,11 +4710,11 @@ HashiCorp Vault is the standard for storing API keys, passwords, and certificate
 
 ### **`vault`**
 * **Read a Secret:**
-    ```bash
+    ```bash`
     vault kv get secret/my-app/config
     ```
 * **Login to Vault:**
-    ```bash
+    ```bash`
     vault login -method=github
     ```
 
@@ -4718,7 +4725,7 @@ HashiCorp Vault is the standard for storing API keys, passwords, and certificate
 ### **`parallel` (GNU Parallel)**
 A shell tool for executing jobs in parallel using one or more computers.
 * **Example:**
-    ```bash
+    ```bash`
     # Gzip all log files using all available CPU cores simultaneously
     ls *.log | parallel gzip
     ```
@@ -4726,7 +4733,7 @@ A shell tool for executing jobs in parallel using one or more computers.
 ### **`serf`**
 A decentralized solution for cluster membership, failure detection, and orchestration.
 * **Example:**
-    ```bash
+    ```bash`
     serf members  # See all other nodes in your server cluster
     ```
 
@@ -4741,26 +4748,25 @@ This section focuses on managing containerized applications at scale and the "te
 
 ### **`kubectl`**
 * **Get Cluster Info:**
-    ```bash
+    ```bash`
     kubectl cluster-info
     ```
 * **List All Running Pods:**
-    ```bash
+    ```bash`
     kubectl get pods -A  # -A stands for all namespaces
     ```
 * **View Live Logs of a Container:**
-    ```bash
+    ```bash`
     kubectl logs -f <pod-name>
     ```
 * **Execute a Command inside a Pod:**
-    ```bash
+    ```bash`
     kubectl exec -it <pod-name> -- /bin/bash
     ```
 * **Describe a Resource (Deep Troubleshooting):**
-    ```bash
+    ```bash`
     kubectl describe node <node-name>  # See CPU/RAM pressure on a specific server
     ```
-
 
 
 ---
@@ -4770,15 +4776,15 @@ When you have hundreds of microservices, you use a Service Mesh like Istio to ma
 
 ### **`istioctl`**
 * **Analyze the Cluster for Config Errors:**
-    ```bash
+    ```bash`
     istioctl analyze
     ```
 * **Check Proxy Status:**
-    ```bash
+    ```bash`
     istioctl proxy-status  # See if the "sidecar" containers are synced
     ```
 * **View Dashboard (Kiali):**
-    ```bash
+    ```bash`
     istioctl dashboard kiali
     ```
 
@@ -4789,15 +4795,15 @@ Just as `apt` is for Linux, `helm` is for Kubernetes.
 
 ### **`helm`**
 * **Search for a Chart (Application):**
-    ```bash
+    ```bash`
     helm search hub grafana
     ```
 * **Install an Application:**
-    ```bash
+    ```bash`
     helm install my-release bitnami/mysql
     ```
 * **List Installed Releases:**
-    ```bash
+    ```bash`
     helm list
     ```
 
@@ -4809,24 +4815,23 @@ In a distributed system, you don't `ssh` into every server to read logs; you shi
 ### **`vector`**
 A high-performance observability data pipeline. It can collect, transform, and route logs and metrics.
 * **Example:**
-    ```bash
+    ```bash`
     vector --config /etc/vector/vector.yaml
     ```
 
 ### **`fluentd` / `td-agent`**
 An open-source data collector for a unified logging layer.
 * **Example:**
-    ```bash
+    ```bash`
     fluentd -c my-config.conf
     ```
 
 ### **`promtail`**
 The agent that ships local logs to **Loki** (the "Grafana" of logs).
 * **Example:**
-    ```bash
+    ```bash`
     promtail -config.file=config.yaml
     ```
-
 
 
 ---
@@ -4836,21 +4841,21 @@ The agent that ships local logs to **Loki** (the "Grafana" of logs).
 ### **`socat` (Socket Cat)**
 The successor to `netcat`. It is used for bidirectional data transfer between two independent data channels.
 * **Example (Relay port 80 to 8080):**
-    ```bash
+    ```bash`
     socat TCP-LISTEN:80,fork TCP:localhost:8080
     ```
 
 ### **`conntrack`**
 Allows you to search, list, and delete entries in the kernel's network connection tracking table.
 * **Example:**
-    ```bash
+    ```bash`
     sudo conntrack -L  # See all currently tracked network connections
     ```
 
 ### **`ethtool`**
 Used to query and control network device driver and hardware settings (e.g., speed, duplex).
 * **Example:**
-    ```bash
+    ```bash`
     sudo ethtool eth0  # Check if your network card is running at 1Gbps or 10Gbps
     ```
 
@@ -4865,18 +4870,17 @@ Before you deploy a container, you must ensure it doesn't contain known security
 
 ### **`trivy`**
 * **Scan a Docker Image for Vulnerabilities:**
-    ```bash
+    ```bash`
     trivy image alpine:3.15
     ```
 * **Scan a Filesystem or Repository:**
-    ```bash
+    ```bash`
     trivy fs /path/to/project
     ```
 * **Scan a Kubernetes Cluster:**
-    ```bash
+    ```bash`
     trivy k8s --report summary cluster
     ```
-
 
 
 ---
@@ -4887,18 +4891,17 @@ In Kubernetes, containers are ephemeral (they die and restart). You need special
 ### **`longctl` (Longhorn CLI)**
 Used to manage Longhorn, a distributed block storage system for Kubernetes.
 * **Example:**
-    ```bash
+    ```bash`
     longctl volume list
     ```
 
 ### **`rook` / `ceph`**
 Ceph is the "giant" of distributed storage. It provides file, block, and object storage in one cluster.
 * **Commands:**
-    ```bash
+    ```bash`
     ceph status       # Check health of the storage cluster
     ceph osd tree     # See the status of physical disks in the cluster
     ```
-
 
 
 ---
@@ -4910,7 +4913,7 @@ When a user clicks "Buy," that request might hit a Gateway, an Auth service, a B
 While these are mostly APIs, the CLI tools help you validate that data is flowing.
 * **`otelcol`**: The OpenTelemetry Collector binary.
 * **Example:**
-    ```bash
+    ```bash`
     otelcol --config config.yaml  # Starts the telemetry pipeline
     ```
 
@@ -4921,14 +4924,14 @@ While these are mostly APIs, the CLI tools help you validate that data is flowin
 ### **`capsh` (Capability Shell)**
 A tool to explore and constrain Linux capabilities (root powers broken into small pieces).
 * **Example:**
-    ```bash
+    ```bash`
     capsh --print  # See which "root powers" your current shell has
     ```
 
 ### **`getpcaps`**
 Displays the capabilities of a specific running process.
 * **Example:**
-    ```bash
+    ```bash`
     getpcaps 1234  # See what process 1234 is allowed to do (e.g., CAP_NET_BIND_SERVICE)
     ```
 
@@ -4939,11 +4942,11 @@ The standard tool for measuring maximum TCP and UDP bandwidth performance betwee
 
 ### **`iperf3`**
 * **On Server A (Receiver):**
-    ```bash
+    ```bash`
     iperf3 -s
     ```
 * **On Server B (Sender):**
-    ```bash
+    ```bash`
     iperf3 -c <Server_A_IP> -t 10  # Run a 10-second speed test
     ```
 
@@ -4954,7 +4957,7 @@ The standard tool for measuring maximum TCP and UDP bandwidth performance betwee
 ### **`mc` (MinIO Client)**
 If you use S3-compatible storage (like MinIO or AWS S3), `mc` is the best tool to manage it via the terminal.
 * **Example:**
-    ```bash
+    ```bash`
     mc cp my_local_backup.tar.gz my_s3/backups/
     mc du my_s3/backups  # Check disk usage on the remote cloud storage
     ```
@@ -4962,7 +4965,7 @@ If you use S3-compatible storage (like MinIO or AWS S3), `mc` is the best tool t
 ### **`ncdu` (Remote Check)**
 You can use `ncdu` over SSH to scan remote servers visually.
 * **Example:**
-    ```bash
+    ```bash`
     ssh user@remote-host -t ncdu /
     ```
 
@@ -4978,7 +4981,7 @@ Prometheus is the industry standard for time-series monitoring. It "scrapes" met
 ### **`node_exporter`**
 A helper binary that runs on every Linux server to expose hardware and OS metrics.
 * **Example:**
-    ```bash
+    ```bash`
     ./node_exporter --collector.meminfo --collector.cpu
     # Metrics are now available at http://localhost:9100/metrics
     ```
@@ -4986,7 +4989,7 @@ A helper binary that runs on every Linux server to expose hardware and OS metric
 ### **`promtool`**
 The Swiss Army knife for Prometheus developers to validate configurations and query data.
 * **Example:**
-    ```bash
+    ```bash`
     promtool check config prometheus.yml  # Verify syntax before restarting
     promtool query instant http://localhost:9090 "up" # Check which targets are alive
     ```
@@ -4994,10 +4997,9 @@ The Swiss Army knife for Prometheus developers to validate configurations and qu
 ### **`amtool`**
 The CLI tool for managing alerts in **Alertmanager**.
 * **Example:**
-    ```bash
+    ```bash`
     amtool silence add alertname=NodeDown  # Silence an alert during maintenance
     ```
-
 
 
 ---
@@ -5007,21 +5009,20 @@ The CLI tool for managing alerts in **Alertmanager**.
 ### **`nginx` (Tuning & Testing)**
 Beyond just serving files, Nginx acts as a high-speed reverse proxy.
 * **Check Configuration:**
-    ```bash
+    ```bash`
     sudo nginx -t
     ```
 * **Hot Reload (No downtime):**
-    ```bash
+    ```bash`
     sudo nginx -s reload
     ```
 
 ### **`haproxy`**
 A specialized load balancer used for extreme traffic (Layer 4 and Layer 7).
 * **Check stats via CLI:**
-    ```bash
+    ```bash`
     echo "show stat" | sudo socat stdio /var/run/haproxy.sock
     ```
-
 
 
 ---
@@ -5032,7 +5033,7 @@ Chaos Engineering is the practice of injecting "failure" into a system to see if
 ### **`chaosctl`**
 The CLI tool for **Chaos Mesh** to manage experiments in a Kubernetes/Linux environment.
 * **Example (Inject Network Latency):**
-    ```bash
+    ```bash`
     # Artificially add 100ms lag to all network traffic for a specific pod
     chaosctl inject network-latency --latency 100ms --duration 5m
     ```
@@ -5040,7 +5041,7 @@ The CLI tool for **Chaos Mesh** to manage experiments in a Kubernetes/Linux envi
 ### **`stress-ng` (Chaos mode)**
 As seen in Part 25, but used here to simulate "noisy neighbors" in a shared server environment.
 * **Example:**
-    ```bash
+    ```bash`
     stress-ng --cyclic 1 --timeout 1m # Test for real-time scheduling jitter
     ```
 
@@ -5051,7 +5052,7 @@ As seen in Part 25, but used here to simulate "noisy neighbors" in a shared serv
 ### **`magic sysrq` keys**
 A set of key combinations in the Linux kernel that allow you to perform low-level tasks even if the system is "frozen."
 * **Example (Command Line version):**
-    ```bash
+    ```bash`
     # Force a safe reboot when the keyboard/mouse are unresponsive
     echo "b" | sudo tee /proc/sysrq-trigger
     ```
@@ -5059,7 +5060,7 @@ A set of key combinations in the Linux kernel that allow you to perform low-leve
 ### **`kdump` / `crash`**
 Used to capture and analyze "Kernel Panics" (Blue Screen of Death for Linux).
 * **Example:**
-    ```bash
+    ```bash`
     sudo crash /var/crash/2026-01-18/vmcore /usr/lib/debug/boot/vmlinux
     ```
 
@@ -5070,14 +5071,14 @@ Used to capture and analyze "Kernel Panics" (Blue Screen of Death for Linux).
 ### **`dog`**
 A modern, colorful alternative to `dig`.
 * **Example:**
-    ```bash
+    ```bash`
     dog google.com MX @1.1.1.1
     ```
 
 ### **`dnstop`**
 Displays statistics about DNS traffic on your network interface.
 * **Example:**
-    ```bash
+    ```bash`
     sudo dnstop -l 3 eth0  # See top 3 domains being requested from this server
     ```
 
@@ -5088,13 +5089,13 @@ Displays statistics about DNS traffic on your network interface.
 ### **`chrt`**
 Manipulates the real-time attributes of a process. Useful for audio processing or high-frequency trading apps.
 * **Example:**
-    ```bash
+    ```bash`
     sudo chrt -f -p 99 1234  # Set process 1234 to Maximum Real-time Priority (FIFO)
     ```
 
 ### **`taskset`**
 Binds a process to a specific CPU core (CPU Affinity).
 * **Example:**
-    ```bash
+    ```bash`
     taskset -cp 0,1 1234  # Force process 1234 to only run on CPU cores 0 and 1
     ```

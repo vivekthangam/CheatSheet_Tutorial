@@ -1,4 +1,5 @@
-[Back to Home](../README.md) | [Tech Glossary](glossary.md) | [Interview Prep](interview_prep.md) | [Troubleshooting Guide](troubleshooting_mastery.md)
+| [Back to Home](../README.md) | [Tech Glossary](glossary.md) | [Interview Prep](interview_prep.md) | [Troubleshooting Guide](troubleshooting_mastery.md) |
+| --- | --- | --- | --- |
 
 # 🌪️ Performance Testing, Chaos Engineering & Microservice Forensics: Zero to Hero
 
@@ -21,7 +22,7 @@ A comprehensive masterclass on load testing, chaos experiment automation, distri
 ## 🧠 Zero-to-Hero Performance & Chaos Mental Model
 
 ### 🏛️ The Vaccine Analogy of Chaos Engineering
-- **Definition:** Chaos Engineering is **not** breaking things in production randomly; it is the discipline of experimenting on a software system to build confidence in its capability to withstand turbulent conditions.
+- **Definition:**Chaos Engineering is**not** breaking things in production randomly; it is the discipline of experimenting on a software system to build confidence in its capability to withstand turbulent conditions.
 - **Analogy (The Flu Vaccine):**
   - Injecting a tiny, controlled dose of a dead virus into the human body trains the immune system to create antibodies.
   - Injecting controlled network latency or killing 1 pod in staging/canary trains Kubernetes auto-scalers, circuit breakers, and retry policies to maintain 100% uptime.
@@ -38,7 +39,7 @@ A comprehensive masterclass on load testing, chaos experiment automation, distri
 ## ⚡ 1. Modern Load & Stress Testing: k6, JMeter & Gatling
 
 ### 1.1 High-Performance k6 Load Test Script (JavaScript/ES6)
-```javascript
+```javascript`
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
@@ -69,7 +70,7 @@ export default function () {
   };
 
   const res = http.post('http://api-gateway.internal/api/v1/checkout', payload, params);
-  
+
   check(res, {
     'status is 200': (r) => r.status === 200,
     'response body has orderId': (r) => r.json().orderId !== undefined,
@@ -85,7 +86,7 @@ export default function () {
 
 ### 2.1 Toxiproxy: Simulating Network Chaos in Automated Integration Tests
 Toxiproxy runs as a proxy in front of databases/APIs to simulate real network conditions:
-```java
+```java`
 // Java TestContainers + Toxiproxy Setup
 ToxiproxyContainer toxiproxy = new ToxiproxyContainer("ghcr.io/shopify/toxiproxy:2.5.0");
 toxiproxy.start();
@@ -107,7 +108,7 @@ postgresProxy.toxics().get("latency-toxic").remove();
 ## 💥 3. 5+ Production Chaos Experiment Playbooks
 
 ### 3.1 Playbook 1: Injecting Network Latency (Chaos Mesh YAML)
-```yaml
+```yaml`
 apiVersion: chaos-mesh.org/v1alpha1
 kind: NetworkChaos
 metadata:
@@ -134,7 +135,7 @@ spec:
 ```
 
 ### 3.2 Playbook 2: Random Pod Termination (Chaos Mesh PodChaos)
-```yaml
+```yaml`
 apiVersion: chaos-mesh.org/v1alpha1
 kind: PodChaos
 metadata:
@@ -155,7 +156,7 @@ spec:
 ```
 
 ### 3.3 Playbook 3: Simulating DNS Resolution Failure
-```yaml
+```yaml`
 apiVersion: chaos-mesh.org/v1alpha1
 kind: DNSChaos
 metadata:
@@ -179,7 +180,7 @@ spec:
 ## 🔬 4. Deep JVM Forensics: Thread Dumps, Heap Dumps & MAT
 
 ### 4.1 Generating Thread Dumps Live without Service Restart
-```bash
+```bash`
 # 1. List Java processes
 jcmd
 
@@ -193,7 +194,7 @@ jstack -l <PID> > /tmp/thread_dump.txt
 ### 4.2 Diagnosing Thread States in Thread Dumps
 - **`RUNNABLE`:** Thread is executing code or waiting for OS I/O (epoll socket read).
 - **`TIMED_WAITING (sleeping or parking)`:** Normal state for idle pool threads waiting for work.
-- **`BLOCKED (on object monitor)`:** 🚨 **DANGER!** Thread is stuck trying to enter a `synchronized` block locked by another thread.
+- **`BLOCKED (on object monitor)`:**🚨**DANGER!** Thread is stuck trying to enter a `synchronized` block locked by another thread.
 
 ```
 "http-nio-8080-exec-1" #42 daemon prio=5 os_prio=0 cpu=142.12ms elapsed=182.20s tid=0x00007f9c88001000 nid=0x1a2b waiting for monitor entry [0x00007f9c3e4f8000]
@@ -204,7 +205,7 @@ jstack -l <PID> > /tmp/thread_dump.txt
 ```
 
 ### 4.3 Triggering and Analyzing Heap Dumps with Eclipse MAT
-```bash
+```bash`
 # 1. Trigger live heap dump (active live objects only)
 jcmd <PID> GC.heap_dump /tmp/heap_dump.hprof
 
@@ -213,7 +214,7 @@ jcmd <PID> GC.heap_dump /tmp/heap_dump.hprof
 ```
 
 #### Eclipse MAT (Memory Analyzer Tool) OQL (Object Query Language) Queries:
-```sql
+```sql`
 -- Find all byte arrays larger than 5MB
 SELECT * FROM byte[] b WHERE b.@usedHeapSize > 5242880
 
@@ -228,9 +229,9 @@ SELECT m, m.size FROM java.util.HashMap m WHERE m.size > 10000
 
 ## 🔥 5. CPU & Memory Profiling: Async-Profiler Flame Graphs
 
-**Async-profiler** is a low-overhead sampling profiler for Java that does not suffer from the **Safepoint Bias** problem of traditional profilers.
+**Async-profiler**is a low-overhead sampling profiler for Java that does not suffer from the**Safepoint Bias** problem of traditional profilers.
 
-```bash
+```bash`
 # Profile CPU usage for 30 seconds and output an interactive SVG FlameGraph
 ./profiler.sh -d 30 -f /tmp/flamegraph_cpu.svg <PID>
 
@@ -269,14 +270,16 @@ SELECT m, m.size FROM java.util.HashMap m WHERE m.size > 10000
 >
 > **Senior Architect Answer:**
 > 1. **Find the High-CPU Native Thread ID:**
->    ```bash
+>
+```bash`
 >    top -H -p <PID>
 >    ```
 >    Locate the thread with the highest CPU % (e.g. TID `4921`).
 > 2. **Convert Thread ID to Hexadecimal:**
->    $$4921_{10} = \text{0x1339}_{16}$$
+>    $$4921\_{10} = \text{0x1339}\_{16}$$
 > 3. **Search for `nid=0x1339` in Thread Dump:**
->    ```bash
+>
+```bash`
 >    jcmd <PID> Thread.print | grep -A 25 "nid=0x1339"
 >    ```
 >    *Discovery:* The stack trace points directly to `HashMap.get()` spinning in an infinite loop due to unsafe multi-threaded mutation on a non-concurrent map.

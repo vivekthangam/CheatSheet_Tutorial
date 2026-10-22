@@ -27,10 +27,10 @@
 
 ---
 
-### Scenario 1: WiredTiger Storage Engine Architecture: In-Memory Cache & Checkpoints
+## Scenario 1: WiredTiger Storage Engine Architecture: In-Memory Cache & Checkpoints
 **Interviewer Evaluation:** Assesses mechanical understanding of WiredTiger's memory model, dirty page eviction, B-Tree compression, and durability checkpoints.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 MongoDB defaults to the **WiredTiger** storage engine:
 1. **WiredTiger In-Memory Cache**:
    - By default, sized to: $\max(0.5 \times (\text{RAM} - 1\text{GB}), 256\text{MB})$. On a 64GB server, WiredTiger allocates ~31.5GB RAM.
@@ -66,7 +66,7 @@ WiredTiger Dual-Cache Architecture:
 - **The Subset Pattern Fix**:
   Keep only the most recent 10-20 comments embedded in the main document for ultra-fast single-document page rendering. Offload older comments to a separate `comments` collection linked by `post_id`.
 
-```javascript
+```javascript`
 // Polyglot Node.js (Mongoose) Schema with Subset Pattern:
 const PostSchema = new mongoose.Schema({
   title: String,
@@ -86,10 +86,10 @@ const PostSchema = new mongoose.Schema({
 
 ---
 
-### Scenario 3: The ESR (Equality, Sort, Range) Compound Indexing Rule
+## Scenario 3: The ESR (Equality, Sort, Range) Compound Indexing Rule
 **Interviewer Evaluation:** Assesses query optimization, eliminating in-memory sorting (`SORT_KEY_GENERATOR`), and maximizing index scan efficiency.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 When designing compound indexes for queries combining filters and sorting, the column order in the index must strictly follow the **ESR Rule**:
 1. **E - Equality**: Place fields tested with exact equality matches (`status: "ACTIVE"`) first in the index.
 2. **S - Sort**: Place fields used in the `sort()` clause (`createdAt: -1`) next in the index.
@@ -97,7 +97,7 @@ When designing compound indexes for queries combining filters and sorting, the c
 3. **R - Range**: Place fields tested with range operators (`$gt`, `$lt`, `$in`) last in the index.
    - Once a range condition is evaluated in an index, subsequent index keys cannot be used for sorting!
 
-```javascript
+```javascript`
 // Query:
 db.orders.find({ status: "PAID", total: { $gt: 100 } }).sort({ orderDate: -1 })
 
@@ -107,8 +107,8 @@ db.orders.createIndex({ status: 1, orderDate: -1, total: 1 })
 ```
 
 **Follow-Up Trap & Winning Answer:**
-*Trap:* "What happens if you create the index as `{ status: 1, total: 1, orderDate: -1 }` instead?"
-*Answer:* Because the range key `total` precedes the sort key `orderDate`, MongoDB cannot use the index to satisfy the sort. The query planner will perform an index range scan on `status` and `total`, load matching documents into RAM, and execute an in-memory sort. If the dataset exceeds **32MB in RAM**, the query immediately aborts with `Executor error: Sort exceeded memory limit`.
+* Trap:* "What happens if you create the index as `{ status: 1, total: 1, orderDate: -1 }` instead?"
+* Answer:* Because the range key `total` precedes the sort key `orderDate`, MongoDB cannot use the index to satisfy the sort. The query planner will perform an index range scan on `status` and `total`, load matching documents into RAM, and execute an in-memory sort. If the dataset exceeds **32MB in RAM**, the query immediately aborts with `Executor error: Sort exceeded memory limit`.
 
 ---
 
@@ -116,10 +116,10 @@ db.orders.createIndex({ status: 1, orderDate: -1, total: 1 })
 
 ---
 
-### Scenario 4: Multi-Document ACID Transactions vs Write Concerns (`w:majority`, `j:true`)
+## Scenario 4: Multi-Document ACID Transactions vs Write Concerns (`w:majority`, `j:true`)
 **Interviewer Evaluation:** Assesses distributed consensus, replica set write durability, multi-statement transactions, and performance overhead.
 
-#### Technical Deep Dive
+### Technical Deep Dive
 1. **Write Concerns**:
    - `w: 1` (Default): Acknowledges as soon as the standalone Primary node writes to its memory cache. Risk of data loss if Primary crashes before replicating.
    - `w: "majority"`: Acknowledges only after the write has been replicated to a majority of voting replica set members (e.g., 2 out of 3 nodes). Protects against rollback during failover.
@@ -129,7 +129,7 @@ db.orders.createIndex({ status: 1, orderDate: -1, total: 1 })
    - Uses Snapshot Isolation.
    - Incurs significant overhead (locks dirty cache pages, increases WiredTiger transaction table pressure). Should be used only when business invariants span multiple collections (e.g., balance transfers).
 
-```java
+```java`
 // Spring Data MongoDB (Java) Multi-Document ACID Transaction:
 @Service
 public class BankService {
@@ -157,10 +157,10 @@ public class BankService {
 
 ---
 
-### Scenario 5: War Room: The 100MB Aggregation Pipeline RAM Spill Outage
+## Scenario 5: War Room: The 100MB Aggregation Pipeline RAM Spill Outage
 **Interviewer Evaluation:** Evaluates diagnosing memory threshold breaches in aggregation pipelines under heavy reporting workloads.
 
-#### Incident Scenario
+### Incident Scenario
 Every Monday morning at 09:00, analytical reporting jobs failed with:
 `Command failed with error 16819 (Location16819): Sort exceeded memory limit of 104857600 bytes, but did not allow sorting on disk.`
 
@@ -179,15 +179,15 @@ Every Monday morning at 09:00, analytical reporting jobs failed with:
 
 ---
 
-### MongoDB Performance & Architecture Matrix
+## MongoDB Performance & Architecture Matrix
 
-| Feature / Directive | Specification | Best Practice |
-| :--- | :--- | :--- |
-| **Max Document Size** | 16 MB (16,777,216 bytes) | Use Subset or Bucket Pattern for unbounded lists |
-| **ESR Rule** | Equality $\to$ Sort $\to$ Range | Mandatory for compound index ordering |
-| **Aggregation RAM Limit** | 100 MB per stage | Use `allowDiskUse: true` for heavy analytical jobs |
-| **Write Concern** | `w: "majority"` | Mandatory for financial/order transactions |
-| **Read Preference** | `secondaryPreferred` | Offload heavy analytical queries from Primary |
+| Feature / Directive       | Specification                   | Best Practice                                      |
+| :------------------------ | :------------------------------ | :------------------------------------------------- |
+| **Max Document Size**     | 16 MB (16,777,216 bytes)        | Use Subset or Bucket Pattern for unbounded lists   |
+| **ESR Rule**              | Equality $\to$ Sort $\to$ Range | Mandatory for compound index ordering              |
+| **Aggregation RAM Limit** | 100 MB per stage                | Use `allowDiskUse: true` for heavy analytical jobs |
+| **Write Concern**         | `w: "majority"`                 | Mandatory for financial/order transactions         |
+| **Read Preference**       | `secondaryPreferred`            | Offload heavy analytical queries from Primary      |
 
 ---
 

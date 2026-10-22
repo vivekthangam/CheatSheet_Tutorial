@@ -1,31 +1,32 @@
 # 📘 Java I/O, NIO & High-Performance Network Channels: Dual-Track Engineering Master Guide
 
-[🏠 Back to Home](README.md) | [🔥 200 I/O & NIO Scenarios Guide](java_io_nio_200_scenarios_master_guide.md) | [🧵 Java Concurrency & Threads](java_thread.md) | [⚡ CompletableFuture](completable_future.md) | [📚 Collections Reference](java_collection.md)
+| [🏠 Back to Home](README.md) | [🔥 200 I/O & NIO Scenarios Guide](java_io_nio_200_scenarios_master_guide.md) | [🧵 Java Concurrency & Threads](java_thread.md) | [⚡ CompletableFuture](completable_future.md) | [📚 Collections Reference](java_collection.md) |
+| --- | --- | --- | --- | --- |
 
 ---
 
 # MODULE 0: THE COMPLETE JARGON-BUSTING GLOSSARY
 
-| Term / Acronym | The Simple Plain-English Meaning | The Everyday Mental Model (Analogy) | Low-Level Technical Definition | What Breaks If You Get This Wrong? |
-|---|---|---|---|---|
-| **AsynchronousFileChannel** | A file channel that initiates I/O operations and notifies via future or callback upon completion. | Handing your package to a postal courier with instructions to text you when delivered. | OS-mediated asynchronous file I/O (using thread pools on Linux or true I/O Completion Ports on Windows) returning `Future<Integer>` or executing a `CompletionHandler`. | Under-sizing the backing executor thread pool causes file reads to queue up, stalling application I/O. |
-| **Backpressure** | Flow-control signaling that prevents a fast sender from overwhelming a slower reader. | Turning down the kitchen faucet when the sink bowl fills up faster than the drain drains. | Flow control mechanism where consumer buffer saturation throttles producer read/write operations (e.g., stopping socket reads to allow TCP window contraction). | Failing to apply backpressure causes user-space memory buffers to balloon, triggering container `OOMKilled` crashes. |
-| **ByteBuffer** | A fixed-capacity memory container holding bytes for I/O channel operations. | A waiter's food tray where drinks are loaded from the bar, flipped, and served to the table. | A contiguous memory buffer managed via three internal pointers: `position`, `limit`, and `capacity`. Backed either by a JVM heap array (`HeapByteBuffer`) or native OS memory (`DirectByteBuffer`). | Forgetting to invoke `.flip()` between writing to the buffer and reading from it causes zero bytes or corrupted data to be read. |
-| **Channel** | An open, bi-directional conduit connecting to an OS I/O hardware entity. | A two-way multi-lane highway allowing traffic to flow in both directions simultaneously. | A direct abstraction over an OS native file descriptor or socket handle (`FileChannel`, `SocketChannel`) capable of non-blocking, two-way bulk data transfer. | Leaking open channels exhausts process-level file descriptor limits (`ulimit -n`), crashing all subsequent socket connections. |
-| **DirectByteBuffer** | Off-heap memory allocated directly in OS native address space via `malloc`. | Renting a storage locker outside your home so delivery trucks can load items directly without entering your living room. | Memory allocated outside the JVM garbage-collected heap via `sun.misc.Unsafe.allocateMemory()`. Allows OS DMA controllers to read/write memory directly without JVM heap intermediate copies. | Leaking direct buffers escapes JVM `-Xmx` heap limits, triggering silent native memory exhaustion and Linux kernel OOM killer termination. |
-| **DMA (Direct Memory Access)** | A hardware feature allowing NICs and disk controllers to transfer data directly to RAM without CPU involvement. | A conveyor belt that unloads cargo directly into a warehouse without warehouse workers carrying each box. | Specialized hardware circuitry on motherboards and peripheral buses allowing I/O devices to read and write system memory directly, freeing the CPU from copying bytes. | Incompatible memory architectures force the OS to copy data into CPU bounce buffers, increasing memory latency. |
-| **Edge-Triggered (ET)** | An event notification mode that fires ONLY when a descriptor's readiness state changes from unready to ready. | A doorbell that chimes once when a guest arrives, requiring you to open the door and invite all guests inside until the porch is completely empty. | Operating system polling mode (`EPOLLET` in Linux `epoll`) that notifies the application only when new data arrives. The application must drain the socket buffer completely until receiving `EAGAIN` or `EWOULDBLOCK`. | Failing to loop and read until `EAGAIN` in edge-triggered mode permanently strands remaining bytes in the socket buffer, causing silent hung connections. |
-| **epoll** | The high-performance Linux kernel event notification facility for monitoring multiple file descriptors. | A digital flight radar screen that instantly lights up showing only the planes that are requesting landing permission. | An $O(1)$ scalable I/O multiplexer in Linux backed by an in-kernel Red-Black tree (tracking monitored FDs) and a doubly-linked Ready List. Scales to hundreds of thousands of concurrent connections. | Misconfiguring epoll timeout flags or failing to handle socket disconnect events causes CPU spin-loops at 100% utilization. |
-| **File Descriptor (FD)** | An integer handle assigned by the operating system kernel to represent an open file or socket. | A coat-check ticket number handed to you at a theater; you present ticket #42 to claim your coat. | A non-negative integer index into a process's kernel file descriptor table pointing to an open file description entry, which references the underlying vnode/inode. | Exceeding process file descriptor limits (`ulimit -n`) triggers fatal `java.io.IOException: Too many open files` across all threads. |
-| **fsync** | A system call flushing OS dirty page cache buffers directly to physical non-volatile disk storage. | Moving money from your physical cash register into a fireproof underground bank safe and locking the vault door. | The POSIX `fsync(int fd)` system call that forces all modified in-core data and metadata of a file to be written to the underlying physical disk hardware. Exposes via `FileChannel.force(true)`. | Skipping `fsync` means data written to disk remains volatile in the OS Page Cache; an abrupt host power failure causes silent data corruption. |
-| **IOCP (I/O Completion Ports)** | The Windows kernel asynchronous I/O and completion notification architecture. | An executive assistant who takes your task, manages the execution, and drops the finished binder on your desk when done. | True asynchronous operating system facility on Microsoft Windows (Proactor pattern). The kernel executes the read/write directly into application buffers and queues completion packets. | Starving the IOCP thread pool causes completion packets to queue up, spiking I/O latency. |
-| **kqueue** | The scalable, event-based kernel notification facility on BSD and macOS systems. | The Apple/BSD equivalent of Linux epoll. | A stateful kernel-event filter mechanism monitoring descriptors, signals, and file modifications with $O(1)$ scaling characteristics. | Inconsistent socket flag configuration between Linux and macOS causes edge-case bugs in cross-platform servers. |
-| **Level-Triggered (LT)** | An event notification mode that fires repeatedly as long as a descriptor buffer has data to be read. | A crying baby who keeps crying continuously until you feed them and change their diaper. | Default operating system polling mode in `select`, `poll`, and `epoll`. Returns a descriptor as ready on every poll invocation until the application drains the buffer completely. | Processing partial reads without masking event interests causes excessive wake-up notifications, degrading event-loop throughput. |
-| **MappedByteBuffer (`mmap`)** | Mapping a disk file segment directly into the process's virtual memory address space. | Reading a book directly off the library bookshelf without checking it out and carrying it home. | Exploits the OS `mmap()` system call to map virtual memory pages directly to OS Page Cache disk blocks. Reading memory-mapped buffers triggers OS hardware page faults that fetch disk data on demand. | Unmapping buffers in Java relies on garbage collection of `DirectByteBuffer` cleaners; accessing unmapped native memory causes fatal JVM crash (SIGSEGV). |
-| **Page Cache** | The OS kernel memory buffer caching disk pages in RAM. | A chef keeping the 10 most popular ingredients on the kitchen counter instead of walking to the basement pantry. | Transparent kernel cache holding filesystem blocks in physical RAM. Read requests for cached pages bypass disk reads completely; writes are cached as "dirty pages" and flushed periodically. | Thrashing the page cache with massive sequential file reads flushes database cache pages from RAM, spiking disk I/O latency. |
-| **Scatter / Gather I/O** | Reading from a channel into multiple buffers (Scatter) or writing from multiple buffers into a channel (Gather) in a single operation. | Packing items from 3 different shopping carts into a single delivery truck in one motion. | Vectored I/O executing `read(ByteBuffer[])` or `write(ByteBuffer[])` in a single OS system call (`readv`/`writev`), avoiding data consolidation overhead. | Incorrectly sequencing buffer arrays causes protocol headers and payload bodies to be misaligned, corrupting packet transmission. |
-| **Selector** | A multiplexor of selectable channels monitoring events across thousands of sockets on a single thread. | An air traffic controller guiding 500 airplanes from a single control tower radio console. | Java NIO component wrapping OS multiplexing syscalls (`epoll`, `kqueue`, `poll`). A single selector thread monitors multiple `SelectableChannel` instances for read, write, connect, or accept events. | Executing long-running business logic or blocking operations on the Selector event-loop thread freezes all monitored connections. |
-| **Zero-Copy** | Transferring data directly between kernel subsystems without copying bytes into user-space RAM. | Sliding a package across the counter directly to the mail truck driver without opening and re-boxing it in the lobby. | Linux kernel `sendfile()` / `splice()` optimization. Streams data directly from the OS Page Cache to the NIC ring buffer via DMA, eliminating 2 context switches and 2 CPU memory copies. | Calling standard `InputStream.read()` and `OutputStream.write()` incurs 4 context switches and 2 CPU memory copies, burning 30–50% more CPU. |
+| Term / Acronym                  | The Simple Plain-English Meaning                                                                                                       | The Everyday Mental Model (Analogy)                                                                                                                | Low-Level Technical Definition                                                                                                                                                                                          | What Breaks If You Get This Wrong?                                                                                                                        |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **AsynchronousFileChannel**     | A file channel that initiates I/O operations and notifies via future or callback upon completion.                                      | Handing your package to a postal courier with instructions to text you when delivered.                                                             | OS-mediated asynchronous file I/O (using thread pools on Linux or true I/O Completion Ports on Windows) returning `Future<Integer>` or executing a `CompletionHandler`.                                                 | Under-sizing the backing executor thread pool causes file reads to queue up, stalling application I/O.                                                    |
+| **Backpressure**                | Flow-control signaling that prevents a fast sender from overwhelming a slower reader.                                                  | Turning down the kitchen faucet when the sink bowl fills up faster than the drain drains.                                                          | Flow control mechanism where consumer buffer saturation throttles producer read/write operations (e.g., stopping socket reads to allow TCP window contraction).                                                         | Failing to apply backpressure causes user-space memory buffers to balloon, triggering container `OOMKilled` crashes.                                      |
+| **ByteBuffer**                  | A fixed-capacity memory container holding bytes for I/O channel operations.                                                            | A waiter's food tray where drinks are loaded from the bar, flipped, and served to the table.                                                       | A contiguous memory buffer managed via three internal pointers: `position`, `limit`, and `capacity`. Backed either by a JVM heap array (`HeapByteBuffer`) or native OS memory (`DirectByteBuffer`).                     | Forgetting to invoke `.flip()` between writing to the buffer and reading from it causes zero bytes or corrupted data to be read.                          |
+| **Channel**                     | An open, bi-directional conduit connecting to an OS I/O hardware entity.                                                               | A two-way multi-lane highway allowing traffic to flow in both directions simultaneously.                                                           | A direct abstraction over an OS native file descriptor or socket handle (`FileChannel`, `SocketChannel`) capable of non-blocking, two-way bulk data transfer.                                                           | Leaking open channels exhausts process-level file descriptor limits (`ulimit -n`), crashing all subsequent socket connections.                            |
+| **DirectByteBuffer**            | Off-heap memory allocated directly in OS native address space via `malloc`.                                                            | Renting a storage locker outside your home so delivery trucks can load items directly without entering your living room.                           | Memory allocated outside the JVM garbage-collected heap via `sun.misc.Unsafe.allocateMemory()`. Allows OS DMA controllers to read/write memory directly without JVM heap intermediate copies.                           | Leaking direct buffers escapes JVM `-Xmx` heap limits, triggering silent native memory exhaustion and Linux kernel OOM killer termination.                |
+| **DMA (Direct Memory Access)**  | A hardware feature allowing NICs and disk controllers to transfer data directly to RAM without CPU involvement.                        | A conveyor belt that unloads cargo directly into a warehouse without warehouse workers carrying each box.                                          | Specialized hardware circuitry on motherboards and peripheral buses allowing I/O devices to read and write system memory directly, freeing the CPU from copying bytes.                                                  | Incompatible memory architectures force the OS to copy data into CPU bounce buffers, increasing memory latency.                                           |
+| **Edge-Triggered (ET)**         | An event notification mode that fires ONLY when a descriptor's readiness state changes from unready to ready.                          | A doorbell that chimes once when a guest arrives, requiring you to open the door and invite all guests inside until the porch is completely empty. | Operating system polling mode (`EPOLLET` in Linux `epoll`) that notifies the application only when new data arrives. The application must drain the socket buffer completely until receiving `EAGAIN` or `EWOULDBLOCK`. | Failing to loop and read until `EAGAIN` in edge-triggered mode permanently strands remaining bytes in the socket buffer, causing silent hung connections. |
+| **epoll**                       | The high-performance Linux kernel event notification facility for monitoring multiple file descriptors.                                | A digital flight radar screen that instantly lights up showing only the planes that are requesting landing permission.                             | An $O(1)$ scalable I/O multiplexer in Linux backed by an in-kernel Red-Black tree (tracking monitored FDs) and a doubly-linked Ready List. Scales to hundreds of thousands of concurrent connections.                   | Misconfiguring epoll timeout flags or failing to handle socket disconnect events causes CPU spin-loops at 100% utilization.                               |
+| **File Descriptor (FD)**        | An integer handle assigned by the operating system kernel to represent an open file or socket.                                         | A coat-check ticket number handed to you at a theater; you present ticket #42 to claim your coat.                                                  | A non-negative integer index into a process's kernel file descriptor table pointing to an open file description entry, which references the underlying vnode/inode.                                                     | Exceeding process file descriptor limits (`ulimit -n`) triggers fatal `java.io.IOException: Too many open files` across all threads.                      |
+| **fsync**                       | A system call flushing OS dirty page cache buffers directly to physical non-volatile disk storage.                                     | Moving money from your physical cash register into a fireproof underground bank safe and locking the vault door.                                   | The POSIX `fsync(int fd)` system call that forces all modified in-core data and metadata of a file to be written to the underlying physical disk hardware. Exposes via `FileChannel.force(true)`.                       | Skipping `fsync` means data written to disk remains volatile in the OS Page Cache; an abrupt host power failure causes silent data corruption.            |
+| **IOCP (I/O Completion Ports)** | The Windows kernel asynchronous I/O and completion notification architecture.                                                          | An executive assistant who takes your task, manages the execution, and drops the finished binder on your desk when done.                           | True asynchronous operating system facility on Microsoft Windows (Proactor pattern). The kernel executes the read/write directly into application buffers and queues completion packets.                                | Starving the IOCP thread pool causes completion packets to queue up, spiking I/O latency.                                                                 |
+| **kqueue**                      | The scalable, event-based kernel notification facility on BSD and macOS systems.                                                       | The Apple/BSD equivalent of Linux epoll.                                                                                                           | A stateful kernel-event filter mechanism monitoring descriptors, signals, and file modifications with $O(1)$ scaling characteristics.                                                                                   | Inconsistent socket flag configuration between Linux and macOS causes edge-case bugs in cross-platform servers.                                           |
+| **Level-Triggered (LT)**        | An event notification mode that fires repeatedly as long as a descriptor buffer has data to be read.                                   | A crying baby who keeps crying continuously until you feed them and change their diaper.                                                           | Default operating system polling mode in `select`, `poll`, and `epoll`. Returns a descriptor as ready on every poll invocation until the application drains the buffer completely.                                      | Processing partial reads without masking event interests causes excessive wake-up notifications, degrading event-loop throughput.                         |
+| **MappedByteBuffer (`mmap`)**   | Mapping a disk file segment directly into the process's virtual memory address space.                                                  | Reading a book directly off the library bookshelf without checking it out and carrying it home.                                                    | Exploits the OS `mmap()` system call to map virtual memory pages directly to OS Page Cache disk blocks. Reading memory-mapped buffers triggers OS hardware page faults that fetch disk data on demand.                  | Unmapping buffers in Java relies on garbage collection of `DirectByteBuffer` cleaners; accessing unmapped native memory causes fatal JVM crash (SIGSEGV). |
+| **Page Cache**                  | The OS kernel memory buffer caching disk pages in RAM.                                                                                 | A chef keeping the 10 most popular ingredients on the kitchen counter instead of walking to the basement pantry.                                   | Transparent kernel cache holding filesystem blocks in physical RAM. Read requests for cached pages bypass disk reads completely; writes are cached as "dirty pages" and flushed periodically.                           | Thrashing the page cache with massive sequential file reads flushes database cache pages from RAM, spiking disk I/O latency.                              |
+| **Scatter / Gather I/O**        | Reading from a channel into multiple buffers (Scatter) or writing from multiple buffers into a channel (Gather) in a single operation. | Packing items from 3 different shopping carts into a single delivery truck in one motion.                                                          | Vectored I/O executing `read(ByteBuffer[])` or `write(ByteBuffer[])` in a single OS system call (`readv`/`writev`), avoiding data consolidation overhead.                                                               | Incorrectly sequencing buffer arrays causes protocol headers and payload bodies to be misaligned, corrupting packet transmission.                         |
+| **Selector**                    | A multiplexor of selectable channels monitoring events across thousands of sockets on a single thread.                                 | An air traffic controller guiding 500 airplanes from a single control tower radio console.                                                         | Java NIO component wrapping OS multiplexing syscalls (`epoll`, `kqueue`, `poll`). A single selector thread monitors multiple `SelectableChannel` instances for read, write, connect, or accept events.                  | Executing long-running business logic or blocking operations on the Selector event-loop thread freezes all monitored connections.                         |
+| **Zero-Copy**                   | Transferring data directly between kernel subsystems without copying bytes into user-space RAM.                                        | Sliding a package across the counter directly to the mail truck driver without opening and re-boxing it in the lobby.                              | Linux kernel `sendfile()` / `splice()` optimization. Streams data directly from the OS Page Cache to the NIC ring buffer via DMA, eliminating 2 context switches and 2 CPU memory copies.                               | Calling standard `InputStream.read()` and `OutputStream.write()` incurs 4 context switches and 2 CPU memory copies, burning 30–50% more CPU.              |
 
 ---
 
@@ -35,11 +36,11 @@
 
 ### The Pain: Why Legacy Java I/O (BIO) Collapsed Under Scale
 In legacy Java (JDK 1.0 through 1.3), all input and output relied on standard Blocking I/O (`java.io.InputStream`, `java.io.OutputStream`). In this architecture, every connection required a dedicated, persistent operating system thread:
-1. **The 1-Thread-Per-Connection Wall:** A web server handling 50,000 concurrent client sockets had to spawn 50,000 operating system threads. Because each thread allocates a native stack (typically 1MB via `-Xss1m`), simply keeping 50,000 idle connections open consumed **50 GB of native RAM** just for thread stacks!
+1. **The 1-Thread-Per-Connection Wall:**A web server handling 50,000 concurrent client sockets had to spawn 50,000 operating system threads. Because each thread allocates a native stack (typically 1MB via `-Xss1m`), simply keeping 50,000 idle connections open consumed**50 GB of native RAM** just for thread stacks!
 2. **Context-Switching Thrashing:** Operating system kernels cannot efficiently schedule 50,000 active threads. The CPU spent 70% of its execution cycles performing kernel context switches (saving registers, invalidating TLBs, flushing instruction pipelines) rather than processing business logic.
 3. **Synchronous Thread Freezing:** When a thread invoked `in.read()`, it was put to sleep by the kernel until data arrived over the wire. If a client connection went idle or sent data slowly (Slowloris attack), the server thread remained trapped indefinitely, starving connection pools.
 
-```mermaid
+```mermaid`
 graph TD
     subgraph Legacy_BIO ["Legacy Blocking I/O (Thread-Per-Connection)"]
         C1["Client 1"] -->|"Blocks"| T1["OS Kernel Thread 1<br/>(-Xss1m native stack)"]
@@ -91,7 +92,7 @@ graph TD
 <details>
 <summary>Text Representation (ASCII Paradigm Comparison)</summary>
 
-```text
+```text`
 LEGACY BLOCKING I/O (Thread-Per-Connection):
 Client 1 ──► [ OS Thread 1 (1MB Stack) ] ──► (Blocked waiting for network...)
 Client 2 ──► [ OS Thread 2 (1MB Stack) ] ──► (Blocked waiting for network...)
@@ -167,7 +168,7 @@ Client 3 ──┘                                                             A
 - **Physical Analogy:** A waiter's tray where items are loaded, flipped, and served.
 - **Technical Definition:** A fixed-capacity linear memory block governed by `position`, `limit`, and `capacity`.
 
-```mermaid
+```mermaid`
 stateDiagram-v2
     direction TB
     state "1. Initial Allocation: allocate(10)" as S1 {
@@ -238,7 +239,7 @@ stateDiagram-v2
 <details>
 <summary>View Legacy ASCII ByteBuffer Diagram</summary>
 
-```text
+```text`
 [ 0 ... position ... limit ... capacity ]
   └── Read/Written ──┘      └── Capacity ──┘
 ```
@@ -262,7 +263,7 @@ stateDiagram-v2
 
 ## 3. The Fundamental Contrast Matrix
 
-```mermaid
+```mermaid`
 flowchart TB
     subgraph BIO ["1. Traditional Stream I/O (BIO) - 4 Context Switches, 4 Data Copies"]
         direction TB
@@ -290,7 +291,7 @@ flowchart TB
         C2["Context Switches: 2 (User -> Kernel -> User)<br/>CPU Burden: 0 CPU Copies (100% offloaded to hardware DMA engines)"]
     end
 ```
-
+### Architectural Breakdown: Traditional BIO vs. Linux Kernel Zero-Copy DMA
 #### Architectural Breakdown: Traditional BIO vs. Linux Kernel Zero-Copy DMA
 
 1. **Visual Architecture & Boundary Mapping**:
@@ -306,16 +307,16 @@ flowchart TB
      5. CPU copies data from JVM heap user buffer into kernel socket buffer $\to$ `write()` returns (Context Switch 4: Kernel $\to$ User).
      6. OS DMA controller transfers data from socket buffer to the NIC ring buffer.
    - **Zero-Copy Pipeline**:
-     1. User application invokes `fileChannel.transferTo(position, count, targetChannel)` $\to$ triggers `sys_sendfile64` (Context Switch 1: User $\to$ Kernel).
-     2. DMA controller streams data directly from disk into kernel page cache.
-     3. Descriptor headers are appended to socket buffer; Scatter-Gather DMA engine transfers raw page cache frames directly into the NIC transmission buffer.
-     4. Syscall completes and control returns to JVM (Context Switch 2: Kernel $\to$ User).
+     7. User application invokes `fileChannel.transferTo(position, count, targetChannel)` $\to$ triggers `sys_sendfile64` (Context Switch 1: User $\to$ Kernel).
+     8. DMA controller streams data directly from disk into kernel page cache.
+     9. Descriptor headers are appended to socket buffer; Scatter-Gather DMA engine transfers raw page cache frames directly into the NIC transmission buffer.
+     10. Syscall completes and control returns to JVM (Context Switch 2: Kernel $\to$ User).
 
-3. **Low-Level Kernel & Hardware Mechanics**:
+1. **Low-Level Kernel & Hardware Mechanics**:
    - **Scatter-Gather DMA**: Allows the NIC hardware to assemble outgoing network packets from fragmented, non-contiguous physical memory pages without requiring the kernel to coalesce them into a single contiguous socket buffer.
    - **CPU L1/L2/L3 Cache Pollution Prevention**: In BIO, streaming a 4GB file forces 4GB of raw data through the CPU registers and cache hierarchy twice, evicting active application cache lines (hot objects, JIT compiled code). Zero-copy ensures memory transfers bypass CPU execution cores entirely, preserving cache locality for mission-critical business logic.
 
-4. **Production Failure Modes & SRE Diagnostics**:
+2. **Production Failure Modes & SRE Diagnostics**:
    - **Partial Transfer Loops**: Network congestion causes socket send buffers to saturate. When this occurs, `transferTo()` transfers fewer bytes than requested (returning bytes transferred, e.g. 16KB instead of 10MB) rather than blocking indefinitely. Production code **must** execute `transferTo` inside a loop tracking the sliding `position` until all bytes are acknowledged.
    - **High `iowait` & Disk Saturation**: While Zero-Copy minimizes CPU load, streaming multi-gigabyte files can saturate disk IOPS and bandwidth. SRE monitoring commands:
      - `iostat -xz 1`: Observe `%util` and `await` on source block devices.
@@ -324,7 +325,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Comparison Diagram</summary>
 
-```text
+```text`
 I/O ARCHITECTURE COMPARISONS:
 
 1. Traditional Stream I/O (BIO):
@@ -340,19 +341,19 @@ I/O ARCHITECTURE COMPARISONS:
 
 ### Operational Primitives Master Matrix
 
-| Primitive | Model | Thread Scaling | Data Movement Mechanism | CPU Context Switches | Memory Overhead |
-|---|---|---|---|---|---|
-| **Standard BIO (`InputStream`)** | Blocking Sequential | 1 Thread per Connection | User-space buffer copying | High ($4\text{ per I/O}$) | High ($1\text{MB stack per thread}$) |
-| **Java NIO (`SocketChannel`)** | Non-Blocking Multiplexed | 1 Thread per 10,000 Sockets | Direct kernel polling (`epoll`) | Minimal ($O(1)$ event dispatch)| Ultra-Low (Buffer per active event) |
-| **Zero-Copy (`transferTo`)** | Direct Kernel DMA | 1 Thread for gigabyte streams | Page Cache $\to$ NIC Ring Buffer | Lowest ($2\text{ switches, 0 CPU copies}$)| Zero JVM heap allocation |
-| **Memory-Mapped (`mmap`)** | Virtual Memory Paging | Direct pointer dereferencing | OS Page Fault demand paging | Zero syscalls during page hits | Uses OS Page Cache RAM |
+| Primitive                        | Model                    | Thread Scaling                | Data Movement Mechanism          | CPU Context Switches                       | Memory Overhead                      |
+| -------------------------------- | ------------------------ | ----------------------------- | -------------------------------- | ------------------------------------------ | ------------------------------------ |
+| **Standard BIO (`InputStream`)** | Blocking Sequential      | 1 Thread per Connection       | User-space buffer copying        | High ($4\text{ per I/O}$)                  | High ($1\text{MB stack per thread}$) |
+| **Java NIO (`SocketChannel`)**   | Non-Blocking Multiplexed | 1 Thread per 10,000 Sockets   | Direct kernel polling (`epoll`)  | Minimal ($O(1)$ event dispatch)            | Ultra-Low (Buffer per active event)  |
+| **Zero-Copy (`transferTo`)**     | Direct Kernel DMA        | 1 Thread for gigabyte streams | Page Cache $\to$ NIC Ring Buffer | Lowest ($2\text{ switches, 0 CPU copies}$) | Zero JVM heap allocation             |
+| **Memory-Mapped (`mmap`)**       | Virtual Memory Paging    | Direct pointer dereferencing  | OS Page Fault demand paging      | Zero syscalls during page hits             | Uses OS Page Cache RAM               |
 
 ---
 
 ## 4. Beginner Hands-On Code Walkthrough (Step-by-Step "Hello World")
 
 ### Step 1: Project Setup & Dependency Declaration (`pom.xml`)
-```xml
+```xml`
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -375,7 +376,7 @@ I/O ARCHITECTURE COMPARISONS:
 ### Step 2: Minimal Implementation Code with Production Annotations
 This program implements a complete, non-blocking echo server handling client connections via a single `Selector` thread:
 
-```java
+```java`
 package com.enterprise.io;
 
 import java.io.IOException;
@@ -451,20 +452,20 @@ public final class NioEchoServerMasterclass {
 ```
 
 ### Step 3: Exact Terminal Commands to Run
-```powershell
+```powershell`
 # Compile and run the server
 javac -d target/classes src/main/java/com/enterprise/io/NioEchoServerMasterclass.java
 java -cp target/classes com.enterprise.io.NioEchoServerMasterclass
 ```
 In a second terminal window, connect using Telnet, Netcat, or PowerShell:
-```powershell
+```powershell`
 # Test TCP connection
 Test-NetConnection -ComputerName localhost -Port 9090
 ```
 
 ### Step 4: Verification Step
 Verify that the server prints:
-```text
+```text`
 [INFO] NIO Server listening on port 9090...
 [INFO] Accepted client: /127.0.0.1:54321
 ```
@@ -499,7 +500,7 @@ This catalog provides an exhaustive, hands-on operational breakdown of the 9 fou
 - **Sample Input File (`source_firmware.bin`)**:
   - Size: 2,500 bytes of raw binary telemetry.
 - **Executable Java Code**:
-```java
+```java`
 package com.enterprise.io.catalog;
 
 import java.io.File;
@@ -545,7 +546,7 @@ public class RawByteStreamOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text
+```text`
 Cycle 1: Transferred 1024 bytes (Running Total: 1024 bytes)
 Cycle 2: Transferred 1024 bytes (Running Total: 2048 bytes)
 Cycle 3: Transferred 452 bytes (Running Total: 2500 bytes)
@@ -562,7 +563,7 @@ Finished copying 2500 bytes across 3 cycles. Output file size: 2500 bytes
 - **Sample Input Data**:
   - High-frequency single-byte readings from an un-buffered network socket or sensor stream.
 - **Executable Java Code**:
-```java
+```java`
 package com.enterprise.io.catalog;
 
 import java.io.*;
@@ -608,7 +609,7 @@ public class BufferedStreamOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text
+```text`
 Flushed 5000 bytes via BufferedOutputStream.
 Read first two bytes: 0, 1
 Read bytes 3 and 4: 2, 3
@@ -623,14 +624,14 @@ Skipped 1000 bytes forward. Next byte: 104
 ### 3. Character Streams: Encoding-Safe Text Processing with `BufferedReader` & `BufferedWriter`
 - **Use Case**: Reading and writing text files (`.csv`, `.json`, `.log`, `.txt`) with explicit UTF-8 character decoding, preventing platform-dependent corrupted characters.
 - **Sample Input File Content (`app_server.log`)**:
-```text
+```text`
 2026-09-11 18:00:00 [INFO] OrderService initialized with pool size 50
 2026-09-11 18:00:01 [WARN] Slow response from Payment Gateway (latency: 1250ms)
 2026-09-11 18:00:02 [ERROR] Connection timeout to database node db-replica-02
 2026-09-11 18:00:03 [INFO] Health check completed: 200 OK
 ```
 - **Executable Java Code**:
-```java
+```java`
 package com.enterprise.io.catalog;
 
 import java.io.*;
@@ -681,7 +682,7 @@ public class CharacterStreamsOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text
+```text`
 Filtered Incident [Line 2]: 2026-09-11 18:00:01 [WARN] Slow response from Payment Gateway (latency: 1250ms)
 Filtered Incident [Line 3]: 2026-09-11 18:00:02 [ERROR] Connection timeout to database node db-replica-02
 Scanned 4 lines. Identified and wrote 2 critical incidents.
@@ -696,7 +697,7 @@ Scanned 4 lines. Identified and wrote 2 critical incidents.
 - **Sample Input Data**:
   - Config directory structure with subdirectories and `.yaml` config files.
 - **Executable Java Code**:
-```java
+```java`
 package com.enterprise.io.catalog;
 
 import java.io.IOException;
@@ -744,7 +745,7 @@ public class Nio2FilesOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text
+```text`
 Written Config File to: application.properties
 
 --- Streaming Config Lines with Filter ---
@@ -766,7 +767,7 @@ Found Path: application.properties.bak
 ### 5. NIO `ByteBuffer` Mechanics: Direct vs. Heap Buffers, `flip()`, `compact()` & `rewind()`
 - **Use Case**: Managing raw memory blocks for Channel I/O. Understanding buffer pointer mechanics is the foundation of high-performance Netty and NIO servers.
 - **Executable Java Code**:
-```java
+```java`
 package com.enterprise.io.catalog;
 
 import java.nio.ByteBuffer;
@@ -818,7 +819,7 @@ public class ByteBufferMechanicsOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text
+```text`
 1. Allocated (16 bytes)                       -> Position:  0, Limit: 16, Capacity: 16
 2. After putting 5 bytes ('HELLO')            -> Position:  5, Limit: 16, Capacity: 16
 3. After flip() (Ready to drain)              -> Position:  0, Limit:  5, Capacity: 16
@@ -836,7 +837,7 @@ Remaining contents: LLO!
 ### 6. NIO `FileChannel`: Random-Access Positioning & File Locking
 - **Use Case**: Concurrent random-access read/write operations and inter-process file locking.
 - **Executable Java Code**:
-```java
+```java`
 package com.enterprise.io.catalog;
 
 import java.io.File;
@@ -884,7 +885,7 @@ public class FileChannelOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text
+```text`
 Acquired Exclusive File Lock? true
 Channel size after sparse write at position 100: 130 bytes
 Read from offset 100: RECORD_PAYLOAD_DATA_OFFSET_100
@@ -899,7 +900,7 @@ Released File Lock cleanly.
 ### 7. Zero-Copy File Transfer: Hardware DMA Bypass with `FileChannel.transferTo()`
 - **Use Case**: Serving multi-gigabyte static assets, video streaming, or Kafka partition segment transfer directly from disk to network sockets or files with zero CPU memory copying.
 - **Executable Java Code**:
-```java
+```java`
 package com.enterprise.io.catalog;
 
 import java.io.File;
@@ -944,13 +945,13 @@ public class ZeroCopyTransferOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text
+```text`
 Initiating Zero-Copy transfer for 10 MB file...
 Zero-Copy completed! Transferred 10485760 bytes in 8 ms.
 Destination file size verified: 10485760 bytes
 ```
 - **OS & Syscall Mechanics**:
-  - Traditional `read()` + `write()` requires **4 context switches** and **2 CPU memory copies** (Kernel Page Cache $\to$ User Space Buffer $\to$ Socket Buffer).
+  - Traditional `read()` + `write()` requires **4 context switches**and**2 CPU memory copies** (Kernel Page Cache $\to$ User Space Buffer $\to$ Socket Buffer).
   - `transferTo()` invokes Linux `sendfile64(out_fd, in_fd, offset, count)`, streaming data directly from the OS Page Cache into the target descriptor via Direct Memory Access (DMA), consuming **0 CPU copy cycles**.
 
 ---
@@ -958,7 +959,7 @@ Destination file size verified: 10485760 bytes
 ### 8. Memory-Mapped Files: `MappedByteBuffer` (`mmap`) for Multi-Gigabyte Indexing
 - **Use Case**: Ultra-high-speed memory access for Lucene search indices, LMDB, Chronicle Queue, and Kafka transaction logs. The OS maps disk blocks directly into the virtual memory page table.
 - **Executable Java Code**:
-```java
+```java`
 package com.enterprise.io.catalog;
 
 import java.io.File;
@@ -1000,13 +1001,14 @@ public class MemoryMappedFileOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text
+```text`
 MappedByteBuffer created! Is buffer loaded in physical RAM? true
 Flushed dirty pages to non-volatile disk storage.
 Read from Virtual Memory mapped buffer: ORDER_ID=98214;STATUS=SETTLED;AMOUNT=850.50
 ```
 - **OS & Syscall Mechanics**:
-  - `channel.map()` invokes the kernel `mmap(NULL, len, PROT_READ|PROT_WRITE, MAP_SHARED, fd, 0)` system call.
+| - `channel.map()` invokes the kernel `mmap(NULL, len, PROT_READ` | PROT_WRITE, MAP_SHARED, fd, 0)` system call.` |
+| --- | --- |
   - When the Java application accesses `mmapBuffer.get()`, the CPU MMU (Memory Management Unit) handles translation. If the page is not in RAM, the CPU hardware triggers a **Minor Page Fault**, loading the disk block into the Page Cache transparently at memory bus speed.
 
 ---
@@ -1014,7 +1016,7 @@ Read from Virtual Memory mapped buffer: ORDER_ID=98214;STATUS=SETTLED;AMOUNT=850
 ### 9. Non-Blocking Sockets: Event Multiplexing with `SocketChannel` & `Selector`
 - **Use Case**: High-concurrency network servers (e.g. Netty, Tomcat NIO, Redis-style event loops) servicing 10,000+ connections on a single thread.
 - **Executable Java Code**:
-```java
+```java`
 package com.enterprise.io.catalog;
 
 import java.net.InetSocketAddress;
@@ -1106,7 +1108,7 @@ public class SelectorMultiplexingOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text
+```text`
 Multiplexed Server active on 127.0.0.1:9988. Monitored by single Selector thread.
 [Server Event]: OP_ACCEPT from /127.0.0.1:58432
 [Server Event]: OP_READ -> Received payload: PING_HEARTBEAT
@@ -1139,7 +1141,7 @@ NIO FAILURE STATES & TRAPS:
 
 ### Failure State 1: Forgetting to Remove the `SelectionKey`
 - **Trigger:** Calling `keyIterator.next()` inside the selector loop without calling `keyIterator.remove()`.
-- **Under-the-Hood Mechanics:** Java's `selector.selectedKeys()` returns a set of keys ready for I/O. The JVM populates this set, but does NOT automatically clear it. If you do not explicitly invoke `keyIterator.remove()`, the stale key remains in the set. On the very next iteration, `selector.select()` returns immediately, and your code attempts to process the stale event again, entering an **infinite CPU 100% spin loop**.
+- **Under-the-Hood Mechanics:**Java's `selector.selectedKeys()` returns a set of keys ready for I/O. The JVM populates this set, but does NOT automatically clear it. If you do not explicitly invoke `keyIterator.remove()`, the stale key remains in the set. On the very next iteration, `selector.select()` returns immediately, and your code attempts to process the stale event again, entering an**infinite CPU 100% spin loop**.
 - **Quarantine & Fix:** Always call `keyIterator.remove()` immediately after retrieving the key.
 
 ### Failure State 2: Leaking Native Direct Memory (`OutOfMemoryError: Direct buffer memory`)
@@ -1153,7 +1155,7 @@ NIO FAILURE STATES & TRAPS:
 
 ### Mistake 1: Forgetting `buffer.flip()` Before Channel Writes
 - **Anti-Pattern:**
-  ```java
+  ```java`
   ByteBuffer buffer = ByteBuffer.allocate(1024);
   buffer.put("PAYLOAD".getBytes());
   // INCORRECT: Writing without flipping!
@@ -1161,7 +1163,7 @@ NIO FAILURE STATES & TRAPS:
   ```
 - **Why It Crashes Production:** After writing 7 bytes, `position = 7` and `limit = 1024`. `channel.write()` reads data starting from `position` up to `limit`. It writes 1017 bytes of empty zeros instead of the payload.
 - **Corrected Baseline:**
-  ```java
+  ```java`
   buffer.put("PAYLOAD".getBytes());
   buffer.flip(); // Sets limit = position, position = 0!
   channel.write(buffer);
@@ -1172,14 +1174,14 @@ NIO FAILURE STATES & TRAPS:
 
 ### Mistake 2: Relying on Platform-Default Charset Encoding
 - **Anti-Pattern:**
-  ```java
+  ```java`
   // INCORRECT: Uses system default charset!
   FileWriter writer = new FileWriter("report.csv");
   writer.write(reportData);
   ```
 - **Why It Crashes Production:** If the developer runs on macOS (`UTF-8`) and the production container runs on Windows (`Windows-1252`), non-ASCII characters (e.g. `€`, `ñ`, `中文`) become silently corrupted into unreadable gibberish (`????`).
 - **Corrected Baseline:**
-  ```java
+  ```java`
   // CORRECT: Explicitly enforce UTF-8
   Files.writeString(Path.of("report.csv"), reportData, StandardCharsets.UTF_8);
   ```
@@ -1189,14 +1191,14 @@ NIO FAILURE STATES & TRAPS:
 
 ### Mistake 3: Assuming `channel.write()` Writes All Bytes in One Pass
 - **Anti-Pattern:**
-  ```java
+  ```java`
   // INCORRECT: Assumes all buffer bytes were written to the socket!
   channel.write(buffer);
   buffer.clear();
   ```
 - **Why It Crashes Production:** In non-blocking NIO, if the OS TCP send buffer is full, `channel.write()` writes only as many bytes as fit (possibly 0 bytes) and returns immediately. Unwritten bytes are silently dropped, causing truncated network packets.
 - **Corrected Baseline:**
-  ```java
+  ```java`
   // CORRECT: Loop until buffer is fully drained
   while (buffer.hasRemaining()) {
       channel.write(buffer);
@@ -1263,11 +1265,11 @@ I/O EXECUTION ARCHETYPES:
 
 ## 3. Master Comparison Matrix
 
-| System / Framework | Native Epoll Support | Zero-Copy Pipeline | Buffer Pooling | Learning Curve | Production Maintenance Cost |
-|---|---|---|---|---|---|
-| **Java BIO (`InputStream`)** | ❌ No | ❌ No | ❌ No | Ultra-Low | Very High under scale |
-| **Java NIO (`Channels`)** | ✅ Yes | ✅ Partial (`transferTo`)| ❌ Manual | Moderate | High (Edge cases, spin loops) |
-| **Netty 4.1+** | ✅ Native Transport | ✅ Complete (`CompositeByteBuf`)| ✅ High (`PooledByteBufAllocator`)| High | Moderate (Battle-tested standard)|
+| System / Framework           | Native Epoll Support | Zero-Copy Pipeline              | Buffer Pooling                    | Learning Curve | Production Maintenance Cost       |
+| ---------------------------- | -------------------- | ------------------------------- | --------------------------------- | -------------- | --------------------------------- |
+| **Java BIO (`InputStream`)** | ❌ No                 | ❌ No                            | ❌ No                              | Ultra-Low      | Very High under scale             |
+| **Java NIO (`Channels`)**    | ✅ Yes                | ✅ Partial (`transferTo`)        | ❌ Manual                          | Moderate       | High (Edge cases, spin loops)     |
+| **Netty 4.1+**               | ✅ Native Transport   | ✅ Complete (`CompositeByteBuf`) | ✅ High (`PooledByteBufAllocator`) | High           | Moderate (Battle-tested standard) |
 
 ---
 
@@ -1314,7 +1316,7 @@ Linux Kernel epoll Architecture:
 ```
 1. **Registration:** Calling `channel.register(selector, OP_READ)` executes `epoll_ctl()` to add the file descriptor to the kernel's Red-Black tree.
 2. **Waiting:** Calling `selector.select()` executes `epoll_wait()`. The thread goes to sleep.
-3. **Hardware Interrupt:** When an Ethernet packet hits the NIC, the hardware fires an interrupt (IRQ). The kernel network stack places the socket descriptor onto the epoll **Ready List** and wakes the selector thread.
+3. **Hardware Interrupt:**When an Ethernet packet hits the NIC, the hardware fires an interrupt (IRQ). The kernel network stack places the socket descriptor onto the epoll**Ready List** and wakes the selector thread.
 4. **$O(1)$ Return:** `epoll_wait()` returns only the active sockets in $O(1)$ time, never scanning idle connections.
 
 ---
@@ -1343,7 +1345,7 @@ Modern Zero-Copy FileChannel.transferTo (2 Context Switches, 0 CPU Copies):
 
 ## 3. Delivery Guarantees, Transactional State & Consensus
 
-- **Dirty Pages & `fsync` Guarantees:** Calling `channel.write(buffer)` writes data into the **OS Page Cache**, marking memory pages as "dirty". The physical disk hardware has NOT been touched yet! To guarantee persistence against power failures, the application must explicitly invoke `fileChannel.force(true)` (`fsync`).
+- **Dirty Pages & `fsync` Guarantees:**Calling `channel.write(buffer)` writes data into the**OS Page Cache**, marking memory pages as "dirty". The physical disk hardware has NOT been touched yet! To guarantee persistence against power failures, the application must explicitly invoke `fileChannel.force(true)` (`fsync`).
 - **Atomic File Renaming:** Operating system POSIX filesystems guarantee that `Files.move(source, target, StandardCopyOption.ATOMIC_MOVE)` is atomic. If the server crashes during the rename, the file is either completely in the old location or completely in the new location; it is never partially updated.
 
 ---
@@ -1364,7 +1366,7 @@ ZERO-COPY FILE STREAMING TOPOLOGY:
 ```
 
 ### Production-Ready Implementation
-```java
+```java`
 package com.enterprise.io.blueprints;
 
 import java.io.IOException;
@@ -1415,7 +1417,7 @@ MEMORY-MAPPED FILE TOPOLOGY:
 ```
 
 ### Production-Ready Implementation
-```java
+```java`
 package com.enterprise.io.blueprints;
 
 import java.io.IOException;
@@ -1455,7 +1457,7 @@ public final class MemoryMappedFileParser {
 - **PagerDuty Severity:** P1 (Critical Outage)
 - **Symptoms:** High-throughput microservice abruptly refuses all incoming TCP connections. Health checks fail; all downstream database calls throw socket exceptions.
 - **Log Excerpt:**
-  ```text
+  ```text`
   [FATAL] [2026-09-07T11:42:01Z] [nio-event-loop-4] 
   java.io.IOException: Too many open files
       at java.base/sun.nio.ch.ServerSocketChannelImpl.accept(ServerSocketChannelImpl.java:452)
@@ -1470,22 +1472,22 @@ An automated integration job was written using standard `FileInputStream` withou
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Identify leaking process PID and verify open descriptors:
-   ```bash
+   ```bash`
    lsof -p <PID> | wc -l
    ```
-2. Increase process descriptor limit dynamically on the host:
-   ```bash
+1. Increase process descriptor limit dynamically on the host:
+   ```bash`
    prlimit --pid <PID> --nofile=65536:65536
    ```
-3. Restart the service container with elevated descriptor limits.
+1. Restart the service container with elevated descriptor limits.
 
 ### 4. Permanent Architectural Fix
 1. Enforce strict `try-with-resources` compiler checks and SonarQube rules across all I/O operations:
-   ```java
+   ```java`
    try (InputStream in = Files.newInputStream(path)) { ... }
    ```
-2. Configure production Docker / Kubernetes manifests with high descriptor limits:
-   ```yaml
+1. Configure production Docker / Kubernetes manifests with high descriptor limits:
+   ```yaml`
    securityContext:
      capabilities:
        add: ["SYS_RESOURCE"]
@@ -1508,10 +1510,10 @@ A custom network decoder invoked `ByteBuffer.allocateDirect(64 * 1024)` on every
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Override JVM flag to restrict maximum direct memory allocation to 1GB:
-   ```bash
+   ```bash`
    -XX:MaxDirectMemorySize=1G
    ```
-2. Restart pods to immediately release native host memory.
+1. Restart pods to immediately release native host memory.
 
 ### 4. Permanent Architectural Fix
 1. Transition from unpooled direct allocation to pooled buffer management (using Netty's `PooledByteBufAllocator` or a custom thread-local buffer pool).
@@ -1528,7 +1530,7 @@ A custom network decoder invoked `ByteBuffer.allocateDirect(64 * 1024)` on every
 2. **What the Interviewer Evaluates:** Understanding of `position`, `limit`, and `capacity` pointers in Java NIO byte buffers.
 3. **The Unforgettable Answer:**
    - **The 30-Second Intuitive Mental Model:** Imagine writing a message on a tape recorder from minute 0 to minute 5. If you press "Play" without rewinding the tape, the speaker will play empty silence from minute 5 to the end of the tape!
-   - **The Deep Technical Mechanics:** After reading 50 bytes, `buffer.position = 50` and `buffer.limit = 1024`. Invoking `channel.write(buffer)` reads from `position` (50) to `limit` (1024). It transmits **974 bytes of uninitialized empty bytes** over the wire! The developer was required to invoke `buffer.flip()`, which sets `limit = 50` and resets `position = 0`.
+   - **The Deep Technical Mechanics:**After reading 50 bytes, `buffer.position = 50` and `buffer.limit = 1024`. Invoking `channel.write(buffer)` reads from `position` (50) to `limit` (1024). It transmits**974 bytes of uninitialized empty bytes** over the wire! The developer was required to invoke `buffer.flip()`, which sets `limit = 50` and resets `position = 0`.
 4. **Follow-Up Trap Question & Winning Answer:**
    - *Trap Question:* *"What is the difference between buffer.clear() and buffer.compact()?"*
    - *Winning Answer:* *"`buffer.clear()` resets position to 0 and limit to capacity, effectively ignoring any unread bytes. `buffer.compact()` copies all unread bytes (from position to limit) to the beginning of the buffer, setting position immediately after the copied bytes, allowing you to append new incoming data without losing unread bytes."*
@@ -1542,7 +1544,7 @@ A custom network decoder invoked `ByteBuffer.allocateDirect(64 * 1024)` on every
 2. **What the Interviewer Evaluates:** Deep Linux kernel event loop internals, poll/epoll edge-case handling, and architectural resiliency patterns.
 3. **The Unforgettable Answer:**
    - **The 30-Second Intuitive Mental Model:** A broken doorbell that starts buzzing continuously even when nobody is pushing the button. The homeowner keeps running to the door every microsecond, finding nobody there, but never gets any sleep.
-   - **The Deep Technical Mechanics:** The infamous **NIO Epoll Bug** occurred when Linux kernel `epoll` generated a hangup event (`POLLHUP` or `POLLERR`) on an invalidated socket. The JDK `Selector.select()` returned immediately (with 0 ready keys), but failed to clear the kernel event. The while loop repeated millions of times per second, spinning CPU at 100%. Netty resolved this by counting consecutive zero-event selector wake-ups: if `select()` returns before timeout $>512$ consecutive times, Netty detects the epoll bug, instantiates a brand new `Selector`, migrates all active channel registrations to the new selector, and closes the corrupted old selector.
+   - **The Deep Technical Mechanics:**The infamous**NIO Epoll Bug** occurred when Linux kernel `epoll` generated a hangup event (`POLLHUP` or `POLLERR`) on an invalidated socket. The JDK `Selector.select()` returned immediately (with 0 ready keys), but failed to clear the kernel event. The while loop repeated millions of times per second, spinning CPU at 100%. Netty resolved this by counting consecutive zero-event selector wake-ups: if `select()` returns before timeout $>512$ consecutive times, Netty detects the epoll bug, instantiates a brand new `Selector`, migrates all active channel registrations to the new selector, and closes the corrupted old selector.
 4. **Follow-Up Trap Question & Winning Answer:**
    - *Trap Question:* *"Why doesn't the JVM fix this directly?"*
    - *Winning Answer:* *"Modern JDKs (Java 11+) include internal fixes that rebuild the poll array, but Netty's user-space circuit-breaker remains the gold standard for bulletproof production stability across varied Linux kernel distributions."*
@@ -1556,7 +1558,7 @@ A custom network decoder invoked `ByteBuffer.allocateDirect(64 * 1024)` on every
 2. **What the Interviewer Evaluates:** Memory Management Unit (MMU) virtual memory page tables, page faults, signal handling (`SIGSEGV`), and safe native memory deallocation.
 3. **The Unforgettable Answer:**
    - **The 30-Second Intuitive Mental Model:** If you yank a rug out from under someone's feet while they are walking on it, they crash to the floor. If you unmap virtual memory while a CPU core is reading an address, the hardware crashes the entire JVM process instantly with a fatal segmentation fault.
-   - **The Deep Technical Mechanics:** The JDK architects omitted `unmap()` because if virtual memory addresses are unmapped via `munmap()`, the MMU page table entries are invalidated. If another Java thread subsequently attempts to read from that memory address, the hardware MMU raises an unrecoverable **Hardware Fault (`SIGSEGV` on Linux or Access Violation on Windows)**. Java cannot catch a `SIGSEGV` as an exception—the entire JVM process terminates instantly without running `finally` blocks. In Java 14–21, the **Foreign Function & Memory API (Project Panama - `MemorySegment`)** finally solves this safely using deterministic, scoped lifetimes with liveness checks.
+   - **The Deep Technical Mechanics:**The JDK architects omitted `unmap()` because if virtual memory addresses are unmapped via `munmap()`, the MMU page table entries are invalidated. If another Java thread subsequently attempts to read from that memory address, the hardware MMU raises an unrecoverable**Hardware Fault (`SIGSEGV` on Linux or Access Violation on Windows)**. Java cannot catch a `SIGSEGV` as an exception—the entire JVM process terminates instantly without running `finally` blocks. In Java 14–21, the **Foreign Function & Memory API (Project Panama - `MemorySegment`)** finally solves this safely using deterministic, scoped lifetimes with liveness checks.
 4. **Follow-Up Trap Question & Winning Answer:**
    - *Trap Question:* *"How does the legacy HotSpot JVM eventually reclaim memory-mapped file pages?"*
    - *Winning Answer:* *"It relies on the garbage collector. `DirectByteBuffer` holds a `sun.misc.Cleaner` (a PhantomReference). When the buffer becomes unreachable, the ReferenceHandler thread invokes `cleaner.clean()`, which invokes the native `munmap` syscall."*

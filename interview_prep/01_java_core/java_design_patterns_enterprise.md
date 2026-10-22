@@ -1,21 +1,22 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🧩 Design Principles & SOLID](design_principles_solid.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [🧩 Design Principles & SOLID](design_principles_solid.md) | [🍃 Spring Ecosystem](../02_spring_framework/spring_core_ioc_boot.md) |
+| --- | --- | --- | --- |
 
 # Enterprise Software Design Patterns in Modern Java: Gang of Four to Cloud-Native Architecture Masterclass
 
-> **Document Identity:** [`interview_prep/01_java_core/java_design_patterns_enterprise.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_design_patterns_enterprise.md)  
-> **Topic Domain:** Gang of Four (GoF) Patterns Refactored for Modern Java (Java 17/21/25), Functional Strategy & Rule Engines (`Predicate` composition), Algebraic Visitor via `sealed` hierarchies & Pattern Matching `switch`, Thread-Safe Singletons & Scoped Values, Functional Chain of Responsibility, Lock-Free Disruptor RingBuffers, Half-Sync/Half-Async Ingestion, Transactional Outbox & Event Sourcing, and Distributed Saga Orchestration (`J18`)  
-> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Modern Java Idioms  
-> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & Enterprise Domain Modeler  
-> **Target Depth:** 55 Battle-Tested Production Scenarios, 10 SEV-1 Outage Post-Mortems, HotSpot JIT / `invokedynamic` Bytecode Mechanics, and Cloud-Native Architectural Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/java_design_patterns_enterprise.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/java_design_patterns_enterprise.md)
+> **Topic Domain:** Gang of Four (GoF) Patterns Refactored for Modern Java (Java 17/21/25), Functional Strategy & Rule Engines (`Predicate` composition), Algebraic Visitor via `sealed` hierarchies & Pattern Matching `switch`, Thread-Safe Singletons & Scoped Values, Functional Chain of Responsibility, Lock-Free Disruptor RingBuffers, Half-Sync/Half-Async Ingestion, Transactional Outbox & Event Sourcing, and Distributed Saga Orchestration (`J18`)
+> **Target Framework / Runtime:** OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS, Modern Java Idioms
+> **Architecture Level:** Principal / Staff+ Distributed Systems Architect & Enterprise Domain Modeler
+> **Target Depth:** 55 Battle-Tested Production Scenarios, 10 SEV-1 Outage Post-Mortems, HotSpot JIT / `invokedynamic` Bytecode Mechanics, and Cloud-Native Architectural Runbooks
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into lock-free atomic sequence ring buffers, invokedynamic LambdaMetafactory functional strategy call sites, sealed interface algebraic data type exhaustive visitors, and distributed transactional outbox CDC pipelines, here is the essential high-level context: what design patterns represent in modern Java, why legacy 1994 GoF boilerplate evolved, and where pattern languages anchor enterprise systems.*
+* Before diving into lock-free atomic sequence ring buffers, invokedynamic LambdaMetafactory functional strategy call sites, sealed interface algebraic data type exhaustive visitors, and distributed transactional outbox CDC pipelines, here is the essential high-level context: what design patterns represent in modern Java, why legacy 1994 GoF boilerplate evolved, and where pattern languages anchor enterprise systems.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: **Software Design Patterns** are reusable, standardized architectural solutions to commonly occurring engineering problems in software design. Originally formalized by the Gang of Four (GoF) in 1994 across three categories—**Creational** (how objects are instantiated), **Structural** (how objects and classes compose into larger structures), and **Behavioral** (how objects communicate and distribute responsibility)—they have undergone a massive renaissance in modern Java (Java 17–25). Where legacy Java required sprawling class hierarchies and boilerplate interfaces, modern Java consolidates patterns into native language primitives: lambdas, records, sealed types, pattern matching, and virtual threads.
+* **Plain-English Definition**: **Software Design Patterns**are reusable, standardized architectural solutions to commonly occurring engineering problems in software design. Originally formalized by the Gang of Four (GoF) in 1994 across three categories—**Creational** (how objects are instantiated),**Structural**(how objects and classes compose into larger structures), and**Behavioral** (how objects communicate and distribute responsibility)—they have undergone a massive renaissance in modern Java (Java 17–25). Where legacy Java required sprawling class hierarchies and boilerplate interfaces, modern Java consolidates patterns into native language primitives: lambdas, records, sealed types, pattern matching, and virtual threads.
 * **Everyday Analogy**: Imagine classical cathedral and bridge architecture:
   - **No Design Patterns**: Every time a medieval mason wants to build a vaulted roof over a stone church, they attempt to guess stone placements from scratch. Inevitably, the walls buckle under outward lateral pressure, the roof caves in, and the building collapses (**Ad-hoc Architectural Failure**).
   - **The Flying Buttress & Keystone (The GoF Architectural Patterns)**: Master architects formalize proven structural archetypes:
@@ -49,50 +50,50 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Design Pattern | Classical GoF Approach | Modern Java 17–25 Idiom | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- |
-| **Strategy Pattern** | Interface + 10 concrete class files | `Function<Order, BigDecimal>` lambda / `Map<Type, Function>` | Pluggable discount rules, payment gateways, tax calculation |
-| **Visitor Pattern** | Double-dispatch `accept(Visitor)` across all classes | `sealed interface` + Pattern Matching `switch` | Syntax trees, AST compilers, complex polymorphic event processing |
-| **Builder Pattern** | Mutable builder class with 30 setter methods | Java `record` with compact constructor & wither methods | Immutable DTOs, API payloads, value objects |
-| **Transactional Outbox** | Two-phase commit (XA / JTA distributed lock) | Local DB transaction + CDC / Debezium WAL streaming | Dual-write prevention across microservice DB and Kafka |
-| **Saga Orchestrator** | Distributed distributed transaction coordinator | Asynchronous state machine with reverse compensation | Multi-service checkout: Inventory -> Payment -> Shipping |
+| Design Pattern           | Classical GoF Approach                               | Modern Java 17–25 Idiom                                      | Best Enterprise Fit                                               |
+| :----------------------- | :--------------------------------------------------- | :----------------------------------------------------------- | :---------------------------------------------------------------- |
+| **Strategy Pattern**     | Interface + 10 concrete class files                  | `Function<Order, BigDecimal>` lambda / `Map<Type, Function>` | Pluggable discount rules, payment gateways, tax calculation       |
+| **Visitor Pattern**      | Double-dispatch `accept(Visitor)` across all classes | `sealed interface` + Pattern Matching `switch`               | Syntax trees, AST compilers, complex polymorphic event processing |
+| **Builder Pattern**      | Mutable builder class with 30 setter methods         | Java `record` with compact constructor & wither methods      | Immutable DTOs, API payloads, value objects                       |
+| **Transactional Outbox** | Two-phase commit (XA / JTA distributed lock)         | Local DB transaction + CDC / Debezium WAL streaming          | Dual-write prevention across microservice DB and Kafka            |
+| **Saga Orchestrator**    | Distributed distributed transaction coordinator      | Asynchronous state machine with reverse compensation         | Multi-service checkout: Inventory -> Payment -> Shipping          |
 
 ---
 
 ## 2. Track 0: Master Jargon-Buster & Conceptual Rosetta Stone
 
-| Term / Pattern | Architectural Category | Enterprise Definition | Low-Level Under-the-Hood Reality |
-| :--- | :--- | :--- | :--- |
-| **Strategy Pattern** | GoF Behavioral / Functional | Defines a family of interchangeable algorithms and encapsulates each one, enabling dynamic runtime algorithm selection. | In Modern Java, completely replaced by first-class functions (`Function<T, R>`, `UnaryOperator<T>`). Compiled via `invokedynamic` to `LambdaMetafactory` call-sites. |
-| **Visitor Pattern** | GoF Behavioral / Algebraic | Separates an algorithm from the object structure on which it operates, allowing new operations without modifying existing classes. | In Modern Java, completely replaced by `sealed interface` and pattern matching `switch`. JVM compiler enforces compile-time exhaustiveness without double-dispatch methods. |
-| **Builder Pattern** | GoF Creational / Immutability | Separates complex object construction from its representation, allowing step-by-step construction of immutable entities. | Refactored using Java Records with compact constructors and "wither" methods (`withAmount()`), eliminating thousands of lines of mutable builder boilerplate. |
-| **Factory Method** | GoF Creational / Encapsulation | Defines an interface for creating an object, but lets subclasses or static methods decide which concrete class to instantiate. | Implemented via `static` factory methods on interfaces (`List.of()`, `PaymentGateway.of()`), returning unmodifiable or hidden internal implementations. |
-| **Chain of Responsibility** | GoF Behavioral / Middleware | Passes requests along a chain of potential handlers until an authorized handler processes it or the pipeline completes. | Refactored as a stream of composed lambdas (`Function.andThen()`) or recursive interceptor chains, common in HTTP filter stacks (Netty, Spring WebFlux). |
-| **Decorator Pattern** | GoF Structural / Extension | Dynamically attaches additional responsibilities and behavior to an object without subclassing. | Implemented via composition and default interface methods or functional wrapper chaining (`LoggingDecorator(MetricsDecorator(target))`). |
-| **Observer Pattern** | GoF Behavioral / Eventing | Defines a one-to-many dependency between objects so that when one object changes state, all its dependents are notified. | Modernized into reactive streams (`Flow.Publisher`, `Flow.Subscriber`) or distributed event topics (Kafka, Spring ApplicationEventMulticaster). |
-| **Double-Checked Locking** | Concurrency / Initialization | Optimization reducing synchronization overhead by acquiring a lock only when an uninitialized variable is first detected. | Requires `volatile` keyword on the instance field to enforce a `StoreStore` and `StoreLoad` memory barrier, preventing instruction reordering. |
-| **LMAX Disruptor RingBuffer** | High-Performance Concurrency | Lock-free circular buffer providing ultra-low-latency inter-thread messaging using atomic sequence cursors and cache-line padding. | Eliminates lock contention and GC overhead. Pre-allocates elements on heap; uses CPU cache-line alignment (`@Contended`) to eliminate false sharing. |
-| **Half-Sync / Half-Async** | Concurrency / Architecture | Architectural pattern that decouples asynchronous event reception from synchronous event processing using a queuing layer. | In Java 21, asynchronous network I/O feeds work items into a channel or queue processed by Virtual Threads or dedicated worker pools. |
-| **Transactional Outbox** | Distributed Microservices | Guarantees at-least-once message delivery by saving domain entity mutations and outbound event records in the same ACID database transaction. | Solves dual-write problems. An asynchronous poller or Change Data Capture (CDC / Debezium) engine reads the outbox table and streams events to Kafka. |
-| **Saga Orchestrator** | Distributed Microservices | Manages long-running distributed transactions across multiple microservices via explicit coordination and reverse compensating actions. | Implemented as a persistent state machine. If Step 3 fails, the orchestrator triggers Step 2 Compensate followed by Step 1 Compensate in reverse order. |
-| **CQRS** | Enterprise Architecture | Command Query Responsibility Segregation: separates read and write operations into distinct data models and pipelines. | Optimizes write pipelines for domain consistency (ACID / Event Sourcing) while read pipelines use denormalized materialized views (Elasticsearch / Redis). |
-| **Event Sourcing** | Enterprise Persistence | Captures all state mutations as an immutable sequence of append-only events rather than persisting only the current state. | Aggregate root state is reconstituted by replaying past events (`foldLeft`). Provides perfect temporal auditability and point-in-time state reconstruction. |
-| **Circuit Breaker** | Cloud Resilience | Prevents cascading failures by detecting upstream faults and failing fast across three states: `CLOSED`, `OPEN`, and `HALF_OPEN`. | Tracks failure rates using sliding window counters. When threshold is exceeded, trips open, bypassing target calls and executing fallback logic. |
-| **Flyweight Pattern** | GoF Structural / Memory | Minimizes memory usage by sharing as much common data as possible with similar objects (intrinsic vs extrinsic state). | Exemplified by JVM `IntegerCache` (-128 to 127) and `String.intern()`. Reuses immutable shared heap instances across millions of references. |
-| **Proxy Pattern** | GoF Structural / Interception | Provides a surrogate or placeholder for another object to control access, perform lazy loading, or inject cross-cutting concerns. | Implemented via JDK Dynamic Proxies (`java.lang.reflect.Proxy`) for interfaces, or ByteBuddy / CGLIB bytecode generation for concrete classes. |
-| **Adapter Pattern** | GoF Structural / Compatibility | Converts the interface of an existing class into another interface expected by clients, enabling incompatible classes to cooperate. | Modernized via method references and functional interface adapters (`Runnable task = callable::call`). |
-| **Composite Pattern** | GoF Structural / Hierarchy | Composes objects into tree structures to represent part-whole hierarchies, allowing clients to treat individual objects and compositions uniformly. | Streamlined via Java 17 `sealed interface Node permits LeafNode, CompositeNode` with recursive tree reduction via pattern matching. |
-| **Template Method** | GoF Behavioral / Skeleton | Defines the skeleton of an algorithm in a superclass, deferring specific steps to subclasses or functional callback hooks. | Modernized by eliminating abstract classes in favor of parameterized constructors accepting functional functional interfaces (`Runnable beforeStep`, `Consumer<T> step`). |
-| **State Pattern** | GoF Behavioral / State Machine | Allows an object to alter its behavior when its internal state changes, appearing to change its class dynamically. | Modernized using Java Enums or sealed records representing distinct states with pure function transitions: `State nextState = currentState.transition(event)`. |
-| **Memento Pattern** | GoF Behavioral / Snapshot | Captures and externalizes an object's internal state so that the object can be restored to this state later without violating encapsulation. | Trivially implemented via immutable Java Records. Taking a snapshot is simply retaining a reference to the record instance ($O(1)$ memory pointer). |
-| **Mediator Pattern** | GoF Behavioral / Decoupling | Encapsulates how a set of objects interact, preventing direct references between components and promoting loose coupling. | Implemented in microservices via Event Buses, Message Brokers, or Spring `ApplicationEventPublisher`. |
-| **Active Object** | Concurrency / Decoupling | Decouples method execution from method invocation for objects that each reside in their own thread of control. | Modernized using Java Virtual Threads and `CompletableFuture`, returning asynchronous handles without manual thread management. |
-| **Producer-Consumer** | Concurrency / Buffering | Coordinates decoupled threads where producers generate items into a shared bounded queue and consumers drain them concurrently. | Implemented via `java.util.concurrent.ArrayBlockingQueue` or lock-free RingBuffers, applying backpressure when the queue reaches capacity. |
-| **Work-Stealing** | Concurrency / Scheduling | Scheduling strategy where idle worker threads steal tasks from the deques of busy threads, maximizing CPU core saturation. | Core engine of Java's `ForkJoinPool` and parallel streams. Employs double-ended queues (deques) where owners push/pop LIFO and stealers pop FIFO. |
-| **Bulkhead Pattern** | Cloud Resilience | Isolates critical resources into distinct pools so that failures in one service do not deplete resources needed by other services. | Implemented via isolated `ThreadPoolExecutor` instances or Semaphore concurrency limiters per downstream dependency. |
-| **Cache-Aside Pattern** | Distributed Caching | Application coordinates between cache and database: reads check cache first; on miss, loads from DB and writes to cache. | Mitigates cache stampedes using distributed locks or single-flight coalescing (`ComputeIfAbsent`). |
-| **Idempotent Consumer** | Messaging / Deduplication | Ensures that processing duplicate messages results in the exact same state as processing a single message once. | Requires unique message IDs and a transactional deduplication ledger or Redis TTL idempotency key. |
-| **Sealed Algebraic Types** | Modern Language Feature | Restricts which other classes or interfaces may extend or implement them, defining closed algebraic data type sets. | Declared via `sealed interface` and `permits`. Enables the Java compiler to guarantee exhaustive matching in `switch` expressions without `default` branches. |
+| Term / Pattern                | Architectural Category         | Enterprise Definition                                                                                                                               | Low-Level Under-the-Hood Reality                                                                                                                                            |
+| :---------------------------- | :----------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Strategy Pattern**          | GoF Behavioral / Functional    | Defines a family of interchangeable algorithms and encapsulates each one, enabling dynamic runtime algorithm selection.                             | In Modern Java, completely replaced by first-class functions (`Function<T, R>`, `UnaryOperator<T>`). Compiled via `invokedynamic` to `LambdaMetafactory` call-sites.        |
+| **Visitor Pattern**           | GoF Behavioral / Algebraic     | Separates an algorithm from the object structure on which it operates, allowing new operations without modifying existing classes.                  | In Modern Java, completely replaced by `sealed interface` and pattern matching `switch`. JVM compiler enforces compile-time exhaustiveness without double-dispatch methods. |
+| **Builder Pattern**           | GoF Creational / Immutability  | Separates complex object construction from its representation, allowing step-by-step construction of immutable entities.                            | Refactored using Java Records with compact constructors and "wither" methods (`withAmount()`), eliminating thousands of lines of mutable builder boilerplate.               |
+| **Factory Method**            | GoF Creational / Encapsulation | Defines an interface for creating an object, but lets subclasses or static methods decide which concrete class to instantiate.                      | Implemented via `static` factory methods on interfaces (`List.of()`, `PaymentGateway.of()`), returning unmodifiable or hidden internal implementations.                     |
+| **Chain of Responsibility**   | GoF Behavioral / Middleware    | Passes requests along a chain of potential handlers until an authorized handler processes it or the pipeline completes.                             | Refactored as a stream of composed lambdas (`Function.andThen()`) or recursive interceptor chains, common in HTTP filter stacks (Netty, Spring WebFlux).                    |
+| **Decorator Pattern**         | GoF Structural / Extension     | Dynamically attaches additional responsibilities and behavior to an object without subclassing.                                                     | Implemented via composition and default interface methods or functional wrapper chaining (`LoggingDecorator(MetricsDecorator(target))`).                                    |
+| **Observer Pattern**          | GoF Behavioral / Eventing      | Defines a one-to-many dependency between objects so that when one object changes state, all its dependents are notified.                            | Modernized into reactive streams (`Flow.Publisher`, `Flow.Subscriber`) or distributed event topics (Kafka, Spring ApplicationEventMulticaster).                             |
+| **Double-Checked Locking**    | Concurrency / Initialization   | Optimization reducing synchronization overhead by acquiring a lock only when an uninitialized variable is first detected.                           | Requires `volatile` keyword on the instance field to enforce a `StoreStore` and `StoreLoad` memory barrier, preventing instruction reordering.                              |
+| **LMAX Disruptor RingBuffer** | High-Performance Concurrency   | Lock-free circular buffer providing ultra-low-latency inter-thread messaging using atomic sequence cursors and cache-line padding.                  | Eliminates lock contention and GC overhead. Pre-allocates elements on heap; uses CPU cache-line alignment (`@Contended`) to eliminate false sharing.                        |
+| **Half-Sync / Half-Async**    | Concurrency / Architecture     | Architectural pattern that decouples asynchronous event reception from synchronous event processing using a queuing layer.                          | In Java 21, asynchronous network I/O feeds work items into a channel or queue processed by Virtual Threads or dedicated worker pools.                                       |
+| **Transactional Outbox**      | Distributed Microservices      | Guarantees at-least-once message delivery by saving domain entity mutations and outbound event records in the same ACID database transaction.       | Solves dual-write problems. An asynchronous poller or Change Data Capture (CDC / Debezium) engine reads the outbox table and streams events to Kafka.                       |
+| **Saga Orchestrator**         | Distributed Microservices      | Manages long-running distributed transactions across multiple microservices via explicit coordination and reverse compensating actions.             | Implemented as a persistent state machine. If Step 3 fails, the orchestrator triggers Step 2 Compensate followed by Step 1 Compensate in reverse order.                     |
+| **CQRS**                      | Enterprise Architecture        | Command Query Responsibility Segregation: separates read and write operations into distinct data models and pipelines.                              | Optimizes write pipelines for domain consistency (ACID / Event Sourcing) while read pipelines use denormalized materialized views (Elasticsearch / Redis).                  |
+| **Event Sourcing**            | Enterprise Persistence         | Captures all state mutations as an immutable sequence of append-only events rather than persisting only the current state.                          | Aggregate root state is reconstituted by replaying past events (`foldLeft`). Provides perfect temporal auditability and point-in-time state reconstruction.                 |
+| **Circuit Breaker**           | Cloud Resilience               | Prevents cascading failures by detecting upstream faults and failing fast across three states: `CLOSED`, `OPEN`, and `HALF_OPEN`.                   | Tracks failure rates using sliding window counters. When threshold is exceeded, trips open, bypassing target calls and executing fallback logic.                            |
+| **Flyweight Pattern**         | GoF Structural / Memory        | Minimizes memory usage by sharing as much common data as possible with similar objects (intrinsic vs extrinsic state).                              | Exemplified by JVM `IntegerCache` (-128 to 127) and `String.intern()`. Reuses immutable shared heap instances across millions of references.                                |
+| **Proxy Pattern**             | GoF Structural / Interception  | Provides a surrogate or placeholder for another object to control access, perform lazy loading, or inject cross-cutting concerns.                   | Implemented via JDK Dynamic Proxies (`java.lang.reflect.Proxy`) for interfaces, or ByteBuddy / CGLIB bytecode generation for concrete classes.                              |
+| **Adapter Pattern**           | GoF Structural / Compatibility | Converts the interface of an existing class into another interface expected by clients, enabling incompatible classes to cooperate.                 | Modernized via method references and functional interface adapters (`Runnable task = callable::call`).                                                                      |
+| **Composite Pattern**         | GoF Structural / Hierarchy     | Composes objects into tree structures to represent part-whole hierarchies, allowing clients to treat individual objects and compositions uniformly. | Streamlined via Java 17 `sealed interface Node permits LeafNode, CompositeNode` with recursive tree reduction via pattern matching.                                         |
+| **Template Method**           | GoF Behavioral / Skeleton      | Defines the skeleton of an algorithm in a superclass, deferring specific steps to subclasses or functional callback hooks.                          | Modernized by eliminating abstract classes in favor of parameterized constructors accepting functional functional interfaces (`Runnable beforeStep`, `Consumer<T> step`).   |
+| **State Pattern**             | GoF Behavioral / State Machine | Allows an object to alter its behavior when its internal state changes, appearing to change its class dynamically.                                  | Modernized using Java Enums or sealed records representing distinct states with pure function transitions: `State nextState = currentState.transition(event)`.              |
+| **Memento Pattern**           | GoF Behavioral / Snapshot      | Captures and externalizes an object's internal state so that the object can be restored to this state later without violating encapsulation.        | Trivially implemented via immutable Java Records. Taking a snapshot is simply retaining a reference to the record instance ($O(1)$ memory pointer).                         |
+| **Mediator Pattern**          | GoF Behavioral / Decoupling    | Encapsulates how a set of objects interact, preventing direct references between components and promoting loose coupling.                           | Implemented in microservices via Event Buses, Message Brokers, or Spring `ApplicationEventPublisher`.                                                                       |
+| **Active Object**             | Concurrency / Decoupling       | Decouples method execution from method invocation for objects that each reside in their own thread of control.                                      | Modernized using Java Virtual Threads and `CompletableFuture`, returning asynchronous handles without manual thread management.                                             |
+| **Producer-Consumer**         | Concurrency / Buffering        | Coordinates decoupled threads where producers generate items into a shared bounded queue and consumers drain them concurrently.                     | Implemented via `java.util.concurrent.ArrayBlockingQueue` or lock-free RingBuffers, applying backpressure when the queue reaches capacity.                                  |
+| **Work-Stealing**             | Concurrency / Scheduling       | Scheduling strategy where idle worker threads steal tasks from the deques of busy threads, maximizing CPU core saturation.                          | Core engine of Java's `ForkJoinPool` and parallel streams. Employs double-ended queues (deques) where owners push/pop LIFO and stealers pop FIFO.                           |
+| **Bulkhead Pattern**          | Cloud Resilience               | Isolates critical resources into distinct pools so that failures in one service do not deplete resources needed by other services.                  | Implemented via isolated `ThreadPoolExecutor` instances or Semaphore concurrency limiters per downstream dependency.                                                        |
+| **Cache-Aside Pattern**       | Distributed Caching            | Application coordinates between cache and database: reads check cache first; on miss, loads from DB and writes to cache.                            | Mitigates cache stampedes using distributed locks or single-flight coalescing (`ComputeIfAbsent`).                                                                          |
+| **Idempotent Consumer**       | Messaging / Deduplication      | Ensures that processing duplicate messages results in the exact same state as processing a single message once.                                     | Requires unique message IDs and a transactional deduplication ledger or Redis TTL idempotency key.                                                                          |
+| **Sealed Algebraic Types**    | Modern Language Feature        | Restricts which other classes or interfaces may extend or implement them, defining closed algebraic data type sets.                                 | Declared via `sealed interface` and `permits`. Enables the Java compiler to guarantee exhaustive matching in `switch` expressions without `default` branches.               |
 
 ---
 
@@ -142,15 +143,15 @@ In 1994, the Gang of Four (GoF) authored *Design Patterns: Elements of Reusable 
 
 Modern Java fundamentally transforms these patterns:
 
-| Classic GoF Pattern (Java 1.0–7) | Modern Java Idiom (Java 17–25) | What Was Eliminated? |
-| :--- | :--- | :--- |
-| **Strategy Pattern:** Interface + 5 Concrete Subclasses. | **`Function<T, R>` / Lambdas:** Direct method references (`Order::calculateVat`). | 5 `.java` files, constructor injection boilerplate, object allocation churn. |
-| **Visitor Pattern:** `Element.accept(Visitor)` double-dispatch methods. | **`sealed interface` + Pattern Matching `switch`:** Direct expression evaluation. | The entire `Visitor` interface, `accept()` methods on every element class, runtime indirection. |
-| **Builder Pattern:** 100-line static inner builder class with mutable setters. | **Java Records + Compact Constructors:** Immutable records with record patterns. | Mutable state, redundant getter/setter boilerplate, null-check repetition. |
-| **Command Pattern:** `Command` interface with `execute()` method. | **`Runnable` / `Callable` / `Consumer`:** Functional interfaces and lambda closures. | Command wrapper classes, explicit invocation indirection. |
-| **Decorator Pattern:** Deep subclassing wrapping internal delegates. | **Function Composition:** `Function.andThen()` and default interface methods. | Elaborate forwarding boilerplate for every method in the interface. |
-| **Observer Pattern:** Custom `Subject` and `Observer` registration classes. | **`Flow.Publisher` & Event Sinks:** Standard reactive streams or Spring Events. | Hand-rolled synchronization locks around subscriber list management. |
-| **Singleton Pattern:** Verbose class with private constructor & static instance. | **Java `enum`:** Bulletproof serialization-safe singleton with single member. | Reflection attack vulnerability, double-checked locking bugs. |
+| Classic GoF Pattern (Java 1.0–7)                                                | Modern Java Idiom (Java 17–25)                                                       | What Was Eliminated?                                                                            |
+| :------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| **Strategy Pattern:**Interface + 5 Concrete Subclasses.                         | **`Function<T, R>` / Lambdas:** Direct method references (`Order::calculateVat`).    | 5 `.java` files, constructor injection boilerplate, object allocation churn.                    |
+| **Visitor Pattern:**`Element.accept(Visitor)` double-dispatch methods.          | **`sealed interface` + Pattern Matching `switch`:** Direct expression evaluation.    | The entire `Visitor` interface, `accept()` methods on every element class, runtime indirection. |
+| **Builder Pattern:**100-line static inner builder class with mutable setters.   | **Java Records + Compact Constructors:** Immutable records with record patterns.     | Mutable state, redundant getter/setter boilerplate, null-check repetition.                      |
+| **Command Pattern:**`Command` interface with `execute()` method.                | **`Runnable` / `Callable` / `Consumer`:** Functional interfaces and lambda closures. | Command wrapper classes, explicit invocation indirection.                                       |
+| **Decorator Pattern:**Deep subclassing wrapping internal delegates.             | **Function Composition:** `Function.andThen()` and default interface methods.        | Elaborate forwarding boilerplate for every method in the interface.                             |
+| **Observer Pattern:**Custom `Subject` and `Observer` registration classes.      | **`Flow.Publisher` & Event Sinks:** Standard reactive streams or Spring Events.      | Hand-rolled synchronization locks around subscriber list management.                            |
+| **Singleton Pattern:**Verbose class with private constructor & static instance. | **Java `enum`:** Bulletproof serialization-safe singleton with single member.        | Reflection attack vulnerability, double-checked locking bugs.                                   |
 
 ---
 
@@ -158,7 +159,7 @@ Modern Java fundamentally transforms these patterns:
 
 ### 2.1 Complete Enterprise Pattern Taxonomy
 
-```mermaid
+```mermaid`
 flowchart TD
     Root["Enterprise Software Design Patterns"] --> Creational["1. Creational Patterns<br/>(Object Instantiation)"]
     Root --> Structural["2. Structural Patterns<br/>(Composition & Interfaces)"]
@@ -208,17 +209,17 @@ flowchart TD
 
 ### 2.2 Modern Pattern Matching Visitor Replacement
 
-```mermaid
+```mermaid`
 flowchart TD
     Start["Client Evaluates Abstract Expression Tree"] --> Inspect["Inspect Sealed Interface: Expression"]
-    
+
     Inspect --> PatternSwitch{"Modern Java 21+ switch (expr)"}
-    
+
     PatternSwitch -- "case Constant(var val)" --> EvalConst["Direct Value Extraction: return val"]
     PatternSwitch -- "case Addition(var left, var right)" --> EvalAdd["Recursive Evaluation: eval(left) + eval(right)"]
     PatternSwitch -- "case Multiplication(var left, var right)" --> EvalMul["Recursive Evaluation: eval(left) * eval(right)"]
     PatternSwitch -- "case Variable(var name)" --> EvalVar["Lookup in Scope Environment: scope.get(name)"]
-    
+
     EvalConst --> Result["Compute Exact Numerical Result"]
     EvalAdd --> Result
     EvalMul --> Result
@@ -241,7 +242,7 @@ flowchart TD
 
 ### 2.3 LMAX Disruptor Lock-Free RingBuffer Sequence Architecture
 
-```mermaid
+```mermaid`
 sequenceDiagram
     autonumber
     participant Producer as Producer Thread
@@ -253,12 +254,12 @@ sequenceDiagram
     Producer->>Sequencer: next(batchSize = 1)
     Note over Sequencer: Claim sequence slot via atomic CAS cursor
     Sequencer-->>Producer: Returns claimedSequence (e.g., 42)
-    
+
     Producer->>RingBuffer: ringBuffer.get(42 & mask)
     Producer->>RingBuffer: Populate Event Payload (Zero Object Allocation)
     Producer->>Sequencer: publish(claimedSequence = 42)
     Note over Sequencer: Advances published sequence cursor with volatile store
-    
+
     Consumer->>Barrier: waitFor(nextConsumerSequence = 42)
     Barrier-->>Consumer: Returns availableSequence >= 42
     Consumer->>RingBuffer: Process Event at Slot (42 & mask)
@@ -270,7 +271,7 @@ sequenceDiagram
 
 ### 2.4 Half-Sync / Half-Async Concurrency Pipeline
 
-```mermaid
+```mermaid`
 flowchart TD
     subgraph AsyncTier ["Async Ingress Tier (Non-Blocking)"]
         SocketIngress["Network Sockets / Reactor Ingress"] --> AsyncDemux["Asynchronous Demultiplexer (epoll / kqueue)"]
@@ -301,7 +302,7 @@ flowchart TD
 
 ### 2.5 Distributed Saga Orchestration & Reverse Compensation Flow
 
-```mermaid
+```mermaid`
 stateDiagram-v2
     [*] --> SagaStarted: Start Order Saga
 
@@ -319,10 +320,10 @@ stateDiagram-v2
         ShippingFailed --> RefundPayment: Trigger Compensate Step 2
         RefundPayment --> ReleaseInventory: Trigger Compensate Step 1
         ReleaseInventory --> SagaAborted: All Compensations Succeeded
-        
+
         PaymentFailed --> ReleaseInventoryDirect: Trigger Compensate Step 1
         ReleaseInventoryDirect --> SagaAborted
-        
+
         InventoryFailed --> SagaAborted: Zero Compensation Needed
     }
 
@@ -344,7 +345,7 @@ In Java 7 and earlier, every Strategy pattern instance was compiled into an anon
 #### The Modern JVM Execution Reality (`invokedynamic`):
 In Java 17+, lambda-based strategies compile to the `invokedynamic` (indy) bytecode instruction pointing to a bootstrap method (`LambdaMetafactory.metafactory`):
 
-```java
+```java`
 // Modern Functional Strategy Definition
 public record PricingEngine(Function<Order, BigDecimal> discountStrategy) {
     public BigDecimal calculatePrice(Order order) {
@@ -356,7 +357,7 @@ public record PricingEngine(Function<Order, BigDecimal> discountStrategy) {
 #### Under the Hood:
 1. **First Invocation (Bootstrap):** The JVM executes `invokedynamic`. `LambdaMetafactory` generates an optimized call-site linked to a `MethodHandle` pointing directly to the target method.
 2. **Zero Class Files on Disk:** The accessor class is synthesized dynamically in memory.
-3. **C2 JIT Inlining:** If the strategy lambda is non-capturing (does not capture local variables), HotSpot caches a singleton instance and completely inlines the target logic into the caller frame via **escape analysis**, reducing the strategy invocation cost to **zero CPU cycles**.
+3. **C2 JIT Inlining:**If the strategy lambda is non-capturing (does not capture local variables), HotSpot caches a singleton instance and completely inlines the target logic into the caller frame via**escape analysis**, reducing the strategy invocation cost to **zero CPU cycles**.
 
 ---
 
@@ -376,7 +377,7 @@ Polymorphic patterns (Strategy, State, Template Method) rely on dynamic method d
    - Falls back to looking up the method in the class virtual method table (vtable).
    - Incurs cache-miss latency and disables downstream loop unrolling and escape analysis (~15–30 ns).
 
-> **Architectural Guardrail:** For ultra-high-frequency loops, prefer **Java 21 Sealed Interfaces with Pattern Matching Switch**. A pattern-matching switch generates an `inexact` table switch (`tableswitch` bytecode), guaranteeing branch-predictable execution even across dozens of subtypes!
+> **Architectural Guardrail:**For ultra-high-frequency loops, prefer**Java 21 Sealed Interfaces with Pattern Matching Switch**. A pattern-matching switch generates an `inexact` table switch (`tableswitch` bytecode), guaranteeing branch-predictable execution even across dozens of subtypes!
 
 ---
 
@@ -410,7 +411,7 @@ Pad sequence cursors with dummy variables or utilize JDK 8+ `@jdk.internal.vm.an
 
 Consider the classical Double-Checked Locking Singleton implementation:
 
-```java
+```java`
 // ❌ BROKEN WITHOUT VOLATILE: Instruction reordering hazard!
 public class DatabaseConnectionPool {
     private static DatabaseConnectionPool instance;
@@ -453,7 +454,7 @@ Declare `private static volatile DatabaseConnectionPool instance;`. The `volatil
 ### Engine 1: Modern Functional Strategy & Rule Engine
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.patterns.strategy;
 
 import java.math.BigDecimal;
@@ -563,7 +564,7 @@ public final class ModernStrategyRuleEngine {
 ### Engine 2: Modern Sealed Type Visitor Pattern with Exhaustive Pattern Matching
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.patterns.visitor;
 
 import java.math.BigDecimal;
@@ -659,7 +660,7 @@ public final class ModernPatternMatchingVisitorEngine {
 ### Engine 3: Thread-Safe Singleton & Lock-Free Object Pool with Double-Checked Locking
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.patterns.singleton;
 
 import java.util.Objects;
@@ -765,7 +766,7 @@ public final class ThreadSafeSingletonPoolEngine {
 ### Engine 4: Modern Functional Chain of Responsibility & Middleware Pipeline
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.patterns.chain;
 
 import java.util.*;
@@ -878,7 +879,7 @@ public final class ModernChainOfResponsibilityEngine {
 ### Engine 5: LMAX Disruptor-Style Lock-Free RingBuffer Concurrency Engine
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.patterns.concurrency;
 
 import java.util.Objects;
@@ -1038,7 +1039,7 @@ public final class LmaxDisruptorRingBufferEngine {
 ### Engine 6: Half-Sync / Half-Async Asynchronous Event Processing Engine
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.patterns.halfsync;
 
 import java.util.Objects;
@@ -1151,7 +1152,7 @@ public final class HalfSyncHalfAsyncEngine<T, R> implements AutoCloseable {
 ### Engine 7: Enterprise Transactional Outbox & Event Sourcing Engine
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.patterns.eventsourcing;
 
 import java.time.Instant;
@@ -1344,7 +1345,7 @@ public final class TransactionalOutboxEventSourcingEngine {
 ### Engine 8: Resilient Saga Orchestration Engine with Reverse Compensation
 
 #### Architecture & Production Java Code
-```java
+```java`
 package com.enterprise.patterns.saga;
 
 import java.util.*;
@@ -1516,56 +1517,56 @@ public final class ResilientSagaOrchestratorEngine {
 11. **Static Factory Method Information Hiding:** Exposing concrete implementation class in public API. Defense: Return interface type from static factory method (`List.of()`, `Set.of()`).
 
 ### Structural & Composition Scenarios (12–22)
-12. **Decorator Infinite Forwarding Recursion:** Decorator mistakenly calls own method instead of wrapped delegate. Defense: Mark delegate field `final` and unit test delegation paths.
-13. **Decorator Equality Asymmetry:** Comparing decorator with underlying delegate (`decorator.equals(delegate)`) returns false. Defense: Clearly document that decorators wrap identity.
-14. **JDK Dynamic Proxy Missing Interface Exception:** Attempting to create JDK proxy for a concrete class without interfaces. Defense: Use ByteBuddy or CGLIB proxying for classes.
-15. **JDK Proxy Method Call Interception Loss (Self-Invocation):** Target object calling its own method internally bypasses proxy interceptor. Defense: Inject self-proxy or extract internal method to separate bean.
-16. **Adapter Data Precision Truncation:** Adapter converting `long` microsecond timestamp to `int` seconds causes integer overflow. Defense: Use `Math.toIntExact()` or validate ranges.
-17. **Flyweight Mutable Intrinsic State Corruption:** Client modifies shared intrinsic state of flyweight instance, corrupting state for all other users. Defense: Make intrinsic flyweight fields strictly `final` and immutable.
-18. **Composite Pattern Infinite Cycle:** Child node inadvertently added as parent of ancestor node creating circular graph. Defense: Check ancestor cycle before adding child.
-19. **Bridge Pattern Abstraction-Implementor Coupling:** Interface of implementor mirrors abstraction, defeating decoupled evolution. Defense: Maintain distinct abstraction and implementor roles.
-20. **Facade Leaking Subsystem Internals:** Facade method returns internal subsystem POJO, exposing callers to subsystem refactoring. Defense: Return facade-specific DTOs.
-21. **Proxy Performance Degradation from Reflection Overhead:** High-frequency proxy calls invoking `Method.invoke()` incurring $20\text{--}40\%$ latency penalty. Defense: Use bytecode generation or direct lambda wrappers.
-22. **MixIn Decoupled Serialization Desynchronization:** Third-party class adds new property; MixIn unaware, silently dropping or leaking data. Defense: Add automated contract tests asserting property parity.
+1. **Decorator Infinite Forwarding Recursion:** Decorator mistakenly calls own method instead of wrapped delegate. Defense: Mark delegate field `final` and unit test delegation paths.
+2. **Decorator Equality Asymmetry:** Comparing decorator with underlying delegate (`decorator.equals(delegate)`) returns false. Defense: Clearly document that decorators wrap identity.
+3. **JDK Dynamic Proxy Missing Interface Exception:** Attempting to create JDK proxy for a concrete class without interfaces. Defense: Use ByteBuddy or CGLIB proxying for classes.
+4. **JDK Proxy Method Call Interception Loss (Self-Invocation):** Target object calling its own method internally bypasses proxy interceptor. Defense: Inject self-proxy or extract internal method to separate bean.
+5. **Adapter Data Precision Truncation:** Adapter converting `long` microsecond timestamp to `int` seconds causes integer overflow. Defense: Use `Math.toIntExact()` or validate ranges.
+6. **Flyweight Mutable Intrinsic State Corruption:** Client modifies shared intrinsic state of flyweight instance, corrupting state for all other users. Defense: Make intrinsic flyweight fields strictly `final` and immutable.
+7. **Composite Pattern Infinite Cycle:** Child node inadvertently added as parent of ancestor node creating circular graph. Defense: Check ancestor cycle before adding child.
+8. **Bridge Pattern Abstraction-Implementor Coupling:** Interface of implementor mirrors abstraction, defeating decoupled evolution. Defense: Maintain distinct abstraction and implementor roles.
+9. **Facade Leaking Subsystem Internals:** Facade method returns internal subsystem POJO, exposing callers to subsystem refactoring. Defense: Return facade-specific DTOs.
+10. **Proxy Performance Degradation from Reflection Overhead:** High-frequency proxy calls invoking `Method.invoke()` incurring $20\text{--}40\%$ latency penalty. Defense: Use bytecode generation or direct lambda wrappers.
+11. **MixIn Decoupled Serialization Desynchronization:** Third-party class adds new property; MixIn unaware, silently dropping or leaking data. Defense: Add automated contract tests asserting property parity.
 
 ### Behavioral & Functional Dispatch Scenarios (23–33)
-23. **Pattern Matching Exhaustiveness Compilation Failure:** Developer adds new record to sealed hierarchy but forgets to update switch in downstream service. Defense: Compiler rejects code at build time, preventing runtime bugs.
-24. **Strategy Lambda Memory Allocation Churn:** Strategy capturing local variable in loop allocates new lambda instance on every iteration. Defense: Extract non-capturing static lambda or method reference to allow JVM singleton caching.
-25. **Chain of Responsibility Unhandled Terminal Request:** Request traverses entire pipeline without any middleware handling it, returning blank response. Defense: Provide a mandatory `terminalHandler` returning default response.
-26. **Chain of Responsibility Exception Boundary Leakage:** Middleware throws unhandled exception crashing entire pipeline. Defense: Wrap next handler in try-catch and return HTTP 500 error response.
-27. **Observer Memory Leak (Lapsed Listener Problem):** Subject retains strong reference to registered observer, preventing garbage collection. Defense: Use `WeakReference<Observer>` or explicit deregistration lifecycle.
-28. **Observer Notification Deadlock:** Observer event callback calls synchronous method on Subject that attempts to acquire Subject lock. Defense: Perform notifications outside of lock or use asynchronous event dispatch.
-29. **State Pattern Illegal State Transition:** Entity transitions directly from `PENDING` to `SHIPPED` bypassing `PAID`. Defense: Model transitions as pure functions on sealed records throwing `IllegalStateException`.
-30. **Template Method Subclass Invariant Violation:** Subclass overrides hook method performing illegal operation violating superclass invariants. Defense: Declare superclass lifecycle method `final`.
-31. **Command Pattern Undo State Drift:** Undoing command does not fully restore original state due to concurrent mutations. Defense: Capture full immutable snapshot Memento before command execution.
-32. **Mediator Monolithic God Class Antipattern:** Mediator accumulates business logic for all participants, becoming unmaintainable. Defense: Decompose into focused domain event coordinators.
-33. **Iterator Concurrent Modification Exception:** Collection modified while iterating via classic Iterator. Defense: Use snapshot iterators (`CopyOnWriteArrayList`) or immutable Java streams.
+1. **Pattern Matching Exhaustiveness Compilation Failure:** Developer adds new record to sealed hierarchy but forgets to update switch in downstream service. Defense: Compiler rejects code at build time, preventing runtime bugs.
+2. **Strategy Lambda Memory Allocation Churn:** Strategy capturing local variable in loop allocates new lambda instance on every iteration. Defense: Extract non-capturing static lambda or method reference to allow JVM singleton caching.
+3. **Chain of Responsibility Unhandled Terminal Request:** Request traverses entire pipeline without any middleware handling it, returning blank response. Defense: Provide a mandatory `terminalHandler` returning default response.
+4. **Chain of Responsibility Exception Boundary Leakage:** Middleware throws unhandled exception crashing entire pipeline. Defense: Wrap next handler in try-catch and return HTTP 500 error response.
+5. **Observer Memory Leak (Lapsed Listener Problem):** Subject retains strong reference to registered observer, preventing garbage collection. Defense: Use `WeakReference<Observer>` or explicit deregistration lifecycle.
+6. **Observer Notification Deadlock:** Observer event callback calls synchronous method on Subject that attempts to acquire Subject lock. Defense: Perform notifications outside of lock or use asynchronous event dispatch.
+7. **State Pattern Illegal State Transition:** Entity transitions directly from `PENDING` to `SHIPPED` bypassing `PAID`. Defense: Model transitions as pure functions on sealed records throwing `IllegalStateException`.
+8. **Template Method Subclass Invariant Violation:** Subclass overrides hook method performing illegal operation violating superclass invariants. Defense: Declare superclass lifecycle method `final`.
+9. **Command Pattern Undo State Drift:** Undoing command does not fully restore original state due to concurrent mutations. Defense: Capture full immutable snapshot Memento before command execution.
+10. **Mediator Monolithic God Class Antipattern:** Mediator accumulates business logic for all participants, becoming unmaintainable. Defense: Decompose into focused domain event coordinators.
+11. **Iterator Concurrent Modification Exception:** Collection modified while iterating via classic Iterator. Defense: Use snapshot iterators (`CopyOnWriteArrayList`) or immutable Java streams.
 
 ### Concurrency & Thread-Safety Scenarios (34–44)
-34. **LMAX RingBuffer Producer Cursor Overrun:** Producer publishes sequence faster than consumer can process, wrapping around and corrupting unread data. Defense: Check gating sequence (`wrapPoint > consumerCursor`) and apply spin-wait backpressure.
-35. **False Sharing Cache-Line Thrashing:** Independent sequence counters on same 64-byte cache line causing 50x throughput drop. Defense: Apply 56 bytes of dummy padding or `@Contended`.
-36. **LazySet vs Volatile Set in Sequence Publication:** Using `volatile set` incurs expensive memory bus lock. Defense: Use `lazySet()` for store-release semantics without memory fence overhead.
-37. **Half-Sync Worker Thread Starvation:** High-volume ingress fills async queue; worker threads blocked on slow database queries. Defense: Configure thread pool timeout and shedding policies.
-38. **Virtual Thread Pinning in Synchronized Blocks:** Virtual thread executing synchronized block pins OS carrier thread. Defense: Replace `synchronized` with `ReentrantLock` in high-throughput paths.
-39. **ThreadLocal Memory Leak in ThreadPool:** Worker thread pool retains ThreadLocal data across task executions, leaking memory and mixing tenant context. Defense: Use Java 21 `ScopedValue` or clear ThreadLocal in `finally` block.
-40. **Active Object Unbounded Queue OOM:** Asynchronous method invocations queued faster than active object thread can execute. Defense: Enforce bounded capacity and reject policy.
-41. **Producer-Consumer Poison Pill Missed:** Producer submits poison pill but consumer thread dies before reading it. Defense: Implement watchdog supervisor monitoring consumer health.
-42. **Work-Stealing Contention on LIFO Top of Deque:** Owner thread and stealer thread contending on same end of deque. Defense: Owner pushes/pops LIFO from bottom; stealers steal FIFO from top.
-43. **ForkJoinPool Common Pool Saturation:** Blocking I/O task submitted to `ForkJoinPool.commonPool()` starving parallel streams. Defense: Use dedicated `ForkJoinPool` or Virtual Thread executor for I/O tasks.
-44. **CAS ABA Problem in Lock-Free Stacks:** Value changes from A to B and back to A, causing atomic compare-and-swap to succeed erroneously. Defense: Use `AtomicStampedReference` with version stamps.
+1. **LMAX RingBuffer Producer Cursor Overrun:** Producer publishes sequence faster than consumer can process, wrapping around and corrupting unread data. Defense: Check gating sequence (`wrapPoint > consumerCursor`) and apply spin-wait backpressure.
+2. **False Sharing Cache-Line Thrashing:** Independent sequence counters on same 64-byte cache line causing 50x throughput drop. Defense: Apply 56 bytes of dummy padding or `@Contended`.
+3. **LazySet vs Volatile Set in Sequence Publication:** Using `volatile set` incurs expensive memory bus lock. Defense: Use `lazySet()` for store-release semantics without memory fence overhead.
+4. **Half-Sync Worker Thread Starvation:** High-volume ingress fills async queue; worker threads blocked on slow database queries. Defense: Configure thread pool timeout and shedding policies.
+5. **Virtual Thread Pinning in Synchronized Blocks:** Virtual thread executing synchronized block pins OS carrier thread. Defense: Replace `synchronized` with `ReentrantLock` in high-throughput paths.
+6. **ThreadLocal Memory Leak in ThreadPool:** Worker thread pool retains ThreadLocal data across task executions, leaking memory and mixing tenant context. Defense: Use Java 21 `ScopedValue` or clear ThreadLocal in `finally` block.
+7. **Active Object Unbounded Queue OOM:** Asynchronous method invocations queued faster than active object thread can execute. Defense: Enforce bounded capacity and reject policy.
+8. **Producer-Consumer Poison Pill Missed:** Producer submits poison pill but consumer thread dies before reading it. Defense: Implement watchdog supervisor monitoring consumer health.
+9. **Work-Stealing Contention on LIFO Top of Deque:** Owner thread and stealer thread contending on same end of deque. Defense: Owner pushes/pops LIFO from bottom; stealers steal FIFO from top.
+10. **ForkJoinPool Common Pool Saturation:** Blocking I/O task submitted to `ForkJoinPool.commonPool()` starving parallel streams. Defense: Use dedicated `ForkJoinPool` or Virtual Thread executor for I/O tasks.
+11. **CAS ABA Problem in Lock-Free Stacks:** Value changes from A to B and back to A, causing atomic compare-and-swap to succeed erroneously. Defense: Use `AtomicStampedReference` with version stamps.
 
 ### Microservices & Distributed Consistency Scenarios (45–55)
-45. **Dual-Write Partial Failure Outage:** Application writes to database but network failure prevents sending message to Kafka. Defense: Implement Transactional Outbox Pattern with CDC.
-46. **Saga Partial Compensation Failure:** Intermediate service crashes while executing compensating rollback. Defense: Ensure compensating actions are idempotent and retry continuously until resolved.
-47. **Saga Concurrent State Mutation Race:** Two concurrent sagas attempt to modify the same order aggregate simultaneously. Defense: Use optimistic locking with version columns (`@Version`).
-48. **Outbox Poller Duplicate Message Ingestion:** CDC or poller republishes outbox event twice to Kafka. Defense: Downstream consumers must implement Idempotent Consumer pattern.
-49. **Event Sourced Aggregate Replay Performance Degradation:** Aggregate with 100,000 historical events takes 5 seconds to reconstitute. Defense: Implement point-in-time Snapshots every 100 events.
-50. **Event Sourcing Schema Evolution Incompatibility:** Event schema changes (field renamed); historical events fail deserialization. Defense: Use upcasters or Jackson MixIns mapping legacy event schemas.
-51. **Circuit Breaker False Tripping on Low Volume:** 2 failures out of 2 requests trips circuit breaker. Defense: Require minimum call volume threshold (e.g. `minimumNumberOfCalls = 20`).
-52. **Bulkhead Resource Leakage:** Subordinate service pool threads indefinitely blocked waiting for socket response. Defense: Enforce strict socket connect and read timeouts.
-53. **Cache Stampede on Hot Key Expiration:** Cache key expires; 5,000 concurrent requests hammer database simultaneously. Defense: Use distributed lock or single-flight coalescing (`ComputeIfAbsent`).
-54. **CQRS Read Model Eventual Consistency Lag:** User creates order and immediately queries read model; order not yet indexed. Defense: Return created entity directly in write response or provide read-your-own-writes session affinity.
-55. **Idempotency Key Cache Eviction Collision:** Redis evicts idempotency key before upstream retry arrives, causing duplicate charge. Defense: Store idempotency ledger in durable ACID database alongside business records.
+1. **Dual-Write Partial Failure Outage:** Application writes to database but network failure prevents sending message to Kafka. Defense: Implement Transactional Outbox Pattern with CDC.
+2. **Saga Partial Compensation Failure:** Intermediate service crashes while executing compensating rollback. Defense: Ensure compensating actions are idempotent and retry continuously until resolved.
+3. **Saga Concurrent State Mutation Race:** Two concurrent sagas attempt to modify the same order aggregate simultaneously. Defense: Use optimistic locking with version columns (`@Version`).
+4. **Outbox Poller Duplicate Message Ingestion:** CDC or poller republishes outbox event twice to Kafka. Defense: Downstream consumers must implement Idempotent Consumer pattern.
+5. **Event Sourced Aggregate Replay Performance Degradation:** Aggregate with 100,000 historical events takes 5 seconds to reconstitute. Defense: Implement point-in-time Snapshots every 100 events.
+6. **Event Sourcing Schema Evolution Incompatibility:** Event schema changes (field renamed); historical events fail deserialization. Defense: Use upcasters or Jackson MixIns mapping legacy event schemas.
+7. **Circuit Breaker False Tripping on Low Volume:** 2 failures out of 2 requests trips circuit breaker. Defense: Require minimum call volume threshold (e.g. `minimumNumberOfCalls = 20`).
+8. **Bulkhead Resource Leakage:** Subordinate service pool threads indefinitely blocked waiting for socket response. Defense: Enforce strict socket connect and read timeouts.
+9. **Cache Stampede on Hot Key Expiration:** Cache key expires; 5,000 concurrent requests hammer database simultaneously. Defense: Use distributed lock or single-flight coalescing (`ComputeIfAbsent`).
+10. **CQRS Read Model Eventual Consistency Lag:** User creates order and immediately queries read model; order not yet indexed. Defense: Return created entity directly in write response or provide read-your-own-writes session affinity.
+11. **Idempotency Key Cache Eviction Collision:** Redis evicts idempotency key before upstream retry arrives, causing duplicate charge. Defense: Store idempotency ledger in durable ACID database alongside business records.
 
 ---
 
@@ -1576,7 +1577,7 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Multi-threaded trading engine intermittently threw `NullPointerException` on startup; trade accounts initialized with null currency ledgers.
 - **Root Cause:** The database singleton used double-checked locking without `volatile`. The JVM reordered constructor initialization and field assignment, allowing concurrent threads to read an uninitialized instance.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Missing volatile keyword allows publication before constructor finishes!
   public class AccountRegistry {
       private static AccountRegistry instance;
@@ -1593,7 +1594,7 @@ public final class ResilientSagaOrchestratorEngine {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: volatile keyword enforces JMM memory barrier preventing reordering
   public class AccountRegistry {
       private static volatile AccountRegistry instance;
@@ -1620,7 +1621,7 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Customers charged on credit cards, but zero orders created in fulfillment warehouse; \$1.2M in missing orders during Black Friday.
 - **Root Cause:** Application executed two separate writes: first updated database, then published to Kafka. When the Kafka broker timed out, the database committed, but Kafka never received the message.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Dual-write antipattern! Not atomic; network partition causes permanent desync
   @Transactional
   public void processOrder(Order order) {
@@ -1629,7 +1630,7 @@ public final class ResilientSagaOrchestratorEngine {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Transactional Outbox pattern guarantees atomic single-transaction write
   @Transactional
   public void processOrder(Order order) {
@@ -1647,7 +1648,7 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Low-latency matching engine P99 latency degraded from 800 nanoseconds to 45 microseconds under high-throughput trading load.
 - **Root Cause:** Producer cursor and consumer cursor atomic variables resided on the exact same 64-byte L1 CPU cache line, causing constant cache invalidation and bus locking across CPU cores.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Adjacent variables share the same 64-byte cache line causing False Sharing
   public class Sequencer {
       public final AtomicLong producerCursor = new AtomicLong(0);
@@ -1655,7 +1656,7 @@ public final class ResilientSagaOrchestratorEngine {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Apply 56 bytes of padding or @Contended to isolate cache lines
   public class Sequencer {
       public static class PaddedAtomicLong extends AtomicLong {
@@ -1674,14 +1675,14 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Warehouses ran out of allocatable stock because cancelled orders left inventory reserved indefinitely.
 - **Root Cause:** A microservice participating in a Saga threw an unhandled runtime exception during its compensation rollback method. The orchestrator crashed without completing rollbacks for prior steps.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: If compensation throws exception, remaining steps are never rolled back!
   for (SagaStep step : executedSteps) {
       step.compensate(context); // Throws unhandled exception; halts loop
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Catch compensation errors, record audit failures, and retry via dead-letter queue
   for (SagaStep step : executedSteps) {
       try {
@@ -1700,14 +1701,14 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Microservice CPU utilization pegged at 95%; throughput dropped by 40% after rolling out 8 new regional tax strategies.
 - **Root Cause:** C2 compiler deoptimized the `calculateTax()` call-site from inlined monomorphic code to megamorphic vtable lookup across 9 strategy implementations in a tight 1,000,000-iteration loop.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Interface dispatch with 9 subclasses in tight loop causes megamorphic deopt
   public BigDecimal computeTaxes(List<Item> items, TaxStrategy strategy) {
       return items.stream().map(strategy::calculate).reduce(BigDecimal.ZERO, BigDecimal::add);
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Sealed hierarchy with pattern matching compiles to branch-predictable switch
   public sealed interface TaxRule permits UsTax, EuTax, UkTax, AsiaTax, LatAmTax { ... }
   // Modern Java switch expression compiles to fast tableswitch bytecode
@@ -1720,7 +1721,7 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Partial billing records written to PostgreSQL without debiting customer balance; transactions failed to roll back on error.
 - **Root Cause:** Service method called another `@Transactional` method on the same `this` class reference, bypassing the Spring AOP dynamic proxy.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Self-invocation calls internal method directly, bypassing Spring AOP proxy!
   @Service
   public class BillingService {
@@ -1734,7 +1735,7 @@ public final class ResilientSagaOrchestratorEngine {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Extract transaction-boundary method to separate injected collaborator
   @Service
   public class BillingService {
@@ -1754,7 +1755,7 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** User Profile service crashed with `OutOfMemoryError: Java heap space` on loading active power-user accounts.
 - **Root Cause:** Power users accumulated over 250,000 domain events. Replaying the entire event stream into the aggregate root allocated millions of objects on every request.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Replaying 250,000 events on every read request causes heap explosion
   public UserAggregate loadUser(String userId) {
       List<DomainEvent> events = eventStore.loadAll(userId);
@@ -1762,7 +1763,7 @@ public final class ResilientSagaOrchestratorEngine {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Point-in-time Snapshots every 100 events reduce replay to <100 events
   public UserAggregate loadUser(String userId) {
       Snapshot snapshot = snapshotStore.loadLatest(userId);
@@ -1778,12 +1779,12 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Entire application thread responsiveness degraded to near zero; health checks failed across all microservices.
 - **Root Cause:** A developer used parallel streams (`items.parallelStream()`) to execute blocking REST calls to an external third-party API, starving the shared `ForkJoinPool.commonPool()`.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Blocking I/O inside parallel streams starves the JVM shared CommonPool!
   items.parallelStream().map(item -> restClient.fetchPricing(item)).toList();
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Use Java 21 Virtual Threads executor for blocking I/O tasks
   try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
       List<Future<Price>> futures = items.stream()
@@ -1800,7 +1801,7 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** JVM heap memory usage increased steadily by 500 MB per day, triggering frequent major GC pauses until crashing after 5 days.
 - **Root Cause:** UI and websocket session listeners registered themselves with a global singleton `OrderEventMulticaster` but never unregistered on session disconnect.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Strong reference retention prevents disconnected sessions from being GC'd
   public class OrderEventMulticaster {
       private final List<OrderListener> listeners = new ArrayList<>();
@@ -1808,7 +1809,7 @@ public final class ResilientSagaOrchestratorEngine {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Use WeakReference or WeakHashMap to allow automatic GC cleanup
   public class OrderEventMulticaster {
       private final Set<OrderListener> listeners = Collections.newSetFromMap(new WeakHashMap<>());
@@ -1823,14 +1824,14 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Database recovered from outage, but immediately crashed again 10 seconds later as thousands of waiting requests flooded the connection pool.
 - **Root Cause:** Circuit breaker transition from `OPEN` to `HALF_OPEN` permitted all waiting concurrent requests through simultaneously instead of rate-limiting test probes.
 - **The Buggy Code:**
-  ```java
+  ```java`
   // ❌ BUG: Half-open state allowing 1,000 threads through simultaneously crashes recovering DB
   if (state == State.HALF_OPEN) {
       return executeTarget(); // Unbounded throughput!
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java
+  ```java`
   // ✅ REFACTORED: Permit strictly bounded probe calls (e.g. 5 requests) during HALF_OPEN
   if (state == State.HALF_OPEN) {
       if (permittedProbePermits.tryAcquire()) {
@@ -1904,28 +1905,28 @@ public final class ResilientSagaOrchestratorEngine {
 
 ### 8.1 Modern Java Feature vs Classical GoF Pattern Replacement Matrix
 
-| Classical GoF Pattern | Modern Java Idiom | Language Features Utilized | Lines of Code Reduction |
-| :--- | :--- | :--- | :--- |
-| **Strategy** | `Function<T, R>` / Method References | Lambdas, `invokedynamic`, SAM | **~85% Reduction** |
-| **Visitor** | Pattern Matching `switch` | `sealed interface`, Record Patterns | **~80% Reduction** |
-| **Builder** | Java Records + Wither Methods | Records, Canonical Constructors | **~75% Reduction** |
-| **Command** | `Runnable` / `Consumer<T>` | Functional Interfaces | **~70% Reduction** |
-| **Decorator** | Functional Chaining (`andThen`) | Default interface methods, Lambdas | **~65% Reduction** |
-| **Singleton** | Single-member `enum` | JVM Enum initialization safety | **~60% Reduction** |
-| **Observer** | `Flow.Publisher` / Spring Events | Standard JDK Reactive Streams | **~50% Reduction** |
-| **Template Method** | High-Order Functions | Callbacks passed to constructors | **~60% Reduction** |
+| Classical GoF Pattern | Modern Java Idiom                    | Language Features Utilized          | Lines of Code Reduction |
+| :-------------------- | :----------------------------------- | :---------------------------------- | :---------------------- |
+| **Strategy**| `Function<T, R>` / Method References | Lambdas, `invokedynamic`, SAM       |**~85% Reduction**      |
+| **Visitor**| Pattern Matching `switch`            | `sealed interface`, Record Patterns |**~80% Reduction**      |
+| **Builder**| Java Records + Wither Methods        | Records, Canonical Constructors     |**~75% Reduction**      |
+| **Command**| `Runnable` / `Consumer<T>`           | Functional Interfaces               |**~70% Reduction**      |
+| **Decorator**| Functional Chaining (`andThen`)      | Default interface methods, Lambdas  |**~65% Reduction**      |
+| **Singleton**| Single-member `enum`                 | JVM Enum initialization safety      |**~60% Reduction**      |
+| **Observer**| `Flow.Publisher` / Spring Events     | Standard JDK Reactive Streams       |**~50% Reduction**      |
+| **Template Method**| High-Order Functions                 | Callbacks passed to constructors    |**~60% Reduction**      |
 
 ---
 
 ### 8.2 Enterprise Concurrency & Coordination Patterns Comparison Matrix
 
-| Architectural Metric | Classic Locking (`synchronized`) | LMAX Lock-Free RingBuffer | Half-Sync / Half-Async | Distributed Saga |
-| :--- | :--- | :--- | :--- | :--- |
-| **Throughput (Ops/Sec)** | ~150,000 | **~10,000,000+** | ~1,500,000 | ~5,000 (Network Bound) |
-| **P99 Latency** | ~25 ms (Lock Contention) | **< 100 ns** | ~2 ms | ~500 ms (Distributed) |
-| **Memory Allocation** | Moderate | **Zero (Pre-allocated)** | Low | High (Audit/Network) |
-| **Failure Scope** | Single JVM | Single JVM | Single JVM | Multi-Service Cluster |
-| **Consistency Model** | Immediate ACID | In-Memory Deterministic | Queued Eventual | Eventually Consistent |
+| Architectural Metric     | Classic Locking (`synchronized`) | LMAX Lock-Free RingBuffer | Half-Sync / Half-Async | Distributed Saga       |
+| :----------------------- | :------------------------------- | :------------------------ | :--------------------- | :--------------------- |
+| **Throughput (Ops/Sec)**| ~150,000                         |**~10,000,000+**          | ~1,500,000             | ~5,000 (Network Bound) |
+| **P99 Latency**| ~25 ms (Lock Contention)         |**< 100 ns**              | ~2 ms                  | ~500 ms (Distributed)  |
+| **Memory Allocation**| Moderate                         |**Zero (Pre-allocated)**  | Low                    | High (Audit/Network)   |
+| **Failure Scope**        | Single JVM                       | Single JVM                | Single JVM             | Multi-Service Cluster  |
+| **Consistency Model**    | Immediate ACID                   | In-Memory Deterministic   | Queued Eventual        | Eventually Consistent  |
 
 ---
 
@@ -1965,13 +1966,13 @@ public final class ResilientSagaOrchestratorEngine {
 - **Candidate Answer:** Without `volatile`, the Java Memory Model permits the HotSpot JIT compiler and CPU to reorder the instructions for object construction. Initializing an object involves allocating memory, running the constructor, and assigning the reference pointer. If the assignment is reordered before constructor execution, a concurrent thread checking the outer null check sees a non-null pointer and accesses an incompletely initialized object, causing null pointer exceptions or memory corruption. `volatile` introduces a `StoreStore` barrier, guaranteeing constructor completion before reference publication.
 
 #### Q2: How does Java 17/21 Sealed Interfaces + Pattern Matching replace the GoF Visitor Pattern?
-- **Candidate Answer:** The classic Visitor pattern required adding `accept(Visitor v)` to every class in the hierarchy and writing double-dispatch methods to resolve concrete types at runtime. Modern Java achieves this cleanly using `sealed interface` and pattern matching `switch`. Because the compiler knows all permitted subtypes at compile time, it enforces **exhaustive matching** without requiring a `default` branch. Adding a new operation simply means writing a new switch expression without modifying existing classes or introducing boilerplate visitor interfaces.
+- **Candidate Answer:**The classic Visitor pattern required adding `accept(Visitor v)` to every class in the hierarchy and writing double-dispatch methods to resolve concrete types at runtime. Modern Java achieves this cleanly using `sealed interface` and pattern matching `switch`. Because the compiler knows all permitted subtypes at compile time, it enforces**exhaustive matching** without requiring a `default` branch. Adding a new operation simply means writing a new switch expression without modifying existing classes or introducing boilerplate visitor interfaces.
 
 #### Q3: What is False Sharing in high-concurrency patterns, and how do you prevent it?
 - **Candidate Answer:** False sharing occurs when two independent variables accessed by different CPU cores reside on the same 64-byte L1 cache line. When Core 1 writes to variable A, the hardware MESI cache coherence protocol invalidates the entire cache line in Core 2, forcing Core 2 to stall and reload variable B from main memory. In high-frequency systems like the LMAX Disruptor, this is prevented by adding 56 bytes of padding fields around sequence variables or using `@Contended` to force separate cache-line allocation.
 
 #### Q4: How does the Transactional Outbox Pattern solve the distributed dual-write problem?
-- **Candidate Answer:** When a service must update a database and publish an event to Kafka, executing them sequentially across two distinct systems lacks distributed ACID atomicity. If Kafka fails after the DB commits, the event is permanently lost. The Transactional Outbox pattern writes the domain entity change and an outbox message record into the **same local database transaction**. A separate asynchronous process (such as Debezium CDC via MySQL binlog/PostgreSQL WAL) tails the outbox table and streams events to Kafka with at-least-once delivery guarantees.
+- **Candidate Answer:**When a service must update a database and publish an event to Kafka, executing them sequentially across two distinct systems lacks distributed ACID atomicity. If Kafka fails after the DB commits, the event is permanently lost. The Transactional Outbox pattern writes the domain entity change and an outbox message record into the**same local database transaction**. A separate asynchronous process (such as Debezium CDC via MySQL binlog/PostgreSQL WAL) tails the outbox table and streams events to Kafka with at-least-once delivery guarantees.
 
 #### Q5: Compare the Saga Pattern (Orchestration vs Choreography) for distributed transactions.
 - **Candidate Answer:**
@@ -1992,7 +1993,7 @@ public final class ResilientSagaOrchestratorEngine {
   3. **Thread Safety:** Enums are guaranteed to be initialized thread-safely by the JVM classloader during class initialization.
 
 #### Q8: How does HotSpot JIT call-site inlining affect the Strategy pattern?
-- **Candidate Answer:** If a strategy call-site is **monomorphic** (HotSpot observes only 1 concrete implementation), the C2 compiler inlines the strategy method body directly into the caller, eliminating invocation overhead. If 2 implementations are observed (**bimorphic**), it emits an inlined conditional branch. If 3 or more implementations are observed (**megamorphic**), inlining is abandoned, falling back to virtual method table (vtable) lookups, disabling downstream escape analysis and loop unrolling.
+- **Candidate Answer:**If a strategy call-site is**monomorphic** (HotSpot observes only 1 concrete implementation), the C2 compiler inlines the strategy method body directly into the caller, eliminating invocation overhead. If 2 implementations are observed (**bimorphic**), it emits an inlined conditional branch. If 3 or more implementations are observed (**megamorphic**), inlining is abandoned, falling back to virtual method table (vtable) lookups, disabling downstream escape analysis and loop unrolling.
 
 #### Q9: What is the difference between the Decorator and Adapter patterns?
 - **Candidate Answer:**
@@ -2006,7 +2007,7 @@ public final class ResilientSagaOrchestratorEngine {
 - **Candidate Answer:** It decouples asynchronous event notification (non-blocking I/O, event loops) from synchronous event execution (blocking database operations, external REST calls). An asynchronous tier receives events and enqueues them into a bounded channel. Worker threads (or Java 21 Virtual Threads) dequeue items and execute synchronous blocking logic without stalling the asynchronous ingress tier. Netty and Spring WebFlux operate on variations of this pattern.
 
 #### Q12: How do you handle aggregate event replay performance degradation in Event Sourcing?
-- **Candidate Answer:** Replaying thousands of historical events to reconstruct an aggregate root degrades read latency. The solution is **Snapshotting**: periodically saving a compacted state snapshot (e.g. every 100 events). During reconstitution, the engine loads the latest snapshot and replays only subsequent events recorded after the snapshot version, reducing replay time from seconds to microseconds.
+- **Candidate Answer:**Replaying thousands of historical events to reconstruct an aggregate root degrades read latency. The solution is**Snapshotting**: periodically saving a compacted state snapshot (e.g. every 100 events). During reconstitution, the engine loads the latest snapshot and replays only subsequent events recorded after the snapshot version, reducing replay time from seconds to microseconds.
 
 #### Q13: What is the Bulkhead pattern, and how does it prevent cascading system failure?
 - **Candidate Answer:** Named after partitioned watertight compartments in ships. In distributed systems, it partitions resources (thread pools, connection pools, memory limits) across downstream services. If Service A experiences an outage or extreme latency, it only exhausts its dedicated pool; Service B continues operating normally without pool starvation.
@@ -2021,7 +2022,7 @@ public final class ResilientSagaOrchestratorEngine {
 
 ### 8.5 Enterprise Multi-Threaded Concurrency & Stress Test Harness
 
-```java
+```java`
 package com.enterprise.patterns.test;
 
 import com.enterprise.patterns.chain.ModernChainOfResponsibilityEngine;

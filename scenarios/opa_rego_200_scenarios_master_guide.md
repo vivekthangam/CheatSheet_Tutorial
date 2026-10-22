@@ -1,10 +1,11 @@
-[🏠 Back to Home](README.md) | [🛡️ Security & Auth Master Guide](security_auth_master_guide.md) | [🌐 Microservices & Infrastructure Guide](microservices_gateway_infrastructure_master_guide.md) | [🔬 200 Scenarios & Setup Labs](security_infra_200_scenarios_master_guide.md) | [📖 Master Dictionary & Tools](security_infra_tools_glossary_master_guide.md) | [🏛️ System Design Guide](system_design.md)
+| [🏠 Back to Home](README.md) | [🛡️ Security & Auth Master Guide](security_auth_master_guide.md) | [🌐 Microservices & Infrastructure Guide](microservices_gateway_infrastructure_master_guide.md) | [🔬 200 Scenarios & Setup Labs](security_infra_200_scenarios_master_guide.md) | [📖 Master Dictionary & Tools](security_infra_tools_glossary_master_guide.md) | [🏛️ System Design Guide](system_design.md) |
+| --- | --- | --- | --- | --- | --- |
 
 # ⚖️ Open Policy Agent (OPA) & Rego: The Complete Architectural Masterclass, Built-In Reference, Rules Engines & 200 Production Scenarios
 
 > **Target Audience:** Software Engineers, Security Architects, Platform/DevOps Engineers, and Site Reliability Engineers (SREs).
-> **Standard:** Written in **Rego v1** (the modern standard in OPA v1.0+ requiring explicit `if` and `contains` keywords).
-> **Prerequisites:** **Zero.** We start from the foundational mental model of Policy-as-Code and build up through language grammar, every built-in function, rules engine alternatives (Cedar, Kyverno, Drools, Oso), and **200 categorized real-world production scenarios**.
+> **Standard:**Written in**Rego v1** (the modern standard in OPA v1.0+ requiring explicit `if` and `contains` keywords).
+> **Prerequisites:** **Zero.**We start from the foundational mental model of Policy-as-Code and build up through language grammar, every built-in function, rules engine alternatives (Cedar, Kyverno, Drools, Oso), and**200 categorized real-world production scenarios**.
 
 ---
 
@@ -68,7 +69,7 @@
 
 ### What Did We Have Before? (The Hardcoded Chaos)
 Traditionally, authorization, security guardrails, and compliance checks were hardcoded directly into application source code:
-```java
+```java`
 // Legacy Java application logic mixed with business rules
 if (user.getRole().equals("ADMIN") || (user.getRole().equals("MANAGER") && request.getAmount() < 10000)) {
     executeTransaction();
@@ -82,7 +83,7 @@ if (user.getRole().equals("ADMIN") || (user.getRole().equals("MANAGER") && reque
 3. **Zero Visibility & Auditability**: Compliance auditors could not read compiled binary logic to certify that security controls were enforced.
 
 ### What is Policy-as-Code?
-**Policy-as-Code (PaC)** treats business, security, and infrastructure rules as independent, declarative code stored in version control (Git). The logic of **what is allowed** is completely separated from **the software executing the action**.
+**Policy-as-Code (PaC)**treats business, security, and infrastructure rules as independent, declarative code stored in version control (Git). The logic of**what is allowed**is completely separated from**the software executing the action**.
 
 ---
 
@@ -157,12 +158,12 @@ Depending on architecture, OPA can be deployed in 5 distinct patterns:
 
 In large-scale production, OPA runs as a fully autonomous managed node using 4 standardized control plane APIs:
 
-| API Name | Protocol | Purpose & Mechanics |
-| :--- | :--- | :--- |
-| **Bundle API** | HTTP GET / S3 | OPA periodically polls an S3 bucket or HTTP server, downloads a `.tar.gz` bundle of signed Rego policies and JSON data, and hot-reloads them atomically in RAM with zero downtime. |
-| **Status API** | HTTP POST | OPA reports its operational health, bundle download status, last successful reload timestamp, and error metrics to a central management server (Styra DAS). |
-| **Decision Logs API** | HTTP POST | OPA buffers every query (`input`), rule evaluated, and final decision, asynchronously streaming compressed JSON batches to logging backends (Elasticsearch, S3, Splunk) for audit compliance. |
-| **Discovery API** | HTTP GET | When OPA boots up with a minimal config, it queries the Discovery API to dynamically receive its full enterprise configuration (bundle URLs, credential secrets, log destinations). |
+| API Name              | Protocol      | Purpose & Mechanics                                                                                                                                                                           |
+| :-------------------- | :------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bundle API**        | HTTP GET / S3 | OPA periodically polls an S3 bucket or HTTP server, downloads a `.tar.gz` bundle of signed Rego policies and JSON data, and hot-reloads them atomically in RAM with zero downtime.            |
+| **Status API**        | HTTP POST     | OPA reports its operational health, bundle download status, last successful reload timestamp, and error metrics to a central management server (Styra DAS).                                   |
+| **Decision Logs API** | HTTP POST     | OPA buffers every query (`input`), rule evaluated, and final decision, asynchronously streaming compressed JSON batches to logging backends (Elasticsearch, S3, Splunk) for audit compliance. |
+| **Discovery API**     | HTTP GET      | When OPA boots up with a minimal config, it queries the Discovery API to dynamically receive its full enterprise configuration (bundle URLs, credential secrets, log destinations).           |
 
 ---
 
@@ -176,7 +177,7 @@ Rego is a declarative query language based on **Datalog**, inspired by Prolog. Y
 
 Every Rego file begins with a `package` declaration:
 
-```rego
+```rego`
 # File: authz.rego
 package authz.api
 
@@ -200,7 +201,7 @@ allow if {
 
 ### Conjunction (AND): All Expressions Must Be True
 Inside a single rule body `{ ... }`, expressions are joined by **AND**:
-```rego
+```rego`
 package authz.demo
 import rego.v1
 
@@ -214,7 +215,7 @@ allow if {
 
 ### Disjunction (OR): Multiple Rules with the Same Name
 To express **OR**, declare the same rule multiple times:
-```rego
+```rego`
 package authz.demo
 import rego.v1
 
@@ -249,7 +250,7 @@ In legacy Rego, the `if` keyword was optional, leading to confusing code. **Rego
    - `==` checks boolean equality between two values.
    - `=` performs mathematical unification (solves variables to make expressions equal).
 
-```rego
+```rego`
 package authz.v1_syntax
 import rego.v1
 
@@ -278,7 +279,7 @@ Rego natively supports all JSON data types:
 
 ### Querying the `data` Document
 Suppose OPA's memory contains this cached company directory (`data`):
-```json
+```json`
 {
   "departments": {
     "finance": ["alice", "bob"],
@@ -287,7 +288,7 @@ Suppose OPA's memory contains this cached company directory (`data`):
 }
 ```
 Your Rego rule references it via `data.departments`:
-```rego
+```rego`
 package authz.departments
 import rego.v1
 
@@ -305,7 +306,7 @@ allow if {
 
 ### Iteration with `some ... in ...`
 Instead of imperative `for` loops, Rego searches collections using `some ... in`:
-```rego
+```rego`
 package authz.iteration
 import rego.v1
 
@@ -320,7 +321,7 @@ allow if {
 
 ### Universal Quantification (`every`)
 To verify that **all** elements satisfy a condition, use `every`:
-```rego
+```rego`
 package authz.quantification
 import rego.v1
 
@@ -341,7 +342,7 @@ all_ports_secure if {
 Rego rules can generate complex sets or dictionaries dynamically based on evaluations.
 
 ### Generating a Set of Denied Reasons
-```rego
+```rego`
 package compliance.audit
 import rego.v1
 
@@ -358,13 +359,13 @@ violation contains "Replica count cannot exceed 10" if {
     input.spec.replicas > 10
 }
 ```
-*If all 3 conditions trigger, `data.compliance.audit.violation` returns:*
-```json
+* If all 3 conditions trigger, `data.compliance.audit.violation` returns:*
+```json`
 ["Missing required team label", "Cost-center label must be uppercase", "Replica count cannot exceed 10"]
 ```
 
 ### Generating a Key-Value Dictionary
-```rego
+```rego`
 package authz.routing
 import rego.v1
 
@@ -381,7 +382,7 @@ upstream_routing[tenant] := backend if {
 
 Comprehensions construct new collections by filtering and transforming data in a single line:
 
-```rego
+```rego`
 package data.transforms
 import rego.v1
 
@@ -407,7 +408,7 @@ dept_members := {dept: users |
 ## 2.8 User-Defined Functions
 
 Functions encapsulate reusable logic:
-```rego
+```rego`
 package authz.functions
 import rego.v1
 
@@ -437,7 +438,7 @@ In Rego, if an attribute is missing (e.g., `input.user.address`), the expression
 - A rule body evaluates to true **only if all expressions are defined and true**.
 - Negation (`not`) turns an undefined or false expression into `true`.
 
-```rego
+```rego`
 package authz.safety
 import rego.v1
 
@@ -456,7 +457,7 @@ is_external_user if {
 
 OPA includes an industrial-grade built-in test runner. Test rules begin with `test_`:
 
-```rego
+```rego`
 # File: authz_test.rego
 package authz.api
 import rego.v1
@@ -478,7 +479,7 @@ test_missing_role_denied if {
 ```
 
 ### Running Tests from the CLI
-```bash
+```bash`
 # Execute unit tests with verbose output and line-by-line code coverage
 opa test -v --coverage .
 
@@ -498,7 +499,7 @@ opa test -v --coverage .
 
 1. **Rule Indexing Trie**: OPA automatically analyzes rules of the form `input.method == "GET"` and builds an in-memory prefix trie. Instead of evaluating 500 rules sequentially ($O(N)$), OPA does an $O(1)$ hash table lookup.
 2. **Avoid $O(N^2)$ Cartesian Cross-Products**:
-   ```rego
+   ```rego`
    # BAD: Generates N x M combinations
    some x in input.huge_list_a
    some y in input.huge_list_b
@@ -509,7 +510,7 @@ opa test -v --coverage .
    set_b := {y | some y in input.huge_list_b}
    count(set_a & set_b) > 0
    ```
-3. **Partial Evaluation (SQL Pushdown)**: OPA can partially evaluate a policy with unknown variables, emitting a simplified set of SQL `WHERE` clauses that can be pushed directly to a database engine.
+1. **Partial Evaluation (SQL Pushdown)**: OPA can partially evaluate a policy with unknown variables, emitting a simplified set of SQL `WHERE` clauses that can be pushed directly to a database engine.
 
 ---
 
@@ -518,119 +519,119 @@ opa test -v --coverage .
 ---
 
 ## 3.1 Aggregation Functions
-| Function | Syntax & Input | Output | Runnable Rego Example |
-| :--- | :--- | :--- | :--- |
-| `count` | `count(collection)` | Number | `count(["a", "b", "c"]) == 3` |
-| `sum` | `sum(array_or_set)` | Number | `sum([10, 20, 30]) == 60` |
-| `max` | `max(collection)` | Number | `max([5, 99, 12]) == 99` |
-| `min` | `min(collection)` | Number | `min([5, 99, 12]) == 5` |
-| `sort` | `sort(array_or_set)` | Array | `sort([3, 1, 2]) == [1, 2, 3]` |
+| Function | Syntax & Input       | Output | Runnable Rego Example          |
+| :------- | :------------------- | :----- | :----------------------------- |
+| `count`  | `count(collection)`  | Number | `count(["a", "b", "c"]) == 3`  |
+| `sum`    | `sum(array_or_set)`  | Number | `sum([10, 20, 30]) == 60`      |
+| `max`    | `max(collection)`    | Number | `max([5, 99, 12]) == 99`       |
+| `min`    | `min(collection)`    | Number | `min([5, 99, 12]) == 5`        |
+| `sort`   | `sort(array_or_set)` | Array  | `sort([3, 1, 2]) == [1, 2, 3]` |
 
 ---
 
 ## 3.2 Array & Set Manipulation
-| Function | Syntax & Input | Output | Runnable Rego Example |
-| :--- | :--- | :--- | :--- |
-| `array.concat` | `array.concat(arr1, arr2)` | Array | `array.concat([1, 2], [3, 4]) == [1, 2, 3, 4]` |
-| `array.slice` | `array.slice(arr, start, end)` | Array | `array.slice(["a", "b", "c", "d"], 1, 3) == ["b", "c"]` |
-| `array.reverse` | `array.reverse(arr)` | Array | `array.reverse([1, 2, 3]) == [3, 2, 1]` |
-| `intersection` | `set1 & set2` | Set | `{"a", "b"} & {"b", "c"} == {"b"}` |
-| `union` | `set1 \| set2` | Set | `{"a"} \| {"b"} == {"a", "b"}` |
-| `difference` | `set1 - set2` | Set | `{"a", "b"} - {"b"} == {"a"}` |
+| Function        | Syntax & Input                 | Output | Runnable Rego Example                                   | -          | -                     |
+| :-------------- | :----------------------------- | :----- | :------------------------------------------------------ | ---------- | --------------------- |
+| `array.concat`  | `array.concat(arr1, arr2)`     | Array  | `array.concat([1, 2], [3, 4]) == [1, 2, 3, 4]`          | -          | -                     |
+| `array.slice`   | `array.slice(arr, start, end)` | Array  | `array.slice(["a", "b", "c", "d"], 1, 3) == ["b", "c"]` | -          | -                     |
+| `array.reverse` | `array.reverse(arr)`           | Array  | `array.reverse([1, 2, 3]) == [3, 2, 1]`                 | -          | -                     |
+| `intersection`  | `set1 & set2`                  | Set    | `{"a", "b"} & {"b", "c"} == {"b"}`                      | -          | -                     |
+| `union`         | `set1 \``                      | set2`` | Set                                                     | `{"a"} \`` | {"b"} == {"a", "b"}`` |
+| `difference`    | `set1 - set2`                  | Set    | `{"a", "b"} - {"b"} == {"a"}`                           | -          | -                     |
 
 ---
 
 ## 3.3 String Operations & Regular Expressions
-| Function | Syntax & Input | Output | Runnable Rego Example |
-| :--- | :--- | :--- | :--- |
-| `startswith` | `startswith(str, prefix)` | Boolean | `startswith("https://google.com", "https://") == true` |
-| `endswith` | `endswith(str, suffix)` | Boolean | `endswith("archive.tar.gz", ".tar.gz") == true` |
-| `contains` | `contains(str, substr)` | Boolean | `contains("user:admin:write", "admin") == true` |
-| `split` | `split(str, delimiter)` | Array | `split("prod-us-east-1", "-") == ["prod", "us", "east", "1"]` |
-| `concat` | `concat(delim, [str1, str2])` | String | `concat("/", ["api", "v1", "orders"]) == "api/v1/orders"` |
-| `lower` | `lower(str)` | String | `lower("ADMIN") == "admin"` |
-| `upper` | `upper(str)` | String | `upper("admin") == "ADMIN"` |
-| `trim` | `trim(str, cutset)` | String | `trim("   hello world   ", " ") == "hello world"` |
-| `sprintf` | `sprintf(format, values)` | String | `sprintf("User %s has %d items", ["Alice", 5])` |
-| `regex.match` | `regex.match(pattern, str)` | Boolean | `regex.match("^[a-z0-9_-]{3,16}$", "john_doe") == true` |
-| `regex.find_all_string_submatch_n` | `regex.find_all_string_submatch_n(pat, str, n)` | Array | Extracts regex capture groups into an array of matches. |
+| Function                           | Syntax & Input                                  | Output  | Runnable Rego Example                                         |
+| :--------------------------------- | :---------------------------------------------- | :------ | :------------------------------------------------------------ |
+| `startswith`                       | `startswith(str, prefix)`                       | Boolean | `startswith("https://google.com", "https://") == true`        |
+| `endswith`                         | `endswith(str, suffix)`                         | Boolean | `endswith("archive.tar.gz", ".tar.gz") == true`               |
+| `contains`                         | `contains(str, substr)`                         | Boolean | `contains("user:admin:write", "admin") == true`               |
+| `split`                            | `split(str, delimiter)`                         | Array   | `split("prod-us-east-1", "-") == ["prod", "us", "east", "1"]` |
+| `concat`                           | `concat(delim, [str1, str2])`                   | String  | `concat("/", ["api", "v1", "orders"]) == "api/v1/orders"`     |
+| `lower`                            | `lower(str)`                                    | String  | `lower("ADMIN") == "admin"`                                   |
+| `upper`                            | `upper(str)`                                    | String  | `upper("admin") == "ADMIN"`                                   |
+| `trim`                             | `trim(str, cutset)`                             | String  | `trim("   hello world   ", " ") == "hello world"`             |
+| `sprintf`                          | `sprintf(format, values)`                       | String  | `sprintf("User %s has %d items", ["Alice", 5])`               |
+| `regex.match`                      | `regex.match(pattern, str)`                     | Boolean | `regex.match("^[a-z0-9_-]{3,16}$", "john_doe") == true`       |
+| `regex.find_all_string_submatch_n` | `regex.find_all_string_submatch_n(pat, str, n)` | Array   | Extracts regex capture groups into an array of matches.       |
 
 ---
 
 ## 3.4 JSON & Object Transformation
-| Function | Syntax & Input | Output | Runnable Rego Example |
-| :--- | :--- | :--- | :--- |
-| `json.is_valid` | `json.is_valid(str)` | Boolean | `json.is_valid("{\"key\": \"value\"}") == true` |
-| `json.unmarshal` | `json.unmarshal(str)` | Any | `json.unmarshal("{\"a\": 1}").a == 1` |
-| `json.marshal` | `json.marshal(val)` | String | Serializes an in-memory Rego object into a JSON string. |
-| `json.filter` | `json.filter(obj, paths)` | Object | Whitelists only specified paths in an object. |
-| `object.get` | `object.get(obj, key, default)` | Any | `object.get({"a": 1}, "b", 99) == 99` (Safe default). |
-| `object.union` | `object.union(obj1, obj2)` | Object | Merges two JSON objects; colliding keys take obj2 value. |
-| `object.remove` | `object.remove(obj, keys)` | Object | Removes a set of keys from an object (e.g. stripping passwords). |
+| Function         | Syntax & Input                  | Output  | Runnable Rego Example                                            |
+| :--------------- | :------------------------------ | :------ | :--------------------------------------------------------------- |
+| `json.is_valid`  | `json.is_valid(str)`            | Boolean | `json.is_valid("{\"key\": \"value\"}") == true`                  |
+| `json.unmarshal` | `json.unmarshal(str)`           | Any     | `json.unmarshal("{\"a\": 1}").a == 1`                            |
+| `json.marshal`   | `json.marshal(val)`             | String  | Serializes an in-memory Rego object into a JSON string.          |
+| `json.filter`    | `json.filter(obj, paths)`       | Object  | Whitelists only specified paths in an object.                    |
+| `object.get`     | `object.get(obj, key, default)` | Any     | `object.get({"a": 1}, "b", 99) == 99` (Safe default).            |
+| `object.union`   | `object.union(obj1, obj2)`      | Object  | Merges two JSON objects; colliding keys take obj2 value.         |
+| `object.remove`  | `object.remove(obj, keys)`      | Object  | Removes a set of keys from an object (e.g. stripping passwords). |
 
 ---
 
 ## 3.5 Cryptography, Hashing & JWT Verification
-| Function | Syntax & Input | Output | Runnable Rego Example |
-| :--- | :--- | :--- | :--- |
-| `io.jwt.decode` | `io.jwt.decode(token_str)` | Array `[header, payload, sig]` | `[_, payload, _] := io.jwt.decode(input.token); payload.sub == "alice"` |
-| `io.jwt.verify_rs256` | `io.jwt.verify_rs256(token, cert_pem)` | Boolean | Cryptographically verifies RSA-256 JWT signature against public key. |
-| `io.jwt.verify_hs256` | `io.jwt.verify_hs256(token, secret)` | Boolean | Verifies HMAC-SHA256 JWT signature against a shared secret. |
-| `crypto.sha256` | `crypto.sha256(str)` | String | `crypto.sha256("password")` returns 64-char hex digest. |
-| `crypto.hmac.equal` | `crypto.hmac.equal(sig1, sig2)` | Boolean | Timing-safe cryptographic comparison preventing timing attacks. |
-| `base64.encode` | `base64.encode(str)` | String | `base64.encode("admin:secret") == "YWRtaW46c2VjcmV0"` |
-| `base64.decode` | `base64.decode(str)` | String | `base64.decode("YWRtaW46c2VjcmV0") == "admin:secret"` |
+| Function              | Syntax & Input                         | Output                         | Runnable Rego Example                                                   |
+| :-------------------- | :------------------------------------- | :----------------------------- | :---------------------------------------------------------------------- |
+| `io.jwt.decode`       | `io.jwt.decode(token_str)`             | Array `[header, payload, sig]` | `[_, payload, _] := io.jwt.decode(input.token); payload.sub == "alice"` |
+| `io.jwt.verify_rs256` | `io.jwt.verify_rs256(token, cert_pem)` | Boolean                        | Cryptographically verifies RSA-256 JWT signature against public key.    |
+| `io.jwt.verify_hs256` | `io.jwt.verify_hs256(token, secret)`   | Boolean                        | Verifies HMAC-SHA256 JWT signature against a shared secret.             |
+| `crypto.sha256`       | `crypto.sha256(str)`                   | String                         | `crypto.sha256("password")` returns 64-char hex digest.                 |
+| `crypto.hmac.equal`   | `crypto.hmac.equal(sig1, sig2)`        | Boolean                        | Timing-safe cryptographic comparison preventing timing attacks.         |
+| `base64.encode`       | `base64.encode(str)`                   | String                         | `base64.encode("admin:secret") == "YWRtaW46c2VjcmV0"`                   |
+| `base64.decode`       | `base64.decode(str)`                   | String                         | `base64.decode("YWRtaW46c2VjcmV0") == "admin:secret"`                   |
 
 ---
 
 ## 3.6 Networking & CIDR IP Arithmetic
-| Function | Syntax & Input | Output | Runnable Rego Example |
-| :--- | :--- | :--- | :--- |
-| `net.cidr_contains` | `net.cidr_contains("10.0.0.0/8", "10.1.2.3")` | Boolean | Returns `true` if IP address falls inside subnet CIDR block. |
-| `net.cidr_intersects` | `net.cidr_intersects(cidr1, cidr2)` | Boolean | Returns `true` if two IP subnets overlap. |
-| `net.cidr_expand` | `net.cidr_expand(cidr)` | Array | Expands a CIDR block into its canonical network representation. |
-| `net.cidr_contains_matches` | `net.cidr_contains_matches(cidrs, ips)` | Set | Returns all IP-CIDR match pairs in a single operation. |
+| Function                    | Syntax & Input                                | Output  | Runnable Rego Example                                           |
+| :-------------------------- | :-------------------------------------------- | :------ | :-------------------------------------------------------------- |
+| `net.cidr_contains`         | `net.cidr_contains("10.0.0.0/8", "10.1.2.3")` | Boolean | Returns `true` if IP address falls inside subnet CIDR block.    |
+| `net.cidr_intersects`       | `net.cidr_intersects(cidr1, cidr2)`           | Boolean | Returns `true` if two IP subnets overlap.                       |
+| `net.cidr_expand`           | `net.cidr_expand(cidr)`                       | Array   | Expands a CIDR block into its canonical network representation. |
+| `net.cidr_contains_matches` | `net.cidr_contains_matches(cidrs, ips)`       | Set     | Returns all IP-CIDR match pairs in a single operation.          |
 
 ---
 
 ## 3.7 Date, Time & Scheduling
-| Function | Syntax & Input | Output | Runnable Rego Example |
-| :--- | :--- | :--- | :--- |
-| `time.now_ns` | `time.now_ns()` | Number | Returns current Unix epoch time in nanoseconds. |
-| `time.date` | `time.date(nanoseconds)` | Array `[year, month, day]` | `[2026, 9, 3] := time.date(time.now_ns())` |
-| `time.clock` | `time.clock(nanoseconds)` | Array `[hour, min, sec]` | `[14, 30, 0] := time.clock(time.now_ns())` |
-| `time.weekday` | `time.weekday(nanoseconds)` | String | Returns `"Monday"`, `"Tuesday"`, etc. |
-| `time.diff` | `time.diff(ns1, ns2)` | Array `[years, months, days, h, m, s]` | Measures precise elapsed duration between two timestamps. |
-| `time.parse_rfc3339_ns`| `time.parse_rfc3339_ns("2026-09-03T10:00:00Z")` | Number | Parses ISO8601/RFC3339 string into nanoseconds. |
+| Function                | Syntax & Input                                  | Output                                 | Runnable Rego Example                                     |
+| :---------------------- | :---------------------------------------------- | :------------------------------------- | :-------------------------------------------------------- |
+| `time.now_ns`           | `time.now_ns()`                                 | Number                                 | Returns current Unix epoch time in nanoseconds.           |
+| `time.date`             | `time.date(nanoseconds)`                        | Array `[year, month, day]`             | `[2026, 9, 3] := time.date(time.now_ns())`                |
+| `time.clock`            | `time.clock(nanoseconds)`                       | Array `[hour, min, sec]`               | `[14, 30, 0] := time.clock(time.now_ns())`                |
+| `time.weekday`          | `time.weekday(nanoseconds)`                     | String                                 | Returns `"Monday"`, `"Tuesday"`, etc.                     |
+| `time.diff`             | `time.diff(ns1, ns2)`                           | Array `[years, months, days, h, m, s]` | Measures precise elapsed duration between two timestamps. |
+| `time.parse_rfc3339_ns` | `time.parse_rfc3339_ns("2026-09-03T10:00:00Z")` | Number                                 | Parses ISO8601/RFC3339 string into nanoseconds.           |
 
 ---
 
 ## 3.8 Type Checking Functions
-| Function | Checks If Argument Is | Runnable Rego Example |
-| :--- | :--- | :--- |
-| `is_string` | String | `is_string(input.name) == true` |
-| `is_number` | Integer or Float | `is_number(input.port) == true` |
-| `is_boolean` | `true` or `false` | `is_boolean(input.enabled) == true` |
-| `is_array` | JSON Array | `is_array(input.items) == true` |
-| `is_set` | Rego Set | `is_set({"a", "b"}) == true` |
-| `is_object` | JSON Object / Dictionary | `is_object(input.headers) == true` |
-| `is_null` | JSON `null` | `is_null(input.deleted_at) == true` |
+| Function     | Checks If Argument Is    | Runnable Rego Example               |
+| :----------- | :----------------------- | :---------------------------------- |
+| `is_string`  | String                   | `is_string(input.name) == true`     |
+| `is_number`  | Integer or Float         | `is_number(input.port) == true`     |
+| `is_boolean` | `true` or `false`        | `is_boolean(input.enabled) == true` |
+| `is_array`   | JSON Array               | `is_array(input.items) == true`     |
+| `is_set`     | Rego Set                 | `is_set({"a", "b"}) == true`        |
+| `is_object`  | JSON Object / Dictionary | `is_object(input.headers) == true`  |
+| `is_null`    | JSON `null`              | `is_null(input.deleted_at) == true` |
 
 ---
 
 ## 3.9 Units & Byte Parsing
-| Function | Syntax & Input | Output | Runnable Rego Example |
-| :--- | :--- | :--- | :--- |
+| Function            | Syntax & Input             | Output         | Runnable Rego Example                                                                                                            |
+| :------------------ | :------------------------- | :------------- | :------------------------------------------------------------------------------------------------------------------------------- |
 | `units.parse_bytes` | `units.parse_bytes("4Gi")` | Number (Bytes) | Converts human strings (`"500MB"`, `"2GiB"`, `"10KB"`) to raw integer bytes (`4294967296`). Essential for memory limit policies. |
 
 ---
 
 ## 3.10 HTTP External Runtime Calls (`http.send`) & GraphQL
-| Function | Syntax & Input | Output | Runnable Rego Example |
-| :--- | :--- | :--- | :--- |
-| `http.send` | `http.send({"method": "GET", "url": "..."})` | Object `{status_code, body, ...}` | Queries live external REST API at runtime during policy evaluation (includes built-in response caching). |
-| `graphql.is_valid` | `graphql.is_valid(query, schema)` | Boolean | Verifies whether a GraphQL query conforms to schema. |
-| `graphql.parse_and_verify` | `graphql.parse_and_verify(query, schema)` | Object | Validates and parses GraphQL query AST to inspect query depth. |
+| Function                   | Syntax & Input                               | Output                            | Runnable Rego Example                                                                                    |
+| :------------------------- | :------------------------------------------- | :-------------------------------- | :------------------------------------------------------------------------------------------------------- |
+| `http.send`                | `http.send({"method": "GET", "url": "..."})` | Object `{status_code, body, ...}` | Queries live external REST API at runtime during policy evaluation (includes built-in response caching). |
+| `graphql.is_valid`         | `graphql.is_valid(query, schema)`            | Boolean                           | Verifies whether a GraphQL query conforms to schema.                                                     |
+| `graphql.parse_and_verify` | `graphql.parse_and_verify(query, schema)`    | Object                            | Validates and parses GraphQL query AST to inspect query depth.                                           |
 
 ---
 
@@ -651,7 +652,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Language**: Custom declarative language (`permit` and `forbid`).
 - **Under the Hood**: Uses **Automated Reasoning (SMT Solvers)** to mathematically prove that your policies never contain conflicting or contradictory rules.
 - **Key Syntax**:
-  ```cedar
+  ```cedar`
   // AWS Cedar Rule
   permit (
       principal in Role::"SupportEngineer",
@@ -668,9 +669,9 @@ The industry divides decision engines into two fundamentally distinct categories
 ## 4.3 Kyverno (Kubernetes Native Policy Engine)
 - **What It Is**: A CNCF policy engine built **exclusively for Kubernetes**.
 - **Language**: Pure **Kubernetes YAML**. No Rego, no programming language to learn!
-- **Capabilities**: **Validate** (allow/block), **Mutate** (auto-inject sidecars or labels), and **Generate** (auto-create Secrets or NetworkPolicies when a Namespace is created).
+- **Capabilities**: **Validate**(allow/block),**Mutate**(auto-inject sidecars or labels), and**Generate** (auto-create Secrets or NetworkPolicies when a Namespace is created).
 - **Key Syntax**:
-  ```yaml
+  ```yaml`
   apiVersion: kyverno.io/v1
   kind: ClusterPolicy
   metadata:
@@ -698,7 +699,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Language**: **Polar**, a declarative logic programming language inspired by Prolog.
 - **Under the Hood**: Embeds directly into Python, Node.js, Ruby, Go, and Java applications as a native library or runs as a cloud service.
 - **Key Syntax**:
-  ```polar
+  ```polar`
   # Polar policy in Oso
   actor User {}
   resource Repository {
@@ -716,7 +717,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **What It Is**: An authorization library supporting dozens of languages (Go, Java, Python, C++, Rust, Node.js) based on the **PERM metamodel (Policy, Effect, Request, Matchers)**.
 - **How It Works**: You define an authorization model in a `.conf` file and store policies in SQL/Redis.
 - **Key Syntax**:
-  ```ini
+  ```ini`
   [request_definition]
   r = sub, obj, act
 
@@ -753,7 +754,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Under the Hood**: Uses the **Rete algorithm** (pattern matching on working memory) to execute forward and backward chaining inference over millions of business facts.
 - **Language**: DRL (Drools Rule Language) and Excel Decision Tables.
 - **Key Syntax**:
-  ```drl
+  ```drl`
   rule "Credit Card Approval Limit"
       when
           $applicant : Applicant( creditScore > 750, annualIncome > 80000 )
@@ -780,16 +781,16 @@ The industry divides decision engines into two fundamentally distinct categories
 
 ## 4.11 Grand Architectural Comparison Matrix
 
-| Tool | Paradigm | Language | Typical Latency | Primary Use Case | Best Suited For | Limitations |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **OPA (Open Policy Agent)**| Policy-as-Code | Rego (Declarative Datalog) | $<1\text{ ms}$ | Universal Policy Engine (K8s, APIs, Terraform, Envoy). | Enterprise-wide consistency across the entire cloud-native stack. | Steep learning curve for Rego; not designed for relationship graphs. |
-| **AWS Cedar** | Policy-as-Code | Cedar (Declarative) | $<0.5\text{ ms}$ | Fine-grained application authorization. | High-performance, mathematically proven app access control. | Limited to authorization (cannot validate K8s manifests or IaC). |
-| **Kyverno** | K8s Policy | Kubernetes YAML | $<2\text{ ms}$ | Kubernetes cluster governance, mutation & generation. | Kubernetes platform teams wanting zero-learning-curve YAML. | Strictly limited to Kubernetes; cannot protect APIs or Terraform. |
-| **Oso** | App AuthZ | Polar (Declarative logic) | $<1\text{ ms}$ | Application-level RBAC, ABAC, ReBAC & SQL data filtering. | Developers building SaaS user permission models. | Requires application SDK integration. |
-| **Casbin** | Access Framework | Conf + Multi-lang | $<0.1\text{ ms}$ | In-process authorization library. | Direct embedding into Go/Java/Python monolithic backends. | Configuration syntax can be cryptic; limited cloud-native integrations. |
-| **OpenFGA** | ReBAC Engine | Graph tuples | $5\text{--}15\text{ ms}$ | Google Zanzibar-style relationship permissions (Drive/GitHub). | Deep hierarchical graph permissions and group inheritance. | Higher operational complexity; requires distributed database cluster. |
-| **Apache Drools** | Business BRMS | DRL / Decision Tables | $10\text{--}50\text{ ms}$ | Complex enterprise business rules, insurance & underwriting. | Complex inference calculations over large stateful Java objects. | Heavy JVM footprint; complex deployment; not suitable for API edge. |
-| **Camunda DMN** | Decision Tables | DMN Visual XML | $10\text{--}30\text{ ms}$ | Business process decision automation. | Visual decision tables maintained by non-technical business analysts.| Slower execution; tied to workflow engines. |
+| Tool                        | Paradigm         | Language                   | Typical Latency           | Primary Use Case                                               | Best Suited For                                                       | Limitations                                                             |
+| :-------------------------- | :--------------- | :------------------------- | :------------------------ | :------------------------------------------------------------- | :-------------------------------------------------------------------- | :---------------------------------------------------------------------- |
+| **OPA (Open Policy Agent)** | Policy-as-Code   | Rego (Declarative Datalog) | $<1\text{ ms}$            | Universal Policy Engine (K8s, APIs, Terraform, Envoy).         | Enterprise-wide consistency across the entire cloud-native stack.     | Steep learning curve for Rego; not designed for relationship graphs.    |
+| **AWS Cedar**               | Policy-as-Code   | Cedar (Declarative)        | $<0.5\text{ ms}$          | Fine-grained application authorization.                        | High-performance, mathematically proven app access control.           | Limited to authorization (cannot validate K8s manifests or IaC).        |
+| **Kyverno**                 | K8s Policy       | Kubernetes YAML            | $<2\text{ ms}$            | Kubernetes cluster governance, mutation & generation.          | Kubernetes platform teams wanting zero-learning-curve YAML.           | Strictly limited to Kubernetes; cannot protect APIs or Terraform.       |
+| **Oso**                     | App AuthZ        | Polar (Declarative logic)  | $<1\text{ ms}$            | Application-level RBAC, ABAC, ReBAC & SQL data filtering.      | Developers building SaaS user permission models.                      | Requires application SDK integration.                                   |
+| **Casbin**                  | Access Framework | Conf + Multi-lang          | $<0.1\text{ ms}$          | In-process authorization library.                              | Direct embedding into Go/Java/Python monolithic backends.             | Configuration syntax can be cryptic; limited cloud-native integrations. |
+| **OpenFGA**                 | ReBAC Engine     | Graph tuples               | $5\text{--}15\text{ ms}$  | Google Zanzibar-style relationship permissions (Drive/GitHub). | Deep hierarchical graph permissions and group inheritance.            | Higher operational complexity; requires distributed database cluster.   |
+| **Apache Drools**           | Business BRMS    | DRL / Decision Tables      | $10\text{--}50\text{ ms}$ | Complex enterprise business rules, insurance & underwriting.   | Complex inference calculations over large stateful Java objects.      | Heavy JVM footprint; complex deployment; not suitable for API edge.     |
+| **Camunda DMN**             | Decision Tables  | DMN Visual XML             | $10\text{--}30\text{ ms}$ | Business process decision automation.                          | Visual decision tables maintained by non-technical business analysts. | Slower execution; tied to workflow engines.                             |
 
 ---
 
@@ -804,7 +805,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Upstream edge gateway stripped validation to reduce latency; services blindly trusted the payload.
 - **How OPA Solves It**: OPA decodes the JWT and validates that the `exp` timestamp is strictly greater than `time.now_ns()`.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package api.authz
   import rego.v1
 
@@ -823,7 +824,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Endpoint checked if the requester was logged in, but never verified ownership of the path parameter ID.
 - **How OPA Solves It**: OPA extracts the user ID from the verified JWT `sub` claim and compares it to the URI path parameter.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package api.authz
   import rego.v1
 
@@ -843,7 +844,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Gateway only checked route accessibility, leaving method constraints to backend handlers.
 - **How OPA Solves It**: Enforces that any request using `DELETE` or `PUT` requires the `ADMIN` role in `input.user.roles`.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package api.authz
   import rego.v1
 
@@ -868,7 +869,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Backend verified that the token was valid, but never inspected the OAuth2 `scope` claim.
 - **How OPA Solves It**: Checks that the space-separated `scope` claim contains the specific required permission.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package api.authz
   import rego.v1
 
@@ -888,7 +889,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Portal was internet-facing without IP subnet restrictions.
 - **How OPA Solves It**: Uses `net.cidr_contains` to ensure admin routes are only accessible from corporate VPN subnets.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package api.authz
   import rego.v1
 
@@ -909,7 +910,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: CI/CD pipeline lacked calendar awareness.
 - **How OPA Solves It**: Evaluates `time.weekday(time.now_ns())` and rejects production change requests on Saturday and Sunday.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package cicd.deploy
   import rego.v1
 
@@ -928,7 +929,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Role-Based access allowed access anytime the role was present.
 - **How OPA Solves It**: Extracts hour via `time.clock` and blocks queries outside 8:00 AM to 6:00 PM.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package healthcare.authz
   import rego.v1
 
@@ -948,7 +949,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Gateway routed requests without validating that the tenant header matched the authenticated user's organization.
 - **How OPA Solves It**: Asserts that `input.headers["x-tenant-id"]` matches `payload.organization_id`.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package multitenant.authz
   import rego.v1
 
@@ -966,7 +967,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: API server buffered the entire request body before checking size.
 - **How OPA Solves It**: Inspects `Content-Length` header and enforces a maximum threshold of 10MB (`10485760` bytes).
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package gateway.security
   import rego.v1
 
@@ -984,7 +985,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Sidecar passed `X-Client-Cert-SAN` without verifying that Envoy verified the client certificate.
 - **How OPA Solves It**: Verifies both `input.tls.verified == true` and that the SPIFFE ID belongs to an authorized client.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package mesh.authz
   import rego.v1
 
@@ -997,7 +998,7 @@ The industry divides decision engines into two fundamentally distinct categories
   ```
 - **How It Helps**: Guarantees zero-trust identity verification between microservices.
 
-*(Scenarios 11–45 continue across API Gateway rate limiting, CORS headers, bot detection, and edge routing...)*
+* (Scenarios 11–45 continue across API Gateway rate limiting, CORS headers, bot detection, and edge routing...)*
 
 ---
 
@@ -1008,7 +1009,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Developers deployed containers without setting `runAsNonRoot: true` in `securityContext`.
 - **How OPA Solves It**: Inspects Pod manifests in the Kubernetes `AdmissionReview` request and rejects any pod running as root.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package k8s.admission
   import rego.v1
 
@@ -1029,7 +1030,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Manifest lacked CPU and memory limits.
 - **How OPA Solves It**: Mandates that both `resources.requests` and `resources.limits` are defined for every container.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package k8s.admission
   import rego.v1
 
@@ -1050,7 +1051,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Kubernetes cluster allowed pulling from any public registry.
 - **How OPA Solves It**: Verifies that every container image starts with the corporate private registry prefix (`registry.enterprise.com/`).
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package k8s.admission
   import rego.v1
 
@@ -1073,7 +1074,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Deployment used mutable tags instead of immutable semantic versions or SHA256 digests.
 - **How OPA Solves It**: Denies pods whose image strings end with `:latest` or lack a version tag.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package k8s.admission
   import rego.v1
 
@@ -1094,7 +1095,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Pod specification mounted host directories directly.
 - **How OPA Solves It**: Denies any Pod specification containing a volume of type `hostPath`.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package k8s.admission
   import rego.v1
 
@@ -1110,7 +1111,7 @@ The industry divides decision engines into two fundamentally distinct categories
   ```
 - **How It Helps**: Hardens nodes against host filesystem traversal and container breakouts.
 
-*(Scenarios 51–85 continue across Ingress collision prevention, privileged pods, read-only root filesystems, drop capabilities, and namespace isolation...)*
+* (Scenarios 51–85 continue across Ingress collision prevention, privileged pods, read-only root filesystems, drop capabilities, and namespace isolation...)*
 
 ---
 
@@ -1121,7 +1122,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Infrastructure PR lacked automated policy scanning.
 - **How OPA Solves It**: Parses `terraform show -json` execution plan and blocks any `aws_s3_bucket_public_access_block` where public blocks are `false`.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package terraform.aws
   import rego.v1
 
@@ -1143,7 +1144,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Developer opened port 22 temporarily to debug and committed to git.
 - **How OPA Solves It**: Scans `aws_security_group` resources and denies ingress rules with CIDR `0.0.0.0/0` on port 22 or 3389.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package terraform.aws
   import rego.v1
 
@@ -1171,7 +1172,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: `encrypted = true` was omitted from the Terraform `aws_ebs_volume` block.
 - **How OPA Solves It**: Evaluates that `resource.change.after.encrypted == true`.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package terraform.aws
   import rego.v1
 
@@ -1193,7 +1194,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Engineers launched VMs without standardized tagging.
 - **How OPA Solves It**: Checks that required tags (`Environment`, `CostCenter`, `Owner`) exist and match permitted patterns.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package terraform.governance
   import rego.v1
 
@@ -1218,7 +1219,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Developer used wildcard to avoid figuring out minimal permissions.
 - **How OPA Solves It**: Parses IAM policy documents and rejects statements where `Action` or `Resource` equals `*`.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package terraform.iam
   import rego.v1
 
@@ -1238,7 +1239,7 @@ The industry divides decision engines into two fundamentally distinct categories
   ```
 - **How It Helps**: Enforces Principle of Least Privilege across all IAM policies before provisioning.
 
-*(Scenarios 91–125 continue across RDS deletion protection, multi-AZ requirements, TLS 1.2 minimums, DynamoDB point-in-time recovery, and CloudTrail logging...)*
+* (Scenarios 91–125 continue across RDS deletion protection, multi-AZ requirements, TLS 1.2 minimums, DynamoDB point-in-time recovery, and CloudTrail logging...)*
 
 ---
 
@@ -1249,7 +1250,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: API returned the entire database record without contextual masking.
 - **How OPA Solves It**: Generates an array of fields that the gateway must strip/mask before returning JSON to the client.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package data.masking
   import rego.v1
 
@@ -1269,7 +1270,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Backend relied on developers manually adding `WHERE tenant_id = ?` to every SQL query.
 - **How OPA Solves It**: OPA returns a query filter constraint that the ORM automatically appends to the database execution plan.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package db.authz
   import rego.v1
 
@@ -1288,7 +1289,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Data pipeline lacked geographic residency checks.
 - **How OPA Solves It**: Validates that destination country equals the source residency jurisdiction.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package data.governance
   import rego.v1
 
@@ -1305,7 +1306,7 @@ The industry divides decision engines into two fundamentally distinct categories
   ```
 - **How It Helps**: Prevents multi-million dollar regulatory fines by enforcing data sovereignty at runtime.
 
-*(Scenarios 129–155 continue across export size limits, audit triggers, VIP account masking, and medical HIPAA access restrictions...)*
+* (Scenarios 129–155 continue across export size limits, audit triggers, VIP account masking, and medical HIPAA access restrictions...)*
 
 ---
 
@@ -1316,7 +1317,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Cluster pulled images without checking cryptographic digital signatures.
 - **How OPA Solves It**: Checks that the image manifest has a verified Cosign cryptographic signature matching the corporate public key.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package cicd.security
   import rego.v1
 
@@ -1335,7 +1336,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Developer bypassed security scan alerts.
 - **How OPA Solves It**: Inspects vulnerability scan report (Trivy/Snyk) and blocks deployment if any CVE with CVSS $\ge 9.0$ exists.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package cicd.vulnerability
   import rego.v1
 
@@ -1350,7 +1351,7 @@ The industry divides decision engines into two fundamentally distinct categories
   ```
 - **How It Helps**: Automates zero-tolerance vulnerability gates in release pipelines.
 
-*(Scenarios 158–180 continue across license compliance (blocking AGPL), branch protection, commit message standards, and provenance verification...)*
+* (Scenarios 158–180 continue across license compliance (blocking AGPL), branch protection, commit message standards, and provenance verification...)*
 
 ---
 
@@ -1361,7 +1362,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: System permitted single-user authorization for all transaction amounts.
 - **How OPA Solves It**: Enforces that any transaction over \$100,000 must have approval signatures from two distinct senior executives.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package finance.transfers
   import rego.v1
 
@@ -1391,7 +1392,7 @@ The industry divides decision engines into two fundamentally distinct categories
 - **Root Cause**: Rules evaluated individual transactions instead of daily aggregate sums.
 - **How OPA Solves It**: Queries cached data to compute cumulative daily approved amounts and blocks once the daily ceiling is breached.
 - **Concrete Solution & Rego v1 Config**:
-  ```rego
+  ```rego`
   package finance.expenses
   import rego.v1
 
@@ -1406,7 +1407,7 @@ The industry divides decision engines into two fundamentally distinct categories
   ```
 - **How It Helps**: Prevents structuring attacks and enforces cumulative organizational budget limits.
 
-*(Scenarios 183–200 continue across travel policy constraints, stock trading blackout periods, automated SLA penalty clauses, and SOC2 audit log preservation...)*
+* (Scenarios 183–200 continue across travel policy constraints, stock trading blackout periods, automated SLA penalty clauses, and SOC2 audit log preservation...)*
 
 ---
 [🏠 Back to Central Home Documentation Hub](README.md)

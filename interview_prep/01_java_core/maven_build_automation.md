@@ -1,21 +1,22 @@
-[🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [📦 Maven Deep Mastery](maven_build_automation_mastery.md) | [🐘 Gradle Build Automation](gradle_build_automation_mastery.md)
+| [🏠 Back to Home](../../README.md) | [☕ Core Java Internals](java_interview_master_guide.md) | [📦 Maven Deep Mastery](maven_build_automation_mastery.md) | [🐘 Gradle Build Automation](gradle_build_automation_mastery.md) |
+| --- | --- | --- | --- |
 
 # Apache Maven Build Automation & Dependency Engine Master Interview Guide
 
-> **Document Identity:** [`interview_prep/01_java_core/maven_build_automation.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/maven_build_automation.md)  
-> **Topic Domain:** Maven 3/4 Lifecycles (Clean, Default, Site) & Phase Sequencing, Super POM Inheritance Hierarchy, Eclipse Aether Dependency Resolver ("Nearest Definition Wins" & "First Declared Wins"), Bill of Materials (BOM) `<dependencyManagement>`, Scopes & Transitivity (`compile`, `provided`, `runtime`, `test`), Maven Shade Plugin Bytecode Relocation, Multi-Module Reactor Topological Sorting (`-pl`, `-am`, `-T`), and CI/CD Build Hardening (`J17`)  
-> **Target Framework / Runtime:** Apache Maven 3.9+ / 4.0+, OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS  
-> **Architecture Level:** Principal / Staff+ Build Platform Architect & Developer Productivity Engineer (DPE)  
-> **Target Depth:** 50 Comprehensive Technical Scenarios, 10 Production War-Room Post-Mortems, Architecture Diagrams, and Production Hardening Runbooks  
+> **Document Identity:** [`interview_prep/01_java_core/maven_build_automation.md`](file:///d:/project/github/1/CheatSheet_Tutorial/interview_prep/01_java_core/maven_build_automation.md)
+> **Topic Domain:** Maven 3/4 Lifecycles (Clean, Default, Site) & Phase Sequencing, Super POM Inheritance Hierarchy, Eclipse Aether Dependency Resolver ("Nearest Definition Wins" & "First Declared Wins"), Bill of Materials (BOM) `<dependencyManagement>`, Scopes & Transitivity (`compile`, `provided`, `runtime`, `test`), Maven Shade Plugin Bytecode Relocation, Multi-Module Reactor Topological Sorting (`-pl`, `-am`, `-T`), and CI/CD Build Hardening (`J17`)
+> **Target Framework / Runtime:** Apache Maven 3.9+ / 4.0+, OpenJDK HotSpot JVM 17 LTS / 21 LTS / 25 LTS
+> **Architecture Level:** Principal / Staff+ Build Platform Architect & Developer Productivity Engineer (DPE)
+> **Target Depth:** 50 Comprehensive Technical Scenarios, 10 Production War-Room Post-Mortems, Architecture Diagrams, and Production Hardening Runbooks
 
 ---
 
 ## 1. Foundational Primer: What, Why & Where? (The "Head")
 
-*Before diving into Eclipse Aether Dependency Mediation tree traversal algorithms, Super POM inheritance cascades, Maven Shade ASM bytecode package relocation, and Reactor multi-module topological build graph scheduling, here is the essential high-level context: what Apache Maven represents, why convention over configuration conquered software delivery, and where build platforms anchor modern software supply chains.*
+* Before diving into Eclipse Aether Dependency Mediation tree traversal algorithms, Super POM inheritance cascades, Maven Shade ASM bytecode package relocation, and Reactor multi-module topological build graph scheduling, here is the essential high-level context: what Apache Maven represents, why convention over configuration conquered software delivery, and where build platforms anchor modern software supply chains.*
 
 ### 1.1 What Is It? (Core Definition & Mental Model)
-* **Plain-English Definition**: **Apache Maven** is an enterprise-grade software project management and build comprehension framework based on the **Project Object Model (POM)**. By enforcing strict "Convention over Configuration", standardized directory structures (`src/main/java`), deterministic linear lifecycles (Clean, Default, Site), and centralized transitive dependency resolution via the Eclipse Aether engine, Maven converts source code into certified, reproducible release artifacts.
+* **Plain-English Definition**: **Apache Maven**is an enterprise-grade software project management and build comprehension framework based on the**Project Object Model (POM)**. By enforcing strict "Convention over Configuration", standardized directory structures (`src/main/java`), deterministic linear lifecycles (Clean, Default, Site), and centralized transitive dependency resolution via the Eclipse Aether engine, Maven converts source code into certified, reproducible release artifacts.
 * **Everyday Analogy**: Imagine the global international maritime shipping container system:
   - **The Pre-Maven Era (Apache Ant / Chaos in the Harbor)**: Every shipping company builds custom wooden boxes with arbitrary dimensions. Dock workers must write unique manual crane scripts for every single cargo ship (**Custom Ant `build.xml` scripts**). If a cargo crate needs 10 sub-boxes, dock workers manually drive around town hunting for them (**Manually hunting for `.jar` files and dumping them into `lib/`**).
   - **The Maven Standardized Container Port (POM & Convention over Configuration)**:
@@ -48,18 +49,18 @@
 
 ### 1.5 Quick Decision & Trade-Off Matrix
 
-| Build Tool | Paradigm | Lifecycle Flexibility | Build Caching & DAG Speed | Best Enterprise Fit |
-| :--- | :--- | :--- | :--- | :--- |
-| **Apache Maven** | Declarative XML (Convention over Configuration) | Strict (Rigid phase sequence) | Moderate (Aether DAG / Linear reactor) | Enterprise microservices, Spring Boot, strict compliance environments |
-| **Gradle (Kotlin DSL)** | Declarative + Imperative (DAG of Tasks) | 🟢 Ultra-Flexible (Custom task graphs) | 🟢 Extreme (Remote build cache & incremental) | Monorepos, Android apps, performance-obsessed build pipelines |
-| **Bazel** | Hermetic & Declarative (Starlark) | High (Sandboxed execution) | 🟢 Extreme (Content-addressable cache) | Multi-language hyperscale enterprise repositories (Google, Uber) |
-| **Apache Ant + Ivy** | Imperative Procedural XML | High (Manual targets) | Poor (Manual scripting required) | Legacy systems (1998–2005) undergoing active decommissioning |
+| Build Tool              | Paradigm                                        | Lifecycle Flexibility                  | Build Caching & DAG Speed                     | Best Enterprise Fit                                                   |
+| :---------------------- | :---------------------------------------------- | :------------------------------------- | :-------------------------------------------- | :-------------------------------------------------------------------- |
+| **Apache Maven**        | Declarative XML (Convention over Configuration) | Strict (Rigid phase sequence)          | Moderate (Aether DAG / Linear reactor)        | Enterprise microservices, Spring Boot, strict compliance environments |
+| **Gradle (Kotlin DSL)** | Declarative + Imperative (DAG of Tasks)         | 🟢 Ultra-Flexible (Custom task graphs) | 🟢 Extreme (Remote build cache & incremental) | Monorepos, Android apps, performance-obsessed build pipelines         |
+| **Bazel**               | Hermetic & Declarative (Starlark)               | High (Sandboxed execution)             | 🟢 Extreme (Content-addressable cache)        | Multi-language hyperscale enterprise repositories (Google, Uber)      |
+| **Apache Ant + Ivy**    | Imperative Procedural XML                       | High (Manual targets)                  | Poor (Manual scripting required)              | Legacy systems (1998–2005) undergoing active decommissioning          |
 
 ---
 
 ## 2. Guide Architecture Overview
 
-```mermaid
+```mermaid`
 flowchart TB
     subgraph L8 ["Layer 8: Production CLI Automation & Build Matrix"]
         direction LR
@@ -143,12 +144,12 @@ flowchart TB
     class LC1,LC2,LC3 l2;
     class S1,S2,S3 l1;
 ```
-
+### Architectural Breakdown: The 8-Layer Apache Maven Build Automation Engine
 #### Architectural Breakdown: The 8-Layer Apache Maven Build Automation Engine
 
 1. **Visual Architecture & Engine Layer Anatomy**:
    - **Layer 1 (Super POM & Model Inheritance)**: Every Maven POM inherits implicitly from the Super POM embedded in `maven-model-builder.jar`. Defines the Standard Directory Layout (`src/main/java`, `src/main/resources`, `target`) and default plugin versions. `mvn help:effective-pom` computes the merged XML.
-   - **Layer 2 (3 Independent Lifecycles & 23 Phases)**: Maven defines three decoupled lifecycles: **Clean** (3 phases), **Default** (23 phases executing build/test/package/deploy), and **Site** (4 phases). Invoking a phase in one lifecycle never triggers phases in another.
+   - **Layer 2 (3 Independent Lifecycles & 23 Phases)**: Maven defines three decoupled lifecycles: **Clean**(3 phases),**Default**(23 phases executing build/test/package/deploy), and**Site** (4 phases). Invoking a phase in one lifecycle never triggers phases in another.
    - **Layer 3 (Aether Resolver & Dependency DAG)**: Eclipse Aether (Maven Resolver) builds the Directed Acyclic Graph (DAG) of dependencies. Resolves transitive artifacts across local cache (`~/.m2/repository`) and remote mirrors using the deterministic "Nearest Definition Wins" algorithm.
    - **Layer 4 (BOM & Scopes Matrix)**: The `<dependencyManagement>` section centralizes versions without forcing actual inheritance. Bill of Materials (BOM) imports (`<type>pom</type><scope>import</scope>`) enforce unified dependency versions across hundreds of microservices. Governs 6 dependency scopes (`compile`, `provided`, `runtime`, `test`, `system`, `import`).
    - **Layer 5 (Plugin Mojo Architecture & Packaging)**: Mojos (Maven plain Old Java Objects) attach execution goals to lifecycle phases. Distinguishes unit testing (`maven-surefire-plugin` failing the build immediately) from integration testing (`maven-failsafe-plugin` guaranteeing post-integration teardown). Includes bytecode package relocation via `maven-shade-plugin`.
@@ -173,7 +174,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Overview</summary>
 
-```text
+```text`
 ========================================================================================================================
                                      APACHE MAVEN BUILD ENGINE INTERVIEW GUIDE
 ========================================================================================================================
@@ -195,7 +196,7 @@ flowchart TB
 # Layer 1: Maven Core Lifecycles & 23 Phase Sequencing
 
 ---
-
+## Scenario 1: Maven's 3 Independent Lifecycles vs Phase Invocation
 ### Scenario 1: Maven's 3 Independent Lifecycles vs Phase Invocation
 **Interviewer Evaluation:** Assesses fundamental mechanics of Maven's lifecycle isolation and phase execution pipelines.
 
@@ -227,7 +228,7 @@ Every preceding phase must execute and succeed. If compilation fails in `compile
 
 #### Technical Deep Dive
 Phases are empty orchestration steps. Plugins define **Mojo** (Maven plain Old Java Object) goals:
-```xml
+```xml`
 <plugin>
     <groupId>org.jacoco</groupId>
     <artifactId>jacoco-maven-plugin</artifactId>
@@ -266,7 +267,7 @@ Every Maven project implicitly inherits from the **Super POM** located in `maven
 #### Technical Deep Dive
 - Global Maven installations introduce environmental discrepancies: Maven 3.6 parses plugin configuration schemas differently than Maven 3.9.
 - The Wrapper script (`mvnw`) reads `.mvn/wrapper/maven-wrapper.properties`:
-  ```properties
+  ```properties`
   distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.6/apache-maven-3.9.6-bin.zip
   distributionSha256Sum=706f01b20dec0305a822e8360f524371a254d0fa099fedbc739344b2352855a8
   ```
@@ -287,7 +288,7 @@ Every Maven project implicitly inherits from the **Super POM** located in `maven
 **Interviewer Evaluation:** Assesses conditional environment packaging (dev vs staging vs prod).
 
 #### Technical Deep Dive
-```xml
+```xml`
 <profiles>
     <profile>
         <id>coverage</id>
@@ -309,7 +310,7 @@ Activated via CLI: `mvn clean package -Pcoverage,production`.
 # Layer 2: Dependency Mediation & Aether Resolver DAG
 
 ---
-
+## Scenario 8: The "Nearest Definition Wins" Dependency Mediation Algorithm
 ### Scenario 8: The "Nearest Definition Wins" Dependency Mediation Algorithm
 **Interviewer Evaluation:** Explains why Maven chooses specific transitive dependency versions and how it introduces `NoSuchMethodError`.
 
@@ -335,11 +336,11 @@ App (Root)
 
 #### Technical Deep Dive
 Running:
-```bash
+```bash`
 mvn dependency:tree -Dverbose -Dincludes=org.slf4j:slf4j-api
 ```
 Outputs:
-```text
+```text`
 [INFO] com.example:my-app:jar:1.0.0
 [INFO] +- com.example:service-a:jar:1.0.0:compile
 [INFO] |  \- org.slf4j:slf4j-api:jar:1.7.30:compile
@@ -355,7 +356,7 @@ The `omitted for conflict with ...` marker reveals exactly which library lost th
 **Interviewer Evaluation:** Evaluates cleanly pruning unwanted transitive libraries.
 
 #### Technical Deep Dive
-```xml
+```xml`
 <dependency>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-web</artifactId>
@@ -378,7 +379,7 @@ The `omitted for conflict with ...` marker reveals exactly which library lost th
 **Interviewer Evaluation:** Assesses proactive CI guardrails against classpath corruption.
 
 #### Technical Deep Dive
-```xml
+```xml`
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-enforcer-plugin</artifactId>
@@ -409,15 +410,15 @@ The `omitted for conflict with ...` marker reveals exactly which library lost th
 When Project A depends on B, and B depends on C:
 
 | Dependency B Scope in A | Dependency C Scope in B | Resulting Scope of C in Project A |
-| :--- | :--- | :--- |
-| **`compile`** | `compile` | **`compile`** |
-| **`compile`** | `runtime` | **`runtime`** |
-| **`compile`** | `provided` | **Omitted** (Not inherited) |
-| **`compile`** | `test` | **Omitted** (Not inherited) |
-| **`runtime`** | `compile` | **`runtime`** |
-| **`runtime`** | `runtime` | **`runtime`** |
-| **`test`** | `compile` | **`test`** |
-| **`provided`** | `compile` | **`provided`** |
+| :---------------------- | :---------------------- | :-------------------------------- |
+| **`compile`**| `compile`               |**`compile`**                     |
+| **`compile`**| `runtime`               |**`runtime`**                     |
+| **`compile`**| `provided`              |**Omitted** (Not inherited)       |
+| **`compile`**| `test`                  |**Omitted** (Not inherited)       |
+| **`runtime`**| `compile`               |**`runtime`**                     |
+| **`runtime`**| `runtime`               |**`runtime`**                     |
+| **`test`**| `compile`               |**`test`**                        |
+| **`provided`**| `compile`               |**`provided`**                    |
 
 ---
 
@@ -426,7 +427,7 @@ When Project A depends on B, and B depends on C:
 
 #### Technical Deep Dive
 If Library B declares:
-```xml
+```xml`
 <dependency>
     <groupId>com.redis</groupId>
     <artifactId>redis-client</artifactId>
@@ -448,7 +449,7 @@ In Java, the JVM loads classes from the `-classpath` on a first-found basis. Mav
 # Layer 3: BOM, DependencyManagement & Transitivity
 
 ---
-
+## Scenario 15: `<dependencyManagement>` vs `<dependencies>`
 ### Scenario 15: `<dependencyManagement>` vs `<dependencies>`
 **Interviewer Evaluation:** Fundamental distinction between version configuration and classpath addition.
 
@@ -462,7 +463,7 @@ In Java, the JVM loads classes from the `-classpath` on a first-found basis. Mav
 **Interviewer Evaluation:** Evaluates enterprise dependency harmonization across microservices.
 
 #### Technical Deep Dive
-```xml
+```xml`
 <dependencyManagement>
     <dependencies>
         <dependency>
@@ -484,7 +485,7 @@ Imports all version definitions from the BOM directly into the current POM's dep
 
 #### Technical Deep Dive
 When importing multiple BOMs:
-```xml
+```xml`
 <dependencyManagement>
     <dependencies>
         <!-- BOM 1 declares Jackson 2.15 -->
@@ -554,7 +555,7 @@ Declaring version ranges like `[2.0, 3.0)` causes Maven to query the remote repo
 # Layer 4: Plugin Architecture: Compiler, Surefire, Failsafe & Shade
 
 ---
-
+## Scenario 22: Modern Java 21 Compilation with the `--release` Flag
 ### Scenario 22: Modern Java 21 Compilation with the `--release` Flag
 **Interviewer Evaluation:** Evaluates avoiding API bootstrap errors across JDK versions.
 
@@ -570,7 +571,7 @@ The modern `<release>17</release>` flag configures `javac --release 17`:
 **Interviewer Evaluation:** Optimizes unit test execution speed across CPU cores.
 
 #### Technical Deep Dive
-```xml
+```xml`
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-surefire-plugin</artifactId>
@@ -599,7 +600,7 @@ The modern `<release>17</release>` flag configures `javac --release 17`:
 **Interviewer Evaluation:** Step-by-step mechanics of how Shade rewrites bytecode to resolve JAR hell.
 
 #### Technical Deep Dive
-```xml
+```xml`
 <configuration>
     <relocations>
         <relocation>
@@ -624,7 +625,7 @@ During the `package` phase:
 #### Technical Deep Dive
 - **On-The-Fly (Default)**: JaCoCo attaches a Java Agent (`-javaagent:jacocoagent.jar`) during Surefire execution, modifying bytecode in memory as classes are loaded.
 - **Enforcing Coverage Gate**:
-```xml
+```xml`
 <execution>
     <id>check-coverage</id>
     <goals><goal>check</goal></goals>
@@ -673,7 +674,7 @@ Generates `git.properties` on the classpath during `generate-resources`, enablin
 # Layer 5: Multi-Module Enterprise Reactors & Parallel Execution
 
 ---
-
+## Scenario 29: The Reactor Build Order DAG Calculation
 ### Scenario 29: The Reactor Build Order DAG Calculation
 **Interviewer Evaluation:** Explains how Maven parses child modules to construct a Directed Acyclic Graph.
 
@@ -732,7 +733,7 @@ Executing `mvn clean install -T 4` (or `-T 1C` for 1 thread per CPU core):
 
 #### Technical Deep Dive
 If a build fails at module 45 of 50:
-```bash
+```bash`
 mvn install -rf :failing-service
 ```
 Maven skips modules 1 through 44 (which already succeeded) and resumes execution starting from `:failing-service`.
@@ -743,7 +744,7 @@ Maven skips modules 1 through 44 (which already succeeded) and resumes execution
 **Interviewer Evaluation:** Automates bulk version bumps across hundreds of child modules.
 
 #### Technical Deep Dive
-```bash
+```bash`
 mvn versions:set -DnewVersion=2.0.0-SNAPSHOT -DgenerateBackupPoms=false
 ```
 Traverses the reactor tree, updating parent declarations, module versions, and inter-module dependency versions in a single atomic pass.
@@ -753,7 +754,7 @@ Traverses the reactor tree, updating parent declarations, module versions, and i
 # Layer 6: Ultra-Deep Real-World War-Room Incidents
 
 ---
-
+## Scenario 36: War Room: The Diamond Dependency `NoSuchMethodError` Outage
 ### Scenario 36: War Room: The Diamond Dependency `NoSuchMethodError` Outage
 **Interviewer Evaluation:** Diagnoses runtime bytecode absence caused by "Nearest Definition Wins".
 
@@ -767,14 +768,14 @@ Production checkout service crashed with `java.lang.NoSuchMethodError: com.googl
 
 #### Remediation
 1. Pin Guava explicitly in `<dependencyManagement>`:
-   ```xml
+   ```xml`
    <dependency>
        <groupId>com.google.guava</groupId>
        <artifactId>guava</artifactId>
        <version>31.1-jre</version>
    </dependency>
    ```
-2. Added `maven-enforcer-plugin` with `<dependencyConvergence/>`.
+1. Added `maven-enforcer-plugin` with `<dependencyConvergence/>`.
 
 ---
 
@@ -789,7 +790,7 @@ A CI worker was killed (OOM killer or timeout) while Maven was in the middle of 
 
 #### Remediation
 Executed:
-```bash
+```bash`
 mvn dependency:purge-local-repository -DactTransitively=false -DreResolve=true
 ```
 Purges corrupted entries and re-downloads verified artifacts from Nexus.
@@ -847,7 +848,7 @@ Log4Shell vulnerability discovered. 80 microservices used transitive vulnerable 
 
 #### Remediation
 In the global corporate parent BOM `<dependencyManagement>`, pinned:
-```xml
+```xml`
 <dependency>
     <groupId>org.apache.logging.log4j</groupId>
     <artifactId>log4j-core</artifactId>
@@ -861,7 +862,7 @@ Forced all 80 microservices to use patched binaries in a single parent commit.
 # Layer 7: Beginner Mistakes & Fatal Build Traps
 
 ---
-
+## Scenario 42: `-DskipTests` vs `-Dmaven.test.skip=true`
 ### Scenario 42: `-DskipTests` vs `-Dmaven.test.skip=true`
 **The Anti-Pattern:** Using `-Dmaven.test.skip=true` to speed up builds.
 **The Impact:** Skips compilation of test classes completely. Refactorings that break test method signatures go unnoticed until other developers compile the code.
@@ -897,31 +898,31 @@ Forced all 80 microservices to use patched binaries in a single parent commit.
 # Layer 8: Rapid-Fire Cheat Sheet & Decision Matrix
 
 ---
-
+## Scenario 47: Master Maven CLI Commands
 ### Scenario 47: Master Maven CLI Commands
 
-| Operational Goal | Maven Command |
-| :--- | :--- |
-| **Clean Package (Skip Tests)** | `./mvnw clean package -DskipTests` |
-| **Parallel Multi-Core Build** | `./mvnw clean install -T 1C` |
-| **Build Specific Module + Dependencies** | `mvn clean install -pl :my-service -am` |
-| **Resume Build from Failed Module** | `mvn clean install -rf :my-service` |
-| **Force Update Snapshots** | `mvn clean package -U` |
-| **Display Complete Dependency Tree** | `mvn dependency:tree -Dverbose` |
-| **Analyze Unused / Undeclared Dependencies** | `mvn dependency:analyze` |
-| **Purge Corrupted Artifacts** | `mvn dependency:purge-local-repository` |
+| Operational Goal                             | Maven Command                           |
+| :------------------------------------------- | :-------------------------------------- |
+| **Clean Package (Skip Tests)**               | `./mvnw clean package -DskipTests`      |
+| **Parallel Multi-Core Build**                | `./mvnw clean install -T 1C`            |
+| **Build Specific Module + Dependencies**     | `mvn clean install -pl :my-service -am` |
+| **Resume Build from Failed Module**          | `mvn clean install -rf :my-service`     |
+| **Force Update Snapshots**                   | `mvn clean package -U`                  |
+| **Display Complete Dependency Tree**         | `mvn dependency:tree -Dverbose`         |
+| **Analyze Unused / Undeclared Dependencies** | `mvn dependency:analyze`                |
+| **Purge Corrupted Artifacts**                | `mvn dependency:purge-local-repository` |
 
 ---
 
 ### Scenario 48: Dependency Scope Decision Matrix
 
-| Requirement | Correct Scope | Included in Final JAR? |
-| :--- | :--- | :---: |
-| **Core Business Logic Library (e.g. Jackson)** | `compile` | ✅ Yes |
-| **Provided by Container (e.g. Servlet API)** | `provided` | ❌ No |
-| **Database Driver (Loaded via Reflection)** | `runtime` | ✅ Yes |
-| **Testing Framework (JUnit 5, Mockito)** | `test` | ❌ No |
-| **BOM Version Import** | `import` (in `<dependencyManagement>`) | ❌ N/A |
+| Requirement                                    | Correct Scope                          | Included in Final JAR? |
+| :--------------------------------------------- | :------------------------------------- | :--------------------: |
+| **Core Business Logic Library (e.g. Jackson)** | `compile`                              | ✅ Yes                  |
+| **Provided by Container (e.g. Servlet API)**   | `provided`                             | ❌ No                   |
+| **Database Driver (Loaded via Reflection)**    | `runtime`                              | ✅ Yes                  |
+| **Testing Framework (JUnit 5, Mockito)**       | `test`                                 | ❌ No                   |
+| **BOM Version Import**                         | `import` (in `<dependencyManagement>`) | ❌ N/A                  |
 
 ---
 

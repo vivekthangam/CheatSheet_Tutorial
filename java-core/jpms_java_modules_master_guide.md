@@ -1,7 +1,8 @@
-[🏠 Back to Home](../README.md) | [⚡ Java Master Guide](java_master_guide.md) | [🔍 Reflection & Proxies Guide](java_reflection_annotations_proxies_master_guide.md) | [📦 Maven Guide](maven_master_guide.md) | [🐘 Gradle Guide](gradle_master_guide.md)
+| [🏠 Back to Home](../README.md) | [⚡ Java Master Guide](java_master_guide.md) | [🔍 Reflection & Proxies Guide](java_reflection_annotations_proxies_master_guide.md) | [📦 Maven Guide](maven_master_guide.md) | [🐘 Gradle Guide](gradle_master_guide.md) |
+| --- | --- | --- | --- | --- |
 
 # 🧩 Java Platform Module System (JPMS / Project Jigsaw) Master Guide
-
+## *(The Dual-Track Engineering Handbook: From Zero-Jargon Foundations to Staff-Level Modular Architecture: module-info.java, Strong Encapsulation, exports vs opens, ServiceLoader, jlink Slim Container Runtimes, and InaccessibleObjectException Battlegrounds)*
 ### *(The Dual-Track Engineering Handbook: From Zero-Jargon Foundations to Staff-Level Modular Architecture: module-info.java, Strong Encapsulation, exports vs opens, ServiceLoader, jlink Slim Container Runtimes, and InaccessibleObjectException Battlegrounds)*
 
 [![Java Standard](https://img.shields.io/badge/Java-9%20%7C%2017%20%7C%2021%20%7C%2025%20LTS-ED8B00.svg?style=for-the-badge&logo=openjdk&logoColor=white)]()
@@ -53,16 +54,16 @@
 
 # Module 0: The Complete Jargon-Busting Glossary
 
-| Term / Acronym | Plain-English Meaning | Everyday Analogy | Low-Level Technical Definition | What Breaks If You Get This Wrong? |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **JPMS** | Java Platform Module System (Project Jigsaw introduced in Java 9). | Replacing an open-air flea market where anyone grabs anything with secure, locked shipping containers with custom access keys. | The module system defined in JSR 376 that introduces a fundamental new abstraction above packages: named, version-independent modules with strong boundaries. | Trying to use internal JDK classes like `sun.misc.Unsafe` or reflection across boundaries without explicit permissions triggers runtime security exceptions. |
-| **`module-info.java`** | The module declaration descriptor file placed at the root of a Java package hierarchy. | The customs declaration manifest stamped on the outside of an international shipping crate. | A compiled class file (`module-info.class`) in the root directory containing module attributes (requires, exports, opens, provides, uses) processed by `javac` and the JVM. | If placed in a subdirectory or syntax is invalid, compiler rejects the entire compilation unit as non-modular. |
-| **Strong Encapsulation** | Types in a module are inaccessible to other modules unless explicitly exported or opened, even if marked `public`. | A VIP lounge where having a public passport still doesn't get you past the private security gate unless you're on the guest list. | The JVM enforcement rule where `public` access modifier only grants accessibility if the enclosing package is explicitly exported by its module to the reading module. | Reflection libraries (Spring, Jackson, Hibernate) throw `InaccessibleObjectException` when attempting `setAccessible(true)` on non-opened types. |
-| **`exports` vs `opens`** | `exports` allows compile-time and runtime public access; `opens` allows runtime deep reflection access to private members. | `exports` is opening the front storefront door to customers; `opens` is letting health inspectors into the private kitchen. | `exports` exposes public types for standard compilation and invocation; `opens` allows `java.lang.reflect` access to all members (including private fields) without allowing compile-time linkage. | Exporting a package containing domain entities still fails Jackson serialization if Jackson needs access to private fields and the package is not `open`! |
-| **`requires transitive`** | Tells consumers of your module that they automatically read the required dependency as well (implied readability). | If you buy a phone, you automatically get access to the battery inside it without signing a separate battery contract. | A dependency directive where any module that reads Module A also automatically reads Module B without needing an explicit `requires B` in its own descriptor. | Consumers calling methods that return types from a transitive dependency fail to compile unless `requires transitive` is declared. |
-| **Split Package** | When two different modules contain classes within the exact same package name. | Two different families claiming ownership of the exact same house address number on a street. | A violation of the JPMS uniqueness invariant where a package of the same name exists in multiple modules on the module-path. | The JVM refuses to start, immediately crashing with `LayerInstantiationException: Package X in module A is also in module B`. |
-| **Automatic Module** | A traditional non-modular JAR placed on the `--module-path` instead of `--class-path`. | An immigrant traveler given a temporary working visa at the airport based on their passport name. | A JAR without `module-info.class` that the JVM treats as a module whose name is derived from `Automatic-Module-Name` manifest header or filename; exports all packages and reads all modules. | Unpredictable module naming if filename changes, causing fragile builds across build servers. |
-| **`jlink`** | The Java Linker tool that bundles only the required JDK modules and application code into a custom, stripped runtime image. | Assembling a customized pocket toolkit containing only a screwdriver and pliers instead of lugging around a 50-pound master toolbox. | A tool introduced in JDK 9 that links modular JARs and their transitive dependencies directly into a minimal standalone runtime image without needing an installed JDK on the target server. | Incompatible with legacy classpath JARs; all components must be valid modular JARs or explicit modules to link. |
+| Term / Acronym            | Plain-English Meaning                                                                                                       | Everyday Analogy                                                                                                                     | Low-Level Technical Definition                                                                                                                                                                     | What Breaks If You Get This Wrong?                                                                                                                           | -   |
+| :------------------------ | :-------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- | :-- |
+| **JPMS**                  | Java Platform Module System (Project Jigsaw introduced in Java 9).                                                          | Replacing an open-air flea market where anyone grabs anything with secure, locked shipping containers with custom access keys.       | The module system defined in JSR 376 that introduces a fundamental new abstraction above packages: named, version-independent modules with strong boundaries.                                      | Trying to use internal JDK classes like `sun.misc.Unsafe` or reflection across boundaries without explicit permissions triggers runtime security exceptions. | -   |
+| **`module-info.java`**    | The module declaration descriptor file placed at the root of a Java package hierarchy.                                      | The customs declaration manifest stamped on the outside of an international shipping crate.                                          | A compiled class file (`module-info.class`) in the root directory containing module attributes (requires, exports, opens, provides, uses) processed by `javac` and the JVM.                        | If placed in a subdirectory or syntax is invalid, compiler rejects the entire compilation unit as non-modular.                                               | -   |
+| **Strong Encapsulation**  | Types in a module are inaccessible to other modules unless explicitly exported or opened, even if marked `public`.          | A VIP lounge where having a public passport still doesn't get you past the private security gate unless you're on the guest list.    | The JVM enforcement rule where `public` access modifier only grants accessibility if the enclosing package is explicitly exported by its module to the reading module.                             | Reflection libraries (Spring, Jackson, Hibernate) throw `InaccessibleObjectException` when attempting `setAccessible(true)` on non-opened types.             | -   |
+| **`exports` vs `opens`**  | `exports` allows compile-time and runtime public access; `opens` allows runtime deep reflection access to private members.  | `exports` is opening the front storefront door to customers; `opens` is letting health inspectors into the private kitchen.          | `exports` exposes public types for standard compilation and invocation; `opens` allows `java.lang.reflect` access to all members (including private fields) without allowing compile-time linkage. | Exporting a package containing domain entities still fails Jackson serialization if Jackson needs access to private fields and the package is not `open`!    | -   |
+| **`requires transitive`** | Tells consumers of your module that they automatically read the required dependency as well (implied readability).          | If you buy a phone, you automatically get access to the battery inside it without signing a separate battery contract.               | A dependency directive where any module that reads Module A also automatically reads Module B without needing an explicit `requires B` in its own descriptor.                                      | Consumers calling methods that return types from a transitive dependency fail to compile unless `requires transitive` is declared.                           | -   |
+| **Split Package**         | When two different modules contain classes within the exact same package name.                                              | Two different families claiming ownership of the exact same house address number on a street.                                        | A violation of the JPMS uniqueness invariant where a package of the same name exists in multiple modules on the module-path.                                                                       | The JVM refuses to start, immediately crashing with `LayerInstantiationException: Package X in module A is also in module B`.                                | -   |
+| **Automatic Module**      | A traditional non-modular JAR placed on the `--module-path` instead of `--class-path`.                                      | An immigrant traveler given a temporary working visa at the airport based on their passport name.                                    | A JAR without `module-info.class` that the JVM treats as a module whose name is derived from `Automatic-Module-Name` manifest header or filename; exports all packages and reads all modules.      | Unpredictable module naming if filename changes, causing fragile builds across build servers.                                                                | -   |
+| **`jlink`**               | The Java Linker tool that bundles only the required JDK modules and application code into a custom, stripped runtime image. | Assembling a customized pocket toolkit containing only a screwdriver and pliers instead of lugging around a 50-pound master toolbox. | A tool introduced in JDK 9 that links modular JARs and their transitive dependencies directly into a minimal standalone runtime image without needing an installed JDK on the target server.       | Incompatible with legacy classpath JARs; all components must be valid modular JARs or explicit modules to link.                                              | -   |
 
 ---
 
@@ -95,7 +96,7 @@ Prior to Java 9, the JVM loaded classes via a flat, linear string: the **Classpa
 ## 1.2 Why `public` in Java Was Never Truly Public
 
 In Java 1.0 through 8:
-```java
+```java`
 package com.mycompany.internals;
 
 // Developer wanted this to only be used inside their library
@@ -115,7 +116,7 @@ Before Java 9, the runtime was a giant 60-megabyte binary file named `rt.jar`. E
 
 With JPMS, the JDK was fractured into ~90 distinct modules:
 
-```mermaid
+```mermaid`
 graph TD
     java.base["java.base (The Root Module: Object, String, Collections)"]
     java.logging["java.logging"] --> java.base
@@ -135,7 +136,7 @@ Every module in Java implicitly requires `java.base`.
 ## 2.1 `requires` vs `requires transitive` (Implied Readability)
 
 ### Standard `requires`:
-```java
+```java`
 module com.enterprise.orders {
     requires java.sql; // Only com.enterprise.orders can see java.sql types
 }
@@ -143,13 +144,13 @@ module com.enterprise.orders {
 If `com.enterprise.app` requires `com.enterprise.orders`, `app` **cannot** see `java.sql` classes unless it explicitly adds `requires java.sql` itself.
 
 ### `requires transitive` (Implied Readability):
-```java
+```java`
 module com.enterprise.orders {
     requires transitive java.sql; // Anyone reading 'orders' automatically reads 'java.sql'!
 }
 ```
 Use `requires transitive` whenever your module's public method signatures **return or accept types** from that dependency:
-```java
+```java`
 // If OrderService exposes Connection, transitive is MANDATORY:
 public Connection getOrderDbConnection() { ... }
 ```
@@ -159,7 +160,7 @@ public Connection getOrderDbConnection() { ... }
 ## 2.2 `requires static` (Optional Compile-Time Dependencies)
 
 Equivalent to Gradle's `compileOnly` or Maven's `<scope>provided</scope>`:
-```java
+```java`
 module com.enterprise.logging {
     requires static org.slf4j; // Required at compile-time, optional at runtime!
 }
@@ -171,7 +172,7 @@ At runtime, if `org.slf4j` is not on the module-path, the JVM starts up without 
 ## 2.3 `exports` vs Qualified Exports (`exports ... to ...`)
 
 ### Public Export:
-```java
+```java`
 module com.enterprise.payment {
     exports com.enterprise.payment.api; // Accessible to ALL other modules
     // com.enterprise.payment.internal is NOT exported -> STRONGLY ENCAPSULATED!
@@ -179,7 +180,7 @@ module com.enterprise.payment {
 ```
 
 ### Qualified Export (Friend Modules Only):
-```java
+```java`
 module com.enterprise.payment {
     // Only payment.test and payment.admin modules can access internal utilities!
     exports com.enterprise.payment.internal to com.enterprise.payment.test, com.enterprise.payment.admin;
@@ -194,7 +195,7 @@ When frameworks like Spring, Hibernate, or Jackson inspect private fields via re
 - `exports` allows compile-time access to public members only.
 - `opens` allows runtime **deep reflection** access to private members (`setAccessible(true)`), but forbids compile-time linkage!
 
-```java
+```java`
 module com.enterprise.user {
     // Allows Jackson to reflectively serialize UserDto private fields
     opens com.enterprise.user.dto to com.fasterxml.jackson.databind;
@@ -203,7 +204,7 @@ module com.enterprise.user {
 
 ### The Nuclear Option: `open module`
 If you have an entire legacy module with hundreds of DTO packages requiring reflection:
-```java
+```java`
 open module com.enterprise.legacy.entities {
     // All packages in this module are opened for runtime reflection to ALL frameworks!
     requires java.persistence;
@@ -217,14 +218,14 @@ open module com.enterprise.legacy.entities {
 JPMS revolutionizes the `java.util.ServiceLoader` API by enforcing compile-time validation of plugin interfaces:
 
 ### 1. Consumer Module Declaration:
-```java
+```java`
 module com.enterprise.app {
     uses com.enterprise.crypto.api.CipherService; // Declares that app consumes this service
 }
 ```
 
 ### 2. Provider Module Declaration:
-```java
+```java`
 module com.enterprise.crypto.aes {
     requires com.enterprise.crypto.api;
     provides com.enterprise.crypto.api.CipherService 
@@ -254,7 +255,7 @@ module com.enterprise.crypto.aes {
 └─────────────────────────────┘ └─────────────────────────────┘ └─────────────────────────────┘
 ```
 
-> [!CRITICAL]
+> [!NOTE]
 > **The Golden Trap of Named Modules**: A Named Module **CANNOT read classes from the Unnamed Module (Classpath)**! If your modular code depends on a legacy library, that legacy library MUST be placed on the `--module-path` (making it an Automatic Module), not on the classpath!
 
 ---
@@ -282,19 +283,19 @@ When migrating legacy applications to Java 17+, you frequently encounter `Inacce
 
 ## 4.1 Cracking Strong Encapsulation: `--add-opens` and `--add-exports`
 
-```bash
+```bash`
 # Allow Spring/CGLIB to reflectively access java.lang internals:
 java --add-opens java.base/java.lang=ALL-UNNAMED \
      --add-opens java.base/java.util=ALL-UNNAMED \
      -jar myapp.jar
 ```
 
-| CLI Flag | Purpose | Lifetime |
-| :--- | :--- | :--- |
-| `--add-opens <module>/<package>=<target-module>` | Grants deep reflection access (`setAccessible(true)`) to private members. | Runtime only |
-| `--add-exports <module>/<package>=<target-module>` | Grants public compile/runtime access to non-exported public members. | Compile & Runtime |
-| `--add-reads <module>=<target-module>` | Forces a module to read another module without editing `module-info.java`. | Compile & Runtime |
-| `--patch-module <module>=<file-path>` | Merges classes/JARs into an existing module (resolves split packages). | Compile & Runtime |
+| CLI Flag                                           | Purpose                                                                    | Lifetime          |
+| :------------------------------------------------- | :------------------------------------------------------------------------- | :---------------- |
+| `--add-opens <module>/<package>=<target-module>`   | Grants deep reflection access (`setAccessible(true)`) to private members.  | Runtime only      |
+| `--add-exports <module>/<package>=<target-module>` | Grants public compile/runtime access to non-exported public members.       | Compile & Runtime |
+| `--add-reads <module>=<target-module>`             | Forces a module to read another module without editing `module-info.java`. | Compile & Runtime |
+| `--patch-module <module>=<file-path>`              | Merges classes/JARs into an existing module (resolves split packages).     | Compile & Runtime |
 
 ---
 
@@ -302,14 +303,14 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 
 ## 5.1 Why Ship a 500MB JDK When You Only Need 35MB?
 
-A standard Docker container using `eclipse-temurin:21-jdk` weighs **450 MB - 600 MB**. 
+A standard Docker container using `eclipse-temurin:21-jdk` weighs **450 MB - 600 MB**.
 By using `jlink`, the linker analyzes your modular application, discards all unreferenced JDK modules (desktop, corba, xml-binding, management), and packages a bespoke custom JRE that weighs **~35 MB - 45 MB**!
 
 ---
 
 ## 5.2 Step-by-Step `jlink` Production Packaging Pipeline
 
-```bash
+```bash`
 # 1. Compile modular JAR
 javac -d out/core.api $(find core.api -name "*.java")
 jar --create --file libs/core-api-1.0.jar -C out/core.api .
@@ -336,17 +337,17 @@ jlink \
 ---
 
 # Track 6: Complete Production Modular Framework from Scratch
-
+## 6.1 Service Interface Module (`core.api`)
 ### 6.1 Service Interface Module (`core.api`)
 `src/core.api/module-info.java`:
-```java
+```java`
 module com.enterprise.crypto.api {
     exports com.enterprise.crypto.api;
 }
 ```
 
 `src/core.api/com/enterprise/crypto/api/CipherService.java`:
-```java
+```java`
 package com.enterprise.crypto.api;
 
 public interface CipherService {
@@ -360,7 +361,7 @@ public interface CipherService {
 
 ### 6.2 Service Provider Module (`provider.aes`)
 `src/provider.aes/module-info.java`:
-```java
+```java`
 module com.enterprise.crypto.aes {
     requires com.enterprise.crypto.api;
     provides com.enterprise.crypto.api.CipherService
@@ -369,7 +370,7 @@ module com.enterprise.crypto.aes {
 ```
 
 `src/provider.aes/com/enterprise/crypto/aes/AesCipherServiceImpl.java`:
-```java
+```java`
 package com.enterprise.crypto.aes;
 
 import com.enterprise.crypto.api.CipherService;
@@ -410,7 +411,7 @@ public class AesCipherServiceImpl implements CipherService {
 
 ### 6.3 Application Consumer Module (`app.runner`)
 `src/app.runner/module-info.java`:
-```java
+```java`
 module com.enterprise.app {
     requires com.enterprise.crypto.api;
     uses com.enterprise.crypto.api.CipherService;
@@ -418,7 +419,7 @@ module com.enterprise.app {
 ```
 
 `src/app.runner/com/enterprise/app/Main.java`:
-```java
+```java`
 package com.enterprise.app;
 
 import com.enterprise.crypto.api.CipherService;
@@ -447,14 +448,14 @@ public class Main {
 
 # Track 7: Pros, Cons, Trade-offs & Anti-Patterns Matrix
 
-| Dimension | JPMS (Project Jigsaw) | OSGi Framework | Flat Classpath (-cp) |
-| :--- | :--- | :--- | :--- |
-| **Enforcement Layer** | Native JVM & Compiler level | User-space custom ClassLoader hierarchy | None (Flat, unvalidated) |
-| **Startup Overhead** | Extremely fast (validates graph at boot) | Slower (starts dynamic bundle bundles) | Fast but fragile |
-| **Dynamic Reloading** | No (Module graph is immutable after boot) | Yes (Hot module install/uninstall) | No |
-| **`jlink` Slim Image** | Supported natively | Unsupported directly | Unsupported directly |
-| **Migration Cost** | High (Split packages, reflection blockers) | Extremely high (Complex manifests) | Zero upfront cost |
-| **Reflection Compatibility** | Requires explicit `opens` | Permissive within bundles | Permissive everywhere |
+| Dimension                    | JPMS (Project Jigsaw)                      | OSGi Framework                          | Flat Classpath (-cp)     |
+| :--------------------------- | :----------------------------------------- | :-------------------------------------- | :----------------------- |
+| **Enforcement Layer**        | Native JVM & Compiler level                | User-space custom ClassLoader hierarchy | None (Flat, unvalidated) |
+| **Startup Overhead**         | Extremely fast (validates graph at boot)   | Slower (starts dynamic bundle bundles)  | Fast but fragile         |
+| **Dynamic Reloading**        | No (Module graph is immutable after boot)  | Yes (Hot module install/uninstall)      | No                       |
+| **`jlink` Slim Image**       | Supported natively                         | Unsupported directly                    | Unsupported directly     |
+| **Migration Cost**           | High (Split packages, reflection blockers) | Extremely high (Complex manifests)      | Zero upfront cost        |
+| **Reflection Compatibility** | Requires explicit `opens`                  | Permissive within bundles               | Permissive everywhere    |
 
 ---
 
@@ -476,7 +477,7 @@ In Java 16+, JEP 396 strongly encapsulated JDK internals by default. In Java 17,
 ---
 
 # Track 9: Senior & Staff Engineer Interview Bank (30 Deep Scenarios)
-
+## Q1: What is the exact difference between `exports` and `opens` in `module-info.java`?
 ### Q1: What is the exact difference between `exports` and `opens` in `module-info.java`?
 * **Answer**: `exports` makes public types in the package accessible at compile-time and runtime for standard method invocation, but denies reflective access to non-public fields and methods. `opens` forbids compile-time linkage while permitting deep reflection (`setAccessible(true)`) to all package types and members at runtime.
 

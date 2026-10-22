@@ -1,4 +1,5 @@
-[🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) | [🚀 Hugo Guide](hugo_master_guide.md)
+| [🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) | [🚀 Hugo Guide](hugo_master_guide.md) |
+| ---------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------- |
 
 # 🐍 Material for MkDocs: Zero-Node Python Documentation Engine Master Guide
 
@@ -24,15 +25,15 @@ An exhaustive guide to building enterprise documentation portals using **Materia
 
 ## 📑 Generated Documentation Hub Index
 
-| Technology / Scope | Master Guide Link | Runtime Engine | Offline Search System | Best For |
-| :--- | :--- | :--- | :--- | :--- |
-| **Architectural Overview & Master Matrix** | **[doc_generation_master_guide.md](doc_generation_master_guide.md)** | Polyglot (SSG / Islands / SPAs) | Inverted Index vs Chunks vs Algolia | Architectural comparison, trade-offs, and decision flowchart |
-| **⚡ VitePress** | **[vitepress_master_guide.md](vitepress_master_guide.md)** | Vite + Vue 3 SPA | Built-in `MiniSearch` (Offline) | Modern developer portals, sleek aesthetics, sub-second HMR |
-| **🐍 Material for MkDocs** | **[mkdocs_material_master_guide.md](mkdocs_material_master_guide.md)** | Python 3 (Zero Node.js) | Built-in `Lunr.js` in Web Workers | Pure Markdown repositories with zero frontend complexity |
-| **🚀 Hugo & Hextra** | **[hugo_master_guide.md](hugo_master_guide.md)** | Go (Standalone Binary) | Built-in `FlexSearch` (Sub-ms) | Extreme build speed (thousands of pages in milliseconds) |
-| **🌟 Starlight (Astro)** | **[starlight_astro_master_guide.md](starlight_astro_master_guide.md)** | Astro (Component Islands) | Built-in `Pagefind` (Segmented Chunks)| Zero client-side JS by default, massive documentation sites |
-| **🦖 Docusaurus** | **[docusaurus_master_guide.md](docusaurus_master_guide.md)** | Webpack + React | Local Search Plugin / Algolia | Enterprise projects needing multi-versioning & interactive MDX |
-| **📄 Docsify** | **[docsify_master_guide.md](docsify_master_guide.md)** | Vanilla JS (Runtime SPA) | Built-in Search with LocalStorage | Instant live preview & GitHub Pages with zero compilation steps |
+| Technology / Scope                         | Master Guide Link                                                      | Runtime Engine                  | Offline Search System                  | Best For                                                        |
+| :----------------------------------------- | :--------------------------------------------------------------------- | :------------------------------ | :------------------------------------- | :-------------------------------------------------------------- |
+| **Architectural Overview & Master Matrix**|**[doc_generation_master_guide.md](doc_generation_master_guide.md)**   | Polyglot (SSG / Islands / SPAs) | Inverted Index vs Chunks vs Algolia    | Architectural comparison, trade-offs, and decision flowchart    |
+| **⚡ VitePress**|**[vitepress_master_guide.md](vitepress_master_guide.md)**             | Vite + Vue 3 SPA                | Built-in `MiniSearch` (Offline)        | Modern developer portals, sleek aesthetics, sub-second HMR      |
+| **🐍 Material for MkDocs**|**[mkdocs_material_master_guide.md](mkdocs_material_master_guide.md)** | Python 3 (Zero Node.js)         | Built-in `Lunr.js` in Web Workers      | Pure Markdown repositories with zero frontend complexity        |
+| **🚀 Hugo & Hextra**|**[hugo_master_guide.md](hugo_master_guide.md)**                       | Go (Standalone Binary)          | Built-in `FlexSearch` (Sub-ms)         | Extreme build speed (thousands of pages in milliseconds)        |
+| **🌟 Starlight (Astro)**|**[starlight_astro_master_guide.md](starlight_astro_master_guide.md)** | Astro (Component Islands)       | Built-in `Pagefind` (Segmented Chunks) | Zero client-side JS by default, massive documentation sites     |
+| **🦖 Docusaurus**|**[docusaurus_master_guide.md](docusaurus_master_guide.md)**           | Webpack + React                 | Local Search Plugin / Algolia          | Enterprise projects needing multi-versioning & interactive MDX  |
+| **📄 Docsify**|**[docsify_master_guide.md](docsify_master_guide.md)**                 | Vanilla JS (Runtime SPA)        | Built-in Search with LocalStorage      | Instant live preview & GitHub Pages with zero compilation steps |
 
 ---
 
@@ -49,7 +50,7 @@ An exhaustive guide to building enterprise documentation portals using **Materia
 
 Save this file as `mkdocs.yml` in the root of your repository:
 
-```yaml
+```yaml`
 site_name: CheatSheet Tutorial Engineering Hub
 site_url: https://vivekthangam.github.io/CheatSheet_Tutorial/
 site_author: Vivek Thangam
@@ -149,7 +150,7 @@ nav:
 # 3. Full-Text Search Mechanics & Web Worker Indexing
 
 - **Index Generation:** During `mkdocs build`, MkDocs parses all markdown files into clean plain text and structures an inverted search index (`search_index.json`).
-- **Web Worker Offloading:** Material for MkDocs loads the search index into a background **HTML5 Web Worker**. Searches are executed off the main thread, ensuring typing stays buttery-smooth with zero frame drops even across massive 10,000-line guides!
+- **Web Worker Offloading:**Material for MkDocs loads the search index into a background**HTML5 Web Worker**. Searches are executed off the main thread, ensuring typing stays buttery-smooth with zero frame drops even across massive 10,000-line guides!
 - **Keyboard Shortcuts:** Pressing `/` or `s` anywhere on the site focuses the search input immediately.
 
 ---
@@ -157,9 +158,9 @@ nav:
 # 4. Rich Admonitions & Content Formatting
 
 Material for MkDocs provides stunning callouts and content tabs out of the box:
-
+## Admonition Callouts:
 ### Admonition Callouts:
-```markdown
+```markdown`
 !!! note "Production Architectural Note"
     Goroutines start with an ultra-lightweight 2KB contiguous stack.
 
@@ -171,16 +172,16 @@ Material for MkDocs provides stunning callouts and content tabs out of the box:
 ```
 
 ### Multi-Language Code Tabs:
-```markdown
+```markdown`
 === "Rust"
-    ```rust
+    ```rust`
     fn main() {
         println!("Hello from Rust!");
     }
     ```
 
 === "Golang"
-    ```go
+    ```go`
     package main
     import "fmt"
     func main() {
@@ -195,7 +196,7 @@ Material for MkDocs provides stunning callouts and content tabs out of the box:
 
 Create `.github/workflows/deploy-mkdocs.yml`:
 
-```yaml
+```yaml`
 name: Deploy MkDocs Documentation to GitHub Pages
 
 on:
@@ -233,5 +234,8 @@ jobs:
 1. **Docs Folder Default:** By default, MkDocs looks for markdown files inside a `docs/` folder. If your markdown files are located in the repository root, add `docs_dir: '.'` to your `mkdocs.yml`.
 2. **Strict Mode on CI (`mkdocs build --strict`):** Strict mode will abort the build if any relative link is broken. Run it in staging to catch dead links early!
 
+| --- | --- | --- |
+| --- | --- | --- |
 ---
-[🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md)
+| [🏠 Back to Home](README.md) | [📚 Doc Generation Master Guide](doc_generation_master_guide.md) | [⚡ VitePress Guide](vitepress_master_guide.md) |
+| --- | --- | --- |
